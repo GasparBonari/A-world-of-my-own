@@ -86,7 +86,8 @@ world. The menu is the universal path to all of them.
 ## 5. The cabin: professional portfolio
 
 A cosy wooden cabin on a clearing above the beach. When the player walks in,
-the roof and front wall fade away (cutaway) and the camera steps closer. The
+the roof and the walls facing the camera fade away (cutaway) and the camera
+steps closer. The
 interior has a desk with a computer, bookshelves, a notebook, documents, a
 phone, surfboards, travel decorations and personal objects.
 
@@ -120,7 +121,19 @@ GitHub link, live link. Every project is presented the same way. There is no
   interactable walks there and opens it.
 - **Touch:** virtual joystick (bottom-left), interact button (bottom-right),
   tap an interactable to walk there and open it.
-- The camera follows smoothly with a fixed angle.
+- **Two camera modes**, switched with V or a button:
+  - **Diorama** (default): follows smoothly at a fixed isometric angle, as
+    crisp pixel art. Visitors can **rotate the view in 90° steps** (Q / E, or
+    two on-screen buttons) to see behind buildings, and **zoom out one step**
+    outdoors to see more of the island (mouse wheel, − / + keys, pinch, or a
+    button).
+  - **Explore** (third-person, like a video game): the camera sits behind the
+    character and orbits freely (mouse drag, drag on the right side of a
+    touch screen, or hold Q / E). It's the same pixel-art rendering in
+    perspective, so you can see the horizon, the peak and the ocean from
+    ground level.
+  - Interiors, menu travel and open panels always use diorama. The visitor's
+    mode comes back afterwards, and the last chosen mode is remembered.
 - Movement, collisions, animations and camera must feel responsive and
   polished.
 
@@ -187,8 +200,8 @@ eggs. Audio (waves, wind, birds, fire) is optional and **muted by default**.
 ## 12. Later (not before v1)
 
 Mini-games, campsite, lighthouse, travel map, river and waterfall, time of
-day, weather, audio, birds, boats, ski lift, camera rotation, emotes, easter
-eggs, i18n.
+day, weather, audio, birds, boats, ski lift, vista points (wider framed views
+from the peak or the lighthouse), emotes, easter eggs, i18n.
 
 ## 13. Constraints
 

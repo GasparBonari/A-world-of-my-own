@@ -155,12 +155,15 @@ on top until the owner approves it (1.8).
   - Files: `src/world/engine/pixelMath.ts`, `pixelMath.test.ts`,
     `src/world/engine/PixelPipeline.tsx`, `src/world/engine/quality.ts`
   - Do: implement ARCHITECTURE → Rendering pipeline steps 1, 2, 3, 5 (post comes
-    in 1.5). Handle resize and DPR changes. In `/lab`, arrow keys pan the
-    camera slowly (debug) and `?scale=` overrides the scale.
+    in 1.5). Handle resize and DPR changes. Keep the pipeline camera-agnostic:
+    snapping applies only to the orthographic camera, and a perspective
+    camera renders through the same buffer without snapping. In `/lab`, arrow
+    keys pan the camera slowly (debug), `?scale=` overrides the scale, and
+    `?cam=persp` swaps in a simple perspective debug camera.
   - Accept: unit tests for scale and buffer selection, snapping and remainder,
     and world↔buffer conversion. Slowly panning over the bench shows **no
     shimmer** and smooth motion. Pixels are square and crisp at 3 window
-    sizes (screenshots).
+    sizes (screenshots). `?cam=persp` renders through the same buffer.
 
 - [ ] **1.3 WorldMaterial & atlas**
   - Files: `src/world/materials/atlas.ts`, `worldMaterial.ts`,
@@ -195,12 +198,14 @@ on top until the owner approves it (1.8).
   - Files: `art/models/cabin.ts`, `art/models/manifest.ts`
   - Do: follow MODEL_BRIEF. A log cabin about 8 × 6 *(tune)*: porch with
     steps, gable roof (`cut_roof`), chimney (`fx_chimney`), big front door,
-    windows with emissive panes (`fx_window_*`), and interior floor and walls
-    (front and right walls are `cut_wall_front`). Add `zone_interior`,
+    windows with emissive panes (`fx_window_*`), interior floor and walls
+    (each wall is `cut_wall_px` / `_nx` / `_pz` / `_nz` by its outward side),
+    and a finished back and left side (back window, woodpile or back door).
+    Add `zone_interior`,
     `spawn_door_outside`, `spawn_door_inside`, and colliders that leave the
     doorway open. Match `docs/art-references/cabin-exterior` if present.
   - Accept: validation passes within the `building` budget. `/lab?model=cabin`
-    screenshots (front and `&spin=1` views) pass the ART_DIRECTION checklist.
+    screenshots from all four sides (`&spin=1`) pass the ART_DIRECTION checklist.
 
 - [ ] **1.7 Diorama**
   - Files: `src/world/lab/Diorama.tsx`, `art/models/{tree_pine,tree_broadleaf,palm,rock,character_placeholder}.ts`,
@@ -209,12 +214,17 @@ on top until the owner approves it (1.8).
     ground mesh (grass plateau sloping to sand and water), the cabin, 6–10
     trees and rocks, a stepped-depth water plane with a simple shoreline band,
     and a static placeholder segmented character (MODEL_BRIEF §7 proportions)
-    next to the door. Debug camera pan. Tune buffer size, PPU fit, bands,
+    next to the door. Debug camera pan, plus debug Q/E 90° rotation, a
+    zoom-out toggle (instant switches are fine here) and a debug
+    third-person orbit camera (`?cam=persp`, mouse drag) at character height. Tune buffer size, PPU fit, bands,
     shadow tint, outline strength and palette shades, and update every
     *(tune)* value you settle.
-  - Accept: screenshots at 1280×720, 1920×1080 and 390×844 (portrait) pass
-    the checklist. They're compared to `island-overview` and `cabin-exterior`
-    if present. Within budgets.
+  - Accept: screenshots at 1280×720, 1920×1080 and 390×844 (portrait), plus
+    all four views, the zoomed-out view and two ground-level perspective
+    shots at 1280×720, pass the checklist (the perspective shots against
+    ART_DIRECTION → Two camera looks).
+    Backlit views stay readable. They're compared to `island-overview` and
+    `cabin-exterior` if present. Within budgets.
 
 - [ ] **1.8 Look approval (owner)**
   - Review the diorama in the browser. Feedback becomes changes to
@@ -269,6 +279,33 @@ on top until the owner approves it (1.8).
   - Accept: walking and running feel smooth with no shimmer. Stopping
     doesn't overshoot visibly.
 
+- [ ] **2.6 Camera rotation & zoom**
+  - Files: `src/world/engine/CameraRig.tsx`, `src/state/worldStore.ts`,
+    `src/world/engine/input.ts`, `src/ui/CameraControls.tsx`, `pixelMath.ts` (+ tests)
+  - Do: per ARCHITECTURE → Camera: four views (Q/E, on-screen buttons,
+    two-finger twist), a ~350 ms eased spin around the player, an outdoor
+    zoom-out step (wheel, − / +, pinch, button) with a dither dissolve,
+    camera-relative movement in every view, and instant cuts with reduced
+    motion. The buttons are keyboard-focusable with labels.
+  - Accept: unit tests for yaw per view, camera-relative input mapping and
+    scale clamping. No shimmer once a spin ends. Movement keys feel correct
+    in all four views. Zoom-out stays within budgets on medium.
+
+- [ ] **2.7 Explore camera (third-person)**
+  - Files: `src/world/engine/CameraRig.tsx`, `src/world/engine/exploreCamera.ts`
+    (+ tests), `src/state/{worldStore,settingsStore}.ts`, `src/world/engine/input.ts`,
+    `src/ui/CameraControls.tsx`, `worldMaterial.glsl.ts`, `scripts/build-palette.ts`
+  - Do: per ARCHITECTURE → Camera → Explore mode. Mode switch (V, button,
+    remembered in settings) with a dissolve. Mouse, touch and Q/E orbit, a
+    pitch clamp, two distances, auto-recentre, terrain clamp, push-in against
+    building bounds, dither-fade of small occluders. Distance fade of detail
+    tiles (adds `averages` to `atlas.json`). Fog per quality tier. A plain sky
+    gradient placeholder until 3.6.
+  - Accept: unit tests for orbit, pitch clamp, recentre timing, terrain clamp
+    and push-in. Walking the diorama in explore mode feels like a game on
+    keyboard + mouse and on touch, with the camera never inside geometry. No
+    camera bob or shake. Switching modes is seamless both ways.
+
 ---
 
 ## Phase 3 — The island
@@ -308,8 +345,20 @@ on top until the owner approves it (1.8).
     the beach path, a few beach props (surfboards stuck in the sand, a towel
     or chair), and the peak as a backdrop. Water and slope blocking apply.
   - Accept: the player can walk the whole island in ~30 s at run speed, all
-    budgets hold (record the measured numbers in ARCHITECTURE), and
-    screenshots pass the checklist against `island-overview`.
+    budgets hold in both camera modes (record the measured numbers in
+    ARCHITECTURE), and screenshots pass the checklist against `island-overview`.
+
+- [ ] **3.6 Sky, horizon & distance**
+  - Files: `src/world/environment/Sky.tsx`, `timeOfDay.ts`, `src/world/water/Ocean.tsx`,
+    `src/world/terrain/scatter.ts`
+  - Do: a sky dome with a pink-violet gradient in dithered palette bands and
+    chunky low-poly clouds (drifting, slower with reduced motion), the ocean
+    extending to the horizon, fog colour matched to the sky at the horizon,
+    and distance culling of scatter beyond the fog. Sky colours live in the
+    time-of-day preset.
+  - Accept: explore-mode screenshots looking out to sea, up at the peak and
+    across the island read cleanly with no visible far-plane edge, are within
+    budgets, and match the references' sky.
 
 ---
 
@@ -361,11 +410,14 @@ on top until the owner approves it (1.8).
 
 - [ ] **5.2 Cabin location**
   - Files: `src/world/locations/Cabin.tsx`, `layout/world.ts`
-  - Do: place the furniture, then add the cutaway (dither-fade `cut_*` inside
-    `zone_interior`), the interior `scaleBoost: +1` with a dissolve, and the
-    door spawns.
+  - Do: place the furniture, then add the cutaway (dither-fade `cut_roof` and
+    the `cut_wall_*` walls that face the current view while inside
+    `zone_interior`, updating when the view rotates), the interior
+    `scaleBoost: +1` with a dissolve, and the door spawns. Entering from
+    explore mode switches to diorama, and leaving restores explore.
   - Accept: walking in and out feels seamless. The interior is readable at
-    the interior scale. Reduced motion cuts instantly.
+    the interior scale from all four views, and rotating inside swaps which
+    walls are cut. Reduced motion cuts instantly.
 
 - [ ] **5.3 Interaction system**
   - Files: `src/world/interaction/*`, `src/state/interactionStore.ts`, `src/ui/Prompt.tsx`
@@ -384,8 +436,9 @@ on top until the owner approves it (1.8).
 - [ ] **5.5 Menu travel**
   - Files: `CameraRig.tsx`, `src/state/worldStore.ts`, `layout/world.ts`
   - Do: the menu opens the panel immediately while the camera travels to the
-    matching object behind it. The player teleports or auto-walks per
-    ARCHITECTURE → Camera.
+    matching object behind it, switching to diorama mode first if needed
+    (the explore mode is restored when the panel closes). The player
+    teleports or auto-walks per ARCHITECTURE → Camera.
   - Accept: works from anywhere on the island. Instant with reduced motion.
 
 - [ ] **5.6 Occlusion silhouette**
@@ -399,7 +452,8 @@ on top until the owner approves it (1.8).
 - [ ] **6.1 Ambient life (MVP set)**: chimney smoke sprite, window glow,
   wind, water motion, a few birds or butterflies near the cabin. All respect
   reduced motion.
-- [ ] **6.2 Performance pass**: measure every budget on desktop and phone,
+- [ ] **6.2 Performance pass**: measure every budget on desktop and phone in
+  both camera modes,
   tune auto quality, `frameloop="demand"` when covered or hidden, context-loss
   recovery. Record the measurements in ARCHITECTURE.
 - [ ] **6.3 Accessibility & SEO pass**: axe and Lighthouse on all routes, an
@@ -443,4 +497,6 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — Moved deploy setup and hosting from Phase 0 to the v1 launch (6.4–6.5).
 - 2026-12-02 — 0.5 Palette & atlas added the starter palette, seven detail tiles, and deterministic atlas generation with palette validation.
 - 2026-12-02 — 0.6 added the model helper library, palette remapping for glTF imports, and deterministic validation and optimisation for the generated bench.
+- 2026-12-02 — Camera: third-person explore mode added beside the default diorama camera (D21, new steps 2.7 and 3.6).
+- 2026-12-02 — Camera: 90° rotation steps and an outdoor zoom-out step added; models finished on all four sides; cutaway walls chosen by view (D20, new step 2.6).
 - 2026-12-02 — 0.7 added the Chromium screenshot command with headless WebGL, a configurable viewport, and a 15-second readiness fallback.

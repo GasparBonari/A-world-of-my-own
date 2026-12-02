@@ -52,7 +52,7 @@ validator (unless the rule is wrong, in which case change it in the docs first).
 |---|---|
 | Units | 1 unit = 1 m = 16 px |
 | Axes | three.js / glTF: **Y up**, **front faces +Z** (toward the camera). No conversion anywhere. |
-| Visible sides | Front (+Z) and right (+X) face the camera. Back and left still need closed geometry but can be plain. |
+| Visible sides | **All four, plus undersides.** The default view sees the front (+Z) and right (+X), but visitors rotate the camera in 90° steps and can walk around in the third-person explore camera. Finish every side; the front can be the richest, and backs still get detail (a window, a woodpile, a back door). Overhangs, porch ceilings and canopies are closed and coloured underneath. |
 | Origin | Ground-level centre of the footprint (`min y = 0`), except decals. |
 | `at` | Box, cylinder, cone and prism are placed by their **base centre** `[x, y_bottom, z]`. Extruded polygons and custom meshes use the supplied local coordinates. `size` is `[width x, height y, depth z]`. |
 | Shading | Flat (the lib writes per-face normals). |
@@ -126,7 +126,7 @@ vertices on the local base plane at `y = 0`. After editing the palette, run
 |---|---|---|
 | `ix_<id>` | Anything the player can interact with | Place at the object's front, at hand height. The location config maps `<id>` to a section. |
 | `col_box` / `col_circle` | Everything the player shouldn't walk through | Footprints only (2D on XZ). Pass full width and depth as box `size`. The library writes half-extents to node scale. Leave doorways open. |
-| `cut_<group>` | Parts hiding an interior | Usually `cut_roof` and `cut_wall_front` (the walls on the +Z and +X sides). |
+| `cut_<group>` | Parts hiding an interior | `cut_roof` (always fades) and one group per wall by its outward side: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. The runtime fades the two walls facing the camera, whatever the view. Keep each wall's furniture-free inner face clean, since it's the backdrop in other views. |
 | `zone_<id>` | Trigger volumes | `zone_interior` covers the walkable interior. |
 | `fx_<id>` | VFX or light anchors | `fx_chimney`, `fx_window_*`, `fx_campfire`, `fx_lamp`. |
 | `spawn_<id>` | Where the player appears | `spawn_door_inside`, `spawn_door_outside`, facing in degrees (0 = +Z). |
@@ -227,7 +227,7 @@ Blender or Blockbench (both free).
 ## 10. Done checklist
 
 - [ ] `npm run assets -- <name>` passes (validation + budget)
-- [ ] Browser screenshot reads well at 16 px per unit, with the front and right visible
+- [ ] Browser screenshot reads well at 16 px per unit from all four sides (`&spin=1`)
 - [ ] Silhouette and proportions match the request and reference
 - [ ] Only palette swatches and tiles. Warm, calm, with saturation on focal parts.
 - [ ] Special nodes present and correctly placed (try them in-game if a location uses the model)

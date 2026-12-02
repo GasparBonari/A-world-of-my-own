@@ -106,7 +106,8 @@ src/
     WorldCanvas.tsx                      🔲 <Canvas>, scene root, quality provider
     engine/
       PixelPipeline.tsx  pixelMath.ts    🔲 low-res target, snapping, post, upscale
-      CameraRig.tsx  cameraPresets.ts    🔲
+      CameraRig.tsx  cameraPresets.ts    🔲 diorama + explore modes
+      exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
       quality.ts  input.ts               🔲
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   🔲
@@ -186,8 +187,8 @@ are no empty required fields. Until the owner fills them in, files contain
 | Store | Holds | Persisted |
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `heroDismissed`, `menuOpen`, `open(id)`, `close()` | no |
-| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `audio: boolean` | localStorage |
-| `worldStore` | `status: "idle" \| "loading" \| "ready" \| "failed" \| "unsupported"`, `progress`, `travelTo(locationId)` request | no |
+| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `audio: boolean`, `preferredCamera: "diorama" \| "explore"` | localStorage |
+| `worldStore` | `status: "idle" \| "loading" \| "ready" \| "failed" \| "unsupported"`, `progress`, `travelTo(locationId)` request, camera `cameraMode: "diorama" \| "explore"`, `view: 0 \| 1 \| 2 \| 3` and `zoom: -1 \| 0` with `rotate(±1)` / `setZoom()` / `setCameraMode()` | no |
 | `playerStore` | `position`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()` | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
@@ -196,9 +197,10 @@ are no empty required fields. Until the owner fills them in, files contain
 
 - three.js Y-up. **1 unit = 1 metre.** Sea level `y = 0`.
 - North = −Z, east = +X. The island is centred at the origin, ~280 units across *(tune)*.
-- The camera looks from the **south-east** (from +X+Z toward −X−Z). Model
-  fronts face **+Z**, so they face the camera. Their right sides (+X) are
-  visible too.
+- In the **default view** the camera looks from the **south-east** (from
+  +X+Z toward −X−Z), so model fronts (+Z) and right sides (+X) face it. The
+  visitor can rotate the view in 90° steps (see Camera), so **every side of
+  every model can be seen**.
 - Model generators use the same axes (Y up, front +Z). There's no conversion
   anywhere. See MODEL_BRIEF.md.
 
@@ -211,14 +213,14 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
      s = max(2, round(sqrt(deviceW·deviceH / targetArea)))
      targetArea = 640×360 (medium/high) or 480×270 (low)        (tune)
      bufferW = ceil(deviceW / s) + 2,  bufferH = ceil(deviceH / s) + 2   (1 px margin)
-2. Snap the camera (pixelMath.snapCamera):
+2. Diorama camera only (orthographic). Snap the camera (pixelMath.snapCamera):
      project the desired camera position onto camera right R and up U,
      round each to a multiple of 1/PPU (PPU = 16 px per unit),
      keep the remainder (in buffer pixels, |r| < 0.5).
 3. Render the scene into the low-res target (colour + depth; normals per D11).
 4. Post pass at low res: outlines → colour grade (3D LUT) → ordered dither.
 5. Blit to the canvas with nearest filtering at scale s, shifted by
-   −remainder·s device pixels and cropped by the margin.
+   −remainder·s device pixels (0 for the explore camera) and cropped by the margin.
 6. HTML UI sits on top at native resolution.
 ```
 
@@ -227,6 +229,11 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
   `useFrame` with priority 1). `toneMapping = NoToneMapping`. Textures are
   sRGB and output is sRGB.
 - The orthographic frustum height in world units is `bufferH / PPU`.
+- **The pipeline is camera-agnostic.** The explore camera (perspective) uses
+  steps 1, 3, 4, 5 and 6 unchanged, without snapping. Outlines linearise depth
+  for perspective. Beyond ~25 units *(tune)* the material fades detail tiles
+  to their average colour (`atlas.json → averages`) to avoid distant moiré,
+  because nearest-sampled tiles under perspective minify badly.
 - Moving objects (the player) may also be snapped to the pixel grid in
   screen space if they shimmer.
 - `pixelMath.ts` is pure and unit-tested: scale and buffer selection, snap and
@@ -234,16 +241,29 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 
 ### Quality tiers (`engine/quality.ts`)
 
-| Tier | Target area | Shadows | Outlines | Scatter density | Water |
+| Tier | Target area | Shadows | Outlines | Scatter density | Water | Explore fog distance |
 |---|---|---|---|---|---|
-| low | 480×270 | blob decals | off | 40 % | stepped colour only |
-| medium | 640×360 | 1024 hard | on | 70 % | + shoreline foam |
-| high | 640×360 | 2048 hard | on | 100 % | + foam + swell |
+| low | 480×270 | blob decals | off | 40 % | stepped colour only | 60 |
+| medium | 640×360 | 1024 hard | on | 70 % | + shoreline foam | 90 |
+| high | 640×360 | 2048 hard | on | 100 % | + foam + swell | 120 |
 
 `auto` starts at medium and uses drei `PerformanceMonitor` to step down or up
 (at most one change per 10 s). The tier is shown and overridable in Settings.
 
 ## Camera (`world/engine/CameraRig.tsx`)
+
+Two modes (D21), switched with **V** or a button in the camera controls:
+
+| Mode | Camera | Used for |
+|---|---|---|
+| `diorama` (**default**) | Orthographic dimetric, pixel-snapped, 4 views, integer zoom | Landing, overview, menu travel, interiors, panels: crisp pixel art |
+| `explore` | Perspective third-person behind the player, free orbit | Walking around like a video game |
+
+`worldStore.cameraMode` holds the active mode. `settingsStore.preferredCamera`
+remembers the visitor's last choice (persisted). Switching uses a short dither
+dissolve, or an instant cut with reduced motion.
+
+### Diorama mode
 
 - Orthographic. Presets in `cameraPresets.ts`:
   `{ id, yawDeg, elevationDeg, scaleBoost }`. Default
@@ -252,13 +272,54 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 - Follows the player with a critically damped spring (`maath/easing.damp3`,
   ~0.25 s) and a small look-ahead in the movement direction. Snapping happens
   **after** damping.
-- **Zoom only by integer scale.** Interiors use `scaleBoost: +1`. The change
-  happens with a short dither dissolve (instant with reduced motion).
+- **Four views.** `view` 0–3 adds `view × 90°` to the preset yaw (default
+  45°, so 45°, 135°, 225° and 315°). Every view keeps the exact 2:1 pixel
+  lines. Q/E, the on-screen buttons, and a two-finger twist rotate one step.
+  The rotation is a ~350 ms eased spin around the player (shimmer during the
+  spin is acceptable), then snapping resumes. With reduced motion it's an
+  instant cut. Movement input is camera-relative, so controls stay intuitive
+  in every view. The sun stays fixed in the world, so some views are backlit
+  (ART_DIRECTION → Light).
+- **Zoom only by integer scale.** Scale offset = `zoom + scaleBoost`:
+  outdoors the visitor can step out one level (`zoom: -1`, mouse wheel, − / +,
+  pinch or a button) to see more of the island. Interiors add
+  `scaleBoost: +1`. Scale never drops below 2. On the low tier zoom-out is
+  disabled when it would exceed the buffer budget. Changes happen with a short
+  dither dissolve (instant with reduced motion). The view and zoom persist
+  while walking in and out of buildings.
 - `travelTo(locationId)`: damped flight to the location's camera anchor.
   It's an instant cut with reduced motion. The player teleports to the
   location spawn when farther than ~20 units, otherwise auto-walks.
-- No free rotation. Other presets (front-facing, mini-game cams, 90° steps)
-  can be added later without engine changes.
+- No free rotation in this mode (D20). Other presets (mini-game cams, vista
+  points) can be added later without engine changes.
+- `travelTo` keeps the current view unless the location's `cameraAnchor`
+  names a preferred `view` (e.g. the cabin desk is best seen from view 0).
+
+### Explore mode (third-person)
+
+- Perspective, FOV ~50°, sitting behind and above the player: distance ~7,
+  pitch ~18° down *(tune)*. Frame it so the character is ~70 px tall in the
+  buffer *(tune)*. Near ~0.3, far ~180, with fog hiding the far plane.
+- **Orbit:** drag with the mouse (pointer lock is optional), drag on the right
+  half of a touch screen, or hold Q/E (or the arrow buttons) for continuous
+  yaw. Pitch is clamped to 5°–60°. The mouse wheel or pinch picks one of two
+  distances (near / far). When the player moves and the visitor hasn't
+  touched the camera for ~2 s, it eases back behind the player.
+- Movement is camera-relative and the character turns toward its movement
+  direction (no strafing). The follow is damped on position and yaw, with no
+  head bob and no camera shake, which matters for motion sickness.
+- **Obstruction:** the camera never goes below `heightAt(x, z) + 0.5`. It
+  pushes in toward the player when a building's bounding box (from location
+  models) blocks the line of sight. Trees, props and other small occluders
+  between the camera and the player dither-fade (WorldMaterial `CUTAWAY`
+  fade, per mesh or instance) instead of pushing the camera.
+- **Automatic diorama:** entering an interior zone, starting menu travel or
+  opening a panel switches to diorama mode. Leaving the interior or closing
+  the panel restores `explore` if that was the visitor's mode.
+- The sky and horizon matter in this mode (Sky dome, far ocean, fog). The
+  shadow camera covers ~40 units around the player and fades beyond.
+- Reduced motion: allowed, with gentler damping and instant mode switches.
+  Diorama stays the default.
 
 ## Materials & atlas (`world/materials`)
 
@@ -273,7 +334,9 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
   from column 0.
 
 Unused cells are transparent. The generated index has the shape
-`{ cellSize: 16, atlasSize: 256, cells: { wood_2: [2, 0], ... }, emissiveRow: 7 }`.
+`{ cellSize: 16, atlasSize: 256, cells: { wood_2: [2, 0], ... }, emissiveRow: 7, averages: { tile_planks: "#a8683f", ... } }`.
+`averages` (added in roadmap 2.7) holds each tile's nearest-palette average
+colour, which the explore camera's distance fade uses.
 Cells are `[column, row]`, zero-based from the PNG's top-left. Tile keys use
 the `tile_` prefix, for example `tile_planks`.
 
@@ -392,7 +455,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 |---|---|
 | `ix_<id>` | Interactable anchor (Empty). Location config maps `<id>` → section id or action. Optional `extras.radius`. |
 | `col_box`, `col_circle` | Collider (Empty). Box: half-extents = scale x/z. Circle: radius = scale x. Rotation around Y respected. |
-| `cut_<group>` | Cutaway part, faded when the player is inside the matching zone (`roof`, `wall_front`…). |
+| `cut_<group>` | Cutaway part, faded when the player is inside the matching zone. `cut_roof` (and anything above the interior) always fades. Walls are named by their **outward side in model space**: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. A wall fades when its outward direction (after the location's `rotationY`) faces the current camera view, so the two walls nearest the camera are always the ones removed. |
 | `zone_<id>` | Trigger volume (Empty, cube display, scale = half-extents), e.g. `zone_interior`. |
 | `j_<joint>` | Character joint (Empty). See MODEL_BRIEF.md → Character. |
 | `fx_<id>` | Anchor for VFX sprites or lights (`fx_chimney`, `fx_lamp`). |
@@ -406,6 +469,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   plus scatter rules and free-standing props.
 - A location component loads its model(s), registers colliders, zones and
   interactables from node names, merges static geometry and handles cutaway.
+  Cutaway parts stay separate meshes (not merged) so they can fade per view.
 - **A new location = a model + a layout entry (+ a small component only if
   it has unique behaviour).** No engine changes.
 
@@ -458,8 +522,8 @@ paused and kept in memory, so the player returns to the same spot.
 | JS on content pages | ≤ 100 KB gz |
 | World chunk (three + R3F + world code) | ≤ 250 KB gz |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
-| Draw calls (island, medium) | ≤ 60 |
-| Triangles in view | ≤ 200k |
+| Draw calls (island, medium) | ≤ 60, measured in the worst case: zoomed-out diorama or explore looking across the island |
+| Triangles in view | ≤ 200k, same worst case (explore relies on fog distance and distance culling of scatter) |
 | Frame rate | 60 fps on a mid-range laptop iGPU (medium). ≥ 30 fps on a mid-range phone (low). |
 | Hero visible | before any world JS executes |
 
@@ -497,7 +561,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
-| D1 | **Camera: orthographic dimetric (yaw 45°, elevation 30°)**, preset-driven | Exact 2:1 pixel lines and visible depth. Other views can be added later as presets. |
+| D1 | **Default camera: orthographic dimetric (yaw 45°, elevation 30°)**, preset-driven, with **four 90° views** (D20) and an optional third-person explore mode (D21) | Exact 2:1 pixel lines and visible depth in every view. |
 | D2 | **Character: custom segmented (rigid-part) 3D model**, poses in TypeScript at 12 fps stepped | No skin weights or rig retargeting, which AI-made models get wrong. Pixel art comes from the pipeline. Any direction is free. Animations are code. |
 | D3 | **3D models are TypeScript generators** (`art/models`, helper lib `art/lib/mw`) written by coding agents (Codex, Claude Code) or by hand. No Blender required. Hand-made or third-party glTF comes in through `importGltf` + `remapToPalette`. ChatGPT only for concept art. (Revised 2026-12-02: was Blender Python scripts.) | Same language and toolchain as the app, runs anywhere (including cloud agents and the host's build), type-checked palette names, reproducible, diffable, parametric and validated. The build uses ES modules for three.js in Node. |
 | D4 | **Free hosting and free (sub)domain**. Site URL in `NEXT_PUBLIC_SITE_URL`. | €0 budget. Switching later is one variable. |
@@ -516,3 +580,5 @@ Deliberate choices. Change them here first if you change your mind.
 | D17 | **Volcanic island with altitude biomes** | Makes the beach and the snowy peak coherent on one island. The biome shader colours by height. |
 | D18 | **Agent instructions live in the repository.** Next.js-managed guidance and upgrade reminders are disabled. | Keep `AGENTS.md` under owner control and use the roadmap for updates. |
 | D19 | **Quantise positions and normals only** before meshopt. Keep both atlas UV sets as authored floats. | Cell IDs are exact integers and in-cell coordinates repeat in metres. The texture-free world material has no texture transform to undo UV quantisation. [glTF Transform quantise options](https://gltf-transform.dev/modules/functions/functions/quantize) |
+| D20 | **Diorama mode: 90° rotation steps and one zoom-out step** (owner, 2026-12-02; free third-person added as a separate mode by D21). Every model is finished on all four sides. Cutaway walls are chosen by view direction. | Better browsing (look behind buildings, see more of the island) while keeping crisp pixels: a free or perspective camera brings back shimmer, needs camera controls that are awkward on touch, gets blocked by trees and walls, and breaks the diorama overview. Decided before most models exist, so "all sides finished" costs little now. |
+| D21 | **Two camera modes: `diorama` (default) and `explore` (third-person)** (owner, 2026-12-02) | The owner wants a video-game feel. Diorama stays the default for the crisp pixel-art look, the 30-second visitor, menu travel and interiors. Explore adds free third-person walking through the same low-res pipeline without snapping (a softer, *A Short Hike*-like look), with distance detail fade and fog to keep it clean. Interiors and panels always use diorama, so the cutaway and readability stay simple. |

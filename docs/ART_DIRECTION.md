@@ -33,6 +33,64 @@ painterly perspective, and we rebuild everything on our grid and palette.
 Never ship a reference image as an asset. When a reference contradicts a rule
 here, the rule wins, unless the owner updates it.
 
+### Reference notes (2026-12-02)
+
+The references are 2D pixel paintings, denser and finer than the game will be.
+At 16 px per unit, the game reads **chunkier and simpler**: fewer, bigger
+details, with the same palette, light and mood.
+
+- **`character.webp`**: proportions (≈ 3 heads), the big spiky brown hair
+  silhouette, off-white oversized tee, olive cargo shorts, black-and-white
+  chunky sneakers with white socks, black watch and backpack. The written
+  description wins where they differ: add **light stubble** (a slightly darker
+  jaw shade) and make the **short mullet** visible at the back. Skin in the
+  image is too orange; use the `skin` ramp's lighter, tanned tones.
+- **`cabin-exterior.webp`**: the target for model 1.6. A log cabin with round
+  log ends at the corners, a thick terracotta tiled gable roof, a stone
+  chimney with smoke, and a front porch (left half of the front) with a bench,
+  plants and a lantern. A big door, warm glowing windows on the front and
+  right side, two surfboards and a crate against the front-right wall. A
+  rope-and-post fence along a dirt path down to the beach, warm purple-brown
+  boulders, palms on the beach side, broadleaf and pines behind, red
+  hibiscus and small white and purple flowers.
+- **`island-overview.webp`**: the layout matches SPEC §4: peak back-left,
+  waterfall and river with a wooden bridge, campsite (campervan, tent,
+  campfire) on the left, cabin centre-right, lighthouse with a keeper's
+  house on the right headland, beach in front. Take from it: **a rocky cliff
+  coastline** with boulders in the water around most of the island, and a
+  sandy beach only along the front. Dense vegetation everywhere, palms low,
+  broadleaf in the middle, pines high, snow on top. Also the sky: a
+  pink-to-violet gradient with warm clouds.
+- **`cabin-interior.webp`**: the target for the cutaway and furniture
+  (5.1–5.2). The desk with computer, lamp and mug sits under the window on
+  the back-left wall, and the bookshelf sits in the corner. Surfboards,
+  snowboard, the world map with pinned photos, a lantern, the armchair with
+  blanket, the wood stove with logs and the backpack on a hook are on the
+  back-right wall. A coffee table on a patterned rug sits in the centre, with
+  a suitcase covered in travel stickers. **Change:** the notebook, documents
+  and phone are all on one coffee table in the image. Spread them out so
+  each interactable has its own spot (e.g. documents in a desk tray, phone
+  on a side table), keeping each at least 1.2 units from the next.
+
+## Two camera looks
+
+The same world, palette, light, materials and outlines in two cameras
+(ARCHITECTURE → Camera):
+
+- **Diorama** (default, the identity of the site): orthographic, pixel-snapped,
+  crisp pixel art. Every rule in *Pixel rules* applies fully. Judge the look
+  here first.
+- **Explore** (third-person): perspective through the same low-res buffer.
+  Texels near the camera appear bigger than screen pixels and some shimmer
+  while the camera turns. That's accepted, and the result is a softer,
+  chunkier pixel look (think *A Short Hike*). To keep it clean: fog in palette
+  colours, detail tiles fading to flat colour in the distance, no tiny
+  high-contrast details on large surfaces, and a sky that matters (pink-violet
+  gradient with dithered bands and chunky clouds, as in the references).
+  From ground level visitors see **undersides** (roof overhangs, porch
+  ceilings, tree canopies), which must be closed and coloured, never open or
+  blank.
+
 ## The hybrid: what is 3D, what is pixel art
 
 | Real 3D geometry (through the pipeline) | 2D pixel art |
@@ -51,14 +109,16 @@ asset "look pixelated" by itself.
 2. **Buffer ≈ 640×360** on desktop, scaled by an integer. Never non-integer,
    never smoothed.
 3. **Camera dimetric 45° / 30°**, orthographic. Ground lines run at 2:1.
-   Model fronts (+Z) and right sides (+X) face the viewer.
+   The default view sees model fronts (+Z) and right sides (+X). The visitor
+   can rotate in 90° steps, so **every model is finished on all four sides**
+   (the front can still be the richest).
 4. **No mipmaps, nearest filtering, no MSAA.** Edges are hard pixel stairs.
 5. **Minimum feature size: 2 px = 0.125 units.** Anything thinner flickers or
    vanishes. Prefer ≥ 0.25 for anything that must read (handles, frames,
    chair legs). Exaggerate small props.
 6. **Stepped motion.** The character animates at 12 fps and VFX at 8–12 fps.
    Wind sway and water flow are continuous but low amplitude.
-7. **Camera locked to the pixel grid** (snapping). Static scenery never shimmers.
+7. **Camera locked to the pixel grid** (snapping) in diorama mode. Static scenery never shimmers there. The explore camera is the documented exception (see Two camera looks).
 
 ## Palette
 
@@ -115,9 +175,11 @@ Step 0.5 starts with `planks`, `logs`, `shingles`, `cobbles`, `bark`,
 
 ## Light
 
-- **One warm sun** (golden hour: low, from the south-west, so the camera
-  sees lit fronts with long shadows to the north-east *(tune)*), plus sky and
-  ground ambient.
+- **One warm sun** (golden hour: low, from the south-west, so the default
+  view sees lit fronts with long shadows to the north-east *(tune)*), plus sky
+  and ground ambient. The sun is fixed in the world, so rotated views can be
+  backlit: tune ambient so shadowed faces stay readable (never below the
+  `_1` shade of their ramp) and enjoy the rim-lit silhouettes.
 - **3 light bands**: lit, mid, shadow *(tune)*. Hard edges, no gradients.
   Dithering only at the band borders on large surfaces.
 - **Hard shadows** with crisp pixel edges, warm tinted.
@@ -138,6 +200,9 @@ Step 0.5 starts with `planks`, `logs`, `shingles`, `cobbles`, `bark`,
 
 - **Chunky and slightly exaggerated.** Thick roofs, fat trunks, oversized
   doors and windows, generous overhangs. Readable silhouettes beat accuracy.
+- **Finished from every side.** Backs get real detail too (a back window, a
+  woodpile, a water barrel, a back door), so rotating the view is rewarding
+  and never shows a blank wall.
 - **Low poly, flat shaded.** Bevels only if they're ≥ 0.125 units (2 px).
   Cylinders use 6–8 sides, and 12 only for big round features.
 - **Slight irregularity** (a leaning post, uneven logs, varied tree heights)
@@ -234,6 +299,8 @@ portfolio.
 Before ticking a visual step, check the screenshot for:
 
 - [ ] Pixels crisp, scale integer, no blur, no shimmer when the camera moves
+- [ ] Looks good from all four views and in the zoomed-out view
+- [ ] In explore mode at ground level: clean distance (fog, no moiré), closed undersides, sky matches
 - [ ] Every colour from the palette, with warm (not grey) shadows
 - [ ] Silhouettes readable, nothing thinner than 2 px flickering
 - [ ] Outlines are 1 px with darker outer edges and lighter inner creases
