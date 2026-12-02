@@ -110,11 +110,14 @@ src/
     WorldCanvas.tsx                       ✅ <Canvas>, scene root
                                          🔲 quality provider
     engine/
-      PixelPipeline.tsx  pixelMath.ts    🔲 low-res target, snapping, post, upscale
+      PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
+                                         ✅ low-res target, snapping, nearest upscale
+                                         🔲 low-res post effects
       cameraPresets.ts                   ✅ dimetric preset
       CameraRig.tsx                      🔲 diorama + explore modes
       exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
-      quality.ts  input.ts               🔲
+      quality.ts                         ✅ buffer target areas; 🔲 tier switching
+      input.ts                           🔲
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   🔲
       post.glsl.ts  water.glsl.ts        🔲
@@ -129,6 +132,7 @@ src/
     collision/    colliders.ts  resolve.ts  🔲 pure TS
     interaction/  registry.ts  Interactables.tsx  🔲
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
+                  LabCameraPan.tsx       ✅ lab-only camera panning
                   Diorama.tsx            🔲 dev-only diorama scene
   games/                                 🔲 later: core/, snowboard/, surf/
   audio/                                 🔲 later
@@ -152,7 +156,7 @@ src/
 | `/` | Hero (HTML, instant) + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
 | `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
-| `/lab` | Dev-only viewer. `?model=<name>` renders one model, `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. The static export omits the route. |
+| `/lab` | Dev-only viewer. `?model=<name>` renders one model, `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. `scale=<integer>` overrides the fitted scale, and `cam=persp` selects the perspective camera. The static export omits the route. |
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
@@ -223,15 +227,16 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 2. Diorama camera only (orthographic). Snap the camera (pixelMath.snapCamera):
      project the desired camera position onto camera right R and up U,
      round each to a multiple of 1/PPU (PPU = 16 px per unit),
-     keep the remainder (in buffer pixels, |r| < 0.5).
+     keep desired − snapped as the remainder in buffer pixels (−0.5 ≤ r < 0.5).
 3. Render the scene into the low-res target (colour + depth; normals per D11).
 4. Post pass at low res: outlines → colour grade (3D LUT) → ordered dither.
-5. Blit to the canvas with nearest filtering at scale s, shifted by
-   −remainder·s device pixels (0 for the explore camera) and cropped by the margin.
+5. Center the scaled buffer, shift it by −remainder·s (0 for perspective),
+   then round its origin to the nearest device pixel. Blit with nearest
+   filtering at scale s, cropping the margin at the canvas edges.
 6. HTML UI sits on top at native resolution.
 ```
 
-- The canvas uses `dpr = window.devicePixelRatio` and
+- The canvas follows `window.devicePixelRatio` as it changes and uses
   `gl = { antialias: false }`. The pipeline owns the final render (R3F
   `useFrame` with priority 1). `toneMapping = NoToneMapping`. Textures are
   sRGB and output is sRGB.
@@ -543,6 +548,10 @@ page total 243 KB gzipped, including Three.js and R3F. The initial scripts
 contain no Three.js. The dev lab bench uses 4 draw calls (5 with its grid)
 and 38 triangles including the ground plane.
 
+Pixel pipeline (1.2): the deferred world scripts total 243.3 KB gzipped.
+The lab bench uses 5 draw calls (6 with its grid) and 40 triangles, including
+the fullscreen blit.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -578,7 +587,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D3 | **3D models are TypeScript generators** (`art/models`, helper lib `art/lib/mw`) written by coding agents (Codex, Claude Code) or by hand. No Blender required. Hand-made or third-party glTF comes in through `importGltf` + `remapToPalette`. ChatGPT only for concept art. (Revised 2026-12-02: was Blender Python scripts.) | Same language and toolchain as the app, runs anywhere (including cloud agents and the host's build), type-checked palette names, reproducible, diffable, parametric and validated. The build uses ES modules for three.js in Node. |
 | D4 | **Free hosting and free (sub)domain**. Site URL in `NEXT_PUBLIC_SITE_URL`. | €0 budget. Switching later is one variable. |
 | D5 | **All projects presented equally**, no featured tier | Owner decision. |
-| D6 | **Render low-res + nearest upscale with camera snapping**, not a pixelation post effect | Real pixel art, no shimmer, and ~1/9–1/16 of the fill cost. |
+| D6 | **Render low-res, snap the ortho camera, and upscale with nearest filtering.** Round the blit origin to a device pixel after applying the snap remainder. | Static scenery keeps its pixel pattern during a pan. Scene shading uses about 1/s² of the native pixels, followed by one fullscreen blit. |
 | D7 | **One atlas + one WorldMaterial; two UV sets (in-cell + cell origin)** | Style cohesion by construction, merged draw calls, repeating tiles without separate textures. |
 | D8 | **No Rapier**: height field + 2D colliders | ~1.5 MB of WASM saved. Deterministic and testable. Walking doesn't need rigid bodies. |
 | D9 | **No GSAP, no react-postprocessing** | Damping covers camera motion and CSS covers UI. One custom post pass instead of a composer. |

@@ -105,7 +105,8 @@ asset "look pixelated" by itself.
 
 ## Pixel rules
 
-1. **16 px per world unit (PPU 16).** A 1 m cube face is 16 px wide on screen.
+1. **16 buffer pixels per world unit (PPU 16).** A one-metre span along either
+   diorama camera-plane axis covers 16 buffer pixels. Oblique faces are foreshortened.
 2. **Buffer ≈ 640×360** on desktop, scaled by an integer. Never non-integer,
    never smoothed.
 3. **Camera dimetric 45° / 30°**, orthographic. Ground lines run at 2:1.

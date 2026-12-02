@@ -15,6 +15,8 @@ export type LabOptions = {
   model: string;
   grid: boolean;
   spin: boolean;
+  perspective: boolean;
+  scaleOverride?: number;
 };
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas").then((module) => module.WorldCanvas), {
@@ -68,7 +70,7 @@ export function WorldMount({ lab }: { lab?: LabOptions }) {
   if (status !== "loading" && status !== "ready") return null;
 
   return (
-    <div className={styles.viewport}>
+    <div className={styles.viewport} data-lab={lab ? "" : undefined}>
       <WorldErrorBoundary>
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>

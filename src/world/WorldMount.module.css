@@ -3,6 +3,14 @@
   inset: 0;
 }
 
+.viewport canvas {
+  image-rendering: pixelated;
+}
+
+.viewport[data-lab] canvas {
+  touch-action: none;
+}
+
 .notice,
 .loading {
   margin: 1rem;

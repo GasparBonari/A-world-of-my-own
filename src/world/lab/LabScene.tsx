@@ -9,6 +9,7 @@ import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import type { LabOptions } from "../WorldMount";
 import { DebugOverlay } from "./DebugOverlay";
+import { LabCameraPan } from "./LabCameraPan";
 
 function LoadingProgress() {
   const progress = useProgress((state) => state.progress);
@@ -22,17 +23,15 @@ function LoadingProgress() {
   return null;
 }
 
-function LabModel({ model, spin }: Pick<LabOptions, "model" | "spin">) {
+function LabModel({ model, spin, reducedMotion }: Pick<LabOptions, "model" | "spin"> & {
+  reducedMotion: () => boolean;
+}) {
   const { scene } = useGLTF(`/assets/gen/models/${model}.glb`, false);
   const group = useRef<Group>(null);
   const spinTime = useRef(0);
-  const motionPreference = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)"), []);
 
   useFrame((_, delta) => {
-    if (!spin || !group.current) return;
-
-    const { reducedMotion } = useSettingsStore.getState();
-    if (reducedMotion === "on" || (reducedMotion === "system" && motionPreference.matches)) return;
+    if (!spin || !group.current || reducedMotion()) return;
 
     spinTime.current = (spinTime.current + delta) % 8;
     group.current.rotation.y = Math.floor(spinTime.current / 2) * (Math.PI / 2);
@@ -46,6 +45,14 @@ function LabModel({ model, spin }: Pick<LabOptions, "model" | "spin">) {
 }
 
 export function LabScene({ model, grid, spin, children }: LabOptions & { children: ReactNode }) {
+  const reducedMotion = useMemo(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    return () => {
+      const { reducedMotion } = useSettingsStore.getState();
+      return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
+    };
+  }, []);
+
   return (
     <Suspense fallback={<LoadingProgress />}>
       <color attach="background" args={[palette.paper[3]]} />
@@ -56,7 +63,8 @@ export function LabScene({ model, grid, spin, children }: LabOptions & { childre
         <meshLambertMaterial color={palette.rock[2]} />
       </mesh>
       {grid && <gridHelper args={[4, 4, palette.rock[0], palette.rock[1]]} position-y={0.005} />}
-      <LabModel model={model} spin={spin} />
+      <LabModel model={model} spin={spin} reducedMotion={reducedMotion} />
+      <LabCameraPan reducedMotion={reducedMotion} />
       <DebugOverlay />
       {children}
     </Suspense>

@@ -151,7 +151,7 @@ on top until the owner approves it (1.8).
     fine at this stage). The content bundle on `/` doesn't include three
     (check the build output).
 
-- [ ] **1.2 Pixel pipeline**
+- [x] **1.2 Pixel pipeline**
   - Files: `src/world/engine/pixelMath.ts`, `pixelMath.test.ts`,
     `src/world/engine/PixelPipeline.tsx`, `src/world/engine/quality.ts`
   - Do: implement ARCHITECTURE → Rendering pipeline steps 1, 2, 3, 5 (post comes
@@ -501,3 +501,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — Camera: 90° rotation steps and an outdoor zoom-out step added; models finished on all four sides; cutaway walls chosen by view (D20, new step 2.6).
 - 2026-12-02 — 0.7 added the Chromium screenshot command with headless WebGL, a configurable viewport, and a 15-second readiness fallback.
 - 2026-12-02 — 1.1 added the lazy WebGL2 mount and dimetric bench lab with a unit grid, stepped rotation, render stats, and first-frame readiness. The static export omits the lab (D22).
+- 2026-12-02 — 1.2 added a shared low-resolution colour and depth buffer, device-pixel nearest upscaling, diorama camera snapping, and lab controls for panning, scale and perspective.

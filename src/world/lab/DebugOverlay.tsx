@@ -10,24 +10,31 @@ export function DebugOverlay() {
   const readout = useRef<HTMLParagraphElement>(null);
 
   useLayoutEffect(() => {
-    let startFrame = gl.info.render.frame;
+    let previousFrame = gl.info.render.frame;
+    let frames = 0;
     let startTime = performance.now();
 
     return addAfterEffect((time) => {
       const { frame, calls, triangles } = gl.info.render;
       const elapsed = time - startTime;
-      if (!readout.current || frame === startFrame) return;
+      if (!readout.current || frame === previousFrame) return;
+      previousFrame = frame;
+      frames++;
       if (readout.current.textContent && elapsed < 250) return;
 
-      const fps = elapsed >= 250 ? Math.round(((frame - startFrame) * 1000) / elapsed) : "—";
+      const fps = elapsed >= 250 ? Math.round((frames * 1000) / elapsed) : "—";
       readout.current.textContent = `${fps} FPS · ${calls} draw calls · ${triangles} triangles`;
-      startFrame = frame;
+      frames = 0;
       startTime = time;
     });
   }, [gl]);
 
   return (
-    <Html fullscreen className={styles.overlay}>
+    <Html
+      fullscreen
+      calculatePosition={(_, __, { width, height }) => [width / 2, height / 2]}
+      className={styles.overlay}
+    >
       <p className={styles.readout} ref={readout} />
     </Html>
   );

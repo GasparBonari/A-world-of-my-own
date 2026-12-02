@@ -4,6 +4,7 @@ import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
 import { lazy, Suspense, useLayoutEffect } from "react";
 import { useWorldStore } from "../state/worldStore";
 import { dimetric } from "./engine/cameraPresets";
+import { PixelPipeline } from "./engine/PixelPipeline";
 import type { LabOptions } from "./WorldMount";
 
 const LabScene = process.env.NODE_ENV === "development"
@@ -13,11 +14,21 @@ const LabScene = process.env.NODE_ENV === "development"
 const yaw = (dimetric.yawDeg * Math.PI) / 180;
 const elevation = (dimetric.elevationDeg * Math.PI) / 180;
 const distance = 10;
-const cameraPosition: [number, number, number] = [
-  distance * Math.cos(elevation) * Math.sin(yaw),
-  distance * Math.sin(elevation),
-  distance * Math.cos(elevation) * Math.cos(yaw),
-];
+const dioramaCamera = {
+  position: [
+    distance * Math.cos(elevation) * Math.sin(yaw),
+    distance * Math.sin(elevation),
+    distance * Math.cos(elevation) * Math.cos(yaw),
+  ] as [number, number, number],
+  near: 0.1,
+  far: 100,
+};
+const perspectiveCamera = {
+  position: [2.4, 1.55, 3.8] as [number, number, number],
+  fov: 50,
+  near: 0.3,
+  far: 100,
+};
 
 function FirstFrame() {
   const gl = useThree((state) => state.gl);
@@ -37,16 +48,20 @@ function FirstFrame() {
 }
 
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
+  const perspective = lab?.perspective ?? false;
+
   return (
     <Canvas
+      key={perspective ? "perspective" : "orthographic"}
       aria-hidden="true"
-      orthographic
+      orthographic={!perspective}
       flat
-      camera={{ position: cameraPosition, zoom: 96, near: 0.1, far: 100 }}
+      camera={perspective ? perspectiveCamera : dioramaCamera}
       gl={{ antialias: false }}
-      dpr={window.devicePixelRatio}
+      dpr={[0, Infinity]}
       frameloop={lab ? "always" : "demand"}
     >
+      <PixelPipeline scaleOverride={lab?.scaleOverride} />
       <Suspense fallback={null}>
         {lab && LabScene ? (
           <LabScene {...lab}>
