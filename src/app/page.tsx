@@ -1,0 +1,13 @@
+import styles from "./HomePage.module.css";
+
+// TODO(owner): Confirm the display name for the portfolio.
+const displayName = "Gaspar";
+
+export default function HomePage() {
+  return (
+    <main className={styles.hero}>
+      <h1>{displayName}</h1>
+      <p>An explorable island and personal portfolio are in development.</p>
+    </main>
+  );
+}

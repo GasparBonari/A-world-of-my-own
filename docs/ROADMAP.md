@@ -10,8 +10,9 @@ Claude Code) and humans work **top to bottom, one step at a time**.
    stop and say which.
 2. Read the docs the step links to. Build **only** that step.
 3. Meet every **Accept** criterion, then run `npm run check`.
-4. Visual steps: run `npm run shot`, compare with `docs/art-references/` and
-   the ART_DIRECTION review checklist, and list the main differences.
+4. Visual steps: capture a browser screenshot. Use `npm run shot` starting in
+   0.7. Compare with the ART_DIRECTION review checklist and any matching
+   reference in `docs/art-references/`, and list the main differences.
 5. Tick the box (`- [x]`) and add one line under **Changelog**. **Don't
    commit.** Suggest a message instead, e.g.
    `feat(render): 1.2 pixel pipeline with camera snapping`.
@@ -30,14 +31,15 @@ when Phase 6 is done.
 
 ## Phase 0 — Foundation
 
-- [ ] **0.1 Tools (owner)**
+- [x] **0.1 Tools (owner)**
   - Node ≥ 20.9 (`node --version`). Nothing else is needed to build.
   - Optional now, needed at 0.4: a GitHub repo and a free Cloudflare account.
 
-- [ ] **0.2 Scaffold**
-  - Files: `package.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`,
-    `vitest.config.mts`, `.gitignore`, `.nvmrc`, `.env.example`,
-    `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `README.md`
+- [x] **0.2 Scaffold**
+  - Files: `package.json`, `package-lock.json`, `next.config.ts`, `tsconfig.json`,
+    `eslint.config.mjs`, `vitest.config.mts`, `.gitignore`, `.nvmrc`, `.env.example`,
+    `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `README.md`,
+    `art/LICENSES.md` (font licences)
   - Do:
     - Next.js 16 (App Router, TS strict, ESLint), React 19, Vitest, `tsx`
       (runs the TS scripts). npm. `tsconfig` includes `art/` and `scripts/`.
@@ -45,9 +47,9 @@ when Phase 6 is done.
       `reactStrictMode: true`. Dev server on port 3010.
     - Scripts: `dev`, `build`, `lint`, `typecheck`, `test`, `gen`, `check`
       (`lint && typecheck && test && build`), with `predev` and `prebuild`
-      running `gen`. Until 0.5/0.6 exist, `gen` is a no-op script.
+      running `gen`. Until 0.5, `gen` is a no-op script.
     - `globals.css`: `--mw-*` tokens from ART_DIRECTION → UI. Fonts Pixelify
-      Sans + Inter via `next/font/google`.
+      Sans + Inter via `next/font/google`. List both licences in `art/LICENSES.md`.
     - `.env.example`: `NEXT_PUBLIC_SITE_URL=http://localhost:3010`.
     - `.gitignore`: `node_modules`, `.next`, `out`, `public/assets/gen`, `art/build`, `art/vendor/*/raw`,
       `.env*.local`, Playwright output.
@@ -441,3 +443,4 @@ on top until the owner approves it (1.8).
 
 - 2026-12-02 — Docs created (SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP, AGENTS).
 - 2026-12-02 — Models switched from Blender Python scripts to TypeScript generators, with generated assets not committed (D3, D15).
+- 2026-12-02 — 0.2 Scaffold: added the static Next.js app, placeholder hero with Pixelify Sans and Inter, and npm checks.

@@ -35,9 +35,10 @@ visual identity.
    big, split it in the roadmap first (`2.3a`, `2.3b`).
 3. Run `npm run check` (lint + typecheck + tests + asset generation and validation + build).
    It must pass before you hand the work back.
-4. Visual steps (anything that renders): take a screenshot (`npm run shot`)
-   and compare it with the matching reference in `docs/art-references/` and
-   with ART_DIRECTION.md. List the main remaining differences in your summary.
+4. Visual steps (anything that renders): take a screenshot (`npm run shot`
+   starting in 0.7, or directly in a browser before then). Compare it with
+   ART_DIRECTION.md and with any matching reference in `docs/art-references/`.
+   List the main remaining differences in your summary.
 5. Tick the step in `ROADMAP.md`, add a Changelog line at the bottom, and
    update the ✅/🔲 status in `ARCHITECTURE.md → Folder layout` if you added
    files.

@@ -1,0 +1,15 @@
+/node_modules/
+/.next/
+/out/
+/next-env.d.ts
+*.tsbuildinfo
+
+/public/assets/gen/
+/art/build/
+/art/vendor/*/raw/
+
+.env
+.env*.local
+/playwright-report/
+/playwright/.cache/
+/test-results/

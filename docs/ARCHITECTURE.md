@@ -60,15 +60,19 @@ Status: ✅ exists · 🔲 planned.
 
 ```
 AGENTS.md  CLAUDE.md                     ✅ agent rules
+README.md                                ✅ setup and commands
+package.json  package-lock.json          ✅ npm scripts and dependencies
+next.config.ts  tsconfig.json  eslint.config.mjs  vitest.config.mts   ✅ build and tooling config
+.gitignore  .nvmrc  .env.example         ✅ local setup
 docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP
 docs/art-references/                     🔲 concept art (owner)
-art/                                     🔲 asset SOURCES (not served)
+art/                                     ✅ asset SOURCES (not served)
   palette/palette.json                   🔲 ramps → hex (single source of colour)
   palette/tiles/*.tile.txt | *.png       🔲 16×16 detail tiles (planks, shingles…)
   lib/mw/                                🔲 model helper library (geometry, paint, nodes, GLB document)
   models/*.ts                            🔲 one generator per model (or model family)
   models/manifest.ts                     🔲 model name → module, category, params
-  LICENSES.md                            🔲 third-party assets and their licences
+  LICENSES.md                            ✅ third-party assets and their licences
   vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
   build/                                 🔲 git-ignored: screenshots and scratch output
 scripts/
@@ -82,8 +86,9 @@ public/
   cv.pdf                                 🔲 owner
 src/
   app/
-    layout.tsx  globals.css              🔲 fonts, tokens, metadata, <Menu/>
-    page.tsx                             🔲 "/" hero + <WorldMount/> + panel host
+    layout.tsx  globals.css              ✅ fonts, tokens, metadata
+    page.tsx  HomePage.module.css        ✅ "/" placeholder hero
+                                        🔲 <Menu/>, <WorldMount/>, panel host
     about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
     lab/                                 🔲 dev-only model/material viewer (404 in production)
     sitemap.ts  robots.ts                🔲
@@ -256,7 +261,7 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 
 ## Materials & atlas (`world/materials`)
 
-**Atlas.** `public/assets/atlas.png` is 256×256, a grid of **16×16 px cells**
+**Atlas.** `public/assets/gen/atlas.png` is 256×256, a grid of **16×16 px cells**
 (16×16 cells, cell = 1 world unit at 16 PPU):
 
 - rows 0–6: **swatches**: every palette ramp shade is one solid cell, 4 ramps per row;
@@ -444,6 +449,10 @@ paused and kept in memory, so the player returns to the same spot.
 | Frame rate | 60 fps on a mid-range laptop iGPU (medium). ≥ 30 fps on a mid-range phone (low). |
 | Hero visible | before any world JS executes |
 
+Scaffold baseline (0.2, Next.js 16.5.0): the modern-browser scripts on `/`
+total about 137 KB gzipped. Measure the separate content routes against the
+100 KB budget when they are added in 4.3.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -462,9 +471,10 @@ and pausing when the tab is hidden.
 ## Testing & screenshots
 
 - Vitest for every pure module and for content validation.
-- `npm run shot -- "/lab?model=cabin" out.png` uses Playwright Chromium
-  (headless, SwiftShader WebGL) against a running `npm run dev`. Visual steps
-  attach a screenshot comparison to their summary.
+- From 0.7, `npm run shot -- "/lab?model=cabin" out.png` uses Playwright
+  Chromium (headless, SwiftShader WebGL) against a running `npm run dev`.
+  Before 0.7, capture screenshots directly in a browser. Visual steps attach
+  a screenshot comparison to their summary.
 - `npm run gen` validates every model and the atlas. A failing model fails `dev`, `build` and `check`.
 
 ## Decisions
@@ -490,3 +500,4 @@ Deliberate choices. Change them here first if you change your mind.
 | D15 | **Generated assets are not committed**: `npm run gen` runs before `dev` and `build`, output in git-ignored `public/assets/gen/` | No tooling beyond npm, so the host can build them. Assets can never drift from source, and review happens on the generator diff. |
 | D16 | **Mini-games are separate scenes** entered from the island | An island-scale slope or wave gives a few seconds of play. Rules stay out of the world. |
 | D17 | **Volcanic island with altitude biomes** | Makes the beach and the snowy peak coherent on one island. The biome shader colours by height. |
+| D18 | **Agent instructions live in the repository.** Next.js-managed guidance and upgrade reminders are disabled. | Keep `AGENTS.md` under owner control and use the roadmap for updates. |

@@ -1,0 +1,27 @@
+:root {
+  --mw-paper: #fbf3df;
+  --mw-ink: #2a1f2d;
+  --mw-ink-soft: #5c4a4a;
+  --mw-wood: #7a4a32;
+  --mw-accent: #e08d3c;
+  --mw-sea: #1f6072;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--mw-paper);
+  color: var(--mw-ink);
+  font-family: var(--mw-font-body), sans-serif;
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mw-accent);
+  outline-offset: 3px;
+}
