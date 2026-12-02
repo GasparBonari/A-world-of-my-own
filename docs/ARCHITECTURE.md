@@ -28,7 +28,8 @@ change.
 
 - **Content** is plain typed data. Pages and panels render it with the same
   section components.
-- **The world** is a dynamically imported client bundle mounted only on `/`.
+- **The world** is a dynamically imported client bundle mounted on `/` and
+  in the development-only `/lab` viewer.
   It talks to the UI only through stores (`open(id)`, focused interactable,
   loading state).
 - **Assets** are generated from source in `art/` by `npm run gen` (palette
@@ -65,7 +66,7 @@ package.json  package-lock.json          ✅ npm scripts and dependencies
 next.config.ts  tsconfig.json  eslint.config.mjs  vitest.config.mts   ✅ build and tooling config
 .gitignore  .nvmrc  .env.example         ✅ local setup
 docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP
-docs/art-references/                     🔲 concept art (owner)
+docs/art-references/                     ✅ concept art (owner)
 art/                                     ✅ asset SOURCES (not served)
   palette/palette.json                   ✅ ramps → hex (single source of colour)
   palette/tiles/*.tile.txt | *.png       ✅ 16×16 detail tiles (planks, shingles…)
@@ -88,10 +89,10 @@ public/
 src/
   app/
     layout.tsx  globals.css              ✅ fonts, tokens, metadata
-    page.tsx  HomePage.module.css        ✅ "/" placeholder hero
-                                        🔲 <Menu/>, <WorldMount/>, panel host
+    page.tsx  HomePage.module.css        ✅ "/" placeholder hero and <WorldMount/>
+                                        🔲 <Menu/>, panel host
     about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
-    lab/                                 🔲 dev-only model/material viewer (404 in production)
+    lab/page.dev.tsx                      ✅ dev-only model viewer (404 in production)
     sitemap.ts  robots.ts                🔲
   content/                               🔲 typed data only, imports nothing from world/ui/games
     types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
@@ -100,13 +101,18 @@ src/
   ui/
     sections/                            🔲 AboutSection, ProjectsSection, ProjectDetail… (used by pages AND panels)
     Menu  Panel  PanelHost  Hero  Prompt  TouchControls  Settings  Loader   🔲
-  state/                                 🔲 uiStore, settingsStore, playerStore, interactionStore, worldStore
+  state/
+    settingsStore.ts  worldStore.ts      ✅ reduced motion preference, world loading state
+    uiStore.ts  playerStore.ts  interactionStore.ts  🔲
   world/
-    WorldMount.tsx                       🔲 WebGL2 detection, dynamic import, fallback, lite mode
-    WorldCanvas.tsx                      🔲 <Canvas>, scene root, quality provider
+    WorldMount.tsx  WorldMount.module.css ✅ WebGL2 detection, dynamic import, loading and fallback
+                                         🔲 lite mode
+    WorldCanvas.tsx                       ✅ <Canvas>, scene root
+                                         🔲 quality provider
     engine/
       PixelPipeline.tsx  pixelMath.ts    🔲 low-res target, snapping, post, upscale
-      CameraRig.tsx  cameraPresets.ts    🔲 diorama + explore modes
+      cameraPresets.ts                   ✅ dimetric preset
+      CameraRig.tsx                      🔲 diorama + explore modes
       exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
       quality.ts  input.ts               🔲
     materials/
@@ -122,7 +128,8 @@ src/
     player/       Player.tsx  controller.ts  character.ts  poses/*.ts  poseSampler.ts  🔲
     collision/    colliders.ts  resolve.ts  🔲 pure TS
     interaction/  registry.ts  Interactables.tsx  🔲
-    lab/          LabScene.tsx  DebugOverlay.tsx  Diorama.tsx  🔲 dev-only scenes for /lab
+    lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
+                  Diorama.tsx            🔲 dev-only diorama scene
   games/                                 🔲 later: core/, snowboard/, surf/
   audio/                                 🔲 later
 ```
@@ -133,7 +140,7 @@ src/
 |---|---|---|
 | `content/` | nothing project-internal | everything else |
 | `ui/` | `content/`, `state/` | `world/`, `games/`, three |
-| `app/` | `content/`, `ui/`, `state/`, `world/WorldMount` (only `page.tsx`) | anything else in `world/` |
+| `app/` | `content/`, `ui/`, `state/`, `world/WorldMount` (home page), `world/lab/LabMount` (dev-only lab page) | anything else in `world/` |
 | `world/` | `state/`, `content/sections.ts` (ids only), three, R3F | `ui/` components |
 | `games/` | `world/engine`, `world/materials`, `state/` | `ui/` components |
 | pure modules (`pixelMath`, `collision`, `heightField`, `poseSampler`, `nodeNames`, `games/core` logic) | other pure modules | React, R3F, DOM |
@@ -145,7 +152,7 @@ src/
 | `/` | Hero (HTML, instant) + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
 | `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
-| `/lab` | Dev-only viewer: `?model=<name>` renders one model through the pixel pipeline. `notFound()` in production. |
+| `/lab` | Dev-only viewer. `?model=<name>` renders one model, `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. The static export omits the route. |
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
@@ -531,6 +538,11 @@ Scaffold baseline (0.2, Next.js 16.5.0): the modern-browser scripts on `/`
 total about 137 KB gzipped. Measure the separate content routes against the
 100 KB budget when they are added in 4.3.
 
+World mount baseline (1.1): the deferred scripts on the production home
+page total 243 KB gzipped, including Three.js and R3F. The initial scripts
+contain no Three.js. The dev lab bench uses 4 draw calls (5 with its grid)
+and 38 triangles including the ground plane.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -582,3 +594,4 @@ Deliberate choices. Change them here first if you change your mind.
 | D19 | **Quantise positions and normals only** before meshopt. Keep both atlas UV sets as authored floats. | Cell IDs are exact integers and in-cell coordinates repeat in metres. The texture-free world material has no texture transform to undo UV quantisation. [glTF Transform quantise options](https://gltf-transform.dev/modules/functions/functions/quantize) |
 | D20 | **Diorama mode: 90° rotation steps and one zoom-out step** (owner, 2026-12-02; free third-person added as a separate mode by D21). Every model is finished on all four sides. Cutaway walls are chosen by view direction. | Better browsing (look behind buildings, see more of the island) while keeping crisp pixels: a free or perspective camera brings back shimmer, needs camera controls that are awkward on touch, gets blocked by trees and walls, and breaks the diorama overview. Decided before most models exist, so "all sides finished" costs little now. |
 | D21 | **Two camera modes: `diorama` (default) and `explore` (third-person)** (owner, 2026-12-02) | The owner wants a video-game feel. Diorama stays the default for the crisp pixel-art look, the 30-second visitor, menu travel and interiors. Explore adds free third-person walking through the same low-res pipeline without snapping (a softer, *A Short Hike*-like look), with distance detail fade and fog to keep it clean. Interiors and panels always use diorama, so the cutaway and readability stay simple. |
+| D22 | **Register `/lab` only in development** using `page.dev.tsx`. The dev page mounts the client-only lab via `LabMount`. | Static hosts determine HTTP status from the exported files. Omitting the route gives `/lab` a 404 and keeps the model viewer out of the shipped bundle. |

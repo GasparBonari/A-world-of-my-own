@@ -122,7 +122,7 @@ when Phase 6 is done.
 Goal: a small diorama that proves the visual identity. Nothing else gets built
 on top until the owner approves it (1.8).
 
-- [ ] **1.0 References & character description (owner)**: recommended before 1.6
+- [x] **1.0 References & character description (owner)**: recommended before 1.6
   - Put concept art in `docs/art-references/` (`island-overview`,
     `cabin-exterior`, `cabin-interior`, `character`), made with ChatGPT or
     any other way.
@@ -131,10 +131,10 @@ on top until the owner approves it (1.8).
   - Optional: put the earlier cabin experiment in `art/vendor/cabin-experiment/`
     as a reference.
 
-- [ ] **1.1 World mount & lab**
+- [x] **1.1 World mount & lab**
   - Files: `src/world/WorldMount.tsx`, `src/world/WorldCanvas.tsx`,
     `src/state/worldStore.ts`, `src/state/settingsStore.ts`,
-    `src/world/engine/cameraPresets.ts`, `src/app/lab/page.tsx`,
+    `src/world/engine/cameraPresets.ts`, `src/app/lab/page.dev.tsx`,
     `src/world/lab/LabScene.tsx`, `src/world/lab/DebugOverlay.tsx`
   - Do: three, @react-three/fiber, @react-three/drei, zustand.
     - `WorldMount` (client): detect WebGL2 (set
@@ -143,8 +143,8 @@ on top until the owner approves it (1.8).
     - Orthographic camera from the `dimetric` preset.
     - `/lab?model=<name>` loads `public/assets/gen/models/<name>.glb` on a small
       ground plane. `?grid=1` shows a unit grid, and `&spin=1` turns the model
-      in 90° steps (every 2 s) to show all sides. Production returns
-      `notFound()`.
+      in 90° steps (every 2 s) to show all sides. Only register the route in
+      development so static hosts return 404 for `/lab` (D22).
     - The debug overlay shows fps, draw calls and triangles.
       `window.__mwReady = true` after the first frame with assets loaded.
   - Accept: `/lab?model=bench` shows the bench (plain three.js rendering is
@@ -500,3 +500,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — Camera: third-person explore mode added beside the default diorama camera (D21, new steps 2.7 and 3.6).
 - 2026-12-02 — Camera: 90° rotation steps and an outdoor zoom-out step added; models finished on all four sides; cutaway walls chosen by view (D20, new step 2.6).
 - 2026-12-02 — 0.7 added the Chromium screenshot command with headless WebGL, a configurable viewport, and a 15-second readiness fallback.
+- 2026-12-02 — 1.1 added the lazy WebGL2 mount and dimetric bench lab with a unit grid, stepped rotation, render stats, and first-frame readiness. The static export omits the lab (D22).

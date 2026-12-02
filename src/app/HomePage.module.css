@@ -1,4 +1,5 @@
 .hero {
+  position: relative;
   display: grid;
   align-content: center;
   gap: 1rem;
