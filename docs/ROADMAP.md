@@ -103,12 +103,14 @@ when Phase 6 is done.
     failure per rule). `mw` tests cover primitives, painting/tiling UVs and
     special-node naming. `npm run check` passes.
 
-- [ ] **0.7 Screenshot tool**
-  - Files: `scripts/screenshot.ts`, `package.json`
+- [x] **0.7 Screenshot tool**
+  - Files: `scripts/screenshot.ts`, `package.json`, `package-lock.json`, `README.md`
   - Do: Playwright (dev dependency, Chromium only).
     `npm run shot -- <path> [out.png] [--size 1280x720]` opens
-    `http://localhost:3010<path>`, waits for `window.__mwReady === true`
-    (or 15 s), and saves to `art/build/shots/` by default. Use
+    `http://localhost:3010<path>` at 1280×720 by default. After navigation,
+    capture when `window.__mwReady === true` or after a 15-second wait.
+    Save to `art/build/shots/` by default, using `index.png` for `/` and a
+    filename based on the pathname for other routes. Use
     `--use-gl=angle` / SwiftShader flags so WebGL works headless.
   - Accept: a screenshot of `/` is produced. README documents
     `npx playwright install chromium`.
@@ -441,3 +443,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — Moved deploy setup and hosting from Phase 0 to the v1 launch (6.4–6.5).
 - 2026-12-02 — 0.5 Palette & atlas added the starter palette, seven detail tiles, and deterministic atlas generation with palette validation.
 - 2026-12-02 — 0.6 added the model helper library, palette remapping for glTF imports, and deterministic validation and optimisation for the generated bench.
+- 2026-12-02 — 0.7 added the Chromium screenshot command with headless WebGL, a configurable viewport, and a 15-second readiness fallback.

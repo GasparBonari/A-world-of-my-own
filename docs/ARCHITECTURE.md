@@ -79,7 +79,7 @@ scripts/
   build-palette.ts  build-palette.test.ts  ✅ palette.json + tiles → gen/atlas.png + atlas.json
   build-assets.ts                        ✅ run generators → validate → optimise → gen/models
   validateGlb.ts  validateGlb.test.ts     ✅ model validation rules and tests
-  screenshot.ts                          🔲 Playwright screenshot of a dev URL
+  screenshot.ts                          ✅ Playwright screenshot of a dev URL
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
     models/*.glb                         ✅ generated models (bench)
@@ -485,10 +485,10 @@ and pausing when the tab is hidden.
 ## Testing & screenshots
 
 - Vitest for every pure module and for content validation.
-- From 0.7, `npm run shot -- "/lab?model=cabin" out.png` uses Playwright
-  Chromium (headless, SwiftShader WebGL) against a running `npm run dev`.
-  Before 0.7, capture screenshots directly in a browser. Visual steps attach
-  a screenshot comparison to their summary.
+- `npm run shot -- /` uses Playwright Chromium (headless, SwiftShader WebGL)
+  against a running `npm run dev`. It waits for `window.__mwReady === true`
+  for up to 15 seconds after navigation, then captures the current viewport.
+  Visual steps attach a screenshot comparison to their summary.
 - `npm run gen` validates every model and the atlas. A failing model fails `dev`, `build` and `check`.
 
 ## Decisions

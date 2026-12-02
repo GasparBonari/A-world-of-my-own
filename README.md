@@ -29,8 +29,22 @@ Open [localhost:3010](http://localhost:3010). Copy `.env.example` to
 | `npm run palette` | Generate the palette atlas and cell index in `public/assets/gen/`. |
 | `npm run assets -- <name>` | Refresh the atlas and build and validate one model, for example `bench`. |
 | `npm run gen` | Refresh the atlas and build and validate every model before development and builds. |
+| `npm run shot -- <path> [out.png] [--size 1280x720]` | Capture a PNG from the running development server. |
 | `npm run build` | Build and export the static site to `out/`. |
 | `npm run check` | Run lint, type checking, tests, and the static build. |
+
+### Screenshots
+
+Install Chromium with `npx playwright install chromium` after `npm ci`. With
+`npm run dev` running, run `npm run shot -- /` in a second terminal. The tool
+captures a 1280×720 viewport by default and saves `/` to
+`art/build/shots/index.png`. Use `--size WIDTHxHEIGHT` to change the viewport.
+Other routes use their path for the filename in `art/build/shots/`. Pass an
+explicit output path to keep separate captures of the same route.
+
+After the page loads, the tool waits up to 15 seconds for
+`window.__mwReady === true`, then captures the current view if the flag did
+not appear. Quote paths that include query parameters with shell characters.
 
 See [AGENTS.md](AGENTS.md) for repository rules and [the roadmap](docs/ROADMAP.md)
 for the build order.
