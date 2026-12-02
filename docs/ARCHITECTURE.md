@@ -121,7 +121,8 @@ src/
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, light bands, emissive, fog
       post.glsl.ts  water.glsl.ts        🔲
-    environment/  timeOfDay.ts  Sun.tsx  Sky.tsx  🔲
+    environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
+                  Sky.tsx                🔲
     terrain/      islandDef.ts  heightField.ts  Terrain.tsx  scatter.ts  🔲
     water/        Ocean.tsx              🔲
     assets/       loadModel.ts              ✅ assign the shared material to model instances
@@ -330,7 +331,7 @@ dissolve, or an instant cut with reduced motion.
   opening a panel switches to diorama mode. Leaving the interior or closing
   the panel restores `explore` if that was the visitor's mode.
 - The sky and horizon matter in this mode (Sky dome, far ocean, fog). The
-  shadow camera covers ~40 units around the player and fades beyond.
+  shadow camera covers ~40 units around the camera's focus and fades beyond.
 - Reduced motion: allowed, with gentler damping and instant mode switches.
   Diorama stays the default.
 
@@ -369,10 +370,12 @@ material to every mesh. The GLB cache retains the source geometry.
 **WorldMaterial** patches `MeshLambertMaterial` via `onBeforeCompile` and
 uses three's light, shadow and fog-distance inputs.
 
-- Diffuse irradiance selects **3 bands** (lit / mid / shadow) *(tune)*.
-  The lit band preserves the sampled colour. The other bands shade it and
-  blend toward the atlas swatch `shadow_0`.
-- Cells in atlas row 7 (the `emissive` ramp) are unlit (windows, lamps, fire).
+- Diffuse irradiance, including cast shadows, selects **3 bands** (lit / mid /
+  shadow) *(tune)*. The lit band preserves the sampled colour. The other
+  bands blend the shaded colour toward the preset's atlas swatch
+  (`shadow_0` at golden hour).
+- Cells in atlas row 7 (the `emissive` ramp) are unlit (windows, lamps, fire)
+  and use the preset's emissive multiplier (1 at golden hour).
 - Planned options as defines: `WIND` (vertex sway from a world-space noise, amplitude
   from vertex height), `INSTANCED`, `CUTAWAY` (dither-fade by uniform).
 - Fog uses the scene's linear or exponential distance settings and an
@@ -390,14 +393,20 @@ Buildings the player is inside fade their `cut_*` parts.
 
 ## Lighting & time of day (`world/environment`)
 
-- `timeOfDay.ts` defines **presets**: `{ sunDir, sunColor, ambientSky,
-  ambientGround, shadowTint, fogColor, lut, emissiveBoost }`. The MVP uses
-  only `goldenHour`. Later: `morning`, `day`, `goldenHour`, `night`, picked
-  from the visitor's local clock, plus a toggle.
-- One directional sun with hard shadows (no PCF softening). The shadow camera
-  follows the player and is snapped to its own texel grid.
-- Hemisphere ambient. At night: emissive cells, additive light-pool decals,
-  and ≤ 4 real point lights chosen by proximity.
+- `timeOfDay.ts` defines `goldenHour`, the sole MVP preset. It sets
+  `sunDir` (the direction toward the sun), sun and hemisphere colours and
+  intensities, and the atlas swatches for shadow tint and fog. It also
+  supplies `emissiveBoost` and the LUT identifier for 1.5. Saving changes to
+  the preset updates the open lab through Next.js Fast Refresh. Fog colour
+  applies when the scene enables fog.
+- One directional sun casts hard shadows using a nearest-sampled shadow map.
+  The lab uses a 1024² map covering 40 × 40 units *(tune)*. The shadow camera
+  follows the camera rig's focus and snaps along the light's right and up
+  axes in whole shadow texels (D25).
+- Hemisphere ambient uses sky and ground colours. Later, the visitor's
+  local clock or a toggle selects morning, day, golden hour or night.
+  At night: emissive cells, additive light-pool decals, and ≤ 4 real point
+  lights chosen by proximity.
 
 ## Terrain & water (`world/terrain`, `world/water`)
 
@@ -560,6 +569,9 @@ the fullscreen blit.
 WorldMaterial (1.3): the lab bench still uses 5 draw calls and 40 triangles.
 The production home page's deferred world scripts total 244.2 KB gzipped.
 
+Sun and shadows (1.4): the lab bench uses 8 draw calls and 76 triangles,
+including the shadow pass. Deferred world scripts total 244.2 KB gzipped.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -614,3 +626,4 @@ Deliberate choices. Change them here first if you change your mind.
 | D22 | **Register `/lab` only in development** using `page.dev.tsx`. The dev page mounts the client-only lab via `LabMount`. | Static hosts determine HTTP status from the exported files. Omitting the route gives `/lab` a 404 and keeps the model viewer out of the shipped bundle. |
 | D23 | **Use an atlas swatch for WorldMaterial fog colour.** Three's scene fog controls distance, and WorldMaterial controls colour and height fade. | Fog shares the palette and blends with the surface colour in linear space before output. |
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
+| D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |

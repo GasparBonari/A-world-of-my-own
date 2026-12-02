@@ -56,6 +56,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       aria-hidden="true"
       orthographic={!perspective}
       flat
+      shadows={lab ? "basic" : false}
       camera={perspective ? perspectiveCamera : dioramaCamera}
       gl={{ antialias: false }}
       dpr={[0, Infinity]}

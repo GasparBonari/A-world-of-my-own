@@ -5,20 +5,23 @@ import {
   worldAtlasSampling, worldFogVertex, worldSurfaceFragment, worldVertexUvs, worldVertexVaryings,
 } from "./worldMaterial.glsl";
 
-type WorldFog = {
+type WorldMaterialOptions = {
   swatch?: Swatch;
   heights?: readonly [fullFog: number, clear: number];
+  shadowTint?: Swatch;
+  emissiveBoost?: number;
 };
 
-export function createWorldMaterial(atlas: Atlas, fog: WorldFog = {}) {
+export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions = {}) {
   const material = new MeshLambertMaterial({ name: "world", map: atlas.texture, toneMapped: false });
   const uniforms = {
     worldCellSize: { value: atlas.cellSize },
     worldAtlasSize: { value: atlas.atlasSize },
     worldEmissiveRow: { value: atlas.emissiveRow },
-    worldShadowCell: { value: new Vector2(...atlasCell(atlas, "shadow_0")) },
-    worldFogCell: { value: new Vector2(...atlasCell(atlas, fog.swatch ?? "paper_2")) },
-    worldFogHeights: { value: new Vector2(...(fog.heights ?? [0, 0])) },
+    worldShadowCell: { value: new Vector2(...atlasCell(atlas, options.shadowTint ?? "shadow_0")) },
+    worldFogCell: { value: new Vector2(...atlasCell(atlas, options.swatch ?? "paper_2")) },
+    worldFogHeights: { value: new Vector2(...(options.heights ?? [0, 0])) },
+    worldEmissiveBoost: { value: options.emissiveBoost ?? 1 },
   };
 
   material.onBeforeCompile = (shader) => {

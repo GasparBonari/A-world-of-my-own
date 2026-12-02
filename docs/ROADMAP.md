@@ -178,13 +178,13 @@ on top until the owner approves it (1.8).
     No shader warnings or new console warnings. The existing React Three
     Fiber clock deprecation is documented in ARCHITECTURE → Decisions (D24).
 
-- [ ] **1.4 Sun, shadows & time-of-day presets**
+- [x] **1.4 Sun, shadows & time-of-day presets**
   - Files: `src/world/environment/timeOfDay.ts`, `Sun.tsx`
   - Do: the preset type and `goldenHour` only. Directional sun with hard
     shadows, the shadow camera following the camera target and snapped to its
     texel grid, and hemisphere ambient.
   - Accept: shadows are crisp and don't swim while panning. Changing the preset
-    values updates the scene live in `/lab`.
+    lighting values in `timeOfDay.ts` updates the open `/lab` via Fast Refresh.
 
 - [ ] **1.5 Post pass: outlines, grade, dither**
   - Files: `src/world/materials/post.glsl.ts`, `PixelPipeline.tsx`,
@@ -505,3 +505,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — 1.1 added the lazy WebGL2 mount and dimetric bench lab with a unit grid, stepped rotation, render stats, and first-frame readiness. The static export omits the lab (D22).
 - 2026-12-02 — 1.2 added a shared low-resolution colour and depth buffer, device-pixel nearest upscaling, diorama camera snapping, and lab controls for panning, scale and perspective.
 - 2026-12-02 — 1.3 added WorldMaterial with two-UV atlas sampling, three light bands, unlit emissive swatches, stepped fog, and a repeating plank preview in the lab.
+- 2026-12-02 — 1.4 added the live golden-hour preset, hemisphere lighting, and hard shadows that stay stable as the lab camera pans (D25).

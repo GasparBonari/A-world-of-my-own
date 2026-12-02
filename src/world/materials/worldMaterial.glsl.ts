@@ -23,6 +23,7 @@ export const worldAtlasSampling = /* glsl */ `
   uniform float worldCellSize;
   uniform float worldAtlasSize;
   uniform float worldEmissiveRow;
+  uniform float worldEmissiveBoost;
   uniform vec2 worldShadowCell;
   #ifdef USE_FOG
     uniform vec2 worldFogCell;
@@ -42,7 +43,9 @@ export const worldSurfaceFragment = /* glsl */ `
   // thresholds in units of irradiance, independent of the atlas colour.
   float light = PI * dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
   outgoingLight = albedo;
-  if (cell.y != worldEmissiveRow && light < 0.65) {
+  if (cell.y == worldEmissiveRow) {
+    outgoingLight *= worldEmissiveBoost;
+  } else if (light < 0.65) {
     vec3 tint = worldAtlasSample(worldShadowCell, vec2(0.0));
     outgoingLight = light < 0.30
       ? mix(albedo * 0.65, tint, 0.25)

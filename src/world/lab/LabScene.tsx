@@ -3,11 +3,13 @@
 import { useGLTF, useProgress } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { Float32BufferAttribute, PlaneGeometry, type Group, type Material } from "three";
+import { Float32BufferAttribute, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
 import palette from "../../../art/palette/palette.json";
 import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { loadModel } from "../assets/loadModel";
+import { Sun } from "../environment/Sun";
+import { goldenHour } from "../environment/timeOfDay";
 import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
 import { createWorldMaterial } from "../materials/worldMaterial";
 import type { LabOptions } from "../WorldMount";
@@ -42,7 +44,7 @@ function LabGround({ atlas, atlasPreview, material }: { atlas: Atlas; atlasPrevi
   }, [atlas, atlasPreview]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
 
-  return <mesh rotation-x={-Math.PI / 2} geometry={geometry} material={material} />;
+  return <mesh rotation-x={-Math.PI / 2} geometry={geometry} material={material} receiveShadow />;
 }
 
 type LabSceneProps = LabOptions & { children: ReactNode };
@@ -50,9 +52,24 @@ type LabSceneProps = LabOptions & { children: ReactNode };
 function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps) {
   const { scene } = useGLTF(`/assets/gen/models/${model}.glb`, false);
   const atlas = useAtlas();
-  const material = useMemo(() => createWorldMaterial(atlas), [atlas]);
+  const preset = goldenHour;
+  const material = useMemo(() => createWorldMaterial(atlas, {
+    swatch: preset.fogColor,
+    shadowTint: preset.shadowTint,
+    emissiveBoost: preset.emissiveBoost,
+  }), [atlas, preset]);
   useLayoutEffect(() => () => material.dispose(), [material]);
-  const previewModel = useMemo(() => loadModel(scene, material), [scene, material]);
+  const previewModel = useMemo(() => {
+    const model = loadModel(scene, material);
+    model.traverse((node) => {
+      if (node instanceof Mesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+      }
+    });
+    return model;
+  }, [scene, material]);
+  const focus = useMemo(() => new Vector3(), []);
   const group = useRef<Group>(null);
   const spinTime = useRef(0);
 
@@ -74,14 +91,13 @@ function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps
   return (
     <>
       <color attach="background" args={[palette.paper[3]]} />
-      <ambientLight intensity={0.18} />
-      <directionalLight intensity={1} position={[-3, 5, 4]} />
+      <Sun preset={preset} focus={focus} />
       <LabGround atlas={atlas} atlasPreview={atlasPreview} material={material} />
       {grid && <gridHelper args={[4, 4, palette.rock[0], palette.rock[1]]} position-y={0.005} />}
       <group ref={group}>
         <primitive object={previewModel} />
       </group>
-      <LabCameraPan reducedMotion={reducedMotion} />
+      <LabCameraPan focus={focus} reducedMotion={reducedMotion} />
       <DebugOverlay />
       {children}
     </>

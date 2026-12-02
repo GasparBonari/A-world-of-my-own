@@ -2,12 +2,13 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
+import type { Vector3 } from "three";
 import { bufferToWorld } from "../engine/pixelMath";
 
 const panSpeed = 0.45;
 const arrowKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
-export function LabCameraPan({ reducedMotion }: { reducedMotion: () => boolean }) {
+export function LabCameraPan({ focus, reducedMotion }: { focus: Vector3; reducedMotion: () => boolean }) {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const keys = useMemo(() => new Set<string>(), []);
@@ -85,7 +86,11 @@ export function LabCameraPan({ reducedMotion }: { reducedMotion: () => boolean }
     }
     pendingStep.current.x = 0;
     pendingStep.current.y = 0;
-  });
+
+    // The lab pans parallel to its image plane and starts out looking at the origin.
+    camera.getWorldDirection(focus);
+    focus.multiplyScalar(-camera.position.dot(focus)).add(camera.position);
+  }, -2);
 
   return null;
 }
