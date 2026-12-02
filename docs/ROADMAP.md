@@ -1,0 +1,443 @@
+# my_world — Roadmap
+
+Ordered, bite-sized steps from an empty repo to v1 and beyond. Agents (Codex,
+Claude Code) and humans work **top to bottom, one step at a time**.
+
+## How to use this file
+
+1. Pick the **first unchecked step** whose dependencies are done. Steps marked
+   **(owner)** are Gaspar's. Agents never do them. If you're blocked by one,
+   stop and say which.
+2. Read the docs the step links to. Build **only** that step.
+3. Meet every **Accept** criterion, then run `npm run check`.
+4. Visual steps: run `npm run shot`, compare with `docs/art-references/` and
+   the ART_DIRECTION review checklist, and list the main differences.
+5. Tick the box (`- [x]`) and add one line under **Changelog**. **Don't
+   commit.** Suggest a message instead, e.g.
+   `feat(render): 1.2 pixel pipeline with camera snapping`.
+6. If a step is too big, split it here (`2.3a`, `2.3b`) before coding.
+   Deviations from spec or architecture go in
+   [ARCHITECTURE.md → Decisions](ARCHITECTURE.md#decisions) in the same change.
+7. Values marked *(tune)* in the docs may change in any step. Update the doc
+   where they're defined.
+
+Legend: **Files** = main files to create or edit · **Accept** = done when all true.
+
+v1 launch = end of Phase 6. Phases 7–10 are outlined and get split into steps
+when Phase 6 is done.
+
+---
+
+## Phase 0 — Foundation
+
+- [ ] **0.1 Tools (owner)**
+  - Node ≥ 20.9 (`node --version`). Nothing else is needed to build.
+  - Optional now, needed at 0.4: a GitHub repo and a free Cloudflare account.
+
+- [ ] **0.2 Scaffold**
+  - Files: `package.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`,
+    `vitest.config.mts`, `.gitignore`, `.nvmrc`, `.env.example`,
+    `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `README.md`
+  - Do:
+    - Next.js 16 (App Router, TS strict, ESLint), React 19, Vitest, `tsx`
+      (runs the TS scripts). npm. `tsconfig` includes `art/` and `scripts/`.
+    - `next.config.ts`: `output: "export"`, `images: { unoptimized: true }`,
+      `reactStrictMode: true`. Dev server on port 3010.
+    - Scripts: `dev`, `build`, `lint`, `typecheck`, `test`, `gen`, `check`
+      (`lint && typecheck && test && build`), with `predev` and `prebuild`
+      running `gen`. Until 0.5/0.6 exist, `gen` is a no-op script.
+    - `globals.css`: `--mw-*` tokens from ART_DIRECTION → UI. Fonts Pixelify
+      Sans + Inter via `next/font/google`.
+    - `.env.example`: `NEXT_PUBLIC_SITE_URL=http://localhost:3010`.
+    - `.gitignore`: `node_modules`, `.next`, `out`, `public/assets/gen`, `art/build`, `art/vendor/*/raw`,
+      `.env*.local`, Playwright output.
+    - `page.tsx`: placeholder hero (name from a constant marked `TODO(owner)`).
+    - `README.md`: what it is, requirements, commands, link to AGENTS.md.
+  - Accept: `npm run check` passes. `out/index.html` exists. The page shows the
+    placeholder with both fonts.
+
+- [ ] **0.3 Deploy setup**
+  - Files: `README.md` (Deploy section)
+  - Do: document Cloudflare Pages via Git integration: build command
+    `npm run build`, output dir `out`, `NODE_VERSION` env, and
+    `NEXT_PUBLIC_SITE_URL` set to the pages.dev URL. Mention free developer
+    subdomain options (D4) as a later choice.
+  - Accept: the instructions are complete enough for the owner to follow
+    without guessing.
+
+- [ ] **0.4 Connect hosting (owner)**
+  - Push the repo, connect it in Cloudflare Pages per README, and set
+    `NEXT_PUBLIC_SITE_URL`.
+  - Accept: the placeholder is live at a `*.pages.dev` URL and redeploys on
+    push to `main`.
+
+- [ ] **0.5 Palette & atlas**
+  - Files: `art/palette/palette.json`, `art/palette/tiles/*`,
+    `scripts/build-palette.ts`, `scripts/build-palette.test.ts`, `package.json`
+  - Do:
+    - `palette.json`: every ramp and shade from ART_DIRECTION → Palette, in
+      table order.
+    - Tiles may be authored as a PNG (palette colours only) **or** as
+      `<name>.tile.txt`: 16 lines of 16 chars plus a legend mapping each char
+      to a swatch name. Create starter tiles as `.tile.txt`: `planks`, `logs`,
+      `shingles`, `cobbles`, `bark`, `path_dirt`, `path_sand`.
+    - `build-palette.ts` (`npm run palette`, part of `gen`) writes
+      `public/assets/gen/atlas.png` + `atlas.json`, the 256×256 atlas per
+      ARCHITECTURE → Materials & atlas: swatches from row 0, 4 ramps per row,
+      the `emissive` ramp alone in row 7, tiles from row 8. `atlas.json` holds
+      `{ cellSize, atlasSize, cells: { [name]: [col,row] }, emissiveRow: 7 }`.
+      PNG encoding with `pngjs` (dev dependency).
+    - Fail on any tile pixel that isn't a palette colour.
+  - Accept: the atlas is generated and deterministic (two runs produce
+    identical bytes). Tests cover cell assignment, tile parsing and the
+    palette-only check.
+
+- [ ] **0.6 Model helper library & asset pipeline**
+  - Files: `art/lib/mw/*` (+ tests), `art/models/manifest.ts`,
+    `art/models/bench.ts`, `scripts/build-assets.ts`, `scripts/validateGlb.ts`,
+    `scripts/validateGlb.test.ts`, `art/LICENSES.md`, `package.json`
+  - Do:
+    - Implement the `mw` API exactly as in MODEL_BRIEF §4 (update the doc if
+      the API must change), using three.js geometry classes in Node and
+      writing with `@gltf-transform/core`. One material named `world` with
+      no embedded texture (the runtime supplies the atlas). Two UV sets per
+      the UV scheme. Flat per-face normals. Palette names typed from
+      `palette.json` (a generated `art/lib/mw/swatches.ts` or a typed JSON
+      import).
+    - `build-assets.ts` (`npm run assets -- <name>|--all`, part of `gen`):
+      import each module from the manifest, build, validate, optimise
+      (dedup, weld, quantize, meshopt; leave textures alone) and write to
+      `public/assets/gen/models/`. Exit non-zero on any failure.
+    - `validateGlb.ts` implements every rule in ARCHITECTURE → Asset pipeline.
+    - `importGltf` + `remapToPalette` per MODEL_BRIEF §9 (with a test using a
+      small in-test glTF).
+    - `bench.ts` from MODEL_BRIEF §8 as the first model.
+  - Accept: `npm run gen` produces the atlas and `bench.glb`. Two runs give
+    byte-identical output. Validator tests cover each rule (pass + one
+    failure per rule). `mw` tests cover primitives, painting/tiling UVs and
+    special-node naming. `npm run check` passes.
+
+- [ ] **0.7 Screenshot tool**
+  - Files: `scripts/screenshot.ts`, `package.json`
+  - Do: Playwright (dev dependency, Chromium only).
+    `npm run shot -- <path> [out.png] [--size 1280x720]` opens
+    `http://localhost:3010<path>`, waits for `window.__mwReady === true`
+    (or 15 s), and saves to `art/build/shots/` by default. Use
+    `--use-gl=angle` / SwiftShader flags so WebGL works headless.
+  - Accept: a screenshot of `/` is produced. README documents
+    `npx playwright install chromium`.
+
+---
+
+## Phase 1 — Look spike
+
+Goal: a small diorama that proves the visual identity. Nothing else gets built
+on top until the owner approves it (1.8).
+
+- [ ] **1.0 References & character description (owner)**: recommended before 1.6
+  - Put concept art in `docs/art-references/` (`island-overview`,
+    `cabin-exterior`, `cabin-interior`, `character`), made with ChatGPT or
+    any other way.
+  - Fill in ART_DIRECTION → Character (look and outfit) and adjust the
+    `skin`/`hair` ramps.
+  - Optional: put the earlier cabin experiment in `art/vendor/cabin-experiment/`
+    as a reference.
+
+- [ ] **1.1 World mount & lab**
+  - Files: `src/world/WorldMount.tsx`, `src/world/WorldCanvas.tsx`,
+    `src/state/worldStore.ts`, `src/state/settingsStore.ts`,
+    `src/world/engine/cameraPresets.ts`, `src/app/lab/page.tsx`,
+    `src/world/lab/LabScene.tsx`, `src/world/lab/DebugOverlay.tsx`
+  - Do: three, @react-three/fiber, @react-three/drei, zustand.
+    - `WorldMount` (client): detect WebGL2 (set
+      `status: "unsupported"` otherwise), dynamic-import `WorldCanvas`, track
+      status and progress.
+    - Orthographic camera from the `dimetric` preset.
+    - `/lab?model=<name>` loads `public/assets/gen/models/<name>.glb` on a small
+      ground plane. `?grid=1` shows a unit grid, and `&spin=1` turns the model
+      in 90° steps (every 2 s) to show all sides. Production returns
+      `notFound()`.
+    - The debug overlay shows fps, draw calls and triangles.
+      `window.__mwReady = true` after the first frame with assets loaded.
+  - Accept: `/lab?model=bench` shows the bench (plain three.js rendering is
+    fine at this stage). The content bundle on `/` doesn't include three
+    (check the build output).
+
+- [ ] **1.2 Pixel pipeline**
+  - Files: `src/world/engine/pixelMath.ts`, `pixelMath.test.ts`,
+    `src/world/engine/PixelPipeline.tsx`, `src/world/engine/quality.ts`
+  - Do: implement ARCHITECTURE → Rendering pipeline steps 1, 2, 3, 5 (post comes
+    in 1.5). Handle resize and DPR changes. In `/lab`, arrow keys pan the
+    camera slowly (debug) and `?scale=` overrides the scale.
+  - Accept: unit tests for scale and buffer selection, snapping and remainder,
+    and world↔buffer conversion. Slowly panning over the bench shows **no
+    shimmer** and smooth motion. Pixels are square and crisp at 3 window
+    sizes (screenshots).
+
+- [ ] **1.3 WorldMaterial & atlas**
+  - Files: `src/world/materials/atlas.ts`, `worldMaterial.ts`,
+    `worldMaterial.glsl.ts`
+  - Do: the atlas texture (nearest, no mipmaps, sRGB), the two-UV sampling,
+    3 quantised light bands with a warm shadow tint, the unlit emissive rows,
+    and quantised fog. `loadModel` assigns WorldMaterial to every mesh of a
+    loaded GLB.
+  - Accept: in full light, the bench's lit faces show their palette hex
+    (within ±3 per channel). The tile on a test face repeats correctly
+    across >1 unit. No console or shader warnings.
+
+- [ ] **1.4 Sun, shadows & time-of-day presets**
+  - Files: `src/world/environment/timeOfDay.ts`, `Sun.tsx`
+  - Do: the preset type and `goldenHour` only. Directional sun with hard
+    shadows, the shadow camera following the camera target and snapped to its
+    texel grid, and hemisphere ambient.
+  - Accept: shadows are crisp and don't swim while panning. Changing the preset
+    values updates the scene live in `/lab`.
+
+- [ ] **1.5 Post pass: outlines, grade, dither**
+  - Files: `src/world/materials/post.glsl.ts`, `PixelPipeline.tsx`,
+    `quality.ts`, `ARCHITECTURE.md` (D11)
+  - Do: outlines per ART_DIRECTION → Outlines. Try MRT for normals first and
+    fall back to a normal pre-pass, then record the outcome in D11. A 3D LUT
+    grade (identity + golden hour). Bayer 4×4 dither at band borders. Quality
+    tiers switch outlines and the buffer target.
+  - Accept: the bench shows dark outer and light inner edges, 1 px. Toggling
+    tiers in `/lab` works. Draw calls aren't doubled when using MRT.
+
+- [ ] **1.6 Cabin model (exterior + interior shell)**
+  - Files: `art/models/cabin.ts`, `art/models/manifest.ts`
+  - Do: follow MODEL_BRIEF. A log cabin about 8 × 6 *(tune)*: porch with
+    steps, gable roof (`cut_roof`), chimney (`fx_chimney`), big front door,
+    windows with emissive panes (`fx_window_*`), and interior floor and walls
+    (front and right walls are `cut_wall_front`). Add `zone_interior`,
+    `spawn_door_outside`, `spawn_door_inside`, and colliders that leave the
+    doorway open. Match `docs/art-references/cabin-exterior` if present.
+  - Accept: validation passes within the `building` budget. `/lab?model=cabin`
+    screenshots (front and `&spin=1` views) pass the ART_DIRECTION checklist.
+
+- [ ] **1.7 Diorama**
+  - Files: `src/world/lab/Diorama.tsx`, `art/models/{tree_pine,tree_broadleaf,palm,rock,character_placeholder}.ts`,
+    `src/world/water/oceanV1.ts` (temporary), docs with tuned values
+  - Do: `/lab?scene=diorama`, about 30 × 30 units: a hand-built temporary
+    ground mesh (grass plateau sloping to sand and water), the cabin, 6–10
+    trees and rocks, a stepped-depth water plane with a simple shoreline band,
+    and a static placeholder segmented character (MODEL_BRIEF §7 proportions)
+    next to the door. Debug camera pan. Tune buffer size, PPU fit, bands,
+    shadow tint, outline strength and palette shades, and update every
+    *(tune)* value you settle.
+  - Accept: screenshots at 1280×720, 1920×1080 and 390×844 (portrait) pass
+    the checklist. They're compared to `island-overview` and `cabin-exterior`
+    if present. Within budgets.
+
+- [ ] **1.8 Look approval (owner)**
+  - Review the diorama in the browser. Feedback becomes changes to
+    ART_DIRECTION and 1.7 is repeated (as `1.7b`, …) until approved. Record
+    the approval date in the Changelog.
+
+---
+
+## Phase 2 — Character & movement
+
+- [ ] **2.1 Character model**
+  - Files: `art/models/character.ts`, accessory models as needed
+  - Do: MODEL_BRIEF §7 with the owner's description (ART_DIRECTION →
+    Character) and the `character` reference.
+  - Accept: validation passes. Lab screenshots show a recognisable
+    chibi at 29 px, with no gaps when joints rotate ±60° (lab joint debug
+    sliders).
+
+- [ ] **2.2 Character runtime & poses**
+  - Files: `src/world/player/character.ts`, `poseSampler.ts`,
+    `poseSampler.test.ts`, `poses/{idle,walk,run}.ts`, `src/world/assets/nodeNames.ts`,
+    `nodeNames.test.ts`
+  - Do: parse node names (all prefixes). Merge the rigid parts into one
+    `SkinnedMesh` (weight 1.0 per part) and sample poses at 12 fps with
+    stepped interpolation. Playback in `/lab?model=character&pose=walk`.
+  - Accept: tests for parsing and sampling. The character is one draw call.
+    Idle, walk and run read clearly in screenshots and a short screen capture
+    (or a frame strip).
+
+- [ ] **2.3 Input**
+  - Files: `src/world/engine/input.ts`, `src/state/inputStore.ts`,
+    `src/ui/TouchControls.tsx`
+  - Do: WASD/arrows, Shift to run, E/Enter/Space to interact, Esc. The touch
+    joystick and interact button show only on coarse pointers. Movement is
+    camera-relative.
+  - Accept: unit tests for intent merging. Works with keyboard and touch
+    emulation.
+
+- [ ] **2.4 Controller & collision**
+  - Files: `src/world/player/controller.ts`, `src/world/collision/{colliders,resolve}.ts`
+    (+ tests), `src/world/player/Player.tsx`, `src/state/playerStore.ts`
+  - Do: per ARCHITECTURE → Player. Use the diorama ground and the cabin's
+    `col_*` colliders. The animation state follows speed.
+  - Accept: tests cover sliding along boxes and circles, corners, no
+    tunnelling at run speed, and the slope and water limits. The player walks
+    around the diorama without getting stuck.
+
+- [ ] **2.5 Camera follow**
+  - Files: `src/world/engine/CameraRig.tsx`
+  - Do: damped follow with look-ahead, snapping after damping, and no
+    look-ahead with reduced motion.
+  - Accept: walking and running feel smooth with no shimmer. Stopping
+    doesn't overshoot visibly.
+
+---
+
+## Phase 3 — The island
+
+- [ ] **3.1 Island definition & height field**
+  - Files: `src/world/terrain/islandDef.ts`, `heightField.ts`, `heightField.test.ts`
+  - Do: per ARCHITECTURE → Terrain, following the SPEC §4 layout: peak NW,
+    cabin plateau centre-south, beach south, an east headland reserved for
+    the lighthouse, a west forest flat reserved for the campsite. Include
+    paths.
+  - Accept: tests for determinism, flatten zones, bilinear sampling, and the
+    coastline being closed. A debug top-down heightmap image in `/lab?scene=heightmap`.
+
+- [ ] **3.2 Terrain mesh, biomes & paths**
+  - Files: `src/world/terrain/Terrain.tsx`, terrain shader in `worldMaterial.glsl.ts`, `paths.ts`
+  - Accept: stepped biome bands by height and slope as in ART_DIRECTION. Paths
+    are draped without z-fighting. Within budget.
+
+- [ ] **3.3 Ocean**
+  - Files: `src/world/water/Ocean.tsx`, `src/world/materials/water.glsl.ts`
+  - Do: the baked height texture, depth colour bands, shoreline foam, scrolling
+    pixel noise and quantised highlights. Swell only on high quality.
+  - Accept: the shoreline reads clearly all around the island. The animation is
+    calm and pixel-stable. Reduced motion slows it.
+
+- [ ] **3.4 Vegetation, scatter & wind**
+  - Files: vegetation model scripts (palm, broadleaf ×2, pine ×2, bush, rock ×3,
+    grass tuft), `src/world/terrain/scatter.ts` (+ test), `src/world/props/InstancedProps.tsx`
+  - Accept: biome-correct density with paths and flatten zones clear.
+    Instanced, with draw calls within budget. Wind sway is subtle. Scatter
+    density follows the quality tier.
+
+- [ ] **3.5 World layout & walkable island**
+  - Files: `src/world/layout/world.ts`, `src/world/locations/Cabin.tsx` (exterior only),
+    `src/world/locations/Beach.tsx`, the island scene on `/` (behind the placeholder hero)
+  - Do: the island scene replaces the diorama. Cabin on its plateau, spawn on
+    the beach path, a few beach props (surfboards stuck in the sand, a towel
+    or chair), and the peak as a backdrop. Water and slope blocking apply.
+  - Accept: the player can walk the whole island in ~30 s at run speed, all
+    budgets hold (record the measured numbers in ARCHITECTURE), and
+    screenshots pass the checklist against `island-overview`.
+
+---
+
+## Phase 4 — Site shell & content
+
+- [ ] **4.1 Content (owner)**: can happen any time and replaces placeholders.
+  - Provide: profile (name, role, pitch, about), projects (text + screenshots),
+    experience, skills, education, contact links, `public/cv.pdf`.
+
+- [ ] **4.2 Content model & section registry**
+  - Files: `src/content/*` per ARCHITECTURE → Content model, `content.test.ts`
+  - Accept: tests pass. Every placeholder is marked `TODO(owner)`.
+
+- [ ] **4.3 Section components & pages**
+  - Files: `src/ui/sections/*`, `src/app/{about,experience,skills,contact,cv,projects}/…`,
+    `src/ui/Menu.tsx`, `src/app/layout.tsx`, `sitemap.ts`, `robots.ts`
+  - Do: polished, readable pages per ART_DIRECTION → UI, with metadata and
+    Open Graph from `NEXT_PUBLIC_SITE_URL`. The menu is visible on every page.
+  - Accept: all routes export statically and work without JS. Keyboard
+    navigation works. Lighthouse accessibility ≥ 95 and content JS within
+    budget.
+
+- [ ] **4.4 Panels on the island**
+  - Files: `src/state/uiStore.ts`, `src/ui/{Panel,PanelHost}.tsx`
+  - Do: `open(id)` / `close()`, `?s=` sync, focus trap and return, Esc. The
+    menu opens panels on `/` and navigates elsewhere.
+  - Accept: `/?s=projects/<slug>` opens directly. Panels and pages render
+    the same components.
+
+- [ ] **4.5 Hero, loading, lite mode & settings**
+  - Files: `src/ui/{Hero,Loader,Settings}.tsx`, `src/app/page.tsx`, `WorldMount.tsx`
+  - Do: the hero renders instantly and the world imports at idle with
+    progress. "Explore the island" dismisses the hero, and "View portfolio"
+    opens the projects panel. The settings panel has quality, reduced motion
+    and lite mode. Unsupported or failed WebGL hides "Explore" with a note.
+  - Accept: the hero paints before any world JS runs. Lite mode never
+    downloads the world chunk. Simulated context loss falls back cleanly.
+
+---
+
+## Phase 5 — Cabin & interactions
+
+- [ ] **5.1 Interior furniture**
+  - Files: model scripts: desk, chair, computer, bookshelf, notebook, documents,
+    phone, wall surfboards, world map, photo frames, rug, lamp (split if
+    large)
+  - Accept: each passes validation and has an `ix_*` anchor where relevant.
+    The interior matches `cabin-interior` if present.
+
+- [ ] **5.2 Cabin location**
+  - Files: `src/world/locations/Cabin.tsx`, `layout/world.ts`
+  - Do: place the furniture, then add the cutaway (dither-fade `cut_*` inside
+    `zone_interior`), the interior `scaleBoost: +1` with a dissolve, and the
+    door spawns.
+  - Accept: walking in and out feels seamless. The interior is readable at
+    the interior scale. Reduced motion cuts instantly.
+
+- [ ] **5.3 Interaction system**
+  - Files: `src/world/interaction/*`, `src/state/interactionStore.ts`, `src/ui/Prompt.tsx`
+  - Do: per ARCHITECTURE → Interaction, mapping computer→projects,
+    bookshelf→skills, notebook→experience, documents→cv, phone→contact,
+    decorations→about.
+  - Accept: every section opens in-world by keyboard, mouse and touch. Tab
+    cycles nearby items. Input is suspended while a panel is open.
+
+- [ ] **5.4 Interaction poses**
+  - Files: `src/world/player/poses/{interact,sit,type}.ts`
+  - Do: opening the computer walks to the chair, sits and types. Other objects
+    play `interact`.
+  - Accept: transitions have no pops and read clearly at 29 px.
+
+- [ ] **5.5 Menu travel**
+  - Files: `CameraRig.tsx`, `src/state/worldStore.ts`, `layout/world.ts`
+  - Do: the menu opens the panel immediately while the camera travels to the
+    matching object behind it. The player teleports or auto-walks per
+    ARCHITECTURE → Camera.
+  - Accept: works from anywhere on the island. Instant with reduced motion.
+
+- [ ] **5.6 Occlusion silhouette**
+  - Accept: the player is always visible as a dithered silhouette behind
+    trees and buildings, with no artefacts.
+
+---
+
+## Phase 6 — Launch (v1)
+
+- [ ] **6.1 Ambient life (MVP set)**: chimney smoke sprite, window glow,
+  wind, water motion, a few birds or butterflies near the cabin. All respect
+  reduced motion.
+- [ ] **6.2 Performance pass**: measure every budget on desktop and phone,
+  tune auto quality, `frameloop="demand"` when covered or hidden, context-loss
+  recovery. Record the measurements in ARCHITECTURE.
+- [ ] **6.3 Accessibility & SEO pass**: axe and Lighthouse on all routes, an
+  OG image (island screenshot), sitemap, structured data (Person).
+- [ ] **6.4 Launch (owner)**: real content in, final review, free subdomain
+  pointed at the site (optional), publish.
+
+---
+
+## Later phases (outline; split into steps after v1)
+
+- **Phase 7 — World expansion:** river, waterfall and bridge; campsite with
+  campervan, tent and campfire (life outside code + travel map); lighthouse on
+  the east headland with a rotating light; peak detail and ski lift.
+- **Phase 8 — Game core + snowboarding:** `games/core` (states, scoring,
+  records, overlay); a procedural downhill scene entered via the ski lift;
+  45–90 s runs.
+- **Phase 9 — Surfing:** a wave scene entered from the beach board; reuses
+  the core.
+- **Phase 10 — Atmosphere:** time-of-day presets from the local clock + toggle,
+  night lighting, weather, audio (muted by default), boats, ski lift motion,
+  easter eggs.
+
+---
+
+## Changelog
+
+- 2026-12-02 — Docs created (SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP, AGENTS).
+- 2026-12-02 — Models switched from Blender Python scripts to TypeScript generators, with generated assets not committed (D3, D15).

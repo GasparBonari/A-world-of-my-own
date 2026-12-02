@@ -1,0 +1,492 @@
+# my_world — Architecture
+
+How the site is built. Product intent is in [SPEC.md](SPEC.md), the look in
+[ART_DIRECTION.md](ART_DIRECTION.md), model rules in
+[MODEL_BRIEF.md](MODEL_BRIEF.md). Numbers marked *(tune)* are starting values
+to adjust during the look spike (roadmap Phase 1). Update them here when they
+change.
+
+## System overview
+
+```
+            ┌──────────────── static export (out/) ────────────────┐
+            │                                                      │
+  content/  ──►  app/ routes (server-rendered pages: /about, /projects/…)
+  (TS data)  ╲                                                     │
+              ╲─►  ui/ sections, Panel, Menu, Hero, HUD  ◄──┐      │
+                         ▲            │ open(id)            │      │
+                         │            ▼                     │      │
+                      state/ (zustand: ui, settings, player, interaction, world)
+                         ▲            │ getState()          │      │
+                         │            ▼                     │      │
+                      world/ (R3F, client-only, only on "/")┘      │
+                         ▲                                         │
+                         │ GLB + atlas                             │
+  art/ (TS generators, palette) ──► npm run gen ──► public/assets/gen/
+            └──────────────────────────────────────────────────────┘
+```
+
+- **Content** is plain typed data. Pages and panels render it with the same
+  section components.
+- **The world** is a dynamically imported client bundle mounted only on `/`.
+  It talks to the UI only through stores (`open(id)`, focused interactable,
+  loading state).
+- **Assets** are generated from source in `art/` by `npm run gen` (palette
+  atlas + every model). It runs automatically before `dev` and `build`, and
+  the output is git-ignored, so built assets can never drift from their
+  source. No modelling software is needed anywhere.
+
+## Stack
+
+| Concern | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router), `output: "export"`, `images.unoptimized` |
+| UI | React 19, TypeScript strict, CSS Modules + tokens in `globals.css` |
+| 3D | three.js (WebGL2), @react-three/fiber 9, @react-three/drei 10 (only `useGLTF`, `PerformanceMonitor` and helpers that earn their place) |
+| State | zustand 5 |
+| Motion | `maath/easing` damping (comes with drei), CSS transitions |
+| Shaders | GLSL via `onBeforeCompile` and `ShaderMaterial` |
+| Assets | TypeScript generators run with `tsx`: three.js geometry in Node, written and optimised with `@gltf-transform/*` + `meshoptimizer`, PNG via `pngjs` |
+| Tests | Vitest (logic), Playwright (screenshots only) |
+| Fonts | `next/font/google`: Pixelify Sans (labels), Inter (body). Both OFL. |
+| Hosting | Cloudflare Pages (`*.pages.dev`), free subdomain optional. The URL comes from `NEXT_PUBLIC_SITE_URL`. |
+
+Not used, on purpose: Rapier, GSAP, react-postprocessing, MDX, Tailwind. See
+Decisions.
+
+## Folder layout
+
+Status: ✅ exists · 🔲 planned.
+
+```
+AGENTS.md  CLAUDE.md                     ✅ agent rules
+docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP
+docs/art-references/                     🔲 concept art (owner)
+art/                                     🔲 asset SOURCES (not served)
+  palette/palette.json                   🔲 ramps → hex (single source of colour)
+  palette/tiles/*.tile.txt | *.png       🔲 16×16 detail tiles (planks, shingles…)
+  lib/mw/                                🔲 model helper library (geometry, paint, nodes, GLB document)
+  models/*.ts                            🔲 one generator per model (or model family)
+  models/manifest.ts                     🔲 model name → module, category, params
+  LICENSES.md                            🔲 third-party assets and their licences
+  vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
+  build/                                 🔲 git-ignored: screenshots and scratch output
+scripts/
+  build-palette.ts                       🔲 palette.json + tiles → gen/atlas.png + atlas.json
+  build-assets.ts                        🔲 run generators → validate → optimise → gen/models
+  validateGlb.ts                         🔲 the validation rules (pure, tested)
+  screenshot.ts                          🔲 Playwright screenshot of a dev URL
+public/
+  assets/gen/                            🔲 GENERATED, git-ignored: atlas.png, atlas.json, models/*.glb
+  assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
+  cv.pdf                                 🔲 owner
+src/
+  app/
+    layout.tsx  globals.css              🔲 fonts, tokens, metadata, <Menu/>
+    page.tsx                             🔲 "/" hero + <WorldMount/> + panel host
+    about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
+    lab/                                 🔲 dev-only model/material viewer (404 in production)
+    sitemap.ts  robots.ts                🔲
+  content/                               🔲 typed data only, imports nothing from world/ui/games
+    types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
+    sections.ts                          🔲 section ids, titles, routes (shared by menu, panels, world)
+    content.test.ts                      🔲 schema + uniqueness checks
+  ui/
+    sections/                            🔲 AboutSection, ProjectsSection, ProjectDetail… (used by pages AND panels)
+    Menu  Panel  PanelHost  Hero  Prompt  TouchControls  Settings  Loader   🔲
+  state/                                 🔲 uiStore, settingsStore, playerStore, interactionStore, worldStore
+  world/
+    WorldMount.tsx                       🔲 WebGL2 detection, dynamic import, fallback, lite mode
+    WorldCanvas.tsx                      🔲 <Canvas>, scene root, quality provider
+    engine/
+      PixelPipeline.tsx  pixelMath.ts    🔲 low-res target, snapping, post, upscale
+      CameraRig.tsx  cameraPresets.ts    🔲
+      quality.ts  input.ts               🔲
+    materials/
+      worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   🔲
+      post.glsl.ts  water.glsl.ts        🔲
+    environment/  timeOfDay.ts  Sun.tsx  Sky.tsx  🔲
+    terrain/      islandDef.ts  heightField.ts  Terrain.tsx  scatter.ts  🔲
+    water/        Ocean.tsx              🔲
+    assets/       nodeNames.ts  loadModel.ts  🔲 parse ix_/col_/cut_/zone_/j_ nodes
+    props/        Prop.tsx  InstancedProps.tsx  🔲
+    locations/    Cabin.tsx  Beach.tsx  …  🔲
+    layout/       world.ts               🔲 placement of locations, props, spawns (data)
+    player/       Player.tsx  controller.ts  character.ts  poses/*.ts  poseSampler.ts  🔲
+    collision/    colliders.ts  resolve.ts  🔲 pure TS
+    interaction/  registry.ts  Interactables.tsx  🔲
+    lab/          LabScene.tsx  DebugOverlay.tsx  Diorama.tsx  🔲 dev-only scenes for /lab
+  games/                                 🔲 later: core/, snowboard/, surf/
+  audio/                                 🔲 later
+```
+
+## Hard boundaries
+
+| Module | May import | Must not import |
+|---|---|---|
+| `content/` | nothing project-internal | everything else |
+| `ui/` | `content/`, `state/` | `world/`, `games/`, three |
+| `app/` | `content/`, `ui/`, `state/`, `world/WorldMount` (only `page.tsx`) | anything else in `world/` |
+| `world/` | `state/`, `content/sections.ts` (ids only), three, R3F | `ui/` components |
+| `games/` | `world/engine`, `world/materials`, `state/` | `ui/` components |
+| pure modules (`pixelMath`, `collision`, `heightField`, `poseSampler`, `nodeNames`, `games/core` logic) | other pure modules | React, R3F, DOM |
+
+## Routes & page model
+
+| Route | Renders |
+|---|---|
+| `/` | Hero (HTML, instant) + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
+| `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
+| `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
+| `/lab` | Dev-only viewer: `?model=<name>` renders one model through the pixel pipeline. `notFound()` in production. |
+
+- **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
+  writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
+  Panels and pages render the same `ui/sections/*` component.
+- Section ids: `about`, `experience`, `skills`, `projects`,
+  `projects/<slug>`, `contact`, `cv` (later `travel`). Defined once in
+  `content/sections.ts` with title and route.
+- Every content page links back to the island (`/`). Moving between pages and
+  `/` unmounts the world, which is fine because returning reloads from the HTTP
+  cache.
+
+## Content model (`src/content/types.ts`)
+
+```ts
+type Link = { label: string; href: string };
+type Image = { src: string; alt: string; width: number; height: number };
+
+type Profile = { name: string; role: string; pitch: string; location?: string;
+  about: string[]; photo?: Image; links: Link[] };            // links: GitHub, LinkedIn…
+type Project = { slug: string; title: string; summary: string; period: string;
+  role: string; description: string[]; responsibilities: string[];
+  challenges: { title: string; body: string }[]; tech: string[];
+  images: Image[]; repo?: string; live?: string };
+type Experience = { company: string; role: string; start: string; end?: string;
+  location?: string; summary: string; highlights: string[]; tech: string[] };
+type SkillGroup = { name: string; skills: { name: string; level?: 1 | 2 | 3 }[] };
+type Education = { institution: string; title: string; start: string; end?: string };
+type Contact = { email?: string; links: Link[]; availability?: string };
+```
+
+Strings are plain text. Paragraphs are arrays. Order in the arrays is display
+order (no featured flag, D5). Images live in `public/content/`.
+`content.test.ts` checks slugs are unique, URLs and images resolve, and there
+are no empty required fields. Until the owner fills them in, files contain
+`TODO(owner)` placeholders.
+
+## State (`src/state`)
+
+| Store | Holds | Persisted |
+|---|---|---|
+| `uiStore` | `panel: SectionId \| null`, `heroDismissed`, `menuOpen`, `open(id)`, `close()` | no |
+| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `audio: boolean` | localStorage |
+| `worldStore` | `status: "idle" \| "loading" \| "ready" \| "failed" \| "unsupported"`, `progress`, `travelTo(locationId)` request | no |
+| `playerStore` | `position`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
+| `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()` | no |
+| `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
+
+## Coordinates & units
+
+- three.js Y-up. **1 unit = 1 metre.** Sea level `y = 0`.
+- North = −Z, east = +X. The island is centred at the origin, ~280 units across *(tune)*.
+- The camera looks from the **south-east** (from +X+Z toward −X−Z). Model
+  fronts face **+Z**, so they face the camera. Their right sides (+X) are
+  visible too.
+- Model generators use the same axes (Y up, front +Z). There's no conversion
+  anywhere. See MODEL_BRIEF.md.
+
+## Rendering pipeline (`world/engine/PixelPipeline.tsx`)
+
+The scene is **rendered small and scaled up with nearest-neighbour filtering**. It isn't pixelated after the fact.
+
+```
+1. Choose scale s (integer) and buffer size:
+     s = max(2, round(sqrt(deviceW·deviceH / targetArea)))
+     targetArea = 640×360 (medium/high) or 480×270 (low)        (tune)
+     bufferW = ceil(deviceW / s) + 2,  bufferH = ceil(deviceH / s) + 2   (1 px margin)
+2. Snap the camera (pixelMath.snapCamera):
+     project the desired camera position onto camera right R and up U,
+     round each to a multiple of 1/PPU (PPU = 16 px per unit),
+     keep the remainder (in buffer pixels, |r| < 0.5).
+3. Render the scene into the low-res target (colour + depth; normals per D11).
+4. Post pass at low res: outlines → colour grade (3D LUT) → ordered dither.
+5. Blit to the canvas with nearest filtering at scale s, shifted by
+   −remainder·s device pixels and cropped by the margin.
+6. HTML UI sits on top at native resolution.
+```
+
+- The canvas uses `dpr = window.devicePixelRatio` and
+  `gl = { antialias: false }`. The pipeline owns the final render (R3F
+  `useFrame` with priority 1). `toneMapping = NoToneMapping`. Textures are
+  sRGB and output is sRGB.
+- The orthographic frustum height in world units is `bufferH / PPU`.
+- Moving objects (the player) may also be snapped to the pixel grid in
+  screen space if they shimmer.
+- `pixelMath.ts` is pure and unit-tested: scale and buffer selection, snap and
+  remainder, world↔buffer conversion.
+
+### Quality tiers (`engine/quality.ts`)
+
+| Tier | Target area | Shadows | Outlines | Scatter density | Water |
+|---|---|---|---|---|---|
+| low | 480×270 | blob decals | off | 40 % | stepped colour only |
+| medium | 640×360 | 1024 hard | on | 70 % | + shoreline foam |
+| high | 640×360 | 2048 hard | on | 100 % | + foam + swell |
+
+`auto` starts at medium and uses drei `PerformanceMonitor` to step down or up
+(at most one change per 10 s). The tier is shown and overridable in Settings.
+
+## Camera (`world/engine/CameraRig.tsx`)
+
+- Orthographic. Presets in `cameraPresets.ts`:
+  `{ id, yawDeg, elevationDeg, scaleBoost }`. Default
+  `dimetric = { yaw: 45, elevation: 30, scaleBoost: 0 }`. At 45° and 30°, world
+  axes project to exact 2:1 pixel lines.
+- Follows the player with a critically damped spring (`maath/easing.damp3`,
+  ~0.25 s) and a small look-ahead in the movement direction. Snapping happens
+  **after** damping.
+- **Zoom only by integer scale.** Interiors use `scaleBoost: +1`. The change
+  happens with a short dither dissolve (instant with reduced motion).
+- `travelTo(locationId)`: damped flight to the location's camera anchor.
+  It's an instant cut with reduced motion. The player teleports to the
+  location spawn when farther than ~20 units, otherwise auto-walks.
+- No free rotation. Other presets (front-facing, mini-game cams, 90° steps)
+  can be added later without engine changes.
+
+## Materials & atlas (`world/materials`)
+
+**Atlas.** `public/assets/atlas.png` is 256×256, a grid of **16×16 px cells**
+(16×16 cells, cell = 1 world unit at 16 PPU):
+
+- rows 0–6: **swatches**: every palette ramp shade is one solid cell, 4 ramps per row;
+- row 7: **emissive swatches** (the `emissive` ramp, alone in its row), drawn unlit;
+- rows 8–15: **detail tiles**: 16×16 pixel-art tiles (planks, shingles, bark…).
+
+`atlas.json` (generated) maps names → cell: `{ "wood_2": [col, row], "tile_planks": [col, row], … }`.
+
+**UV scheme (two UV sets per vertex):**
+
+- `uv` (TEXCOORD_0): position **inside** the cell, in cell units. For swatches
+  it's `0,0`. For tiles it's world-projected at 1 unit = 1 cell and may exceed 1
+  (it repeats).
+- `uv1` (TEXCOORD_1): the **cell origin** `(col, row)` of the swatch or tile.
+
+The shader samples `atlas((uv1 + fract(uv)) * cellSize / atlasSize)` with
+`NearestFilter`, no mipmaps, and `flipY` handled once in `atlas.ts`. One
+texture and one material serve the whole world, so static meshes can be merged
+freely.
+
+**WorldMaterial** = `MeshLambertMaterial` + `onBeforeCompile`, which keeps
+three's shadows and fog:
+
+- Diffuse light is quantised into **3 bands** (lit / mid / shadow) *(tune)*;
+  shadow bands are tinted warm (ART_DIRECTION.md → Light).
+- Cells in atlas row 7 (the `emissive` ramp) are unlit (windows, lamps, fire).
+- Options as defines: `WIND` (vertex sway from a world-space noise, amplitude
+  from vertex height), `INSTANCED`, `CUTAWAY` (dither-fade by uniform).
+- Fog: distance/height fog in palette colours, quantised into bands.
+
+**Outlines (post pass).** 1 px. Depth discontinuities give dark outer
+outlines (the darker of the two sides, never flat black). Normal
+discontinuities give light inner crease highlights. The character always gets
+an outline. Normals come from MRT or a normal pre-pass (D11).
+
+**Occlusion.** When the player is hidden behind geometry, a dithered
+silhouette is drawn (second player draw with `depthFunc = GreaterDepth`).
+Buildings the player is inside fade their `cut_*` parts.
+
+## Lighting & time of day (`world/environment`)
+
+- `timeOfDay.ts` defines **presets**: `{ sunDir, sunColor, ambientSky,
+  ambientGround, shadowTint, fogColor, lut, emissiveBoost }`. The MVP uses
+  only `goldenHour`. Later: `morning`, `day`, `goldenHour`, `night`, picked
+  from the visitor's local clock, plus a toggle.
+- One directional sun with hard shadows (no PCF softening). The shadow camera
+  follows the player and is snapped to its own texel grid.
+- Hemisphere ambient. At night: emissive cells, additive light-pool decals,
+  and ≤ 4 real point lights chosen by proximity.
+
+## Terrain & water (`world/terrain`, `world/water`)
+
+- **Procedural, defined in code** (`islandDef.ts`): coastline shape (radial
+  SDF + seeded noise), peak (position, height ~45 *(tune)*, radius), **flatten
+  zones** (cabin plateau, campsite), **paths** (polylines), beach band. Fully
+  deterministic from a seed.
+- `heightField.ts` (pure) bakes the definition into a grid with **2 units**
+  spacing *(tune)*. It exposes `heightAt(x, z)` (bilinear),
+  `normalAt(x, z)` and `slopeAt(x, z)`. Physics and the mesh use the same
+  grid.
+- The terrain mesh is flat-shaded, with WorldMaterial biome colouring by height
+  and slope in stepped bands (sand → grass → forest floor → rock → snow).
+  Paths are a separate strip mesh draped on the terrain and use a path tile.
+- **Scatter** (`scatter.ts`, pure + seeded): picks positions per biome by
+  noise, excludes paths, flatten zones and collider footprints, and outputs
+  instances per model. Rendered with `InstancedMesh`. Density follows the
+  quality tier.
+- **Ocean**: one large plane at `y = 0` with a custom shader. Water depth
+  comes from a small **height texture baked from the height field**, so
+  there's no depth-texture read. It draws stepped colour bands by depth,
+  shoreline foam where depth is small, scrolling pixel noise and quantised
+  highlights. Swell displacement on high quality only.
+
+## Asset pipeline (`art/`, `scripts/`)
+
+```
+npm run gen   (= palette + assets --all; runs on predev and prebuild)
+   │
+   ├─ build-palette: art/palette → public/assets/gen/atlas.png + atlas.json
+   │
+   └─ build-assets: for each entry in art/models/manifest.ts
+        import art/models/<module>.ts → build(params) → ModelNode tree (art/lib/mw)
+        ▼
+      mw → @gltf-transform Document (one material "world", uv + uv1, node names)
+        ▼
+      validate (scripts/validateGlb.ts)  ──fail──► error, build stops
+        ▼
+      dedup → weld → quantize → meshopt  (textures untouched)
+        ▼
+      public/assets/gen/models/<name>.glb
+```
+
+- `art/models/manifest.ts` is typed: `{ name, module, category, params }[]`.
+  Variants share one module with different params (e.g. `tree_pine_a` and
+  `tree_pine_b`). `npm run assets -- <name>` rebuilds one model for fast
+  iteration.
+- Generators are deterministic (seeded `rng`, stable node order), so the
+  same source gives byte-identical GLBs. If a full `gen` gets slow, skip
+  models whose source hash hasn't changed (cache in `art/build/`).
+- `art/` is part of the TypeScript project (`tsconfig` include), so
+  generators are type-checked and linted like the app.
+- **Validation** (runs on every model in every `gen`):
+  exactly one material named `world`; every mesh has `TEXCOORD_0` and
+  `TEXCOORD_1`; every `uv1` is a whole-number cell in `atlas.json`; no
+  embedded textures; triangle count within the category budget; bounding box
+  within category limits; node names parse (below); origin on the ground
+  (`min.y ≈ 0`, except `category: "decal"`).
+- **Node names → runtime meaning** (`world/assets/nodeNames.ts`, pure). three's
+  GLTFLoader strips `.`, `:` and `/` from names, so use `prefix_name`.
+  A trailing 3-digit suffix (`001`) is ignored, which matters for imported
+  models.
+
+| Prefix | Meaning at runtime |
+|---|---|
+| `ix_<id>` | Interactable anchor (Empty). Location config maps `<id>` → section id or action. Optional `extras.radius`. |
+| `col_box`, `col_circle` | Collider (Empty). Box: half-extents = scale x/z. Circle: radius = scale x. Rotation around Y respected. |
+| `cut_<group>` | Cutaway part, faded when the player is inside the matching zone (`roof`, `wall_front`…). |
+| `zone_<id>` | Trigger volume (Empty, cube display, scale = half-extents), e.g. `zone_interior`. |
+| `j_<joint>` | Character joint (Empty). See MODEL_BRIEF.md → Character. |
+| `fx_<id>` | Anchor for VFX sprites or lights (`fx_chimney`, `fx_lamp`). |
+| `spawn_<id>` | Player spawn point and facing. |
+| anything else | Visual geometry (merged when static) |
+
+## World layout & locations (`world/layout`, `world/locations`)
+
+- `layout/world.ts` is data: locations `{ id, model, position, rotationY,
+  cameraAnchor, spawn, interactables: { [ixId]: SectionId | ActionId } }`,
+  plus scatter rules and free-standing props.
+- A location component loads its model(s), registers colliders, zones and
+  interactables from node names, merges static geometry and handles cutaway.
+- **A new location = a model + a layout entry (+ a small component only if
+  it has unique behaviour).** No engine changes.
+
+## Player (`world/player`)
+
+- **Input** (`engine/input.ts`) merges keyboard, virtual joystick and
+  click/tap-to-target into one intent `{ move: Vec2 (camera-relative), run,
+  interact, target? }`.
+- **Controller** (`controller.ts`, pure): acceleration and friction, walk ~3.5
+  u/s and run ~6.5 u/s *(tune)*, turn smoothing, `y = heightAt(x,z)`,
+  blocked where slope is above the limit or water depth is over 0.4 *(tune)*.
+  Tap-to-target steers straight with collision sliding (A* on a coarse grid
+  only if it proves necessary).
+- **Collision** (`collision/`, pure): circle player (r ≈ 0.35) vs circles and
+  oriented boxes on the XZ plane, resolved by penetration push-out with
+  sliding, against a spatial hash of static colliders.
+- **Character** (`character.ts`): loads `character.glb`, finds `j_*` joints
+  and merges the rigid parts into one `SkinnedMesh`. Each part is weighted 1.0
+  to its joint, so it's one draw call.
+- **Poses** (`poses/*.ts`): keyframes `{ t, joints: { [joint]: [x,y,z] euler deg } }`
+  per animation. `poseSampler.ts` (pure) samples at **12 fps with stepped
+  interpolation** *(tune)*. A state machine picks idle / walk / run /
+  interact / sit / type.
+
+## Interaction (`world/interaction`)
+
+- The registry holds `{ id, position, radius, target: SectionId | ActionId,
+  prompt }` from location node names and layout.
+- Each frame it finds interactables within radius and focuses the nearest in
+  front of the player (Tab cycles). The UI shows a `Prompt` ("E · Projects")
+  through `interactionStore`.
+- Trigger by key, button or click/tap. Click or tap on a distant interactable
+  walks there first. The player plays `interact` or `sit` and then
+  `uiStore.open(target)`.
+- With the panel open, player input is suspended. On mobile, when the panel
+  covers the viewport, the canvas switches to `frameloop="demand"`.
+
+## Mini-games (`games/`, after v1)
+
+`games/core`: session state machine `intro → countdown → playing → result`,
+score and combo accumulator, records in localStorage, overlay UI contract,
+input mapping. Each game is a separate scene inside the same pipeline, entered
+from a world interactable (`ix_ski_lift`, `ix_surfboard`). The island scene is
+paused and kept in memory, so the player returns to the same spot.
+
+## Performance budgets
+
+| Budget | Limit |
+|---|---|
+| JS on content pages | ≤ 100 KB gz |
+| World chunk (three + R3F + world code) | ≤ 250 KB gz |
+| MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
+| Draw calls (island, medium) | ≤ 60 |
+| Triangles in view | ≤ 200k |
+| Frame rate | 60 fps on a mid-range laptop iGPU (medium). ≥ 30 fps on a mid-range phone (low). |
+| Hero visible | before any world JS executes |
+
+Techniques: low-res rendering, one material, merged static geometry per
+location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
+location, idle-time world import, `frameloop="demand"` when hidden or covered,
+and pausing when the tab is hidden.
+
+## Accessibility
+
+- Content pages and panels: semantic HTML, headings, landmarks, focus trap
+  and return focus in panels, visible focus, contrast AA, alt text.
+- The canvas is `aria-hidden`. Every interactable is mirrored by the menu.
+- Reduced motion: no camera flights or look-ahead, instant cuts, slower
+  ambient motion, no screen dissolves.
+- WebGL2 missing or context lost → `worldStore.status = "unsupported"/"failed"`,
+  the hero stays, and the "Explore" button is hidden with a short note.
+
+## Testing & screenshots
+
+- Vitest for every pure module and for content validation.
+- `npm run shot -- "/lab?model=cabin" out.png` uses Playwright Chromium
+  (headless, SwiftShader WebGL) against a running `npm run dev`. Visual steps
+  attach a screenshot comparison to their summary.
+- `npm run gen` validates every model and the atlas. A failing model fails `dev`, `build` and `check`.
+
+## Decisions
+
+Deliberate choices. Change them here first if you change your mind.
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | **Camera: orthographic dimetric (yaw 45°, elevation 30°)**, preset-driven | Exact 2:1 pixel lines and visible depth. Other views can be added later as presets. |
+| D2 | **Character: custom segmented (rigid-part) 3D model**, poses in TypeScript at 12 fps stepped | No skin weights or rig retargeting, which AI-made models get wrong. Pixel art comes from the pipeline. Any direction is free. Animations are code. |
+| D3 | **3D models are TypeScript generators** (`art/models`, helper lib `art/lib/mw`) written by coding agents (Codex, Claude Code) or by hand. No Blender required. Hand-made or third-party glTF comes in through `importGltf` + `remapToPalette`. ChatGPT only for concept art. (Revised 2026-12-02: was Blender Python scripts.) | Same language and toolchain as the app, runs anywhere (including cloud agents and the host's build), type-checked palette names, reproducible, diffable, parametric and validated. The low-poly style doesn't need a modelling suite. |
+| D4 | **Free hosting and free (sub)domain**. Site URL in `NEXT_PUBLIC_SITE_URL`. | €0 budget. Switching later is one variable. |
+| D5 | **All projects presented equally**, no featured tier | Owner decision. |
+| D6 | **Render low-res + nearest upscale with camera snapping**, not a pixelation post effect | Real pixel art, no shimmer, and ~1/9–1/16 of the fill cost. |
+| D7 | **One atlas + one WorldMaterial; two UV sets (in-cell + cell origin)** | Style cohesion by construction, merged draw calls, repeating tiles without separate textures. |
+| D8 | **No Rapier**: height field + 2D colliders | ~1.5 MB of WASM saved. Deterministic and testable. Walking doesn't need rigid bodies. |
+| D9 | **No GSAP, no react-postprocessing** | Damping covers camera motion and CSS covers UI. One custom post pass instead of a composer. |
+| D10 | **Static export; world only on `/`; panels via `?s=` + `replaceState`** instead of intercepting routes | Works on any static host. Intercepting/parallel routes add complexity with unclear static-export support. Content pages stay plain and fast. |
+| D11 | **Outline normals: MRT preferred, normal pre-pass fallback** | Decided while implementing roadmap 1.5. Record the outcome here. |
+| D12 | **Content as typed TS data**, no MDX | Same data renders in pages and panels. Schema-checked. One less dependency. |
+| D13 | **Procedural terrain from a TS definition**, not a painted heightmap | Agent-editable, deterministic, no binary sources. The same height field drives the mesh, collision, scatter and water depth. |
+| D14 | **Water depth from a baked height texture**, not the depth buffer | Avoids a depth-texture pass. Shoreline foam is exact. |
+| D15 | **Generated assets are not committed**: `npm run gen` runs before `dev` and `build`, output in git-ignored `public/assets/gen/` | No tooling beyond npm, so the host can build them. Assets can never drift from source, and review happens on the generator diff. |
+| D16 | **Mini-games are separate scenes** entered from the island | An island-scale slope or wave gives a few seconds of play. Rules stay out of the world. |
+| D17 | **Volcanic island with altitude biomes** | Makes the beach and the snowy peak coherent on one island. The biome shader colours by height. |

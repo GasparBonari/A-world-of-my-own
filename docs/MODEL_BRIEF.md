@@ -1,0 +1,221 @@
+# my_world — Model Brief
+
+How every 3D model is made. It applies to agents (Codex, Claude Code) and to
+humans. Models are **TypeScript generator modules** in `art/models/` that use
+the shared helper library `art/lib/mw`. The build turns them into GLB files.
+Nobody hand-edits a GLB, and no modelling software is required.
+
+Read [ART_DIRECTION.md](ART_DIRECTION.md) first (palette, shape language,
+scale). Technical background: [ARCHITECTURE.md → Asset pipeline](ARCHITECTURE.md#asset-pipeline-art-scripts).
+
+## 1. The request
+
+A model request (from the owner or a roadmap step) gives:
+
+| Field | Example |
+|---|---|
+| name | `lighthouse` (snake_case, unique) |
+| description | "Round stone lighthouse, red and white bands, balcony and lamp room on top" |
+| size | ~3 × 3 footprint, 10 tall |
+| category | `building` (sets the budget, see §6) |
+| reference | `docs/art-references/lighthouse.png` (optional) |
+| special nodes | `ix_lighthouse_door`, `fx_lamp`, `col_circle` |
+
+If something essential is missing (size, purpose), make a sensible choice
+within ART_DIRECTION and state it in your summary.
+
+## 2. Process
+
+1. Write `art/models/<module>.ts` exporting `build(p): ModelNode` (template in
+   §8). Read params with defaults (`p.length ?? 1.8`).
+2. Register it in `art/models/manifest.ts`:
+   `{ name: "lighthouse", module: "lighthouse", category: "building", params: {} }`.
+   Variants reuse a module with different params (`tree_pine_a`, `tree_pine_b`).
+3. Run `npm run assets -- lighthouse`. It runs the generator, validates the
+   result, optimises it and writes `public/assets/gen/models/lighthouse.glb`.
+4. **Look at it in-game:** run `npm run dev`, open `/lab?model=lighthouse`
+   (`&spin=1` rotates the model in 90° steps to see every side), and capture it with
+   `npm run shot -- "/lab?model=lighthouse"`. Compare with the request, the
+   reference and ART_DIRECTION (silhouette, proportions, palette use,
+   minimum feature size). Iterate until it's right. This is the real test:
+   details vanish at 16 px per unit.
+5. In your summary: the screenshot path, triangle count vs budget, and any
+   choices you made.
+
+Validation failing means the model doesn't ship. Fix the generator, not the
+validator (unless the rule is wrong, in which case change it in the docs first).
+
+## 3. Conventions
+
+| Rule | Value |
+|---|---|
+| Units | 1 unit = 1 m = 16 px |
+| Axes | three.js / glTF: **Y up**, **front faces +Z** (toward the camera). No conversion anywhere. |
+| Visible sides | Front (+Z) and right (+X) face the camera. Back and left still need closed geometry but can be plain. |
+| Origin | Ground-level centre of the footprint (`min y = 0`), except decals. |
+| `at` | Primitives are placed by their **base centre** `[x, y_bottom, z]`. `size` is `[width x, height y, depth z]`. |
+| Shading | Flat (the lib writes per-face normals). |
+| Geometry | Closed where visible, normals outward, no zero-area faces, ≥ 0.01 gap between coplanar surfaces (no z-fighting). |
+| Detail | Minimum feature 0.125, prefer ≥ 0.25. Cylinders 6–8 sides (12 for big round features). |
+| Colour | **Only** through `color:` / `paint()` / `tile()` with palette names, which TypeScript checks against the palette. No materials, vertex colours or images. |
+| Randomness | Only from `rng(p.seed ?? 1)`. Same params, byte-identical GLB. |
+| Names | Visual meshes: descriptive (`walls`, `roof_left`). Special nodes: prefixes in §5. Names are unique within a model. |
+
+## 4. Helper library (`art/lib/mw`)
+
+Generators import only from `art/lib/mw` (and plain math). The library owns
+geometry, UVs, the single `world` material, naming and the GLB document. It
+uses three.js geometry classes in Node and writes with `@gltf-transform/core`.
+The API (built in roadmap step 0.6; keep this section in sync):
+
+```ts
+import {
+  model, group, box, cylinder, cone, prism, extrude, mesh,
+  paint, tile, array, jitter, merge, rng,
+  interact, colliderBox, colliderCircle, cutaway, zone, fx, spawn, joint,
+  type Params, type ModelNode,
+} from "../lib/mw";
+
+// Hierarchy: the first argument is always the parent
+const root = model("cabin");                                  // root node at the origin
+const g = group(root, "porch", { at: [0, 0, 3], rotY: 0 });   // empty node for grouping
+
+// Primitives → return a mesh node
+box(parent, "walls", { size: [6, 2.8, 4], at: [0, 0, 0], rotY: 0, color: "log_2" });
+cylinder(parent, "post", { radius: 0.12, height: 2.4, sides: 6, at, color });
+cone(parent, "pine_top", { radius: 1.4, height: 3, sides: 7, at, color });
+prism(parent, "roof", { size: [7, 1.6, 5], at, color });      // gable wedge, ridge along X
+extrude(parent, "chimney", { polygon: [[x, z], …], height, at, color });
+mesh(parent, "custom", { positions: [[x, y, z], …], faces: [[0, 1, 2], …], color });
+
+// Colour & texture: every face ends up with exactly one swatch or tile
+paint(node, "roof_3", (f) => f.normal[1] > 0.5);   // swatch on selected faces (all faces without a filter)
+tile(node, "shingles", (f) => f.normal[1] > 0.3, { rotate: 0 });   // world-projected, 1 unit = 1 tile
+
+// Modelling helpers
+array(node, { count: 8, offset: [0, 0.3, 0] });    // copies, e.g. stacked logs
+jitter(node, r, 0.03);                             // seeded vertex wobble for a handmade look
+merge(parent, "logs", nodes);                      // merge sibling meshes into one
+const r = rng(p.seed ?? 1);                        // deterministic: r.next(), r.range(a, b), r.pick(arr)
+
+// Special nodes (see §5)
+interact(parent, "computer", { at, radius: 1.2 });          // → ix_computer
+colliderBox(parent, { at, size: [sx, sz], rotY });          // → col_box (XZ footprint)
+colliderCircle(parent, { at, radius });                     // → col_circle
+cutaway(node, "roof");                                      // → cut_roof
+zone(parent, "interior", { at, size: [sx, sy, sz] });       // → zone_interior
+fx(parent, "chimney", { at });                              // → fx_chimney
+spawn(parent, "door_outside", { at, facingDeg: 180 });      // → spawn_door_outside
+joint(parent, "head", { at });                              // → j_head (characters only)
+```
+
+Writing, validation and optimisation happen in `scripts/build-assets.ts`,
+never in generators.
+
+## 5. Special nodes
+
+| Node | When | Notes |
+|---|---|---|
+| `ix_<id>` | Anything the player can interact with | Place at the object's front, at hand height. The location config maps `<id>` to a section. |
+| `col_box` / `col_circle` | Everything the player shouldn't walk through | Footprints only (2D on XZ). Keep them simple and slightly smaller than the visual. Leave doorways open. |
+| `cut_<group>` | Parts hiding an interior | Usually `cut_roof` and `cut_wall_front` (the walls on the +Z and +X sides). |
+| `zone_<id>` | Trigger volumes | `zone_interior` covers the walkable interior. |
+| `fx_<id>` | VFX or light anchors | `fx_chimney`, `fx_window_*`, `fx_campfire`, `fx_lamp`. |
+| `spawn_<id>` | Where the player appears | `spawn_door_inside`, `spawn_door_outside`, facing in degrees (0 = +Z). |
+| `j_<joint>` | Character joints | Characters only, see §7. |
+
+## 6. Budgets by category
+
+| Category | Max triangles | Max bounding box (x × y × z) | Examples |
+|---|---|---|---|
+| `small` | 300 | 2 × 2 × 2 | mug, book stack, lamp, bucket |
+| `furniture` | 800 | 3 × 3 × 3 | desk, chair, bookshelf, bed |
+| `vegetation` | 400 | 6 × 12 × 6 | trees, palms, bushes, rocks (instanced, so keep them lean) |
+| `prop` | 1500 | 8 × 8 × 8 | surfboard rack, campfire, bench, boat |
+| `building` | 4000 | 16 × 16 × 16 | cabin (with interior), lighthouse |
+| `vehicle` | 3000 | 8 × 4 × 4 | campervan |
+| `character` | 1200 | 1.2 × 2.2 × 1.2 | the player |
+| `decal` | 100 | 8 × 0.2 × 8 | path pieces, rugs, light pools |
+
+Big interiors can be split into the shell (`building`) plus separate furniture
+models placed by the location's layout.
+
+## 7. The character
+
+**Segmented rigid parts, no skinning in the source.** Each part is a separate
+mesh parented to a joint node placed exactly at the pivot. The runtime merges
+the parts into one skinned mesh and animates the joints from TypeScript poses.
+
+```
+j_root (ground, between feet)
+└─ j_hips ─ hips
+   ├─ j_spine ─ torso
+   │  ├─ j_head ─ head, hair, (beard), (cap)
+   │  ├─ j_arm_upper_l ─ arm_upper_l ─ j_arm_lower_l ─ arm_lower_l ─ j_hand_l ─ hand_l
+   │  └─ j_arm_upper_r ─ … (mirror)
+   ├─ j_leg_upper_l ─ leg_upper_l ─ j_leg_lower_l ─ leg_lower_l ─ j_foot_l ─ foot_l
+   └─ j_leg_upper_r ─ … (mirror)
+```
+
+- **Rest pose:** standing straight, arms down and slightly out (~10°), facing
+  +Z. All joint rotations are zero in the rest pose. `_l` = the character's
+  left (−X when facing +Z).
+- **Proportions:** total ≈ 1.8. Head (incl. hair) ≈ 0.6. Torso ≈ 0.5.
+  Legs ≈ 0.6. Hands and feet slightly oversized.
+- Parts overlap a little at the joints so no gaps open when rotating ±60°.
+- Colours from `skin`, `hair`, `cloth`, `mustard`, `outline`… per the
+  owner's description in ART_DIRECTION → Character. Face details are small
+  painted faces (eyes = `outline` swatch, 0.06–0.08 units).
+- Accessories (`board_surf`, `board_snow`, `laptop`) are separate small models
+  attached to `j_hand_*` or `j_root` at runtime.
+- Joint names are a contract with `src/world/player/poses`. Don't rename them.
+
+## 8. Generator template
+
+```ts
+// art/models/bench.ts: wooden bench. Params: length (m), seed.
+import { model, box, paint, jitter, colliderBox, interact, rng, type Params } from "../lib/mw";
+
+export function build(p: Params) {
+  const r = rng(p.seed ?? 1);
+  const length = p.length ?? 1.8;
+
+  const root = model("bench");
+
+  const seat = box(root, "seat", { size: [length, 0.1, 0.45], at: [0, 0.45, 0], color: "wood_2" });
+  paint(seat, "wood_3", (f) => f.normal[1] > 0.5);   // lighter top plank
+  jitter(seat, r, 0.02);
+
+  for (const side of [-1, 1]) {
+    const x = side * (length / 2 - 0.15);
+    box(root, side < 0 ? "leg_l" : "leg_r", { size: [0.12, 0.45, 0.4], at: [x, 0, 0], color: "wood_1" });
+  }
+
+  colliderBox(root, { at: [0, 0, 0], size: [length, 0.45] });
+  interact(root, "bench", { at: [0, 0.5, 0.5], radius: 1 });
+  return root;
+}
+```
+
+## 9. Imported models (third-party or hand-made)
+
+Hand-modelling is optional, and any glTF/GLB can come in through the same
+door, whether it's from Kenney, Quaternius or Poly Pizza, or made by hand in
+Blender or Blockbench (both free).
+
+- Third-party: only CC0 or licences that allow use in a public website,
+  recorded in `art/LICENSES.md` first. Raw files go in `art/vendor/<pack>/`
+  (`raw/` is git-ignored if the licence forbids redistribution).
+- Write a generator that calls `importGltf(parent, "art/vendor/…/file.glb")`,
+  then `remapToPalette(node)` (every original material becomes the nearest
+  palette swatch), rescales to our units, adds special nodes, and returns the
+  root. It then follows the normal process and validation.
+
+## 10. Done checklist
+
+- [ ] `npm run assets -- <name>` passes (validation + budget)
+- [ ] `/lab?model=<name>` screenshot reads well at 16 px per unit, from the front and from the right
+- [ ] Silhouette and proportions match the request and reference
+- [ ] Only palette swatches and tiles. Warm, calm, with saturation on focal parts.
+- [ ] Special nodes present and correctly placed (try them in-game if a location uses the model)
+- [ ] Deterministic: two builds give identical bytes
