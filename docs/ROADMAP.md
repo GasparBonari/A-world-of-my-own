@@ -165,16 +165,18 @@ on top until the owner approves it (1.8).
     shimmer** and smooth motion. Pixels are square and crisp at 3 window
     sizes (screenshots). `?cam=persp` renders through the same buffer.
 
-- [ ] **1.3 WorldMaterial & atlas**
+- [x] **1.3 WorldMaterial & atlas**
   - Files: `src/world/materials/atlas.ts`, `worldMaterial.ts`,
-    `worldMaterial.glsl.ts`
+    `worldMaterial.glsl.ts`, `src/world/assets/loadModel.ts`
   - Do: the atlas texture (nearest, no mipmaps, sRGB), the two-UV sampling,
     3 quantised light bands with a warm shadow tint, the unlit emissive rows,
     and quantised fog. `loadModel` assigns WorldMaterial to every mesh of a
     loaded GLB.
   - Accept: in full light, the bench's lit faces show their palette hex
     (within ±3 per channel). The tile on a test face repeats correctly
-    across >1 unit. No console or shader warnings.
+    across >1 unit. Use `/lab?model=bench&atlas=1` for the tiled test face.
+    No shader warnings or new console warnings. The existing React Three
+    Fiber clock deprecation is documented in ARCHITECTURE → Decisions (D24).
 
 - [ ] **1.4 Sun, shadows & time-of-day presets**
   - Files: `src/world/environment/timeOfDay.ts`, `Sun.tsx`
@@ -502,3 +504,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — 0.7 added the Chromium screenshot command with headless WebGL, a configurable viewport, and a 15-second readiness fallback.
 - 2026-12-02 — 1.1 added the lazy WebGL2 mount and dimetric bench lab with a unit grid, stepped rotation, render stats, and first-frame readiness. The static export omits the lab (D22).
 - 2026-12-02 — 1.2 added a shared low-resolution colour and depth buffer, device-pixel nearest upscaling, diorama camera snapping, and lab controls for panning, scale and perspective.
+- 2026-12-02 — 1.3 added WorldMaterial with two-UV atlas sampling, three light bands, unlit emissive swatches, stepped fog, and a repeating plank preview in the lab.

@@ -124,7 +124,7 @@ asset "look pixelated" by itself.
 ## Palette
 
 Single source: `art/palette/palette.json`. Ramps have up to 4 shades ordered
-from `_0` (darkest) to `_3` (lightest). `outline` has only `_0`.
+from `_0` (darkest) to `_3` (lightest). `outline` and `shadow` have only `_0`.
 Swatch names are `<ramp>_<n>`, e.g. `wood_2`.
 Starter values *(tune in 1.7)*:
 
@@ -150,6 +150,7 @@ Starter values *(tune in 1.7)*:
 | `paper` | `#8c7a66` | `#c2ae90` | `#e6d7b8` | `#fbf3df` | books, documents, notebook |
 | `emissive` | `#ff9b3d` | `#ffc25c` | `#ffe08a` | `#fff3c4` | **unlit**: windows, lamps, screens, fire |
 | `outline` | `#2a1f2d` | — | — | — | character outline, darkest accents |
+| `shadow` | `#5a3a5e` | — | — | — | dusky violet lighting tint |
 
 Rules:
 - **No colour outside the palette.** Need one? Add a shade or ramp here and in
@@ -157,8 +158,8 @@ Rules:
 - Models use shades `_1`–`_3` for faces. `_0` is for deep crevices, seams and
   trim. Lighting provides the light and shadow, so don't paint shadows into
   models.
-- **Shadows are warm, never grey:** the shadow band tints toward
-  `#5a3a5e` (dusky violet) at golden hour *(tune)*.
+- **Shadows are warm, never grey.** The shadow band tints toward
+  `shadow_0` (dusky violet) at golden hour *(tune)*.
 - Keep saturation highest on focal objects (cabin, character, surfboards) and
   calmer on the large fields (terrain, ocean).
 

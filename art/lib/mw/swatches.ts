@@ -20,6 +20,7 @@ export const swatches = [
   "paper_0", "paper_1", "paper_2", "paper_3",
   "emissive_0", "emissive_1", "emissive_2", "emissive_3",
   "outline_0",
+  "shadow_0",
 ] as const;
 
 export type Swatch = (typeof swatches)[number];

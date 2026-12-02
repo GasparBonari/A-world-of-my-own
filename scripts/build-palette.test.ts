@@ -38,13 +38,14 @@ describe("buildAtlas", () => {
       stone_3: [15, 0],
       rock_0: [0, 1],
       outline_0: [8, 4],
+      shadow_0: [12, 4],
       emissive_0: [0, 7],
       emissive_3: [3, 7],
       tile_tile00: [0, 8],
       tile_tile15: [15, 8],
       tile_tile16: [0, 9],
     });
-    expect(Object.keys(metadata.cells)).toHaveLength(77 + 17);
+    expect(Object.keys(metadata.cells)).toHaveLength(78 + 17);
     expect(cellPixel(image, 15, 0, 15, 15)).toBe("b8b2b5ff");
     expect(cellPixel(image, 3, 7)).toBe("fff3c4ff");
     expect(cellPixel(image, 4, 7)).toBe("00000000");

@@ -16,6 +16,7 @@ export type LabOptions = {
   grid: boolean;
   spin: boolean;
   perspective: boolean;
+  atlasPreview: boolean;
   scaleOverride?: number;
 };
 

@@ -17,6 +17,7 @@ export function LabMount() {
         grid: searchParams.get("grid") === "1",
         spin: searchParams.get("spin") === "1",
         perspective: searchParams.get("cam") === "persp",
+        atlasPreview: searchParams.get("atlas") === "1",
         scaleOverride: scale?.trim() ? Number(scale) : undefined,
       }}
     />

@@ -119,12 +119,13 @@ src/
       quality.ts                         ✅ buffer target areas; 🔲 tier switching
       input.ts                           🔲
     materials/
-      worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   🔲
+      worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, light bands, emissive, fog
       post.glsl.ts  water.glsl.ts        🔲
     environment/  timeOfDay.ts  Sun.tsx  Sky.tsx  🔲
     terrain/      islandDef.ts  heightField.ts  Terrain.tsx  scatter.ts  🔲
     water/        Ocean.tsx              🔲
-    assets/       nodeNames.ts  loadModel.ts  🔲 parse ix_/col_/cut_/zone_/j_ nodes
+    assets/       loadModel.ts              ✅ assign the shared material to model instances
+                  nodeNames.ts              🔲 parse ix_/col_/cut_/zone_/j_ nodes
     props/        Prop.tsx  InstancedProps.tsx  🔲
     locations/    Cabin.tsx  Beach.tsx  …  🔲
     layout/       world.ts               🔲 placement of locations, props, spawns (data)
@@ -156,7 +157,7 @@ src/
 | `/` | Hero (HTML, instant) + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
 | `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
-| `/lab` | Dev-only viewer. `?model=<name>` renders one model, `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. `scale=<integer>` overrides the fitted scale, and `cam=persp` selects the perspective camera. The static export omits the route. |
+| `/lab` | Dev-only viewer. `?model=<name>` renders one model, `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the 4 × 4 m ground plane. The static export omits the route. |
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
@@ -346,9 +347,8 @@ dissolve, or an instant cut with reduced motion.
   from column 0.
 
 Unused cells are transparent. The generated index has the shape
-`{ cellSize: 16, atlasSize: 256, cells: { wood_2: [2, 0], ... }, emissiveRow: 7, averages: { tile_planks: "#a8683f", ... } }`.
-`averages` (added in roadmap 2.7) holds each tile's nearest-palette average
-colour, which the explore camera's distance fade uses.
+`{ cellSize: 16, atlasSize: 256, cells: { wood_2: [2, 0], ... }, emissiveRow: 7 }`.
+Roadmap 2.7 adds `averages` for the explore camera's distance fade.
 Cells are `[column, row]`, zero-based from the PNG's top-left. Tile keys use
 the `tile_` prefix, for example `tile_planks`.
 
@@ -359,20 +359,25 @@ the `tile_` prefix, for example `tile_planks`.
   (it repeats).
 - `uv1` (TEXCOORD_1): the **cell origin** `(col, row)` of the swatch or tile.
 
-The shader samples `atlas((uv1 + fract(uv)) * cellSize / atlasSize)` with
-`NearestFilter`, no mipmaps, and `flipY` handled once in `atlas.ts`. One
-texture and one material serve the whole world, so static meshes can be merged
-freely.
+The shader wraps `uv` with `fract`, snaps to the centre of a texel within the
+`uv1` cell, and reads the sRGB atlas with nearest filtering and mipmaps
+disabled. `atlas.ts` disables the upload's vertical flip so row 0 matches the
+top of the PNG. The world shares one texture and one material across meshes.
+`loadModel` takes the decoded GLB scene, clones its nodes and assigns that
+material to every mesh. The GLB cache retains the source geometry.
 
-**WorldMaterial** = `MeshLambertMaterial` + `onBeforeCompile`, which keeps
-three's shadows and fog:
+**WorldMaterial** patches `MeshLambertMaterial` via `onBeforeCompile` and
+uses three's light, shadow and fog-distance inputs.
 
-- Diffuse light is quantised into **3 bands** (lit / mid / shadow) *(tune)*;
-  shadow bands are tinted warm (ART_DIRECTION.md → Light).
+- Diffuse irradiance selects **3 bands** (lit / mid / shadow) *(tune)*.
+  The lit band preserves the sampled colour. The other bands shade it and
+  blend toward the atlas swatch `shadow_0`.
 - Cells in atlas row 7 (the `emissive` ramp) are unlit (windows, lamps, fire).
-- Options as defines: `WIND` (vertex sway from a world-space noise, amplitude
+- Planned options as defines: `WIND` (vertex sway from a world-space noise, amplitude
   from vertex height), `INSTANCED`, `CUTAWAY` (dither-fade by uniform).
-- Fog: distance/height fog in palette colours, quantised into bands.
+- Fog uses the scene's linear or exponential distance settings and an
+  optional world-height fade. The shader blends toward a palette swatch
+  (`paper_2` by default) in clear, half-haze and full-haze bands.
 
 **Outlines (post pass).** 1 px. Depth discontinuities give dark outer
 outlines (the darker of the two sides, never flat black). Normal
@@ -552,6 +557,9 @@ Pixel pipeline (1.2): the deferred world scripts total 243.3 KB gzipped.
 The lab bench uses 5 draw calls (6 with its grid) and 40 triangles, including
 the fullscreen blit.
 
+WorldMaterial (1.3): the lab bench still uses 5 draw calls and 40 triangles.
+The production home page's deferred world scripts total 244.2 KB gzipped.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -604,3 +612,5 @@ Deliberate choices. Change them here first if you change your mind.
 | D20 | **Diorama mode: 90° rotation steps and one zoom-out step** (owner, 2026-12-02; free third-person added as a separate mode by D21). Every model is finished on all four sides. Cutaway walls are chosen by view direction. | Better browsing (look behind buildings, see more of the island) while keeping crisp pixels: a free or perspective camera brings back shimmer, needs camera controls that are awkward on touch, gets blocked by trees and walls, and breaks the diorama overview. Decided before most models exist, so "all sides finished" costs little now. |
 | D21 | **Two camera modes: `diorama` (default) and `explore` (third-person)** (owner, 2026-12-02) | The owner wants a video-game feel. Diorama stays the default for the crisp pixel-art look, the 30-second visitor, menu travel and interiors. Explore adds free third-person walking through the same low-res pipeline without snapping (a softer, *A Short Hike*-like look), with distance detail fade and fog to keep it clean. Interiors and panels always use diorama, so the cutaway and readability stay simple. |
 | D22 | **Register `/lab` only in development** using `page.dev.tsx`. The dev page mounts the client-only lab via `LabMount`. | Static hosts determine HTTP status from the exported files. Omitting the route gives `/lab` a 404 and keeps the model viewer out of the shipped bundle. |
+| D23 | **Use an atlas swatch for WorldMaterial fog colour.** Three's scene fog controls distance, and WorldMaterial controls colour and height fade. | Fog shares the palette and blends with the surface colour in linear space before output. |
+| D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |

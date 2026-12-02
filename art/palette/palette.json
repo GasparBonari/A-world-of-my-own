@@ -18,5 +18,6 @@
   "metal": ["#2b2f3a", "#4a5160", "#7a8394", "#b4bcc8"],
   "paper": ["#8c7a66", "#c2ae90", "#e6d7b8", "#fbf3df"],
   "emissive": ["#ff9b3d", "#ffc25c", "#ffe08a", "#fff3c4"],
-  "outline": ["#2a1f2d"]
+  "outline": ["#2a1f2d"],
+  "shadow": ["#5a3a5e"]
 }
