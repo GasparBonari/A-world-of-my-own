@@ -62,8 +62,9 @@ asset "look pixelated" by itself.
 
 ## Palette
 
-Single source: `art/palette/palette.json`. Each **ramp** has 4 shades, from
-`_0` (darkest) to `_3` (lightest). Swatch names are `<ramp>_<n>`, e.g. `wood_2`.
+Single source: `art/palette/palette.json`. Ramps have up to 4 shades ordered
+from `_0` (darkest) to `_3` (lightest). `outline` has only `_0`.
+Swatch names are `<ramp>_<n>`, e.g. `wood_2`.
 Starter values *(tune in 1.7)*:
 
 | Ramp | _0 | _1 | _2 | _3 | Use |
@@ -102,12 +103,15 @@ Rules:
 
 ## Detail tiles
 
-16×16 px tiles in `art/palette/tiles/`, drawn with palette colours only (in
-Pixelorama or LibreSprite). One tile = 1 world unit. Keep them **quiet**: 2–3
-shades, a few readable shapes (plank seams, shingle rows, bark lines). Busy
-tiles turn into noise at this size. Starter set: `planks`, `logs`,
-`shingles`, `cobbles`, `bark`, `rug`, `books`, `path_dirt`, `path_sand`.
-Tiles must tile seamlessly.
+16×16 px tiles in `art/palette/tiles/` use opaque palette colours only. Author
+them as PNGs (e.g. in Pixelorama or LibreSprite) or as `<name>.tile.txt` with
+16 lines of 16 characters, followed by one `character=swatch` legend entry per
+line (e.g. `a=wood_2`).
+
+One tile = 1 world unit. Use 2–3 shades and a few readable shapes, such as
+plank seams, shingle rows and bark lines. Tiles must repeat seamlessly.
+Step 0.5 starts with `planks`, `logs`, `shingles`, `cobbles`, `bark`,
+`path_dirt` and `path_sand`. `rug` and `books` are planned for the cabin.
 
 ## Light
 

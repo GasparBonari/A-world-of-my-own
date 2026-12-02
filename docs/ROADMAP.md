@@ -57,7 +57,7 @@ when Phase 6 is done.
   - Accept: `npm run check` passes. `out/index.html` exists. The page shows the
     placeholder with both fonts.
 
-- [ ] **0.5 Palette & atlas**
+- [x] **0.5 Palette & atlas**
   - Files: `art/palette/palette.json`, `art/palette/tiles/*`,
     `scripts/build-palette.ts`, `scripts/build-palette.test.ts`, `package.json`
   - Do:
@@ -439,3 +439,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — Models switched from Blender Python scripts to TypeScript generators, with generated assets not committed (D3, D15).
 - 2026-12-02 — 0.2 Scaffold: added the static Next.js app, placeholder hero with Pixelify Sans and Inter, and npm checks.
 - 2026-12-02 — Moved deploy setup and hosting from Phase 0 to the v1 launch (6.4–6.5).
+- 2026-12-02 — 0.5 Palette & atlas added the starter palette, seven detail tiles, and deterministic atlas generation with palette validation.

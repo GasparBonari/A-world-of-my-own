@@ -67,21 +67,22 @@ next.config.ts  tsconfig.json  eslint.config.mjs  vitest.config.mts   ✅ build 
 docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP
 docs/art-references/                     🔲 concept art (owner)
 art/                                     ✅ asset SOURCES (not served)
-  palette/palette.json                   🔲 ramps → hex (single source of colour)
-  palette/tiles/*.tile.txt | *.png       🔲 16×16 detail tiles (planks, shingles…)
+  palette/palette.json                   ✅ ramps → hex (single source of colour)
+  palette/tiles/*.tile.txt | *.png       ✅ 16×16 detail tiles (planks, shingles…)
   lib/mw/                                🔲 model helper library (geometry, paint, nodes, GLB document)
   models/*.ts                            🔲 one generator per model (or model family)
   models/manifest.ts                     🔲 model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
   vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
-  build/                                 🔲 git-ignored: screenshots and scratch output
+  build/                                 ✅ git-ignored: screenshots and scratch output
 scripts/
-  build-palette.ts                       🔲 palette.json + tiles → gen/atlas.png + atlas.json
+  build-palette.ts  build-palette.test.ts  ✅ palette.json + tiles → gen/atlas.png + atlas.json
   build-assets.ts                        🔲 run generators → validate → optimise → gen/models
   validateGlb.ts                         🔲 the validation rules (pure, tested)
   screenshot.ts                          🔲 Playwright screenshot of a dev URL
 public/
-  assets/gen/                            🔲 GENERATED, git-ignored: atlas.png, atlas.json, models/*.glb
+  assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
+    models/*.glb                         🔲 generated models
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   cv.pdf                                 🔲 owner
 src/
@@ -264,11 +265,17 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 **Atlas.** `public/assets/gen/atlas.png` is 256×256, a grid of **16×16 px cells**
 (16×16 cells, cell = 1 world unit at 16 PPU):
 
-- rows 0–6: **swatches**: every palette ramp shade is one solid cell, 4 ramps per row;
-- row 7: **emissive swatches** (the `emissive` ramp, alone in its row), drawn unlit;
-- rows 8–15: **detail tiles**: 16×16 pixel-art tiles (planks, shingles, bark…).
+- rows 0–6: **swatches** in palette file order, skipping `emissive`. Each
+  ramp gets four consecutive columns, four ramps per row. Each shade fills
+  one cell.
+- row 7: **emissive swatches** from column 0, drawn unlit.
+- rows 8–15: **detail tiles** in filename order, filling one row at a time
+  from column 0.
 
-`atlas.json` (generated) maps names → cell: `{ "wood_2": [col, row], "tile_planks": [col, row], … }`.
+Unused cells are transparent. The generated index has the shape
+`{ cellSize: 16, atlasSize: 256, cells: { wood_2: [2, 0], ... }, emissiveRow: 7 }`.
+Cells are `[column, row]`, zero-based from the PNG's top-left. Tile keys use
+the `tile_` prefix, for example `tile_planks`.
 
 **UV scheme (two UV sets per vertex):**
 

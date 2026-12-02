@@ -26,7 +26,8 @@ Open [localhost:3010](http://localhost:3010). Copy `.env.example` to
 | `npm run lint` | Run ESLint. |
 | `npm run typecheck` | Generate Next.js types and check TypeScript. |
 | `npm test` | Run Vitest. |
-| `npm run gen` | Run asset generation before development and builds. This is a no-op until the palette generator is added. |
+| `npm run palette` | Generate the palette atlas and cell index in `public/assets/gen/`. |
+| `npm run gen` | Generate assets before development and builds. Currently this runs the palette generator. |
 | `npm run build` | Build and export the static site to `out/`. |
 | `npm run check` | Run lint, type checking, tests, and the static build. |
 
