@@ -33,7 +33,6 @@ when Phase 6 is done.
 
 - [x] **0.1 Tools (owner)**
   - Node ≥ 20.9 (`node --version`). Nothing else is needed to build.
-  - Optional now, needed at 0.4: a GitHub repo and a free Cloudflare account.
 
 - [x] **0.2 Scaffold**
   - Files: `package.json`, `package-lock.json`, `next.config.ts`, `tsconfig.json`,
@@ -57,21 +56,6 @@ when Phase 6 is done.
     - `README.md`: what it is, requirements, commands, link to AGENTS.md.
   - Accept: `npm run check` passes. `out/index.html` exists. The page shows the
     placeholder with both fonts.
-
-- [ ] **0.3 Deploy setup**
-  - Files: `README.md` (Deploy section)
-  - Do: document Cloudflare Pages via Git integration: build command
-    `npm run build`, output dir `out`, `NODE_VERSION` env, and
-    `NEXT_PUBLIC_SITE_URL` set to the pages.dev URL. Mention free developer
-    subdomain options (D4) as a later choice.
-  - Accept: the instructions are complete enough for the owner to follow
-    without guessing.
-
-- [ ] **0.4 Connect hosting (owner)**
-  - Push the repo, connect it in Cloudflare Pages per README, and set
-    `NEXT_PUBLIC_SITE_URL`.
-  - Accept: the placeholder is live at a `*.pages.dev` URL and redeploys on
-    push to `main`.
 
 - [ ] **0.5 Palette & atlas**
   - Files: `art/palette/palette.json`, `art/palette/tiles/*`,
@@ -418,8 +402,18 @@ on top until the owner approves it (1.8).
   recovery. Record the measurements in ARCHITECTURE.
 - [ ] **6.3 Accessibility & SEO pass**: axe and Lighthouse on all routes, an
   OG image (island screenshot), sitemap, structured data (Person).
-- [ ] **6.4 Launch (owner)**: real content in, final review, free subdomain
-  pointed at the site (optional), publish.
+- [ ] **6.4 Deploy setup**
+  - Files: `README.md` (Deploy section)
+  - Do: document Cloudflare Pages via Git integration: build command
+    `npm run build`, output dir `out`, `NODE_VERSION` env, and
+    `NEXT_PUBLIC_SITE_URL` set to the public site URL. Include optional free
+    subdomain choices (D4).
+  - Accept: the instructions cover setup and publishing the finished v1 site.
+- [ ] **6.5 Connect hosting & launch (owner)**
+  - Complete the final review with real content. Connect the GitHub repo to
+    Cloudflare Pages, set `NEXT_PUBLIC_SITE_URL`, and publish. Point an optional
+    free subdomain at the site.
+  - Accept: v1 is live at its public URL and redeploys on push to `main`.
 
 ---
 
@@ -444,3 +438,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — Docs created (SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP, AGENTS).
 - 2026-12-02 — Models switched from Blender Python scripts to TypeScript generators, with generated assets not committed (D3, D15).
 - 2026-12-02 — 0.2 Scaffold: added the static Next.js app, placeholder hero with Pixelify Sans and Inter, and npm checks.
+- 2026-12-02 — Moved deploy setup and hosting from Phase 0 to the v1 launch (6.4–6.5).
