@@ -7,3 +7,6 @@
 
 The exported webfonts retain their copyright notices and licence URLs in
 their OpenType metadata.
+
+The bench and the glTF import test fixture are generated from repository
+source.

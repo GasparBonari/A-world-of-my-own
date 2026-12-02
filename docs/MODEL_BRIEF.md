@@ -38,7 +38,8 @@ within ART_DIRECTION and state it in your summary.
    `npm run shot -- "/lab?model=lighthouse"`. Compare with the request, the
    reference and ART_DIRECTION (silhouette, proportions, palette use,
    minimum feature size). Iterate until it's right. This is the real test:
-   details vanish at 16 px per unit.
+   details vanish at 16 px per unit. Before the lab exists in 1.1, review the
+   generated GLB directly in a browser preview at 16 px per unit.
 5. In your summary: the screenshot path, triangle count vs budget, and any
    choices you made.
 
@@ -53,7 +54,7 @@ validator (unless the rule is wrong, in which case change it in the docs first).
 | Axes | three.js / glTF: **Y up**, **front faces +Z** (toward the camera). No conversion anywhere. |
 | Visible sides | Front (+Z) and right (+X) face the camera. Back and left still need closed geometry but can be plain. |
 | Origin | Ground-level centre of the footprint (`min y = 0`), except decals. |
-| `at` | Primitives are placed by their **base centre** `[x, y_bottom, z]`. `size` is `[width x, height y, depth z]`. |
+| `at` | Box, cylinder, cone and prism are placed by their **base centre** `[x, y_bottom, z]`. Extruded polygons and custom meshes use the supplied local coordinates. `size` is `[width x, height y, depth z]`. |
 | Shading | Flat (the lib writes per-face normals). |
 | Geometry | Closed where visible, normals outward, no zero-area faces, ≥ 0.01 gap between coplanar surfaces (no z-fighting). |
 | Detail | Minimum feature 0.125, prefer ≥ 0.25. Cylinders 6–8 sides (12 for big round features). |
@@ -93,7 +94,7 @@ paint(node, "roof_3", (f) => f.normal[1] > 0.5);   // swatch on selected faces (
 tile(node, "shingles", (f) => f.normal[1] > 0.3, { rotate: 0 });   // world-projected, 1 unit = 1 tile
 
 // Modelling helpers
-array(node, { count: 8, offset: [0, 0.3, 0] });    // copies, e.g. stacked logs
+array(node, { count: 8, offset: [0, 0.3, 0] });    // original plus seven copies
 jitter(node, r, 0.03);                             // seeded vertex wobble for a handmade look
 merge(parent, "logs", nodes);                      // merge sibling meshes into one
 const r = rng(p.seed ?? 1);                        // deterministic: r.next(), r.range(a, b), r.pick(arr)
@@ -112,12 +113,19 @@ joint(parent, "head", { at });                              // → j_head (chara
 Writing, validation and optimisation happen in `scripts/build-assets.ts`,
 never in generators.
 
+Angles are in degrees. Face filters see local-space triangle normals. Tile
+coordinates project onto the face in model space, including parent transforms.
+`array` and `merge` operate on leaf meshes. Merging replaces the sources and
+bakes their transforms. Jitter moves coincident vertices together and keeps
+vertices on the local base plane at `y = 0`. After editing the palette, run
+`npm run palette` to refresh the checked-in swatch type.
+
 ## 5. Special nodes
 
 | Node | When | Notes |
 |---|---|---|
 | `ix_<id>` | Anything the player can interact with | Place at the object's front, at hand height. The location config maps `<id>` to a section. |
-| `col_box` / `col_circle` | Everything the player shouldn't walk through | Footprints only (2D on XZ). Keep them simple and slightly smaller than the visual. Leave doorways open. |
+| `col_box` / `col_circle` | Everything the player shouldn't walk through | Footprints only (2D on XZ). Pass full width and depth as box `size`. The library writes half-extents to node scale. Leave doorways open. |
 | `cut_<group>` | Parts hiding an interior | Usually `cut_roof` and `cut_wall_front` (the walls on the +Z and +X sides). |
 | `zone_<id>` | Trigger volumes | `zone_interior` covers the walkable interior. |
 | `fx_<id>` | VFX or light anchors | `fx_chimney`, `fx_window_*`, `fx_campfire`, `fx_lamp`. |
@@ -182,39 +190,44 @@ export function build(p: Params) {
 
   const root = model("bench");
 
-  const seat = box(root, "seat", { size: [length, 0.1, 0.45], at: [0, 0.45, 0], color: "wood_2" });
+  const seat = box(root, "seat", { size: [length, 0.15, 0.45], at: [0, 0.45, 0], color: "wood_2" });
   paint(seat, "wood_3", (f) => f.normal[1] > 0.5);   // lighter top plank
   jitter(seat, r, 0.02);
 
   for (const side of [-1, 1]) {
     const x = side * (length / 2 - 0.15);
-    box(root, side < 0 ? "leg_l" : "leg_r", { size: [0.12, 0.45, 0.4], at: [x, 0, 0], color: "wood_1" });
+    box(root, side < 0 ? "leg_l" : "leg_r", { size: [0.15, 0.46, 0.4], at: [x, 0, 0], color: "wood_1" });
   }
 
   colliderBox(root, { at: [0, 0, 0], size: [length, 0.45] });
-  interact(root, "bench", { at: [0, 0.5, 0.5], radius: 1 });
+  interact(root, "bench", { at: [0, 0.6, 0.5], radius: 1 });
   return root;
 }
 ```
 
 ## 9. Imported models (third-party or hand-made)
 
-Hand-modelling is optional, and any glTF/GLB can come in through the same
+Hand-modelling is optional, and static triangle glTF/GLB models can come in through the same
 door, whether it's from Kenney, Quaternius or Poly Pizza, or made by hand in
 Blender or Blockbench (both free).
 
 - Third-party: only CC0 or licences that allow use in a public website,
   recorded in `art/LICENSES.md` first. Raw files go in `art/vendor/<pack>/`
   (`raw/` is git-ignored if the licence forbids redistribution).
-- Write a generator that calls `importGltf(parent, "art/vendor/…/file.glb")`,
-  then `remapToPalette(node)` (every original material becomes the nearest
-  palette swatch), rescales to our units, adds special nodes, and returns the
-  root. It then follows the normal process and validation.
+- Use `const node = await importGltf(parent, "art/vendor/…/file.glb")` in an
+  async generator and then call `remapToPalette(node)`. It maps each material's
+  base-colour factor to the nearest swatch in sRGB. Source images, vertex
+  colours and other material properties are discarded. The importer supports
+  ordinary, quantised and meshopt-compressed triangle geometry from the
+  default scene (or the first scene). It prefixes source names with `import_`
+  so the generator can explicitly add runtime anchors.
+- Adjust the imported group's transform to match our units and origin, add
+  special nodes, then return the root for normal processing and validation.
 
 ## 10. Done checklist
 
 - [ ] `npm run assets -- <name>` passes (validation + budget)
-- [ ] `/lab?model=<name>` screenshot reads well at 16 px per unit, from the front and from the right
+- [ ] Browser screenshot reads well at 16 px per unit, with the front and right visible
 - [ ] Silhouette and proportions match the request and reference
 - [ ] Only palette swatches and tiles. Warm, calm, with saturation on focal parts.
 - [ ] Special nodes present and correctly placed (try them in-game if a location uses the model)

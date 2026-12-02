@@ -69,20 +69,20 @@ docs/art-references/                     🔲 concept art (owner)
 art/                                     ✅ asset SOURCES (not served)
   palette/palette.json                   ✅ ramps → hex (single source of colour)
   palette/tiles/*.tile.txt | *.png       ✅ 16×16 detail tiles (planks, shingles…)
-  lib/mw/                                🔲 model helper library (geometry, paint, nodes, GLB document)
-  models/*.ts                            🔲 one generator per model (or model family)
-  models/manifest.ts                     🔲 model name → module, category, params
+  lib/mw/                                ✅ model helper library (geometry, paint, nodes, GLB document)
+  models/*.ts                            ✅ one generator per model (or model family)
+  models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
   vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
   build/                                 ✅ git-ignored: screenshots and scratch output
 scripts/
   build-palette.ts  build-palette.test.ts  ✅ palette.json + tiles → gen/atlas.png + atlas.json
-  build-assets.ts                        🔲 run generators → validate → optimise → gen/models
-  validateGlb.ts                         🔲 the validation rules (pure, tested)
+  build-assets.ts                        ✅ run generators → validate → optimise → gen/models
+  validateGlb.ts  validateGlb.test.ts     ✅ model validation rules and tests
   screenshot.ts                          🔲 Playwright screenshot of a dev URL
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
-    models/*.glb                         🔲 generated models
+    models/*.glb                         ✅ generated models (bench)
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   cv.pdf                                 🔲 owner
 src/
@@ -356,7 +356,9 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
         ▼
       validate (scripts/validateGlb.ts)  ──fail──► error, build stops
         ▼
-      dedup → weld → quantize → meshopt  (textures untouched)
+      dedup → weld → quantize → meshopt  (UV values preserved)
+        ▼
+      decode + validate the final GLB
         ▼
       public/assets/gen/models/<name>.glb
 ```
@@ -364,7 +366,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - `art/models/manifest.ts` is typed: `{ name, module, category, params }[]`.
   Variants share one module with different params (e.g. `tree_pine_a` and
   `tree_pine_b`). `npm run assets -- <name>` rebuilds one model for fast
-  iteration.
+  iteration. Both the single-model and full builds refresh the atlas first.
 - Generators are deterministic (seeded `rng`, stable node order), so the
   same source gives byte-identical GLBs. If a full `gen` gets slow, skip
   models whose source hash hasn't changed (cache in `art/build/`).
@@ -374,12 +376,17 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   exactly one material named `world`; every mesh has `TEXCOORD_0` and
   `TEXCOORD_1`; every `uv1` is a whole-number cell in `atlas.json`; no
   embedded textures; triangle count within the category budget; bounding box
-  within category limits; node names parse (below); origin on the ground
-  (`min.y ≈ 0`, except `category: "decal"`).
+  within category limits; unique snake_case node names parse (below); anchors
+  carry no mesh; joints are limited to the character category. Bounds use the
+  transformed visual geometry in the default scene, with a 0.001-unit tolerance
+  for dimensions and ground origin (`min.y = 0`, except `category: "decal"`).
+- The loader must configure the meshopt decoder. Quantisation adjusts mesh
+  transforms to decode positions, so a mesh node with children puts the
+  geometry in a named leaf, preserving the authored child transforms.
 - **Node names → runtime meaning** (`world/assets/nodeNames.ts`, pure). three's
   GLTFLoader strips `.`, `:` and `/` from names, so use `prefix_name`.
-  A trailing 3-digit suffix (`001`) is ignored, which matters for imported
-  models.
+  A trailing 3-digit suffix (`001` or `_001`) is ignored when interpreting a
+  special name. Helpers add suffixes to repeated collider or cutaway names.
 
 | Prefix | Meaning at runtime |
 |---|---|
@@ -492,7 +499,7 @@ Deliberate choices. Change them here first if you change your mind.
 |---|---|---|
 | D1 | **Camera: orthographic dimetric (yaw 45°, elevation 30°)**, preset-driven | Exact 2:1 pixel lines and visible depth. Other views can be added later as presets. |
 | D2 | **Character: custom segmented (rigid-part) 3D model**, poses in TypeScript at 12 fps stepped | No skin weights or rig retargeting, which AI-made models get wrong. Pixel art comes from the pipeline. Any direction is free. Animations are code. |
-| D3 | **3D models are TypeScript generators** (`art/models`, helper lib `art/lib/mw`) written by coding agents (Codex, Claude Code) or by hand. No Blender required. Hand-made or third-party glTF comes in through `importGltf` + `remapToPalette`. ChatGPT only for concept art. (Revised 2026-12-02: was Blender Python scripts.) | Same language and toolchain as the app, runs anywhere (including cloud agents and the host's build), type-checked palette names, reproducible, diffable, parametric and validated. The low-poly style doesn't need a modelling suite. |
+| D3 | **3D models are TypeScript generators** (`art/models`, helper lib `art/lib/mw`) written by coding agents (Codex, Claude Code) or by hand. No Blender required. Hand-made or third-party glTF comes in through `importGltf` + `remapToPalette`. ChatGPT only for concept art. (Revised 2026-12-02: was Blender Python scripts.) | Same language and toolchain as the app, runs anywhere (including cloud agents and the host's build), type-checked palette names, reproducible, diffable, parametric and validated. The build uses ES modules for three.js in Node. |
 | D4 | **Free hosting and free (sub)domain**. Site URL in `NEXT_PUBLIC_SITE_URL`. | €0 budget. Switching later is one variable. |
 | D5 | **All projects presented equally**, no featured tier | Owner decision. |
 | D6 | **Render low-res + nearest upscale with camera snapping**, not a pixelation post effect | Real pixel art, no shimmer, and ~1/9–1/16 of the fill cost. |
@@ -508,3 +515,4 @@ Deliberate choices. Change them here first if you change your mind.
 | D16 | **Mini-games are separate scenes** entered from the island | An island-scale slope or wave gives a few seconds of play. Rules stay out of the world. |
 | D17 | **Volcanic island with altitude biomes** | Makes the beach and the snowy peak coherent on one island. The biome shader colours by height. |
 | D18 | **Agent instructions live in the repository.** Next.js-managed guidance and upgrade reminders are disabled. | Keep `AGENTS.md` under owner control and use the roadmap for updates. |
+| D19 | **Quantise positions and normals only** before meshopt. Keep both atlas UV sets as authored floats. | Cell IDs are exact integers and in-cell coordinates repeat in metres. The texture-free world material has no texture transform to undo UV quantisation. [glTF Transform quantise options](https://gltf-transform.dev/modules/functions/functions/quantize) |

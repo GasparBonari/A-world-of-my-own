@@ -78,7 +78,7 @@ when Phase 6 is done.
     identical bytes). Tests cover cell assignment, tile parsing and the
     palette-only check.
 
-- [ ] **0.6 Model helper library & asset pipeline**
+- [x] **0.6 Model helper library & asset pipeline**
   - Files: `art/lib/mw/*` (+ tests), `art/models/manifest.ts`,
     `art/models/bench.ts`, `scripts/build-assets.ts`, `scripts/validateGlb.ts`,
     `scripts/validateGlb.test.ts`, `art/LICENSES.md`, `package.json`
@@ -440,3 +440,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — 0.2 Scaffold: added the static Next.js app, placeholder hero with Pixelify Sans and Inter, and npm checks.
 - 2026-12-02 — Moved deploy setup and hosting from Phase 0 to the v1 launch (6.4–6.5).
 - 2026-12-02 — 0.5 Palette & atlas added the starter palette, seven detail tiles, and deterministic atlas generation with palette validation.
+- 2026-12-02 — 0.6 added the model helper library, palette remapping for glTF imports, and deterministic validation and optimisation for the generated bench.

@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { PNG } from "pngjs";
@@ -149,6 +149,23 @@ export function buildAtlas(
   };
 }
 
+function writeSwatchNames() {
+  const file = new URL("../art/lib/mw/swatches.ts", import.meta.url);
+  const lines = Object.entries(palette).map(([ramp, colours]) =>
+    `  ${colours.map((_, shade) => JSON.stringify(`${ramp}_${shade}`)).join(", ")},`,
+  );
+  const source = [
+    "// Generated from art/palette/palette.json by npm run palette.",
+    "export const swatches = [",
+    ...lines,
+    "] as const;",
+    "",
+    "export type Swatch = (typeof swatches)[number];",
+    "",
+  ].join("\n");
+  if (!existsSync(file) || readFileSync(file, "utf8") !== source) writeFileSync(file, source);
+}
+
 function main() {
   const tileDirectory = fileURLToPath(new URL("../art/palette/tiles/", import.meta.url));
   const tiles = Object.fromEntries(
@@ -161,6 +178,7 @@ function main() {
   mkdirSync(outDirectory, { recursive: true });
   writeFileSync(join(outDirectory, "atlas.png"), png);
   writeFileSync(join(outDirectory, "atlas.json"), JSON.stringify(metadata, null, 2) + "\n");
+  writeSwatchNames();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
