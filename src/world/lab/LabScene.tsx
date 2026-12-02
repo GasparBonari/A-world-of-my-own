@@ -3,7 +3,7 @@
 import { useGLTF, useProgress } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { Float32BufferAttribute, GridHelper, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
+import { Box3, Float32BufferAttribute, GridHelper, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
 import palette from "../../../art/palette/palette.json";
 import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
@@ -29,9 +29,10 @@ function LoadingProgress() {
   return null;
 }
 
-function LabGround({ atlas, atlasPreview, material }: { atlas: Atlas; atlasPreview: boolean; material: Material }) {
+function LabGround({ atlas, atlasPreview, material, size }: {
+  atlas: Atlas; atlasPreview: boolean; material: Material; size: number;
+}) {
   const geometry = useMemo(() => {
-    const size = 4;
     const plane = new PlaneGeometry(size, size);
     const cell = atlasCell(atlas, atlasPreview ? "tile_planks" : "rock_2");
     const uv = plane.getAttribute("uv");
@@ -42,7 +43,7 @@ function LabGround({ atlas, atlasPreview, material }: { atlas: Atlas; atlasPrevi
     }
     plane.setAttribute("uv1", new Float32BufferAttribute(Array.from({ length: uv.count }).flatMap(() => cell), 2));
     return plane;
-  }, [atlas, atlasPreview]);
+  }, [atlas, atlasPreview, size]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
 
   return <mesh rotation-x={-Math.PI / 2} geometry={geometry} material={material} receiveShadow />;
@@ -50,9 +51,9 @@ function LabGround({ atlas, atlasPreview, material }: { atlas: Atlas; atlasPrevi
 
 type LabSceneProps = LabOptions & { children: ReactNode };
 
-function LabGrid() {
+function LabGrid({ size }: { size: number }) {
   const grid = useMemo(() => {
-    const helper = new GridHelper(4, 4, palette.rock[0], palette.rock[1]);
+    const helper = new GridHelper(size, size, palette.rock[0], palette.rock[1]);
     helper.position.y = 0.005;
     helper.renderOrder = 1;
     helper.material.depthWrite = false;
@@ -62,7 +63,7 @@ function LabGrid() {
         .replace("#include <opaque_fragment>", `#include <opaque_fragment>\n${skipOutlineOutput}`);
     };
     return helper;
-  }, []);
+  }, [size]);
   useLayoutEffect(() => () => grid.dispose(), [grid]);
   return <primitive object={grid} />;
 }
@@ -87,6 +88,12 @@ function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps
     });
     return model;
   }, [scene, material]);
+  const groundSize = useMemo(() => {
+    const { min, max } = new Box3().setFromObject(previewModel);
+    // Fit the full rotation and keep a border for cast shadows.
+    const radius = Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z));
+    return Math.max(4, 2 * Math.ceil(radius + 1));
+  }, [previewModel]);
   const focus = useMemo(() => new Vector3(), []);
   const group = useRef<Group>(null);
   const spinTime = useRef(0);
@@ -110,8 +117,8 @@ function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps
     <>
       <color attach="background" args={[palette.paper[3]]} />
       <Sun preset={preset} focus={focus} />
-      <LabGround atlas={atlas} atlasPreview={atlasPreview} material={material} />
-      {grid && <LabGrid />}
+      <LabGround atlas={atlas} atlasPreview={atlasPreview} material={material} size={groundSize} />
+      {grid && <LabGrid size={groundSize} />}
       <group ref={group}>
         <primitive object={previewModel} />
       </group>

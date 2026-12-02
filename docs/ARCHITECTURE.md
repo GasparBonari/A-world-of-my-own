@@ -83,7 +83,7 @@ scripts/
   screenshot.ts                          ✅ Playwright screenshot of a dev URL
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
-    models/*.glb                         ✅ generated models (bench)
+    models/*.glb                         ✅ generated models (bench, cabin)
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   cv.pdf                                 🔲 owner
 src/
@@ -158,7 +158,7 @@ src/
 | `/` | Hero (HTML, instant) + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
 | `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
-| `/lab` | Dev-only viewer. `?model=<name>` renders one model, `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the 4 × 4 m ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
+| `/lab` | Dev-only viewer. `?model=<name>` renders one model on a ground plane sized to its rotating footprint (minimum 4 × 4 m). `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
@@ -590,6 +590,10 @@ scene draws write colour and normals through MRT, and the post pass adds
 one fullscreen quad at buffer resolution. Deferred world scripts total
 246.8 KB gzipped.
 
+Cabin preview (1.6): 33 draw calls and 6,014 triangles on medium, including
+the shadow map and both fullscreen draws. The model itself is 3,004
+triangles and 78,740 bytes as an optimised GLB.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -645,3 +649,4 @@ Deliberate choices. Change them here first if you change your mind.
 | D23 | **Use an atlas swatch for WorldMaterial fog colour.** Three's scene fog controls distance, and WorldMaterial controls colour and height fade. | Fog shares the palette and blends with the surface colour in linear space before output. |
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
+| D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |

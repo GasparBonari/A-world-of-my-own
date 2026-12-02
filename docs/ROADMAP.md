@@ -196,10 +196,11 @@ on top until the owner approves it (1.8).
   - Accept: the bench shows dark outer and light inner edges, 1 px. Toggling
     tiers in `/lab` works. Draw calls aren't doubled when using MRT.
 
-- [ ] **1.6 Cabin model (exterior + interior shell)**
+- [x] **1.6 Cabin model (exterior + interior shell)**
   - Files: `art/models/cabin.ts`, `art/models/manifest.ts`
-  - Do: follow MODEL_BRIEF. A log cabin about 8 × 6 *(tune)*: porch with
-    steps, gable roof (`cut_roof`), chimney (`fx_chimney`), big front door,
+  - Do: follow MODEL_BRIEF. A log cabin with an enclosed footprint about 8 × 6 m,
+    plus eaves and a porch with steps. Include a gable roof (`cut_roof`) that
+    also groups the porch canopy, a chimney (`fx_chimney`), a big front door,
     windows with emissive panes (`fx_window_*`), interior floor and walls
     (each wall is `cut_wall_px` / `_nx` / `_pz` / `_nz` by its outward side),
     and a finished back and left side (back window, woodpile or back door).
@@ -507,3 +508,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — 1.3 added WorldMaterial with two-UV atlas sampling, three light bands, unlit emissive swatches, stepped fog, and a repeating plank preview in the lab.
 - 2026-12-02 — 1.4 added the live golden-hour preset, hemisphere lighting, and hard shadows that stay stable as the lab camera pans (D25).
 - 2026-12-02 — 1.5 added one-pixel outlines using MRT, identity and golden-hour LUTs, Bayer dithering at light-band transitions, and tier switching in the lab (D11).
+- 2026-12-02 — 1.6 added the log cabin shell, cutaway roof and walls, emissive windows, and an open porch entry with interior and exterior spawns. Reviewed all four views on the fitted lab ground (D26).
