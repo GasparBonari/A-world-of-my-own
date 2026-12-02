@@ -3,49 +3,105 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import {
-  Camera, DepthTexture, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, Scene,
-  ShaderMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderTarget,
+  Camera, DepthTexture, GLSL3, Matrix4, Mesh, NearestFilter, NoBlending, NoColorSpace,
+  OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3,
+  WebGLRenderer, WebGLRenderTarget,
 } from "three";
+import { goldenHour, type TimeOfDayPreset } from "../environment/timeOfDay";
+import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
+import { createColorLut } from "../materials/colorLut";
+import { postFragmentShader } from "../materials/post.glsl";
 import { blitFragmentShader, blitVertexShader } from "./pixelBlit.glsl";
 import { blitOrigin, bufferToWorld, selectPixelBuffer, snapCamera } from "./pixelMath";
-import { bufferTargetAreas } from "./quality";
+import { bufferTargetAreas, type QualityTier } from "./quality";
 
-function createPass() {
-  const target = new WebGLRenderTarget(1, 1, {
+function atlasSampleUv(atlas: Atlas, swatch: string) {
+  return new Vector2(...atlasCell(atlas, swatch))
+    .multiplyScalar(atlas.cellSize).addScalar(0.5).divideScalar(atlas.atlasSize);
+}
+
+function createPass(atlas: Atlas, outlines: boolean, grade: TimeOfDayPreset["lut"]) {
+  const colorOptions = {
     minFilter: NearestFilter,
     magFilter: NearestFilter,
     generateMipmaps: false,
     colorSpace: SRGBColorSpace,
-    depthTexture: new DepthTexture(1, 1),
+  };
+  const depth = outlines ? new DepthTexture(1, 1) : null;
+  const target = new WebGLRenderTarget(1, 1, {
+    ...colorOptions,
+    depthTexture: depth,
+    count: outlines ? 2 : 1,
   });
-  const uniforms = {
+  const normalLight = target.textures[1];
+  if (normalLight) normalLight.colorSpace = NoColorSpace;
+
+  const postTarget = new WebGLRenderTarget(1, 1, { ...colorOptions, depthBuffer: false });
+  const lut = createColorLut(grade);
+  const postUniforms = {
     sceneColor: { value: target.texture },
+    sceneDepth: { value: depth ?? target.texture },
+    sceneNormalLight: { value: normalLight ?? target.texture },
+    atlas: { value: atlas.texture },
+    colorLut: { value: lut },
+    outlineUv: { value: atlasSampleUv(atlas, "outline_0") },
+    highlightUv: { value: atlasSampleUv(atlas, "paper_3") },
+    projectionInverse: { value: new Matrix4() },
+    perspective: { value: false },
+    outlines: { value: outlines },
+  };
+  const uniforms = {
+    sceneColor: { value: postTarget.texture },
     origin: { value: new Vector2() },
     scaledSize: { value: new Vector2() },
   };
-  const material = new ShaderMaterial({
-    uniforms,
+  const fullscreenOptions = {
     vertexShader: blitVertexShader,
-    fragmentShader: blitFragmentShader,
     blending: NoBlending,
     depthTest: false,
     depthWrite: false,
-    premultipliedAlpha: true,
     toneMapped: false,
+  };
+  const postMaterial = new ShaderMaterial({
+    ...fullscreenOptions,
+    glslVersion: GLSL3,
+    uniforms: postUniforms,
+    fragmentShader: postFragmentShader,
   });
-  const quad = new Mesh(new PlaneGeometry(2, 2), material);
+  const blitMaterial = new ShaderMaterial({
+    ...fullscreenOptions,
+    uniforms,
+    fragmentShader: blitFragmentShader,
+    premultipliedAlpha: true,
+  });
+  const quad = new Mesh(new PlaneGeometry(2, 2), blitMaterial);
   quad.frustumCulled = false;
   const scene = new Scene();
   scene.add(quad);
+  const fullscreenCamera = new Camera();
 
   return {
     target,
+    postTarget,
     uniforms,
-    scene,
-    camera: new Camera(),
+    render(gl: WebGLRenderer, world: Scene, camera: Camera) {
+      postUniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);
+      postUniforms.perspective.value = !(camera instanceof OrthographicCamera);
+      gl.setRenderTarget(target);
+      gl.render(world, camera);
+      gl.setRenderTarget(postTarget);
+      quad.material = postMaterial;
+      gl.render(scene, fullscreenCamera);
+      gl.setRenderTarget(null);
+      quad.material = blitMaterial;
+      gl.render(scene, fullscreenCamera);
+    },
     dispose() {
       quad.geometry.dispose();
-      material.dispose();
+      postMaterial.dispose();
+      blitMaterial.dispose();
+      lut.dispose();
+      postTarget.dispose();
       target.dispose();
     },
   };
@@ -88,8 +144,16 @@ function createCameraSnap() {
   };
 }
 
-export function PixelPipeline({ scaleOverride }: { scaleOverride?: number }) {
-  const pass = useMemo(() => createPass(), []);
+type PixelPipelineProps = {
+  scaleOverride?: number;
+  quality?: QualityTier;
+  grade?: TimeOfDayPreset["lut"];
+};
+
+export function PixelPipeline({ scaleOverride, quality = "medium", grade = goldenHour.lut }: PixelPipelineProps) {
+  const atlas = useAtlas();
+  const outlines = quality !== "low";
+  const pass = useMemo(() => createPass(atlas, outlines, grade), [atlas, outlines, grade]);
   const snapOrthographicCamera = useMemo(() => createCameraSnap(), []);
   const deviceSize = useMemo(() => new Vector2(), []);
 
@@ -99,8 +163,9 @@ export function PixelPipeline({ scaleOverride }: { scaleOverride?: number }) {
     const { x: deviceWidth, y: deviceHeight } = gl.getDrawingBufferSize(deviceSize);
     if (deviceWidth < 1 || deviceHeight < 1) return;
 
-    const { scale, width, height } = selectPixelBuffer(deviceWidth, deviceHeight, bufferTargetAreas.medium, scaleOverride);
+    const { scale, width, height } = selectPixelBuffer(deviceWidth, deviceHeight, bufferTargetAreas[quality], scaleOverride);
     pass.target.setSize(width, height);
+    pass.postTarget.setSize(width, height);
 
     let renderCamera = camera;
     let remainderX = 0;
@@ -125,10 +190,7 @@ export function PixelPipeline({ scaleOverride }: { scaleOverride?: number }) {
     gl.info.autoReset = false;
     gl.info.reset();
     try {
-      gl.setRenderTarget(pass.target);
-      gl.render(scene, renderCamera);
-      gl.setRenderTarget(null);
-      gl.render(pass.scene, pass.camera);
+      pass.render(gl, scene, renderCamera);
     } finally {
       gl.setRenderTarget(null);
       gl.info.autoReset = autoReset;

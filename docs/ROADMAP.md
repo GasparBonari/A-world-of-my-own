@@ -186,7 +186,7 @@ on top until the owner approves it (1.8).
   - Accept: shadows are crisp and don't swim while panning. Changing the preset
     lighting values in `timeOfDay.ts` updates the open `/lab` via Fast Refresh.
 
-- [ ] **1.5 Post pass: outlines, grade, dither**
+- [x] **1.5 Post pass: outlines, grade, dither**
   - Files: `src/world/materials/post.glsl.ts`, `PixelPipeline.tsx`,
     `quality.ts`, `ARCHITECTURE.md` (D11)
   - Do: outlines per ART_DIRECTION → Outlines. Try MRT for normals first and
@@ -506,3 +506,4 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — 1.2 added a shared low-resolution colour and depth buffer, device-pixel nearest upscaling, diorama camera snapping, and lab controls for panning, scale and perspective.
 - 2026-12-02 — 1.3 added WorldMaterial with two-UV atlas sampling, three light bands, unlit emissive swatches, stepped fog, and a repeating plank preview in the lab.
 - 2026-12-02 — 1.4 added the live golden-hour preset, hemisphere lighting, and hard shadows that stay stable as the lab camera pans (D25).
+- 2026-12-02 — 1.5 added one-pixel outlines using MRT, identity and golden-hour LUTs, Bayer dithering at light-band transitions, and tier switching in the lab (D11).

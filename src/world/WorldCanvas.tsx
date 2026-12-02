@@ -32,6 +32,7 @@ const perspectiveCamera = {
 
 function FirstFrame() {
   const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
 
   useLayoutEffect(() => {
     const previousFrame = gl.info.render.frame;
@@ -41,8 +42,10 @@ function FirstFrame() {
       window.__mwReady = true;
       useWorldStore.setState({ status: "ready", progress: 100 });
     });
+    // The demand-rendered home has no scene objects to invalidate after the atlas loads.
+    invalidate();
     return unsubscribe;
-  }, [gl]);
+  }, [gl, invalidate]);
 
   return null;
 }
@@ -62,8 +65,8 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       dpr={[0, Infinity]}
       frameloop={lab ? "always" : "demand"}
     >
-      <PixelPipeline scaleOverride={lab?.scaleOverride} />
       <Suspense fallback={null}>
+        <PixelPipeline scaleOverride={lab?.scaleOverride} quality={lab?.quality} grade={lab?.grade} />
         {lab && LabScene ? (
           <LabScene {...lab}>
             <FirstFrame />

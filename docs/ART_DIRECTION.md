@@ -153,8 +153,9 @@ Starter values *(tune in 1.7)*:
 | `shadow` | `#5a3a5e` | — | — | — | dusky violet lighting tint |
 
 Rules:
-- **No colour outside the palette.** Need one? Add a shade or ramp here and in
-  `palette.json`, then rebuild the atlas.
+- **Base colours come from the palette.** Lighting, outlines and grading
+  derive colours from those swatches. To add a base colour, add a shade or
+  ramp here and in `palette.json`, then rebuild the atlas.
 - Models use shades `_1`–`_3` for faces. `_0` is for deep crevices, seams and
   trim. Lighting provides the light and shadow, so don't paint shadows into
   models.

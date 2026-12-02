@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import { Component, useEffect, type ReactNode } from "react";
 import { useWorldStore } from "../state/worldStore";
+import type { QualityTier } from "./engine/quality";
+import type { TimeOfDayPreset } from "./environment/timeOfDay";
 import styles from "./WorldMount.module.css";
 
 declare global {
@@ -18,6 +20,8 @@ export type LabOptions = {
   perspective: boolean;
   atlasPreview: boolean;
   scaleOverride?: number;
+  quality: QualityTier;
+  grade?: TimeOfDayPreset["lut"];
 };
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas").then((module) => module.WorldCanvas), {

@@ -3,7 +3,7 @@
 import { useGLTF, useProgress } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { Float32BufferAttribute, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
+import { Float32BufferAttribute, GridHelper, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
 import palette from "../../../art/palette/palette.json";
 import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
@@ -11,6 +11,7 @@ import { loadModel } from "../assets/loadModel";
 import { Sun } from "../environment/Sun";
 import { goldenHour } from "../environment/timeOfDay";
 import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
+import { normalLightOutput, skipOutlineOutput } from "../materials/post.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
 import type { LabOptions } from "../WorldMount";
 import { DebugOverlay } from "./DebugOverlay";
@@ -48,6 +49,23 @@ function LabGround({ atlas, atlasPreview, material }: { atlas: Atlas; atlasPrevi
 }
 
 type LabSceneProps = LabOptions & { children: ReactNode };
+
+function LabGrid() {
+  const grid = useMemo(() => {
+    const helper = new GridHelper(4, 4, palette.rock[0], palette.rock[1]);
+    helper.position.y = 0.005;
+    helper.renderOrder = 1;
+    helper.material.depthWrite = false;
+    // WebGL requires an output for every active draw buffer, including debug draws.
+    helper.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = normalLightOutput + shader.fragmentShader
+        .replace("#include <opaque_fragment>", `#include <opaque_fragment>\n${skipOutlineOutput}`);
+    };
+    return helper;
+  }, []);
+  useLayoutEffect(() => () => grid.dispose(), [grid]);
+  return <primitive object={grid} />;
+}
 
 function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps) {
   const { scene } = useGLTF(`/assets/gen/models/${model}.glb`, false);
@@ -93,7 +111,7 @@ function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps
       <color attach="background" args={[palette.paper[3]]} />
       <Sun preset={preset} focus={focus} />
       <LabGround atlas={atlas} atlasPreview={atlasPreview} material={material} />
-      {grid && <gridHelper args={[4, 4, palette.rock[0], palette.rock[1]]} position-y={0.005} />}
+      {grid && <LabGrid />}
       <group ref={group}>
         <primitive object={previewModel} />
       </group>

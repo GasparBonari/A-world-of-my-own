@@ -1,0 +1,95 @@
+export const normalLightOutput = /* glsl */ `layout(location = 1) out vec4 worldNormalLight;`;
+export const skipOutlineOutput = /* glsl */ `worldNormalLight = vec4(0.0);`;
+
+export const postFragmentShader = /* glsl */ `
+  precision highp sampler3D;
+
+  uniform sampler2D sceneColor;
+  uniform sampler2D sceneDepth;
+  uniform sampler2D sceneNormalLight;
+  uniform sampler2D atlas;
+  uniform sampler3D colorLut;
+  uniform vec2 outlineUv;
+  uniform vec2 highlightUv;
+  uniform mat4 projectionInverse;
+  uniform bool perspective;
+  uniform bool outlines;
+  out vec4 postColor;
+
+  const ivec2 neighbors[4] = ivec2[4](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1));
+  const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+
+  vec4 readSceneColor(ivec2 pixel) {
+    vec4 color = texelFetch(sceneColor, pixel, 0);
+    return vec4(color.rgb / max(color.a, 1.0 / 255.0), color.a);
+  }
+
+  vec3 viewPosition(ivec2 pixel, float depth, ivec2 size) {
+    vec2 uv = (vec2(pixel) + 0.5) / vec2(size);
+    vec4 view = projectionInverse * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    return view.xyz / view.w;
+  }
+
+  float planeDepthStep(vec3 pixelStep, vec3 ray, vec3 normal) {
+    return abs(dot(pixelStep, normal)) / max(abs(dot(ray, normal)), 0.03);
+  }
+
+  vec4 addOutlines(ivec2 pixel, vec4 color) {
+    ivec2 size = textureSize(sceneColor, 0);
+    float depth = texelFetch(sceneDepth, pixel, 0).r;
+    vec4 surface = texelFetch(sceneNormalLight, pixel, 0);
+    if (depth < 1.0 && surface.a == 0.0) return color;
+
+    vec3 position = viewPosition(pixel, depth, size);
+    vec3 normal = normalize(surface.xyz * 2.0 - 1.0);
+    vec3 darkest = color.a > 0.0 ? color.rgb : vec3(1.0);
+    bool outerEdge = false;
+    bool innerEdge = false;
+
+    for (int i = 0; i < 4; i++) {
+      ivec2 nearby = clamp(pixel + neighbors[i], ivec2(0), size - 1);
+      float nearbyDepth = texelFetch(sceneDepth, nearby, 0).r;
+      vec4 nearbySurface = texelFetch(sceneNormalLight, nearby, 0);
+      if (nearbyDepth >= 1.0 || nearbySurface.a == 0.0) continue;
+
+      vec3 nearbyNormal = normalize(nearbySurface.xyz * 2.0 - 1.0);
+      vec3 delta = viewPosition(nearby, nearbyDepth, size) - position;
+      float alignment = dot(normal, nearbyNormal);
+      vec3 projectedNeighbor = viewPosition(nearby, depth, size);
+      vec3 pixelStep = projectedNeighbor - position;
+      bool separated = depth >= 1.0;
+      if (!separated && abs(delta.z) > 2.0 * length(pixelStep.xy)) {
+        // A shallow view of a continuous face or crease can also span several units of depth.
+        vec3 ray = perspective ? projectedNeighbor / position.z : vec3(0.0, 0.0, 1.0);
+        float surfaceStep = max(planeDepthStep(pixelStep, ray, normal), planeDepthStep(pixelStep, ray, nearbyNormal));
+        separated = abs(delta.z) > 1.1 * surfaceStep;
+      }
+
+      if (separated && nearbyDepth < depth) {
+        vec4 adjacent = readSceneColor(nearby);
+        if (dot(adjacent.rgb, luma) < dot(darkest, luma)) darkest = adjacent.rgb;
+        color.a = max(color.a, adjacent.a);
+        outerEdge = true;
+      } else if (!separated && alignment < 0.85 && dot(delta, normal) < 0.0 && dot(delta, nearbyNormal) > 0.0) {
+        // A tie goes to the face more directly visible to the camera.
+        float lightDifference = surface.a - nearbySurface.a;
+        innerEdge = innerEdge || lightDifference > 0.02 ||
+          (abs(lightDifference) <= 0.02 && normal.z > nearbyNormal.z + 0.01);
+      }
+    }
+
+    if (outerEdge) color.rgb = mix(darkest, texture(atlas, outlineUv).rgb, 0.68);
+    else if (innerEdge) color.rgb = mix(color.rgb, texture(atlas, highlightUv).rgb, 0.22);
+    return color;
+  }
+
+  void main() {
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    vec4 color = readSceneColor(pixel);
+    if (outlines) color = addOutlines(pixel, color);
+
+    float lutSize = float(textureSize(colorLut, 0).x);
+    vec3 lutUv = (clamp(color.rgb, 0.0, 1.0) * (lutSize - 1.0) + 0.5) / lutSize;
+    postColor = vec4(texture(colorLut, lutUv).rgb * color.a, color.a);
+  }
+`;

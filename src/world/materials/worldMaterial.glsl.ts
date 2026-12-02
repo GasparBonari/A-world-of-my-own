@@ -1,3 +1,6 @@
+import { worldToBuffer } from "../engine/pixelMath";
+import { normalLightOutput } from "./post.glsl";
+
 export const worldVertexVaryings = /* glsl */ `
   varying vec2 vWorldTileUv;
   #ifdef USE_FOG
@@ -20,6 +23,7 @@ export const worldFogVertex = /* glsl */ `
 
 export const worldAtlasSampling = /* glsl */ `
   #include <map_pars_fragment>
+  ${normalLightOutput}
   uniform float worldCellSize;
   uniform float worldAtlasSize;
   uniform float worldEmissiveRow;
@@ -34,6 +38,20 @@ export const worldAtlasSampling = /* glsl */ `
     vec2 texel = floor(fract(tileUv) * worldCellSize) + 0.5;
     return texture2D(map, (cell * worldCellSize + texel) / worldAtlasSize).rgb;
   }
+
+  int bayer2(ivec2 p) {
+    return ((p.x ^ p.y) & 1) * 2 + (p.y & 1);
+  }
+
+  float lightBandDither(vec2 viewPosition) {
+    // Keep the pattern anchored to the snapped view plane when the camera pans.
+    vec2 grid = isOrthographic
+      ? (viewPosition - viewMatrix[3].xy) * ${worldToBuffer(1).toFixed(1)} + 0.25
+      : gl_FragCoord.xy;
+    ivec2 pixel = ivec2(floor(grid));
+    int bayer = 4 * bayer2(pixel) + bayer2(pixel >> 1);
+    return (float(bayer) + 0.5) / 16.0 - 0.5;
+  }
 `;
 
 export const worldSurfaceFragment = /* glsl */ `
@@ -42,12 +60,18 @@ export const worldSurfaceFragment = /* glsl */ `
   // Lambert accumulated light on a white surface. Undo its 1/pi to set
   // thresholds in units of irradiance, independent of the atlas colour.
   float light = PI * dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+  bool emissiveCell = cell.y == worldEmissiveRow;
+  worldNormalLight = vec4(normal * 0.5 + 0.5, max(clamp(light, 0.0, 1.0), 0.01));
+  // Flat lighting stays in one band, and hard cast-shadow jumps stay crisp.
+  float lightGradient = fwidth(light);
+  float bandWidth = lightGradient < 0.08 ? min(lightGradient * 2.0, 0.07) : 0.0;
+  float ditheredLight = light + lightBandDither(-vViewPosition.xy) * bandWidth;
   outgoingLight = albedo;
-  if (cell.y == worldEmissiveRow) {
+  if (emissiveCell) {
     outgoingLight *= worldEmissiveBoost;
-  } else if (light < 0.65) {
+  } else if (ditheredLight < 0.65) {
     vec3 tint = worldAtlasSample(worldShadowCell, vec2(0.0));
-    outgoingLight = light < 0.30
+    outgoingLight = ditheredLight < 0.30
       ? mix(albedo * 0.65, tint, 0.25)
       : mix(albedo * 0.82, tint, 0.10);
   }

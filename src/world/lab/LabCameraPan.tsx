@@ -18,6 +18,7 @@ export function LabCameraPan({ focus, reducedMotion }: { focus: Vector3; reduced
     let drag: { id: number; x: number; y: number } | undefined;
 
     function keyDown(event: KeyboardEvent) {
+      if (event.target instanceof HTMLSelectElement) return;
       if (!arrowKeys.includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       keys.add(event.key);

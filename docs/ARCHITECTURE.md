@@ -111,16 +111,16 @@ src/
                                          🔲 quality provider
     engine/
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
-                                         ✅ low-res target, snapping, nearest upscale
-                                         🔲 low-res post effects
+                                         ✅ low-res target, snapping, post effects, nearest upscale
       cameraPresets.ts                   ✅ dimetric preset
       CameraRig.tsx                      🔲 diorama + explore modes
       exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
-      quality.ts                         ✅ buffer target areas; 🔲 tier switching
+      quality.ts                         ✅ buffer target areas and lab tier switching
       input.ts                           🔲
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, light bands, emissive, fog
-      post.glsl.ts  water.glsl.ts        🔲
+      post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
+      water.glsl.ts                     🔲
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                🔲
     terrain/      islandDef.ts  heightField.ts  Terrain.tsx  scatter.ts  🔲
@@ -158,7 +158,7 @@ src/
 | `/` | Hero (HTML, instant) + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
 | `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
-| `/lab` | Dev-only viewer. `?model=<name>` renders one model, `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the 4 × 4 m ground plane. The static export omits the route. |
+| `/lab` | Dev-only viewer. `?model=<name>` renders one model, `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the 4 × 4 m ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
@@ -230,8 +230,9 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
      project the desired camera position onto camera right R and up U,
      round each to a multiple of 1/PPU (PPU = 16 px per unit),
      keep desired − snapped as the remainder in buffer pixels (−0.5 ≤ r < 0.5).
-3. Render the scene into the low-res target (colour + depth; normals per D11).
-4. Post pass at low res: outlines → colour grade (3D LUT) → ordered dither.
+3. Render the scene into the low-res target (colour + depth, with normals and light on outline tiers per D11).
+   WorldMaterial applies Bayer 4×4 dither at light-band transitions while it still has continuous irradiance.
+4. Post pass at low res: outlines (medium/high) → colour grade (3D LUT).
 5. Center the scaled buffer, shift it by −remainder·s (0 for perspective),
    then round its origin to the nearest device pixel. Blit with nearest
    filtering at scale s, cropping the margin at the canvas edges.
@@ -263,6 +264,8 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 
 `auto` starts at medium and uses drei `PerformanceMonitor` to step down or up
 (at most one change per 10 s). The tier is shown and overridable in Settings.
+Step 1.5 wires the buffer and outline columns to the lab's Quality selector.
+The lab uses the same sun shadow map for each tier during the look spike.
 
 ## Camera (`world/engine/CameraRig.tsx`)
 
@@ -373,7 +376,9 @@ uses three's light, shadow and fog-distance inputs.
 - Diffuse irradiance, including cast shadows, selects **3 bands** (lit / mid /
   shadow) *(tune)*. The lit band preserves the sampled colour. The other
   bands blend the shaded colour toward the preset's atlas swatch
-  (`shadow_0` at golden hour).
+  (`shadow_0` at golden hour). A Bayer 4×4 threshold offset applies near
+  transitions in smooth lighting. Flat bands and hard cast-shadow jumps stay
+  crisp. In diorama mode the pattern follows the snapped view plane.
 - Cells in atlas row 7 (the `emissive` ramp) are unlit (windows, lamps, fire)
   and use the preset's emissive multiplier (1 at golden hour).
 - Planned options as defines: `WIND` (vertex sway from a world-space noise, amplitude
@@ -382,10 +387,18 @@ uses three's light, shadow and fog-distance inputs.
   optional world-height fade. The shader blends toward a palette swatch
   (`paper_2` by default) in clear, half-haze and full-haze bands.
 
-**Outlines (post pass).** 1 px. Depth discontinuities give dark outer
-outlines (the darker of the two sides, never flat black). Normal
-discontinuities give light inner crease highlights. The character always gets
-an outline. Normals come from MRT or a normal pre-pass (D11).
+**Outlines (post pass).** A four-neighbour scan finds one-buffer-pixel
+silhouettes on the far side of depth discontinuities. It shifts the darker
+neighbouring colour toward `outline_0`. View-space positions and normals help
+distinguish tilted faces and creases from depth breaks in both cameras.
+Convex creases shift the brighter face toward `paper_3`. Normals and light
+come from the scene's second colour attachment (D11).
+The character will always get an outline.
+
+**Colour grade (post pass).** A 16³ LUT maps linear scene colours after
+outlining. Identity is neutral and golden hour gently warms the palette.
+Scene pixels and the final blit use nearest sampling. The LUT interpolates
+between colour samples.
 
 **Occlusion.** When the player is hidden behind geometry, a dithered
 silhouette is drawn (second player draw with `depthFunc = GreaterDepth`).
@@ -572,6 +585,11 @@ The production home page's deferred world scripts total 244.2 KB gzipped.
 Sun and shadows (1.4): the lab bench uses 8 draw calls and 76 triangles,
 including the shadow pass. Deferred world scripts total 244.2 KB gzipped.
 
+Post pass (1.5): the lab bench uses 9 draw calls and 78 triangles. Four
+scene draws write colour and normals through MRT, and the post pass adds
+one fullscreen quad at buffer resolution. Deferred world scripts total
+246.8 KB gzipped.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -607,12 +625,12 @@ Deliberate choices. Change them here first if you change your mind.
 | D3 | **3D models are TypeScript generators** (`art/models`, helper lib `art/lib/mw`) written by coding agents (Codex, Claude Code) or by hand. No Blender required. Hand-made or third-party glTF comes in through `importGltf` + `remapToPalette`. ChatGPT only for concept art. (Revised 2026-12-02: was Blender Python scripts.) | Same language and toolchain as the app, runs anywhere (including cloud agents and the host's build), type-checked palette names, reproducible, diffable, parametric and validated. The build uses ES modules for three.js in Node. |
 | D4 | **Free hosting and free (sub)domain**. Site URL in `NEXT_PUBLIC_SITE_URL`. | €0 budget. Switching later is one variable. |
 | D5 | **All projects presented equally**, no featured tier | Owner decision. |
-| D6 | **Render low-res, snap the ortho camera, and upscale with nearest filtering.** Round the blit origin to a device pixel after applying the snap remainder. | Static scenery keeps its pixel pattern during a pan. Scene shading uses about 1/s² of the native pixels, followed by one fullscreen blit. |
+| D6 | **Render low-res, snap the ortho camera, and upscale with nearest filtering.** Round the blit origin to a device pixel after applying the snap remainder. | Static scenery keeps its pixel pattern during a pan. Scene shading and post use about 1/s² of the native pixels, followed by one fullscreen blit. |
 | D7 | **One atlas + one WorldMaterial; two UV sets (in-cell + cell origin)** | Style cohesion by construction, merged draw calls, repeating tiles without separate textures. |
 | D8 | **No Rapier**: height field + 2D colliders | ~1.5 MB of WASM saved. Deterministic and testable. Walking doesn't need rigid bodies. |
 | D9 | **No GSAP, no react-postprocessing** | Damping covers camera motion and CSS covers UI. One custom post pass instead of a composer. |
 | D10 | **Static export; world only on `/`; panels via `?s=` + `replaceState`** instead of intercepting routes | Works on any static host. Intercepting/parallel routes add complexity with unclear static-export support. Content pages stay plain and fast. |
-| D11 | **Outline normals: MRT preferred, normal pre-pass fallback** | Decided while implementing roadmap 1.5. Record the outcome here. |
+| D11 | **Write outline normals and light with WebGL2 MRT.** Medium and high attach an RGBA8 data texture alongside scene colour. Low uses a single colour attachment. | Chromium/SwiftShader rendered the four lab scene draws once with both outputs active. The lab grid also writes a second output with a zero-alpha opt-out, as WebGL2 requires every draw in the scene pass to supply both outputs. |
 | D12 | **Content as typed TS data**, no MDX | Same data renders in pages and panels. Schema-checked. One less dependency. |
 | D13 | **Procedural terrain from a TS definition**, not a painted heightmap | Agent-editable, deterministic, no binary sources. The same height field drives the mesh, collision, scatter and water depth. |
 | D14 | **Water depth from a baked height texture**, not the depth buffer | Avoids a depth-texture pass. Shoreline foam is exact. |
