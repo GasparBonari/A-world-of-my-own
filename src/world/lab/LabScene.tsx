@@ -3,7 +3,7 @@
 import { useGLTF, useProgress } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { Box3, Float32BufferAttribute, GridHelper, MathUtils, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
+import { Box3, Float32BufferAttribute, GridHelper, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
 import palette from "../../../art/palette/palette.json";
 import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
@@ -17,6 +17,7 @@ import type { LabOptions } from "../WorldMount";
 import { DebugOverlay } from "./DebugOverlay";
 import { Diorama } from "./Diorama";
 import { LabCameraPan } from "./LabCameraPan";
+import { LabCharacter } from "./LabCharacter";
 
 function LoadingProgress() {
   const progress = useProgress((state) => state.progress);
@@ -69,15 +70,17 @@ function LabGrid({ size }: { size: number }) {
   return <primitive object={grid} />;
 }
 
-function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, atlas, material, focus, reducedMotion }:
-  Pick<LabOptions, "model" | "view" | "grid" | "spin" | "atlasPreview" | "jointPose"> & {
+function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, poseFrame, atlas, material, focus, reducedMotion }:
+  Pick<LabOptions, "model" | "view" | "grid" | "spin" | "atlasPreview" | "jointPose" | "pose" | "poseFrame"> & {
   atlas: Atlas;
   material: Material;
   focus: Vector3;
   reducedMotion: () => boolean;
 }) {
   const { scene } = useGLTF(`/assets/gen/models/${model}.glb`, false);
+  const isCharacter = jointPose !== undefined;
   const previewModel = useMemo(() => {
+    if (isCharacter) return null;
     const model = loadModel(scene, material);
     model.traverse((node) => {
       if (node instanceof Mesh) {
@@ -86,36 +89,15 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, atlas, m
       }
     });
     return model;
-  }, [scene, material]);
+  }, [scene, material, isCharacter]);
   const groundSize = useMemo(() => {
-    const { min, max } = new Box3().setFromObject(previewModel);
+    const { min, max } = new Box3().setFromObject(scene);
     // Fit the full rotation and keep a border for cast shadows.
     const radius = Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z));
     return Math.max(4, 2 * Math.ceil(radius + 1));
-  }, [previewModel]);
+  }, [scene]);
   const group = useRef<Group>(null);
   const spinTime = useRef(0);
-
-  useLayoutEffect(() => {
-    if (!jointPose || !group.current) return;
-    const pivot = previewModel.getObjectByName(`j_${jointPose.joint}`);
-    if (!pivot) return;
-
-    const turntable = group.current;
-    const { x, y, z } = jointPose.angles;
-    const radians = MathUtils.degToRad;
-    pivot.rotation.set(radians(x), radians(y), radians(z));
-    if (x || y || z) {
-      // Keep the ground from cutting through the raised or tilted feet.
-      turntable.updateWorldMatrix(true, false);
-      turntable.position.y = -new Box3().setFromObject(previewModel, true).min.y;
-    }
-
-    return () => {
-      pivot.rotation.set(0, 0, 0);
-      turntable.position.y = 0;
-    };
-  }, [jointPose, previewModel]);
 
   useFrame((_, delta) => {
     if (!group.current) return;
@@ -129,7 +111,17 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, atlas, m
       <LabGround atlas={atlas} atlasPreview={atlasPreview} material={material} size={groundSize} />
       {grid && <LabGrid size={groundSize} />}
       <group ref={group}>
-        <primitive object={previewModel} />
+        {jointPose && (
+          <LabCharacter
+            scene={scene}
+            material={material}
+            jointPose={jointPose}
+            pose={pose}
+            poseFrame={poseFrame}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {previewModel && <primitive object={previewModel} />}
       </group>
       <LabCameraPan focus={focus} reducedMotion={reducedMotion} />
     </>
@@ -158,7 +150,8 @@ function LabStage({ children, diorama, perspective, view, ...preview }: LabScene
 
   return (
     <>
-      {!explore && <color attach="background" args={[palette.paper[3]]} />}
+      {/* The page's paper background keeps clear pixels out of the character's glow pass. */}
+      {!explore && !preview.jointPose && <color attach="background" args={[palette.paper[3]]} />}
       {explore && <fog attach="fog" args={[palette.sky[3], 24, 82]} />}
       <Sun preset={preset} focus={focus} />
       {diorama ? <Diorama {...shared} view={view} /> : <LabPreview {...preview} {...shared} view={view} />}

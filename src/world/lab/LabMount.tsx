@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { isQualityTier, type QualityTier } from "../engine/quality";
+import { isCharacterPoseName, type CharacterPoseName } from "../player/poses";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";
 import { readCharacterJointPose } from "./characterJointPreview";
@@ -27,6 +28,13 @@ export function LabMount() {
   const diorama = searchParams.get("scene") === "diorama";
   const characterPreview = !diorama && model === "character";
   const [jointPose, setJointPose] = useState(() => readCharacterJointPose(searchParams));
+  const [selectedPose, setSelectedPose] = useState<CharacterPoseName | "joint">();
+  const requestedPose = searchParams.get("pose");
+  const poseMode = selectedPose ?? (isCharacterPoseName(requestedPose) ? requestedPose : "joint");
+  const pose = characterPreview && poseMode !== "joint" ? poseMode : undefined;
+  const requestedFrame = searchParams.get("frame");
+  const frame = requestedFrame !== null && /^\d+$/.test(requestedFrame) ? Number(requestedFrame) : NaN;
+  const poseFrame = pose && selectedPose === undefined && Number.isSafeInteger(frame) ? frame : undefined;
   const perspective = searchParams.get("cam") === "persp";
   const initialView = Number(searchParams.get("view"));
   const viewFromUrl = Number.isInteger(initialView) && initialView >= 0 && initialView < 4 ? initialView : 0;
@@ -87,6 +95,8 @@ export function LabMount() {
           quality,
           grade: searchParams.get("lut") === "identity" ? "identity" : undefined,
           jointPose: characterPreview ? jointPose : undefined,
+          pose,
+          poseFrame,
         }}
       />
       <label className={`${styles.readout} ${styles.quality}`}>
@@ -100,7 +110,14 @@ export function LabMount() {
           <option value="high">High</option>
         </select>
       </label>
-      {characterPreview && <CharacterJointControls pose={jointPose} onChange={setJointPose} />}
+      {characterPreview && (
+        <CharacterJointControls
+          pose={jointPose}
+          mode={poseMode}
+          onChange={setJointPose}
+          onModeChange={setSelectedPose}
+        />
+      )}
       {(diorama || characterPreview) && (
         <div className={styles.camera} role="group" aria-label="Lab camera">
           <button type="button" onClick={() => rotate(-1)}>Rotate left (Q)</button>

@@ -130,18 +130,20 @@ src/
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx              🔲
     assets/       loadModel.ts              ✅ assign the shared material to model instances
-                  nodeNames.ts              🔲 parse ix_/col_/cut_/zone_/j_ nodes
+                  nodeNames.ts  nodeNames.test.ts  ✅ parse special model node names
     props/        Prop.tsx  InstancedProps.tsx  🔲
     locations/    Cabin.tsx  Beach.tsx  …  🔲
     layout/       world.ts               🔲 placement of locations, props, spawns (data)
-    player/       Player.tsx  controller.ts  character.ts  poses/*.ts  poseSampler.ts  🔲
+    player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
+                  poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk and run at 12 fps
+                  Player.tsx  controller.ts  🔲
     collision/    colliders.ts  resolve.ts  🔲 pure TS
     interaction/  registry.ts  Interactables.tsx  🔲
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   LabCameraPan.tsx       ✅ lab-only camera panning
                   CharacterJointControls.tsx  CharacterJointControls.module.css
-                  characterJointPreview.ts  characterJointPreview.test.ts
-                                          ✅ lab-only rigid joint controls and repeatable pose links
+                  characterJointPreview.ts  characterJointPreview.test.ts  LabCharacter.tsx
+                                          ✅ joint controls, pose playback and repeatable frame links
                   Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
                   dioramaLayout.ts       ✅ diorama scenery placements
   games/                                 🔲 later: core/, snowboard/, surf/
@@ -180,10 +182,15 @@ mesh's bounds.
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
 pose restores the previous joint to rest. Use the rotation buttons, Q/E or
-`view=0…3` for the four turntable angles. Pose links take a joint id without
+`view=0…3` for the four turntable angles. Joint links take an id without
 the `j_` prefix and angles in degrees, for example
 `/lab?model=character&joint=arm_lower_l&x=-60&view=3`. The preview keeps the
-lowest point of the posed model at ground level.
+lowest point of the posed model at ground level when a slider is active.
+Choose Idle, Walk or Run in the pose picker or use `?model=character&pose=walk`.
+Add `&frame=3` to hold a zero-based frame for repeatable screenshots. Changing
+the picker resumes playback for the selected pose. Reduced motion holds the
+first frame during playback. The character preview uses the page's paper
+background so empty pixels stay out of the glow pass.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
@@ -575,13 +582,15 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - **Collision** (`collision/`, pure): circle player (r ≈ 0.35) vs circles and
   oriented boxes on the XZ plane, resolved by penetration push-out with
   sliding, against a spatial hash of static colliders.
-- **Character** (`character.ts`): loads `character.glb`, finds `j_*` joints
-  and merges the rigid parts into one `SkinnedMesh`. Each part is weighted 1.0
-  to its joint, so it's one draw call.
-- **Poses** (`poses/*.ts`): keyframes `{ t, joints: { [joint]: [x,y,z] euler deg } }`
-  per animation. `poseSampler.ts` (pure) samples at **12 fps with stepped
-  interpolation** *(tune)*. A state machine picks idle / walk / run /
-  interact / sit / type.
+- **Character** (`character.ts`): takes the decoded `character.glb` scene,
+  builds a bone hierarchy from `j_*` nodes and merges the rigid parts into
+  one `SkinnedMesh` with both atlas UV sets. Each vertex is weighted 1.0 to
+  its nearest parent joint. The character takes one draw per pass.
+- **Poses** (`poses/*.ts`): looping keyframes are indexed by frame and carry
+  local Euler angles in degrees and an optional vertical root offset.
+  `poseSampler.ts` interpolates the authored keys and holds each sample for
+  a **12 fps** step. The lab selects idle, walk or run. The controller will
+  select movement poses in 2.4.
 
 ## Interaction (`world/interaction`)
 
@@ -678,6 +687,11 @@ including shadows and post. The diorama totals match 1.7h. The character is
 1,192 triangles and 45,300 bytes, and generated models and atlas total
 248,621 bytes.
 
+Character runtime (2.2): the single-model lab uses 10 draw calls and 2,400
+triangles on medium, and 5 draw calls and 2,390 triangles on low, including
+shadows and post. The character takes one scene draw and one shadow draw.
+The source model is 1,192 triangles against its 1,200-triangle budget.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -709,7 +723,7 @@ Deliberate choices. Change them here first if you change your mind.
 | # | Decision | Why |
 |---|---|---|
 | D1 | **Default camera: orthographic dimetric (yaw 45°, elevation 30°)**, preset-driven, with **four 90° views** (D20) and an optional third-person explore mode (D21) | Exact 2:1 pixel lines and visible depth in every view. |
-| D2 | **Character: custom segmented (rigid-part) 3D model**, poses in TypeScript at 12 fps stepped | No skin weights or rig retargeting, which AI-made models get wrong. Pixel art comes from the pipeline. Any direction is free. Animations are code. |
+| D2 | **Character: custom segmented (rigid-part) 3D model**, poses in TypeScript at 12 fps stepped | Each part gets one joint weight at runtime, avoiding weight painting and rig retargeting. The pixel pipeline renders the character from any angle. |
 | D3 | **3D models are TypeScript generators** (`art/models`, helper lib `art/lib/mw`) written by coding agents (Codex, Claude Code) or by hand. No Blender required. Hand-made or third-party glTF comes in through `importGltf` + `remapToPalette`. ChatGPT only for concept art. (Revised 2026-12-02: was Blender Python scripts.) | Same language and toolchain as the app, runs anywhere (including cloud agents and the host's build), type-checked palette names, reproducible, diffable, parametric and validated. The build uses ES modules for three.js in Node. |
 | D4 | **Free hosting and free (sub)domain**. Site URL in `NEXT_PUBLIC_SITE_URL`. | €0 budget. Switching later is one variable. |
 | D5 | **All projects presented equally**, no featured tier | Owner decision. |
@@ -734,6 +748,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D33 | **Author character keyframes on the 12 fps timeline.** Keyframes specify Euler offsets from rest and may move the root vertically in metres. | The sampler and lab can address the same integer frame, and the walk and run can express foot contact and lift while the player's world position stays fixed. |
 | D32 | **Bring the segmented character's rest pose into the look spike** (1.7h). Step 2.1 verifies joint clearance on this model. | Gaspar can review the likeness at game scale during look approval. |
 | D31 | **Keep one-buffer-pixel outlines on every tier** (1.7g). Classify occlusion edges using adjacent view-space tangent planes and use a stronger `outline_0` mix. | Foliage and small props read against busy surfaces, including at the low tier's full-size pixel scale. MRT and the existing post pass keep draw counts within budget. |
 | D30 | **Adopt the "HD pixel + soft light" look (1.7d, owner choice from the 1.7c comparison).** Medium and high render half-size pixels at the same framing. Light is a smooth toon ramp instead of 3 dithered bands. Emissive pixels glow, and the grade adds saturation and warmth per preset. Organic models opt into smooth normals with `smooth()`. Low keeps full-size pixels and no glow. Supersedes D29's switch. | Of the four looks compared against the references, only this one combines their crisp pixel edges, outlines and textures with smooth warm light and glowing lamps. Half-size pixels and no MSAA keep it near the old cost. Baking smooth normals into the GLBs keeps runtime code free of model rules. |
