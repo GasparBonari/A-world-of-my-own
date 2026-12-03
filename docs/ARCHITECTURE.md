@@ -115,7 +115,7 @@ src/
       cameraPresets.ts                   ✅ dimetric preset
       CameraRig.tsx                      🔲 diorama + explore modes
       exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
-      quality.ts                         ✅ tiers: buffer target, pixel size, outlines, glow
+      quality.ts                         ✅ tiers: buffer target, pixel size, glow
       input.ts                           🔲
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, toon ramp, emissive, fog
@@ -246,10 +246,10 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
      round each to a multiple of 1/PPU,
      keep desired − snapped as the remainder in buffer pixels (−0.5 ≤ r < 0.5).
 3. Render the scene into the low-res target (colour + depth, with normals and light in a second
-   attachment on outline and glow tiers per D11; alpha 1 flags emissive pixels).
+   attachment per D11 and D31; alpha 1 flags emissive pixels).
 3b. Glow (medium/high): extract emissive pixels into a half-float target at device/6, then
    blur it with two separable 9-tap passes (the second spread ×2).
-4. Post pass at low res: outlines (medium/high) → add glow × preset.glow → colour grade
+4. Post pass at low res: outlines → add glow × preset.glow on medium/high → colour grade
    (3D LUT, then preset saturation and warmth).
 5. Center the scaled buffer, shift it by −remainder·s (0 for perspective),
    then round its origin to the nearest device pixel. Blit with nearest
@@ -281,13 +281,13 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 
 | Tier | Target area | Pixel size | Shadows | Outlines | Glow | Scatter density | Water | Explore fog distance |
 |---|---|---|---|---|---|---|---|---|
-| low | 480×270 | full | blob decals | off | off | 40 % | stepped colour only | 60 |
+| low | 480×270 | full | blob decals | on | off | 40 % | stepped colour only | 60 |
 | medium | 640×360 | half | 1024 hard | on | on | 70 % | + shoreline foam | 90 |
 | high | 640×360 | half | 2048 hard | on | on | 100 % | + foam + swell | 120 |
 
 `auto` starts at medium and uses drei `PerformanceMonitor` to step down or up
 (at most one change per 10 s). The tier is shown and overridable in Settings.
-Step 1.5 wires the buffer and outline columns to the lab's Quality selector.
+The lab's Quality selector switches buffer target, pixel size and glow.
 The lab uses the same sun shadow map for each tier during the look spike.
 
 ## Camera (`world/engine/CameraRig.tsx`)
@@ -415,10 +415,12 @@ uses three's light, shadow and fog-distance inputs.
 
 **Outlines (post pass).** A four-neighbour scan finds one-buffer-pixel
 silhouettes on the far side of depth discontinuities. It shifts the darker
-neighbouring colour toward `outline_0`. View-space positions and normals help
-distinguish tilted faces and creases from depth breaks in both cameras.
-Convex creases shift the brighter face toward `paper_3`. Normals and light
-come from the scene's second colour attachment (D11).
+neighbouring colour toward `outline_0`. In both cameras the pass checks the
+tangent planes at adjacent samples for a depth break. Planes that meet between
+the samples describe a continuous crease, and closely spaced parallel planes
+such as water and foam share a small world-space tolerance. Convex creases
+shift the brighter face toward `paper_3`. Normals and light come from the
+scene's second colour attachment on every tier (D11, D31).
 The character will always get an outline.
 
 **Glow (medium/high).** Emissive pixels (normal-light alpha 1) are extracted,
@@ -649,6 +651,10 @@ and 34,518 triangles on medium, including shadows and post, across the
 close-up, zoomed-out and perspective views. Low shows 37 draw calls and
 34,508 triangles. The generated GLBs and atlas total 223,169 bytes.
 
+Bolder outlines (1.7g): the deferred production world scripts total 247.4 KB
+gzipped. Low adds the depth texture and normal-light attachment to its
+existing scene pass. The lab draw and triangle counts match 1.7f.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -689,7 +695,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D8 | **No Rapier**: height field + 2D colliders | ~1.5 MB of WASM saved. Deterministic and testable. Walking doesn't need rigid bodies. |
 | D9 | **No GSAP, no react-postprocessing** | Damping covers camera motion and CSS covers UI. One custom post pass instead of a composer. |
 | D10 | **Static export; world only on `/`; panels via `?s=` + `replaceState`** instead of intercepting routes | Works on any static host. Intercepting/parallel routes add complexity with unclear static-export support. Content pages stay plain and fast. |
-| D11 | **Write outline normals and light with WebGL2 MRT.** Medium and high attach an RGBA8 data texture alongside scene colour. Low uses a single colour attachment. | Chromium/SwiftShader rendered the four lab scene draws once with both outputs active. The lab grid also writes a second output with a zero-alpha opt-out, as WebGL2 requires every draw in the scene pass to supply both outputs. |
+| D11 | **Write outline normals and light with WebGL2 MRT.** Attach an RGBA8 data texture alongside scene colour. Originally enabled on medium and high, extended to low by D31. | Chromium/SwiftShader rendered the four lab scene draws once with both outputs active. The lab grid also writes a second output with a zero-alpha opt-out, as WebGL2 requires every draw in the scene pass to supply both outputs. |
 | D12 | **Content as typed TS data**, no MDX | Same data renders in pages and panels. Schema-checked. One less dependency. |
 | D13 | **Procedural terrain from a TS definition**, not a painted heightmap | Agent-editable, deterministic, no binary sources. The same height field drives the mesh, collision, scatter and water depth. |
 | D14 | **Water depth from a baked height texture**, not the depth buffer | Avoids a depth-texture pass. Shoreline foam is exact. |
@@ -705,6 +711,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D31 | **Keep one-buffer-pixel outlines on every tier** (1.7g). Classify occlusion edges using adjacent view-space tangent planes and use a stronger `outline_0` mix. | Foliage and small props read against busy surfaces, including at the low tier's full-size pixel scale. MRT and the existing post pass keep draw counts within budget. |
 | D30 | **Adopt the "HD pixel + soft light" look (1.7d, owner choice from the 1.7c comparison).** Medium and high render half-size pixels at the same framing. Light is a smooth toon ramp instead of 3 dithered bands. Emissive pixels glow, and the grade adds saturation and warmth per preset. Organic models opt into smooth normals with `smooth()`. Low keeps full-size pixels and no glow. Supersedes D29's switch. | Of the four looks compared against the references, only this one combines their crisp pixel edges, outlines and textures with smooth warm light and glowing lamps. Half-size pixels and no MSAA keep it near the old cost. Baking smooth normals into the GLBs keeps runtime code free of model rules. |
 | D29 | *(Superseded by D30; the switch and `looks.ts` were removed in 1.7d.)* **Lab-only look spike (1.7c): `?look=pixel|hd|soft|mix`.** One `Look` record in `engine/looks.ts` sets buffer resolution, light bands or a smooth ramp, foliage smoothing, tile filtering, emissive glow, MSAA and grade. Every look keeps the pixel look's framing. `pixel` is the default and renders byte-identically. | The owner rejected the strict pixel look against `island-overview`. Comparing real renders before rewriting ART_DIRECTION is cheaper. Once a direction is chosen, the losing paths and this switch are removed or promoted. |
 | D28 | **Project terrain tiles per face, the way `art/lib/mw` does, with rows running downhill on steep faces and toward +Z on the ground** (`tileUvs`). | 1.7b puts detail tiles on the terrain. The old top-down `(x, −z)` mapping streaked cliffs, and a fixed orientation lets cliff tiles draw lit ledge lips. |

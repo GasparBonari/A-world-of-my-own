@@ -279,7 +279,7 @@ on top until the owner approves it (1.8).
     flowers. Pines with drooping tiers instead of cones.
   - Accept: no large empty areas near the cabin. Compared with `cabin-exterior`.
 
-- [ ] **1.7g Bolder outlines**
+- [x] **1.7g Bolder outlines**
   - Do: tune outline darkness and coverage toward the references, which outline
     every shape boldly, including clump separations and props on grass.
   - Accept: before and after screenshots at medium and low, reviewed against all references.
@@ -570,3 +570,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 1.7d adopted the owner's "HD pixel + soft light" look everywhere. It adds half-size pixels on medium and high, a smooth toon ramp, emissive glow, a warmer grade and `smooth()` normals baked into GLBs, and removes the look switch (D30).
 - 2026-12-03 — 1.7e rebuilt the broadleaf from smooth round clumps (new `sphere` primitive) and added bushes with red and gold flowers around the cabin.
 - 2026-12-03 — 1.7f framed the path with sagging rope fences, added terracotta porch planters and flower patches, scattered rounded boulder clusters from the banks into the shallows, and gave the pines drooping tiers. Reviewed all four views and perspective against `cabin-exterior`.
+- 2026-12-03 — 1.7g strengthened the one-buffer-pixel outlines around foliage clumps and props, extended them to low quality, and reviewed the before and after captures against all four references (D31).

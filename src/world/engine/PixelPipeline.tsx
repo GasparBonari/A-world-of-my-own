@@ -25,43 +25,39 @@ function atlasSampleUv(atlas: Atlas, swatch: string) {
 const glowDownsample = 6;
 
 type PassOptions = {
-  outlines: boolean;
   glow: boolean;
   grade: TimeOfDayPreset["lut"];
   preset: TimeOfDayPreset;
   labSky: boolean;
 };
 
-function createPass(atlas: Atlas, { outlines, glow, grade, preset, labSky }: PassOptions) {
+function createPass(atlas: Atlas, { glow, grade, preset, labSky }: PassOptions) {
   const colorOptions = {
     minFilter: NearestFilter,
     magFilter: NearestFilter,
     generateMipmaps: false,
     colorSpace: SRGBColorSpace,
   };
-  const depth = outlines ? new DepthTexture(1, 1) : null;
+  const depth = new DepthTexture(1, 1);
   const target = new WebGLRenderTarget(1, 1, {
     ...colorOptions,
     depthTexture: depth,
-    // The glow pass reads emissive flags from the normal-light target.
-    count: outlines || glow ? 2 : 1,
+    count: 2,
   });
   const normalLight = target.textures[1];
-  if (normalLight) normalLight.colorSpace = NoColorSpace;
+  normalLight.colorSpace = NoColorSpace;
 
   const postTarget = new WebGLRenderTarget(1, 1, { ...colorOptions, depthBuffer: false });
   const lut = createColorLut(grade);
   const postUniforms = {
     sceneColor: { value: target.texture },
-    sceneDepth: { value: depth ?? target.texture },
-    sceneNormalLight: { value: normalLight ?? target.texture },
+    sceneDepth: { value: depth },
+    sceneNormalLight: { value: normalLight },
     atlas: { value: atlas.texture },
     colorLut: { value: lut },
     outlineUv: { value: atlasSampleUv(atlas, "outline_0") },
     highlightUv: { value: atlasSampleUv(atlas, "paper_3") },
     projectionInverse: { value: new Matrix4() },
-    perspective: { value: false },
-    outlines: { value: outlines },
     skyUp: { value: new Vector3() },
     skySwatches: { value: labSky ? ["sky_3", "sky_2", "sky_1", "sky_0"].map((swatch) => atlasSampleUv(atlas, swatch)) : [] },
     bloomTexture: { value: target.texture },
@@ -115,7 +111,6 @@ function createPass(atlas: Atlas, { outlines, glow, grade, preset, labSky }: Pas
     bloom,
     render(gl: WebGLRenderer, world: Scene, camera: Camera) {
       postUniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);
-      postUniforms.perspective.value = !(camera instanceof OrthographicCamera);
       gl.setRenderTarget(target);
       gl.render(world, camera);
       if (labSky) postUniforms.skyUp.value.setFromMatrixColumn(camera.matrixWorldInverse, 1);
@@ -240,11 +235,11 @@ export function PixelPipeline({
 }: PixelPipelineProps) {
   const atlas = useAtlas();
   const tier = qualityTiers[quality];
-  const { outlines, glow } = tier;
+  const { glow } = tier;
   const lut = grade ?? preset.lut;
   const pass = useMemo(
-    () => createPass(atlas, { outlines, glow, grade: lut, preset, labSky }),
-    [atlas, outlines, glow, lut, preset, labSky],
+    () => createPass(atlas, { glow, grade: lut, preset, labSky }),
+    [atlas, glow, lut, preset, labSky],
   );
   const snapOrthographicCamera = useMemo(() => createCameraSnap(), []);
   const deviceSize = useMemo(() => new Vector2(), []);

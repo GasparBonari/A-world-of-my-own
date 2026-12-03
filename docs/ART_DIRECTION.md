@@ -244,8 +244,10 @@ every surface:
 
 ## Outlines
 
-- 1 px, computed in post. Outer silhouettes take the darker neighbouring
-  colour shifted 55% toward `outline_0`, never pure black.
+- 1 buffer px on every quality tier, computed in post. Outer silhouettes take
+  the darker neighbouring colour shifted 85% toward `outline_0`. Outline
+  occlusion breaks between foliage clumps and around props against the ground.
+  Shallow offsets between parallel faces, such as foam over water, stay clear.
 - Inner creases (roof ridges, table edges) get a 1 px **lighter** highlight
   on the lit side, shifted 14% toward `paper_3`.
 - The character always has a full outer outline so it reads on any background.
