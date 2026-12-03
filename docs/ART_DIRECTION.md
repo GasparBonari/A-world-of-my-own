@@ -96,6 +96,7 @@ The same world, palette, light, materials and outlines in two cameras
   colours, detail tiles fading to flat colour in the distance, no tiny
   high-contrast details on large surfaces, and a sky that matters (pink-violet
   gradient with dithered bands and chunky clouds, as in the references).
+  Until 3.6, the lab fills the sky with a plain palette gradient.
   From ground level visitors see **undersides** (roof overhangs, porch
   ceilings, tree canopies), which must be closed and coloured, never open or
   blank.
@@ -241,9 +242,9 @@ every surface:
 - **Grade:** the golden-hour LUT, then saturation × 1.12 and a 12% multiply
   toward `emissive_3` (preset `saturation`, `warmth`).
 - Fog: low-lying warm haze over the ocean horizon and around the peak,
-  quantised into 2–3 bands. The lab's perspective diorama starts the fog
-  transition at 24 m and completes it at 82 m, matching the water's horizon
-  colour to `sky_3`.
+  quantised into 2–3 bands. The lab's explore view starts the transition at
+  24 m and reaches full haze at 60, 90 or 120 m by quality tier. Deep water
+  blends continuously into `sky_3` at the horizon.
 
 ## Outlines
 

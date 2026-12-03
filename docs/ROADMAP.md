@@ -357,7 +357,7 @@ on top until the owner approves it (1.8).
     scale clamping. No shimmer once a spin ends. Movement keys feel correct
     in all four views. Zoom-out stays within budgets on medium.
 
-- [ ] **2.7 Explore camera (third-person)**
+- [x] **2.7 Explore camera (third-person)**
   - Files: `src/world/engine/CameraRig.tsx`, `src/world/engine/exploreCamera.ts`
     (+ tests), `src/state/{worldStore,settingsStore}.ts`, `src/world/engine/input.ts`,
     `src/ui/CameraControls.tsx`, `worldMaterial.glsl.ts`, `scripts/build-palette.ts`
@@ -586,3 +586,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 2.4 made the lab diorama walkable with speed-based poses, collision sliding, cabin stair and wall handling, and slope and water limits (D35).
 - 2026-12-03 — 2.5 added damped orthographic follow with velocity look-ahead, reduced-motion support and pixel snapping after damping. The lab retains the opening cabin framing and drag-to-pan control (D36).
 - 2026-12-03 — 2.6 added four eased diorama views and an integer zoom step with a dither dissolve. Keyboard, wheel, buttons and two-finger gestures share camera state, and reduced motion cuts instantly (D37).
+- 2026-12-04 — 2.7 added the playable third-person explore camera, a saved mode switch, cabin and terrain clearance, dithered prop fades, distance tile filtering and tiered fog. Reviewed desktop and touch controls and the cabin doorway in the lab (D38).

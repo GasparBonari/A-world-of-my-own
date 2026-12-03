@@ -1,10 +1,10 @@
 "use client";
 
-import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Vector3, type Group, type Material, type Object3D } from "three";
 import { usePlayerStore } from "../../state/playerStore";
-import { bindInput } from "../engine/input";
+import type { WorldInput } from "../engine/input";
 import type { InputIntent } from "../engine/inputIntent";
 import { createCharacter } from "./character";
 import { createPlayerState, stepPlayer, type PlayerSpawn, type PlayerWorld } from "./controller";
@@ -17,31 +17,20 @@ type PlayerProps = {
   spawn: PlayerSpawn;
   world: PlayerWorld;
   reducedMotion: () => boolean;
-  dioramaControls: boolean;
+  input: RefObject<WorldInput | null>;
   onInput?: (intent: InputIntent) => void;
 };
 
-export function Player({ scene, material, spawn, world, reducedMotion, dioramaControls, onInput }: PlayerProps) {
-  const canvas = useThree((state) => state.gl.domElement);
+export function Player({ scene, material, spawn, world, reducedMotion, input, onInput }: PlayerProps) {
   const character = useMemo(() => createCharacter(scene, material), [scene, material]);
   const forward = useMemo(() => new Vector3(), []);
   const group = useRef<Group>(null);
-  const input = useRef<ReturnType<typeof bindInput>>(null);
   const playback = useRef({ elapsed: 0, frame: -1 });
 
   useLayoutEffect(() => {
     playback.current = { elapsed: 0, frame: -1 };
     usePlayerStore.setState(createPlayerState(spawn), true);
   }, [spawn]);
-
-  useLayoutEffect(() => {
-    const binding = bindInput(dioramaControls ? canvas : undefined);
-    input.current = binding;
-    return () => {
-      input.current = null;
-      binding.dispose();
-    };
-  }, [canvas, dioramaControls]);
 
   useLayoutEffect(() => {
     playback.current.frame = -1;

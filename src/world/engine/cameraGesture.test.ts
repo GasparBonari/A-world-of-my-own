@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { measureTouchPair, readCameraGesture } from "./cameraGesture";
+import { measureTouchPair, readCameraGesture, readExplorePinch } from "./cameraGesture";
 
 const start = measureTouchPair({ x: 10, y: 20 }, { x: 110, y: 20 });
 
@@ -19,5 +19,14 @@ describe("diorama gestures", () => {
   it("picks the stronger gesture and handles the angle wrap", () => {
     expect(readCameraGesture(start, { angle: -0.8, span: 128 })).toEqual({ rotate: -1 });
     expect(readCameraGesture({ angle: 3, span: 100 }, { angle: -2.7, span: 102 })).toEqual({ rotate: 1 });
+  });
+});
+
+describe("explore pinch", () => {
+  it("uses only the span and ignores coincident contacts", () => {
+    expect(readExplorePinch(start, { angle: 2, span: 111 })).toBeNull();
+    expect(readExplorePinch(start, { angle: 2, span: 70 })).toBe(-1);
+    expect(readExplorePinch(start, { angle: -2, span: 130 })).toBe(0);
+    expect(readExplorePinch(start, { angle: 0, span: 0 })).toBeNull();
   });
 });

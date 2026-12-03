@@ -10,6 +10,14 @@ export function measureTouchPair(first: Point, second: Point) {
 
 type TouchPair = ReturnType<typeof measureTouchPair>;
 
+export function readExplorePinch(start: TouchPair, current: TouchPair) {
+  if (start.span < 16 || current.span < 16) return null;
+  const ratio = current.span / start.span;
+  if (ratio >= 1.2) return 0;
+  if (ratio <= 1 / 1.2) return -1;
+  return null;
+}
+
 export function readCameraGesture(start: TouchPair, current: TouchPair) {
   if (start.span < 16 || current.span < 16) return null;
   const twist = shortestYawDelta(start.angle, current.angle) / (Math.PI / 7);

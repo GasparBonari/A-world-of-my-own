@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useSettingsStore, type CameraMode } from "./settingsStore";
 
 type View = 0 | 1 | 2 | 3;
 type Zoom = -1 | 0;
@@ -10,8 +11,14 @@ type WorldState = {
   zoom: Zoom;
   rotating: boolean;
   zoomAvailable: boolean;
+  cameraMode: CameraMode;
+  exploreFar: boolean;
+  orbitButton: -1 | 0 | 1;
+  orbitStep: number;
   rotate: (step: -1 | 1) => void;
   setZoom: (zoom: Zoom) => void;
+  setCameraMode: (cameraMode: CameraMode) => void;
+  toggleCameraMode: () => void;
 };
 
 export const useWorldStore = create<WorldState>((set) => ({
@@ -21,6 +28,18 @@ export const useWorldStore = create<WorldState>((set) => ({
   zoom: 0,
   rotating: false,
   zoomAvailable: false,
+  cameraMode: "diorama",
+  exploreFar: false,
+  orbitButton: 0,
+  orbitStep: 0,
   rotate: (step) => set(({ view }) => ({ view: ((view + step + 4) % 4) as View })),
-  setZoom: (zoom) => set((state) => state.zoomAvailable && state.zoom !== zoom ? { zoom } : state),
+  setZoom: (zoom) => set((state) => state.cameraMode === "explore"
+    ? { exploreFar: zoom === -1 }
+    : state.zoomAvailable && state.zoom !== zoom ? { zoom } : state),
+  setCameraMode: (cameraMode) => set({ cameraMode, orbitButton: 0, orbitStep: 0 }),
+  toggleCameraMode: () => set(({ cameraMode }) => {
+    const preferredCamera = cameraMode === "diorama" ? "explore" : "diorama";
+    useSettingsStore.getState().setPreferredCamera(preferredCamera);
+    return { cameraMode: preferredCamera, orbitButton: 0, orbitStep: 0 };
+  }),
 }));

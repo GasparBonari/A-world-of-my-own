@@ -9,7 +9,7 @@ export const blitFragmentShader = /* glsl */ `
   uniform vec2 origin;
   uniform vec2 scaledSize;
 
-  #ifdef ZOOM_DISSOLVE
+  #ifdef CAMERA_DISSOLVE
     uniform sampler2D previousColor;
     uniform vec2 previousOrigin;
     uniform vec2 previousScaledSize;
@@ -30,7 +30,7 @@ export const blitFragmentShader = /* glsl */ `
   void main() {
     vec2 position = gl_FragCoord.xy - origin;
     gl_FragColor = texture2D(sceneColor, position / scaledSize);
-    #ifdef ZOOM_DISSOLVE
+    #ifdef CAMERA_DISSOLVE
       if (dissolve < 1.0 && dissolve < threshold(floor(position / pixelScale))) {
         gl_FragColor = texture2D(previousColor, (gl_FragCoord.xy - previousOrigin) / previousScaledSize);
       }

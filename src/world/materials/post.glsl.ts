@@ -22,6 +22,7 @@ export const postFragmentShader = /* glsl */ `
     uniform vec2 warmUv;
   #endif
   #ifdef LAB_SKY
+    uniform bool skyEnabled;
     uniform vec3 skyUp;
     uniform vec2 skySwatches[4];
   #endif
@@ -99,13 +100,14 @@ export const postFragmentShader = /* glsl */ `
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     vec4 color = addOutlines(pixel, readSceneColor(pixel));
     #ifdef LAB_SKY
-      if (color.a == 0.0) {
+      if (skyEnabled && color.a == 0.0) {
         ivec2 size = textureSize(sceneColor, 0);
         vec3 ray = normalize(viewPosition(pixel, 1.0, size));
-        float elevation = dot(ray, skyUp);
-        float dither = float((pixel.x ^ pixel.y) & 1) * 0.014;
-        int band = int(clamp(floor((elevation + dither) * 20.0), 0.0, 3.0));
-        color = vec4(texture(atlas, skySwatches[band]).rgb, 1.0);
+        float shade = clamp(dot(ray, skyUp) * 8.0, 0.0, 3.0);
+        int band = min(2, int(shade));
+        vec3 lower = texture(atlas, skySwatches[band]).rgb;
+        vec3 upper = texture(atlas, skySwatches[band + 1]).rgb;
+        color = vec4(mix(lower, upper, shade - float(band)), 1.0);
       }
     #endif
 

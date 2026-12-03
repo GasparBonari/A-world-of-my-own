@@ -8,6 +8,7 @@ type AtlasIndex = {
   atlasSize: number;
   cells: Readonly<Record<string, AtlasCell>>;
   emissiveRow: number;
+  averages: Readonly<Record<string, readonly [number, number, number]>>;
 };
 
 export type Atlas = AtlasIndex & { texture: Texture };

@@ -52,7 +52,7 @@ function FirstFrame() {
 }
 
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
-  const perspective = lab?.perspective ?? false;
+  const perspective = lab?.perspective && !lab.diorama;
   const reducedMotion = useMemo(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     return () => {
@@ -76,10 +76,10 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       <Suspense fallback={null}>
         <PixelPipeline
           scaleOverride={lab?.scaleOverride}
-          dioramaReducedMotion={lab?.diorama && !perspective ? reducedMotion : undefined}
+          cameraReducedMotion={lab?.diorama ? reducedMotion : undefined}
           quality={lab?.quality}
           grade={lab?.grade}
-          labSky={lab?.diorama && perspective}
+          labSky={lab?.diorama}
         />
         {lab && LabScene ? (
           <LabScene {...lab} reducedMotion={reducedMotion}>

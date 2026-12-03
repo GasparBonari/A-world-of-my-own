@@ -10,13 +10,13 @@ const arrowKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
 type LabCameraPanProps = {
   focus?: Vector3;
-  anchor?: Vector3;
   onPan?: (x: number, y: number) => void;
   keyboard?: boolean;
+  enabled?: () => boolean;
   reducedMotion: () => boolean;
 };
 
-export function LabCameraPan({ focus, anchor, onPan, keyboard = true, reducedMotion }: LabCameraPanProps) {
+export function LabCameraPan({ focus, onPan, keyboard = true, enabled, reducedMotion }: LabCameraPanProps) {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const keys = useMemo(() => new Set<string>(), []);
@@ -53,13 +53,13 @@ export function LabCameraPan({ focus, anchor, onPan, keyboard = true, reducedMot
 
     function pointerDown(event: PointerEvent) {
       if (event.pointerType === "touch" && !event.isPrimary) drag = undefined;
-      if (!event.isPrimary || event.button !== 0) return;
+      if (!event.isPrimary || event.button !== 0 || enabled?.() === false) return;
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
       canvas.setPointerCapture(event.pointerId);
     }
 
     function pointerMove(event: PointerEvent) {
-      if (drag?.id !== event.pointerId) return;
+      if (drag?.id !== event.pointerId || enabled?.() === false) return;
       move((drag.x - event.clientX) / 48, (event.clientY - drag.y) / 48);
       drag.x = event.clientX;
       drag.y = event.clientY;
@@ -86,7 +86,7 @@ export function LabCameraPan({ focus, anchor, onPan, keyboard = true, reducedMot
       canvas.removeEventListener("pointermove", pointerMove);
       canvas.removeEventListener("lostpointercapture", pointerEnd);
     };
-  }, [canvas, keyboard, keys, move, reducedMotion]);
+  }, [canvas, enabled, keyboard, keys, move, reducedMotion]);
 
   useFrame((_, delta) => {
     if (reducedMotion()) {
@@ -105,7 +105,7 @@ export function LabCameraPan({ focus, anchor, onPan, keyboard = true, reducedMot
     if (!focus) return;
     // Keep shadow coverage centred on the plane the lab camera pans along.
     camera.getWorldDirection(focus);
-    focus.multiplyScalar((anchor?.dot(focus) ?? 0) - camera.position.dot(focus)).add(camera.position);
+    focus.multiplyScalar(-camera.position.dot(focus)).add(camera.position);
   }, -2);
 
   return null;

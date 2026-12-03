@@ -3,11 +3,15 @@
 import { useGLTF, useProgress } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { Box3, Float32BufferAttribute, GridHelper, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
+import {
+  Box3, Color, Float32BufferAttribute, Fog, GridHelper, Mesh, PerspectiveCamera, PlaneGeometry,
+  Vector3, type Group, type Material,
+} from "three";
 import palette from "../../../art/palette/palette.json";
 import { useWorldStore } from "../../state/worldStore";
 import { loadModel } from "../assets/loadModel";
 import type { InputIntent } from "../engine/inputIntent";
+import { qualityTiers } from "../engine/quality";
 import { Sun } from "../environment/Sun";
 import { goldenHour } from "../environment/timeOfDay";
 import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
@@ -131,13 +135,20 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
 function LabStage({ children, diorama, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
   const atlas = useAtlas();
   const preset = goldenHour;
-  const explore = diorama && perspective;
   const material = useMemo(() => createWorldMaterial(atlas, {
-    swatch: explore ? "sky_3" : preset.fogColor,
+    swatch: diorama ? "sky_3" : preset.fogColor,
     shadowTint: preset.shadowTint,
     emissiveBoost: preset.emissiveBoost,
-  }), [atlas, explore, preset]);
+  }), [atlas, diorama, preset]);
   useLayoutEffect(() => () => material.dispose(), [material]);
+  const backdrop = useMemo(() => new Color(palette.paper[3]), []);
+  const fog = useMemo(() => new Fog(palette.sky[3], 24, qualityTiers[preview.quality].exploreFogFar), [preview.quality]);
+  useFrame(({ camera, scene }) => {
+    if (!diorama) return;
+    const explore = camera instanceof PerspectiveCamera;
+    scene.background = explore ? null : backdrop;
+    scene.fog = explore ? fog : null;
+  }, -1);
   const focus = useMemo(() => new Vector3(), []);
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
   const reportInput = useCallback((intent: InputIntent) => inputReadout.current?.(intent), []);
@@ -146,11 +157,11 @@ function LabStage({ children, diorama, inputPreview, perspective, view, reducedM
   return (
     <>
       {/* The page's paper background keeps clear pixels out of the character's glow pass. */}
-      {!explore && !preview.jointPose && <color attach="background" args={[palette.paper[3]]} />}
-      {explore && <fog attach="fog" args={[palette.sky[3], 24, 82]} />}
+      {!diorama && !preview.jointPose && <primitive attach="background" object={backdrop} />}
       <Sun preset={preset} focus={focus} />
       {diorama
-        ? <Diorama {...shared} view={view} perspective={perspective} onInput={inputPreview ? reportInput : undefined} />
+        ? <Diorama {...shared} initialExploreYaw={perspective ? (26 + 90 * view) * Math.PI / 180 : undefined}
+          onInput={inputPreview ? reportInput : undefined} />
         : <LabPreview {...preview} {...shared} view={view} />}
       <DebugOverlay inputListenerRef={inputPreview ? inputReadout : undefined} />
       {children}

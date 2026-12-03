@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import {
   Camera, DepthTexture, GLSL3, HalfFloatType, LinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, NoColorSpace,
-  OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3,
+  OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3,
   WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { useWorldStore } from "../../state/worldStore";
@@ -31,10 +31,10 @@ type PassOptions = {
   grade: TimeOfDayPreset["lut"];
   preset: TimeOfDayPreset;
   labSky: boolean;
-  dioramaZoom: boolean;
+  cameraDissolve: boolean;
 };
 
-function createPass(atlas: Atlas, { glow, grade, preset, labSky, dioramaZoom }: PassOptions) {
+function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve }: PassOptions) {
   const colorOptions = {
     minFilter: NearestFilter,
     magFilter: NearestFilter,
@@ -53,7 +53,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, dioramaZoom }: 
   const postOptions = { ...colorOptions, depthBuffer: false };
   let postTarget = new WebGLRenderTarget(1, 1, postOptions);
   let spareTarget: WebGLRenderTarget | undefined;
-  let zoomedOut = false;
+  let lastView = "";
   let lastWidth = 0;
   let lastHeight = 0;
   let dissolveStart = -Infinity;
@@ -67,6 +67,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, dioramaZoom }: 
     outlineUv: { value: atlasSampleUv(atlas, "outline_0") },
     highlightUv: { value: atlasSampleUv(atlas, "paper_3") },
     projectionInverse: { value: new Matrix4() },
+    skyEnabled: { value: false },
     skyUp: { value: new Vector3() },
     skySwatches: { value: labSky ? ["sky_3", "sky_2", "sky_1", "sky_0"].map((swatch) => atlasSampleUv(atlas, swatch)) : [] },
     bloomTexture: { value: target.texture },
@@ -108,7 +109,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, dioramaZoom }: 
   });
   const blitMaterial = new ShaderMaterial({
     ...fullscreenOptions,
-    defines: dioramaZoom ? { ZOOM_DISSOLVE: 1 } : {},
+    defines: cameraDissolve ? { CAMERA_DISSOLVE: 1 } : {},
     uniforms,
     fragmentShader: blitFragmentShader,
     premultipliedAlpha: true,
@@ -123,13 +124,12 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, dioramaZoom }: 
     target,
     uniforms,
     bloom,
-    resolveZoom(request: boolean, width: number, height: number, time: number, animate: boolean) {
+    updateView(view: string, width: number, height: number, time: number, animate: boolean) {
       if (!animate || lastWidth !== width || lastHeight !== height) {
         dissolveStart = -Infinity;
         lastWidth = width;
         lastHeight = height;
-        zoomedOut = request;
-      } else if (time - dissolveStart >= dissolveDuration && request !== zoomedOut) {
+      } else if (view !== lastView) {
         // Retain the graded frame and its exact pixel placement without drawing the world twice.
         const previous = postTarget;
         postTarget = spareTarget ?? new WebGLRenderTarget(1, 1, postOptions);
@@ -139,19 +139,20 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, dioramaZoom }: 
         uniforms.previousOrigin.value.copy(uniforms.origin.value);
         uniforms.previousScaledSize.value.copy(uniforms.scaledSize.value);
         dissolveStart = time;
-        zoomedOut = request;
       }
 
-      uniforms.dissolve.value = Math.min(1, (time - dissolveStart) / dissolveDuration);
-      // The blit can only sample one saved frame. Apply a rapid reversal once the dissolve ends.
-      return zoomedOut;
+      lastView = view;
+      uniforms.dissolve.value = Math.max(0, Math.min(1, (time - dissolveStart) / dissolveDuration));
     },
     render(gl: WebGLRenderer, world: Scene, camera: Camera, pixelScale: number) {
       uniforms.pixelScale.value = pixelScale;
       postUniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);
       gl.setRenderTarget(target);
       gl.render(world, camera);
-      if (labSky) postUniforms.skyUp.value.setFromMatrixColumn(camera.matrixWorldInverse, 1);
+      if (labSky) {
+        postUniforms.skyEnabled.value = camera instanceof PerspectiveCamera;
+        if (postUniforms.skyEnabled.value) postUniforms.skyUp.value.setFromMatrixColumn(camera.matrixWorldInverse, 1);
+      }
       bloom?.render(gl, quad, scene, fullscreenCamera);
       postTarget.setSize(target.width, target.height);
       gl.setRenderTarget(postTarget);
@@ -274,7 +275,7 @@ function createCameraSnap() {
 
 type PixelPipelineProps = {
   scaleOverride?: number;
-  dioramaReducedMotion?: () => boolean;
+  cameraReducedMotion?: () => boolean;
   quality?: QualityTier;
   grade?: TimeOfDayPreset["lut"];
   labSky?: boolean;
@@ -282,16 +283,16 @@ type PixelPipelineProps = {
 };
 
 export function PixelPipeline({
-  scaleOverride, dioramaReducedMotion, quality = "medium", grade, labSky = false, preset = goldenHour,
+  scaleOverride, cameraReducedMotion, quality = "medium", grade, labSky = false, preset = goldenHour,
 }: PixelPipelineProps) {
   const atlas = useAtlas();
   const tier = qualityTiers[quality];
   const { glow } = tier;
   const lut = grade ?? preset.lut;
-  const zoomEnabled = dioramaReducedMotion !== undefined;
+  const cameraDissolve = cameraReducedMotion !== undefined;
   const pass = useMemo(
-    () => createPass(atlas, { glow, grade: lut, preset, labSky, dioramaZoom: zoomEnabled }),
-    [atlas, glow, lut, preset, labSky, zoomEnabled],
+    () => createPass(atlas, { glow, grade: lut, preset, labSky, cameraDissolve }),
+    [atlas, glow, lut, preset, labSky, cameraDissolve],
   );
   const snapOrthographicCamera = useMemo(() => createCameraSnap(), []);
   const deviceSize = useMemo(() => new Vector2(), []);
@@ -304,11 +305,14 @@ export function PixelPipeline({
 
     let scaleOffset = 0;
     const world = useWorldStore.getState();
-    if (dioramaReducedMotion) {
+    if (cameraReducedMotion) {
+      const explore = camera instanceof PerspectiveCamera;
       const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, scaleOverride);
       if (available !== world.zoomAvailable) useWorldStore.setState({ zoomAvailable: available });
-      const zoomedOut = pass.resolveZoom(
-        available && world.zoom === -1, deviceWidth, deviceHeight, clock.elapsedTime, available && !dioramaReducedMotion(),
+      const zoomedOut = !explore && available && world.zoom === -1;
+      pass.updateView(
+        explore ? "explore" : zoomedOut ? "wide" : "close",
+        deviceWidth, deviceHeight, clock.elapsedTime, world.status === "ready" && !cameraReducedMotion(),
       );
       scaleOffset = zoomedOut ? 0 : 1;
     }
@@ -323,7 +327,7 @@ export function PixelPipeline({
     let remainderX = 0;
     let remainderY = 0;
     if (camera instanceof OrthographicCamera) {
-      const snapped = snapOrthographicCamera(camera, width, height, pixelsPerUnit, zoomEnabled && world.rotating);
+      const snapped = snapOrthographicCamera(camera, width, height, pixelsPerUnit, cameraDissolve && world.rotating);
       renderCamera = snapped.camera;
       remainderX = snapped.remainder.x;
       remainderY = snapped.remainder.y;

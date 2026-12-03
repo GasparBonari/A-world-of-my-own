@@ -1,12 +1,19 @@
 "use client";
 
 import { useGLTF } from "@react-three/drei";
-import { useLayoutEffect, useMemo } from "react";
-import { Float32BufferAttribute, Mesh, type BufferGeometry, type Material, type Vector3 } from "three";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import {
+  Box3, DynamicDrawUsage, Float32BufferAttribute, Mesh, PerspectiveCamera, Uint8BufferAttribute,
+  Vector3, type BufferGeometry, type Material,
+} from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { usePlayerStore } from "../../state/playerStore";
 import { loadModel } from "../assets/loadModel";
 import { readModelColliders } from "../assets/modelColliders";
 import { createColliderIndex, type Collider } from "../collision/colliders";
+import { exploreClearance, exploreFocusHeight, segmentBoundsEntry } from "../engine/exploreCamera";
+import { bindInput, type WorldInput } from "../engine/input";
 import type { InputIntent } from "../engine/inputIntent";
 import type { Atlas } from "../materials/atlas";
 import { createAtlasGeometry, type AtlasFace, type Point3 } from "../materials/atlasGeometry";
@@ -64,13 +71,24 @@ type DioramaProps = {
   atlas: Atlas;
   material: Material;
   focus: Vector3;
-  view: number;
-  perspective: boolean;
+  initialExploreYaw?: number;
   onInput?: (intent: InputIntent) => void;
   reducedMotion: () => boolean;
 };
 
-export function Diorama({ atlas, material, focus, view, perspective, onInput, reducedMotion }: DioramaProps) {
+export function Diorama({ atlas, material, focus, initialExploreYaw, onInput, reducedMotion }: DioramaProps) {
+  const canvas = useThree((state) => state.gl.domElement);
+  const input = useRef<WorldInput>(null);
+  const target = useMemo(() => new Vector3(), []);
+  useLayoutEffect(() => {
+    const binding = bindInput(canvas);
+    input.current = binding;
+    return () => {
+      input.current = null;
+      binding.dispose();
+    };
+  }, [canvas]);
+
   const files = useGLTF(models.map((name) => `/assets/gen/models/${name}.glb`), false);
   const cabin = useMemo(() => {
     const model = loadModel(files[0].scene, material);
@@ -81,9 +99,11 @@ export function Diorama({ atlas, material, focus, view, perspective, onInput, re
     model.updateMatrixWorld(true);
     return model;
   }, [files, material]);
-  const { geometry, world } = useMemo(() => {
+  const { geometry, world, updatePropFades } = useMemo(() => {
     const meshes: Mesh[] = [];
     const colliders: Collider[] = readModelColliders(cabin);
+    const occluders: { bounds: Box3; start: number; end: number; fade: number }[] = [];
+    let vertexCount = 0;
     for (const [name, x, z, scale, rotation, groundOffset = -0.15] of placements) {
       const instance = files[models.indexOf(name)].scene.clone();
       instance.position.set(x, dioramaHeight(x, z) + groundOffset, z);
@@ -93,22 +113,50 @@ export function Diorama({ atlas, material, focus, view, perspective, onInput, re
       colliders.push(...authored);
       const radius = solidPropRadii[name];
       if (!authored.length && radius) colliders.push({ shape: "circle", x, z, radius: radius * scale });
+      const start = vertexCount;
       instance.traverse((object) => {
-        if (object instanceof Mesh) meshes.push(object);
+        if (!(object instanceof Mesh)) return;
+        meshes.push(object);
+        vertexCount += object.geometry.getAttribute("position").count;
       });
+      occluders.push({ bounds: new Box3().setFromObject(instance, true), start, end: vertexCount, fade: 0 });
     }
+    // Per-placement fades share the merged prop draw and its WorldMaterial.
+    const props = mergeStaticModels(meshes);
+    const fades = new Uint8BufferAttribute(new Uint8Array(vertexCount), 1, true).setUsage(DynamicDrawUsage);
+    props.setAttribute("worldFade", fades);
     return {
       geometry: {
-        props: mergeStaticModels(meshes),
+        props,
         ground: createAtlasGeometry(atlas, [...terrainFaces, ...meadowDetails()]),
         water: createOceanV1(atlas, shore),
       } satisfies Record<string, BufferGeometry>,
       world: { nearby: createColliderIndex(colliders), sampleGround: sampleDioramaPlayerGround },
+      updatePropFades(camera: Vector3 | null, delta: number, instant: boolean) {
+        const { x, y, z } = usePlayerStore.getState().position;
+        target.set(x, y + exploreFocusHeight, z);
+        for (const occluder of occluders) {
+          const { bounds, start, end, fade } = occluder;
+          const blocked = camera && segmentBoundsEntry(target, camera, bounds, exploreClearance) !== undefined;
+          const goal = Number(Boolean(blocked)) * 16;
+          occluder.fade = instant ? goal : fade + Math.sign(goal - fade) * Math.min(Math.abs(goal - fade), delta * 100);
+          const next = Math.round(occluder.fade);
+          if (next === Math.round(fade)) continue;
+          fades.array.fill(Math.round(next * 255 / 16), start, end);
+          fades.addUpdateRange(start, end - start);
+          fades.needsUpdate = true;
+        }
+      },
     };
-  }, [atlas, cabin, files]);
+  }, [atlas, cabin, files, target]);
   useLayoutEffect(() => () => {
     Object.values(geometry).forEach((part) => part.dispose());
   }, [geometry]);
+
+  useFrame(({ camera }, delta) => {
+    const explore = camera instanceof PerspectiveCamera;
+    updatePropFades(explore ? camera.position : null, Math.max(0, Math.min(delta, 0.05)), !explore || reducedMotion());
+  }, -1);
 
   return (
     <>
@@ -117,11 +165,12 @@ export function Diorama({ atlas, material, focus, view, perspective, onInput, re
       <mesh geometry={geometry.ground} material={material} castShadow receiveShadow />
       <mesh geometry={geometry.water} material={material} receiveShadow />
       <Player scene={files[1].scene} material={material} spawn={playerSpawn} world={world}
-        reducedMotion={reducedMotion} dioramaControls={!perspective} onInput={onInput} />
+        reducedMotion={reducedMotion} input={input} onInput={onInput} />
       <DioramaCamera
         cabin={cabin}
         focus={focus}
-        view={view}
+        initialExploreYaw={initialExploreYaw}
+        input={input}
         reducedMotion={reducedMotion}
       />
     </>

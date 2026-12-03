@@ -72,6 +72,15 @@ describe("buildAtlas", () => {
     expect(cellPixel(image, 1, 8, 15, 15)).toBe("4a2c23ff");
   });
 
+  it("averages detail tile colours in linear light without moving their cells", () => {
+    const rows = Array<string>(16).fill("aaaaaaaaBBBBBBBB");
+    const { metadata } = buildAtlas({ black: ["#000000"], white: ["#ffffff"], emissive: ["#ffffff"] }, {
+      "mixed.tile.txt": textTile(rows, "a=black_0\nB=white_0"),
+    });
+    expect(metadata.averages).toEqual({ tile_mixed: [0.5, 0.5, 0.5] });
+    expect(metadata.cells.tile_mixed).toEqual([0, 8]);
+  });
+
   it.each([
     [textTile(solidRows.slice(1)), /expected 16 rows of 16/],
     [textTile(["aaaa", ...solidRows.slice(1)]), /expected 16 rows of 16/],

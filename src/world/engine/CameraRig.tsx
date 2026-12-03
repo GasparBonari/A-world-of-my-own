@@ -1,26 +1,48 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { Vector3 } from "three";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { PerspectiveCamera, Vector3, type Camera } from "three";
 import { usePlayerStore } from "../../state/playerStore";
 import { useWorldStore } from "../../state/worldStore";
 import { dampPlayerFocus } from "./cameraFollow";
 import { dimetric, shortestYawDelta, yawForView } from "./cameraPresets";
+import { ExploreRig, type ExploreRigOptions } from "./ExploreRig";
 
 type CameraRigProps = {
   focus: Vector3;
   framingOffset: Vector3;
   panOffset: Vector3;
   reducedMotion: () => boolean;
+  explore: ExploreRigOptions;
 };
 
 const elevation = dimetric.elevationDeg * Math.PI / 180;
 const distance = 33;
 const spinDuration = 0.35;
 
-export function CameraRig({ focus, framingOffset, panOffset, reducedMotion }: CameraRigProps) {
-  const camera = useThree((state) => state.camera);
+export function CameraRig({ explore, ...diorama }: CameraRigProps) {
+  const get = useThree((state) => state.get);
+  const [orthographic] = useState(() => get().camera);
+  const perspective = useMemo(() => new PerspectiveCamera(50, 1, 0.3, 180), []);
+
+  useFrame(({ camera, set }) => {
+    const active = useWorldStore.getState().cameraMode === "explore" ? perspective : orthographic;
+    if (camera !== active) set({ camera: active });
+  }, -5);
+
+  useLayoutEffect(() => () => get().set({ camera: orthographic }), [get, orthographic]);
+
+  return (
+    <>
+      <DioramaRig {...diorama} camera={orthographic} />
+      <ExploreRig {...explore} camera={perspective} focus={diorama.focus} reducedMotion={diorama.reducedMotion} />
+    </>
+  );
+}
+
+function DioramaRig({ camera, focus, framingOffset, panOffset, reducedMotion }:
+  Omit<CameraRigProps, "explore"> & { camera: Camera }) {
   const tracked = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => new Vector3(), []);
   const panAtStart = useMemo(() => new Vector3(), []);
@@ -36,7 +58,8 @@ export function CameraRig({ focus, framingOffset, panOffset, reducedMotion }: Ca
   }, [camera, framing]);
 
   // Movement uses this frame's heading, including the first frame after a cut.
-  useFrame((_, delta) => {
+  useFrame(({ camera: active }, delta) => {
+    if (active !== camera) return;
     const { view, rotating } = useWorldStore.getState();
     const turn = spin.current;
     if (initialized.current && view !== turn.view) {
@@ -56,7 +79,7 @@ export function CameraRig({ focus, framingOffset, panOffset, reducedMotion }: Ca
   }, -4);
 
   // Follow the resolved position before the sun updates and the render camera snaps.
-  useFrame((_, delta) => {
+  useFrame(({ camera: active }, delta) => {
     const player = usePlayerStore.getState();
     if (initialized.current) {
       dampPlayerFocus(tracked, player, delta, reducedMotion());
@@ -64,6 +87,7 @@ export function CameraRig({ focus, framingOffset, panOffset, reducedMotion }: Ca
       tracked.copy(player.position);
       initialized.current = true;
     }
+    if (active !== camera) return;
     const { progress } = spin.current;
     if (progress === 1) panAtStart.set(0, 0, 0);
     // The lens frames the cabin independently of the camera's orbit around the player.

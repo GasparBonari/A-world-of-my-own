@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { isQualityTier, type QualityTier } from "../engine/quality";
 import { isCharacterPoseName, type CharacterPoseName } from "../player/poses";
@@ -26,8 +27,8 @@ export function LabMount({ cameraControls, touchControls }: { cameraControls: Re
   const requestedFrame = searchParams.get("frame");
   const frame = requestedFrame !== null && /^\d+$/.test(requestedFrame) ? Number(requestedFrame) : NaN;
   const poseFrame = pose && selectedPose === undefined && Number.isSafeInteger(frame) ? frame : undefined;
-  const perspective = searchParams.get("cam") === "persp";
-  const dioramaControls = diorama && !perspective;
+  const camera = searchParams.get("cam");
+  const perspective = camera === "persp";
   const viewFromUrl = ([0, 1, 2, 3] as const)[Number(searchParams.get("view"))] ?? 0;
   const [view, setView] = useState<number>();
   const zoomFromUrl = searchParams.get("zoom") === "out";
@@ -41,17 +42,26 @@ export function LabMount({ cameraControls, touchControls }: { cameraControls: Re
   }, [viewFromUrl]);
 
   useLayoutEffect(() => {
-    if (!dioramaControls) return;
-    useWorldStore.setState({ view: viewFromUrl, zoom: zoomFromUrl ? -1 : 0 });
-    return () => useWorldStore.setState({ zoomAvailable: false });
-  }, [dioramaControls, viewFromUrl, zoomFromUrl]);
+    if (!diorama) return;
+    const preference = useSettingsStore.getState().preferredCamera;
+    useWorldStore.setState({
+      view: viewFromUrl,
+      zoom: zoomFromUrl ? -1 : 0,
+      exploreFar: zoomFromUrl,
+    });
+    useWorldStore.getState().setCameraMode(perspective ? "explore" : camera === "ortho" ? "diorama" : preference);
+    return () => {
+      useWorldStore.getState().setCameraMode("diorama");
+      useWorldStore.setState({ zoomAvailable: false });
+    };
+  }, [camera, diorama, perspective, viewFromUrl, zoomFromUrl]);
 
   useEffect(() => {
-    if (dioramaControls || (!diorama && !characterPreview)) return;
+    if (!characterPreview) return;
     function keyDown(event: KeyboardEvent) {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
       const key = event.key.toLowerCase();
-      if (key === "q" || (key === "e" && !diorama)) {
+      if (key === "q" || key === "e") {
         event.preventDefault();
         rotate(key === "q" ? -1 : 1);
       }
@@ -59,7 +69,7 @@ export function LabMount({ cameraControls, touchControls }: { cameraControls: Re
 
     window.addEventListener("keydown", keyDown);
     return () => window.removeEventListener("keydown", keyDown);
-  }, [characterPreview, diorama, dioramaControls, rotate]);
+  }, [characterPreview, rotate]);
 
   if (!diorama && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
 
@@ -103,16 +113,16 @@ export function LabMount({ cameraControls, touchControls }: { cameraControls: Re
           onModeChange={setSelectedPose}
         />
       )}
-      {(characterPreview || (diorama && (!dioramaControls || ready))) && (
+      {(characterPreview || (diorama && ready)) && (
         <div
           className={diorama ? `${styles.camera} ${styles.dioramaCamera}` : styles.camera}
           role="group"
           aria-label="Lab camera"
         >
-          {dioramaControls ? cameraControls : (
+          {diorama ? cameraControls : (
             <>
               <button type="button" onClick={() => rotate(-1)}>Rotate left (Q)</button>
-              <button type="button" onClick={() => rotate(1)}>{diorama ? "Rotate right" : "Rotate right (E)"}</button>
+              <button type="button" onClick={() => rotate(1)}>Rotate right (E)</button>
             </>
           )}
         </div>

@@ -19,6 +19,22 @@ const TILE_EXTENSION = /\.(tile\.txt|png)$/;
 type Cell = [column: number, row: number];
 type Swatches = ReadonlyMap<string, Buffer>;
 
+const linearSamples = Array.from({ length: 256 }, (_, sample) => {
+  const srgb = sample / 255;
+  return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+});
+
+function averageTile(pixels: Buffer): [number, number, number] {
+  const totals: [number, number, number] = [0, 0, 0];
+  for (let offset = 0; offset < pixels.length; offset += RGBA_BYTES) {
+    totals[0] += linearSamples[pixels[offset]];
+    totals[1] += linearSamples[pixels[offset + 1]];
+    totals[2] += linearSamples[pixels[offset + 2]];
+  }
+  const count = CELL_SIZE * CELL_SIZE;
+  return [totals[0] / count, totals[1] / count, totals[2] / count];
+}
+
 function readTextTile(source: string, swatches: Swatches): Buffer {
   const lines = source.split(/\r?\n/);
   const rows = lines.slice(0, CELL_SIZE);
@@ -85,6 +101,7 @@ export function buildAtlas(
 ) {
   const atlas = new PNG({ width: ATLAS_SIZE, height: ATLAS_SIZE, fill: true });
   const cells: Record<string, Cell> = {};
+  const averages: Record<string, ReturnType<typeof averageTile>> = {};
   const swatches = new Map<string, Buffer>();
 
   function writeCell(name: string, cell: Cell, pixels: Buffer) {
@@ -138,13 +155,14 @@ export function buildAtlas(
         ? readPngTile(source, palettePixels)
         : readTextTile(source.toString("utf8"), swatches);
       writeCell(cellName, [index % CELLS_PER_ROW, FIRST_TILE_ROW + Math.floor(index / CELLS_PER_ROW)], pixels);
+      averages[cellName] = averageTile(pixels);
     } catch (error) {
       throw new Error(`${filename}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
   return {
-    metadata: { cellSize: CELL_SIZE, atlasSize: ATLAS_SIZE, cells, emissiveRow: EMISSIVE_ROW },
+    metadata: { cellSize: CELL_SIZE, atlasSize: ATLAS_SIZE, cells, emissiveRow: EMISSIVE_ROW, averages },
     png: PNG.sync.write(atlas),
   };
 }

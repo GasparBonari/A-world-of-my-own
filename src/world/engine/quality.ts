@@ -7,12 +7,13 @@ type QualityTierSettings = {
   pixelSize: PixelSize;
   /** Emissive glow pass, using flags from the normal-light attachment. */
   glow: boolean;
+  exploreFogFar: number;
 };
 
 export const qualityTiers = {
-  low: { targetArea: 480 * 270, pixelSize: "full", glow: false },
-  medium: { targetArea: 640 * 360, pixelSize: "half", glow: true },
-  high: { targetArea: 640 * 360, pixelSize: "half", glow: true },
+  low: { targetArea: 480 * 270, pixelSize: "full", glow: false, exploreFogFar: 60 },
+  medium: { targetArea: 640 * 360, pixelSize: "half", glow: true, exploreFogFar: 90 },
+  high: { targetArea: 640 * 360, pixelSize: "half", glow: true, exploreFogFar: 120 },
 } as const satisfies Record<string, QualityTierSettings>;
 
 export type QualityTier = keyof typeof qualityTiers;

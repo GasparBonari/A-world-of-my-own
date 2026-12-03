@@ -101,11 +101,11 @@ src/
     content.test.ts                      🔲 schema + uniqueness checks
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and interact
-    CameraControls.tsx                   ✅ orthographic rotation and zoom buttons
+    CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
     sections/                            🔲 AboutSection, ProjectsSection, ProjectDetail… (used by pages AND panels)
     Menu  Panel  PanelHost  Hero  Prompt  Settings  Loader   🔲
   state/
-    settingsStore.ts  worldStore.ts      ✅ reduced motion, world loading, diorama view and zoom
+    settingsStore.ts  worldStore.ts      ✅ reduced motion, preferred camera, world loading and camera controls
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts  interactionStore.ts      🔲
@@ -119,9 +119,9 @@ src/
                                          ✅ low-res target, snapping, post effects, nearest upscale
       cameraPresets.ts  cameraPresets.test.ts  ✅ dimetric preset and four view angles
       CameraRig.tsx  cameraFollow.ts  cameraFollow.test.ts
-                                         ✅ damped diorama follow and rotation
-                                         🔲 explore mode
-      exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
+                                         ✅ camera selection, damped diorama follow and rotation
+      ExploreRig.tsx                      ✅ third-person follow and obstruction response
+      exploreCamera.ts  exploreCamera.test.ts        ✅ pure orbit, recentre and obstruction maths
       quality.ts                         ✅ tiers: buffer target, pixel size, glow
       input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
       cameraGesture.ts  cameraGesture.test.ts         ✅ two-finger twist and pinch
@@ -186,13 +186,15 @@ adjusts that offset until the next rotation. Q/E, the camera buttons or a
 two-finger twist rotate by 90°. The wheel, − / +, Z, a pinch or the zoom button
 change the zoom when the tier's buffer allows it. An explicit integer
 `scale` overrides both zoom settings. `view=0…3` and `zoom=out` set the
-initial view and zoom for repeatable screenshots. `cam=persp` switches to an
-8.6 m orbit around the spawn, initially pitched down by 13°. Pointer drag
-orbits, with a push-in when its sightline crosses a cabin mesh's bounds.
+initial view and zoom for repeatable screenshots. Press V or use the camera
+button to switch modes. The lab starts in the saved mode unless
+`cam=ortho` or `cam=persp` sets the starting projection. Perspective links
+start from a cabin-facing orbit at 26° + 90° per view, at the far distance
+when `zoom=out` is set. Both projections follow the player.
 
 Add `&input=1` to inspect input direction and the run flag, player position
 and pose, and the counts for Interact (Enter, Space or the touch button)
-and Esc. The perspective debug camera still allows E to interact.
+and Esc.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -248,7 +250,7 @@ are no empty required fields. Until the owner fills them in, files contain
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `heroDismissed`, `menuOpen`, `open(id)`, `close()` | no |
 | `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `audio: boolean`, `preferredCamera: "diorama" \| "explore"` | localStorage |
-| `worldStore` | `status: "idle" \| "loading" \| "ready" \| "failed" \| "unsupported"`, `progress`, camera `view: 0 \| 1 \| 2 \| 3` and `zoom: -1 \| 0` with `rotate(±1)` / `setZoom()`, `rotating` and `zoomAvailable`. Planned additions are `cameraMode: "diorama" \| "explore"` with `setCameraMode()` and `travelTo(locationId)`. | no |
+| `worldStore` | World loading, active `cameraMode` with `setCameraMode()`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, explore `exploreFar` and orbit button intent. `travelTo(locationId)` is planned. | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()` | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
@@ -288,7 +290,7 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 5. Center the scaled buffer, shift it by −remainder·s (0 for perspective),
    then round its origin to the nearest device pixel. Blit with nearest
    filtering at scale s, cropping the margin at the canvas edges.
-   During a zoom dissolve, a 4×4 Bayer pattern reveals the new pixels over
+   During a camera or zoom dissolve, a 4×4 Bayer pattern reveals the new pixels over
    the previous graded frame in the same blit.
 6. HTML UI sits on top at native resolution.
 ```
@@ -304,10 +306,10 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
   32 PPU zoomed out. The 1920 × 1080 close-up is 962 × 542 at 32 PPU and
   the 390 × 844 portrait view zoomed out is 392 × 846 at 32 PPU.
 - **The pipeline is camera-agnostic.** The explore camera (perspective) uses
-  steps 1, 3, 4, 5 and 6 unchanged, without snapping. Outlines linearise depth
-  for perspective. Beyond ~25 units *(tune)* the material fades detail tiles
-  to their average colour (`atlas.json → averages`) to avoid distant moiré,
-  because nearest-sampled tiles under perspective minify badly.
+  steps 1, 3, 4, 5 and 6 without snapping. Outlines linearise depth for
+  perspective. From 18–30 m the material fades detail tiles to their linear
+  average colour (`atlas.json → averages`). It can start earlier at grazing
+  angles where one buffer pixel covers multiple texels.
 - Moving objects (the player) may also be snapped to the pixel grid in
   screen space if they shimmer.
 - `pixelMath.ts` is pure and unit-tested: scale and buffer selection, snap and
@@ -376,23 +378,26 @@ dissolve, or an instant cut with reduced motion.
 
 ### Explore mode (third-person)
 
-- Perspective, FOV ~50°, sitting behind and above the player: distance ~7,
-  pitch ~18° down *(tune)*. Frame it so the character is ~70 px tall in the
-  buffer *(tune)*. Near ~0.3, far ~180, with fog hiding the far plane.
+- Perspective, 50° vertical FOV, behind and above the player. The aim point
+  is 1.15 m above the feet, with a default pitch of 18° and distances of
+  7 or 9.5 m. Near 0.3 m, far 180 m. The lab uses the close-up pixel scale
+  for both distances.
 - **Orbit:** drag with the mouse (pointer lock is optional), drag on the right
   half of a touch screen, or hold Q/E (or the arrow buttons) for continuous
   yaw. Pitch is clamped to 5°–60°. The mouse wheel or pinch picks one of two
-  distances (near / far). When the player moves and the visitor hasn't
-  touched the camera for ~2 s, it eases back behind the player.
+  distances (near / far). After two seconds without orbit input, the camera
+  eases behind the player when they move forward.
 - Movement is camera-relative and the character turns toward its movement
   direction (no strafing). The follow is damped on position and yaw, with no
   head bob and no camera shake, which matters for motion sickness.
 - **Obstruction:** the camera never goes below `heightAt(x, z) + 0.5`. It
   pushes in toward the player when a building's bounding box (from location
-  models) blocks the line of sight. Trees, props and other small occluders
-  between the camera and the player dither-fade (WorldMaterial `CUTAWAY`
-  fade, per mesh or instance) instead of pushing the camera.
-- **Automatic diorama:** entering an interior zone, starting menu travel or
+  models) blocks the line of sight. The lab combines cabin mesh bounds with
+  authored wall and porch colliders to preserve the doorway and open porch.
+  Trees, props and other small occluders
+  dither-fade when they cross the camera arm. The lab tracks each placement
+  in the merged prop mesh.
+- **Automatic diorama (5.2, 5.5):** entering an interior zone, starting menu travel or
   opening a panel switches to diorama mode. Leaving the interior or closing
   the panel restores `explore` if that was the visitor's mode.
 - The sky and horizon matter in this mode (Sky dome, far ocean, fog). The
@@ -413,8 +418,9 @@ dissolve, or an instant cut with reduced motion.
   from column 0.
 
 Unused cells are transparent. The generated index has the shape
-`{ cellSize: 16, atlasSize: 256, cells: { wood_2: [2, 0], ... }, emissiveRow: 7 }`.
-Roadmap 2.7 adds `averages` for the explore camera's distance fade.
+`{ cellSize: 16, atlasSize: 256, cells: { wood_2: [2, 0], ... }, emissiveRow: 7, averages }`.
+In `averages`, each tile name maps to three linear RGB channels sampled from
+all 256 texels. WorldMaterial uploads them in a one-texel-per-cell lookup.
 Cells are `[column, row]`, zero-based from the PNG's top-left. Tile keys use
 the `tile_` prefix, for example `tile_planks`. GLBs store cell origins, so
 adding or renaming a tile shifts later cells. Run `npm run gen`, not just
@@ -445,12 +451,14 @@ uses three's light, shadow and fog-distance inputs.
   get one colour each.
 - Cells in atlas row 7 (the `emissive` ramp) are unlit (windows, lamps, fire)
   and use the preset's emissive multiplier (1 at golden hour).
-- Planned options as defines: `WIND` (vertex sway from a world-space noise, amplitude
-  from vertex height), `INSTANCED`, `CUTAWAY` (dither-fade by uniform).
+- The explore pass discards fading prop fragments using a 4×4 Bayer pattern
+  and a per-vertex fade shared by each merged placement. Planned options
+  include `WIND`, `INSTANCED` and cutaway fades for building parts.
 - Fog uses the scene's linear or exponential distance settings and an
   optional world-height fade. The shader blends toward a palette swatch
   (`paper_2` by default) in clear, half-haze and full-haze bands.
-  Fully fogged surfaces skip outlines to keep the horizon seamless.
+  Deep water uses continuous haze into the sky's horizon colour. Fully fogged
+  surfaces skip outlines.
 
 **Outlines (post pass).** A four-neighbour scan finds one-buffer-pixel
 silhouettes on the far side of depth discontinuities. It shifts the darker
@@ -728,6 +736,12 @@ dissolve use up to 44 draw calls and 36,230 triangles. Low uses 39 draw calls
 and 36,220 triangles at 1280 × 720. The deferred production world scripts
 total 249.1 KB gzipped.
 
+Explore camera (2.7): the reviewed diorama views, explore distances and live
+mode dissolves use up to 44 draw calls and 36,230 triangles on medium. Both
+camera modes use up to 39 draw calls and 36,220 triangles on low. Deferred
+production world scripts total 249.2 KB gzipped, and generated models and
+atlas files total 250,365 bytes with tile averages.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -784,6 +798,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D38 | **Share the canvas and graded-frame dissolve between camera modes.** Explore keeps a damped follow point above the player, shortens the camera arm against cabin bounds and fades props within the existing merged draw. Forward movement triggers recentering after two seconds without orbit input. | Dissolves use a single world render per frame. Recentering during forward travel preserves a stable heading for backing up and moving sideways. Perspective lab links retain a reproducible cabin-facing angle for review. |
 | D37 | **Give Q/E to the orthographic camera** in 2.6. Enter, Space and touch remain interaction inputs. The lab preserves D36's opening framing with a lens offset during the orbit and offers both integer zoom steps on touch viewports when the tier allows them. | Resolves the shared E binding. Keeping the lens offset separate from the orbit preserves the cabin composition while the camera turns around the player. |
 | D36 | **Use the diorama's opening cabin framing as an offset from the player** in 2.5. Pointer drag adjusts the offset until the view changes. The debug perspective camera still orbits the spawn until 2.7. | Keeps the established cabin composition at spawn while making the orthographic views follow movement. |
 | D35 | **Make movement the diorama lab default in 2.4.** Use the rendered terrain triangles, deck and stair heights from the lab layout, and transformed GLB colliders. The layout supplies circle footprints for unmarked trunks and large boulders. Keep the optional input readout and reserve E for Interact. | Tests walking, sliding and entering the cabin in the existing scene. Pointer drag and the camera buttons keep the fixed lab camera usable until 2.5. |

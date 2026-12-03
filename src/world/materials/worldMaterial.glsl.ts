@@ -4,6 +4,7 @@ export const worldVertexVaryings = /* glsl */ `
   varying vec2 vWorldTileUv;
   #ifdef USE_FOG
     varying float vWorldFogY;
+    varying float vWorldFade;
   #endif
 `;
 
@@ -17,6 +18,7 @@ export const worldFogVertex = /* glsl */ `
   #ifdef USE_FOG
     // Recover world height from the projected vertex, including instance and skin transforms.
     vWorldFogY = dot(mvPosition.xyz, viewMatrix[1].xyz) + cameraPosition.y;
+    vWorldFade = worldFade;
   #endif
 `;
 
@@ -31,7 +33,19 @@ export const worldAtlasSampling = /* glsl */ `
   uniform vec2 worldWarmCell;
   #ifdef USE_FOG
     uniform vec2 worldFogCell;
+    uniform vec2 worldDeepWaterCell;
     uniform vec2 worldFogHeights;
+    uniform sampler2D worldTileAverages;
+
+    float bayer2(vec2 bits) {
+      return 2.0 * abs(bits.x - bits.y) + bits.y;
+    }
+
+    float visibilityThreshold(vec2 pixel) {
+      vec2 low = mod(pixel, 2.0);
+      vec2 high = mod(floor(pixel * 0.5), 2.0);
+      return (4.0 * bayer2(low) + bayer2(high) + 0.5) / 16.0;
+    }
   #endif
 
   vec3 worldAtlasSample(vec2 cell, vec2 tileUv) {
@@ -43,6 +57,15 @@ export const worldAtlasSampling = /* glsl */ `
 export const worldSurfaceFragment = /* glsl */ `
   vec2 cell = floor(vMapUv + 0.5);
   vec3 albedo = worldAtlasSample(cell, vWorldTileUv);
+  #ifdef USE_FOG
+    vec2 footprint = fwidth(vWorldTileUv) * worldCellSize;
+    if (vWorldFade > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
+    if (cell.y > worldEmissiveRow) {
+      float detailFade = max(smoothstep(18.0, 30.0, vFogDepth),
+        smoothstep(0.75, 2.1, max(footprint.x, footprint.y)));
+      albedo = mix(albedo, texelFetch(worldTileAverages, ivec2(cell), 0).rgb, detailFade);
+    }
+  #endif
   // Lambert accumulated light on a white surface. Undo its 1/pi to set
   // thresholds in units of irradiance, independent of the atlas colour.
   float light = PI * dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
@@ -70,6 +93,8 @@ export const worldSurfaceFragment = /* glsl */ `
       haze *= 1.0 - smoothstep(worldFogHeights.x, worldFogHeights.y, vWorldFogY);
     }
     float fogBand = floor(haze * 2.0 + 0.5) / 2.0;
+    // Avoid a full-width stripe at the horizon where the flat ocean meets the sky.
+    if (all(equal(cell, worldDeepWaterCell))) fogBand = haze;
     if (fogBand > 0.0) {
       outgoingLight = mix(outgoingLight, worldAtlasSample(worldFogCell, vec2(0.0)), fogBand);
     }
