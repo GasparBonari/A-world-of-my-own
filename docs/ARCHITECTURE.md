@@ -100,10 +100,12 @@ src/
     sections.ts                          🔲 section ids, titles, routes (shared by menu, panels, world)
     content.test.ts                      🔲 schema + uniqueness checks
   ui/
+    TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and interact
     sections/                            🔲 AboutSection, ProjectsSection, ProjectDetail… (used by pages AND panels)
-    Menu  Panel  PanelHost  Hero  Prompt  TouchControls  Settings  Loader   🔲
+    Menu  Panel  PanelHost  Hero  Prompt  Settings  Loader   🔲
   state/
     settingsStore.ts  worldStore.ts      ✅ reduced motion preference, world loading state
+    inputStore.ts                        ✅ touch movement, run toggle and interact press
     uiStore.ts  playerStore.ts  interactionStore.ts  🔲
   world/
     WorldMount.tsx  WorldMount.module.css ✅ WebGL2 detection, dynamic import, loading and fallback
@@ -117,7 +119,7 @@ src/
       CameraRig.tsx                      🔲 diorama + explore modes
       exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
       quality.ts                         ✅ tiers: buffer target, pixel size, glow
-      input.ts                           🔲
+      input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, toon ramp, emissive, fog
       post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
@@ -178,6 +180,12 @@ initial view and zoom for repeatable screenshots. `cam=persp` switches to an
 8.6 m orbit around the character, initially pitched down by 13°. It accepts
 pointer drag or arrow keys and pulls in when its sightline crosses a cabin
 mesh's bounds.
+
+Add `&input=1` to the diorama to inspect the merged movement in world X/Z,
+run state and counts for interact and Esc. WASD and the arrows report
+movement. E, Enter and Space report interact. Use the camera buttons to
+change the view and pointer drag to pan or orbit. On coarse pointers the
+preview shows a joystick, Run toggle and Interact button.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -571,9 +579,11 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 
 ## Player (`world/player`)
 
-- **Input** (`engine/input.ts`) merges keyboard, virtual joystick and
-  click/tap-to-target into one intent `{ move: Vec2 (camera-relative), run,
-  interact, target? }`.
+- **Input** (`engine/input.ts`) reads keyboard and touch into
+  `{ move: { x, z }, run, interact, cancel }`. It adds keyboard and
+  joystick axes, caps the combined vector at unit length, and maps it to
+  world X/Z using the camera's horizontal heading. Interact and Esc are
+  consumed on read. Click/tap targeting is planned with interactables.
 - **Controller** (`controller.ts`, pure): acceleration and friction, walk ~3.5
   u/s and run ~6.5 u/s *(tune)*, turn smoothing, `y = heightAt(x,z)`,
   blocked where slope is above the limit or water depth is over 0.4 *(tune)*.
@@ -748,6 +758,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D34 | **Use an opt-in diorama input readout in 2.3.** In this preview the arrows report movement and E reports interaction. Camera buttons and pointer drag still exercise the camera. | The lab can verify the same intent that 2.4 will consume, across both camera projections, before player movement and collision exist. |
 | D33 | **Author character keyframes on the 12 fps timeline.** Keyframes specify Euler offsets from rest and may move the root vertically in metres. | The sampler and lab can address the same integer frame, and the walk and run can express foot contact and lift while the player's world position stays fixed. |
 | D32 | **Bring the segmented character's rest pose into the look spike** (1.7h). Step 2.1 verifies joint clearance on this model. | Gaspar can review the likeness at game scale during look approval. |
 | D31 | **Keep one-buffer-pixel outlines on every tier** (1.7g). Classify occlusion edges using adjacent view-space tangent planes and use a stronger `outline_0` mix. | Foliage and small props read against busy surfaces, including at the low tier's full-size pixel scale. MRT and the existing post pass keep draw counts within budget. |

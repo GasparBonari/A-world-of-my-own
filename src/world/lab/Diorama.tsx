@@ -61,10 +61,11 @@ type DioramaProps = {
   material: Material;
   focus: Vector3;
   view: number;
+  inputPreview?: boolean;
   reducedMotion: () => boolean;
 };
 
-export function Diorama({ atlas, material, focus, view, reducedMotion }: DioramaProps) {
+export function Diorama({ atlas, material, focus, view, inputPreview, reducedMotion }: DioramaProps) {
   const files = useGLTF(models.map((name) => `/assets/gen/models/${name}.glb`), false);
   const cabin = useMemo(() => {
     const model = loadModel(files[0].scene, material);
@@ -108,6 +109,7 @@ export function Diorama({ atlas, material, focus, view, reducedMotion }: Diorama
         character={character}
         focus={focus}
         view={view}
+        keyboardPan={!inputPreview}
         reducedMotion={reducedMotion}
       />
     </>

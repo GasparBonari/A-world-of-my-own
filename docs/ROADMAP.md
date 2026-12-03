@@ -319,8 +319,8 @@ on top until the owner approves it (1.8).
     Idle, walk and run read clearly in screenshots and a short screen capture
     (or a frame strip).
 
-- [ ] **2.3 Input**
-  - Files: `src/world/engine/input.ts`, `src/state/inputStore.ts`,
+- [x] **2.3 Input**
+  - Files: `src/world/engine/input.ts`, `inputIntent.ts` (+ tests), `src/state/inputStore.ts`,
     `src/ui/TouchControls.tsx`
   - Do: WASD/arrows, Shift to run, E/Enter/Space to interact, Esc. The touch
     joystick and interact button show only on coarse pointers. Movement is
@@ -581,3 +581,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 1.7h replaced the diorama placeholder with Gaspar's rounded chibi model, with swept hair, a short mullet, a loose tee, olive cargo shorts and chunky sneakers. Reviewed the four turntable angles and in-scene captures against `character.webp` (D32).
 - 2026-12-03 — 2.1 refined the character's joint overlap and rest pose, verified all 16 joints, and added lab sliders for inspecting each axis at ±60°. Reviewed the four views at the 29 px reference scale.
 - 2026-12-03 — 2.2 added special-node parsing and combined the character's rigid parts into one skinned mesh. The lab plays idle, walk and run at 12 fps and can hold a selected frame for review (D33).
+- 2026-12-03 — 2.3 added camera-relative keyboard and touch input, a coarse-pointer joystick with Run and Interact controls, and a diorama readout for verifying input (D34).

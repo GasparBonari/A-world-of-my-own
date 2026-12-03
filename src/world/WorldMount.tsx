@@ -26,6 +26,7 @@ export type LabOptions = {
   scaleOverride?: number;
   scaleOffset?: number;
   quality: QualityTier;
+  inputPreview?: boolean;
   grade?: TimeOfDayPreset["lut"];
   jointPose?: CharacterJointPose;
   pose?: CharacterPoseName;

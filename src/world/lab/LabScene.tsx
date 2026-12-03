@@ -128,7 +128,7 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
   );
 }
 
-function LabStage({ children, diorama, perspective, view, ...preview }: LabSceneProps) {
+function LabStage({ children, diorama, inputPreview, perspective, view, ...preview }: LabSceneProps) {
   const atlas = useAtlas();
   const preset = goldenHour;
   const explore = diorama && perspective;
@@ -154,8 +154,10 @@ function LabStage({ children, diorama, perspective, view, ...preview }: LabScene
       {!explore && !preview.jointPose && <color attach="background" args={[palette.paper[3]]} />}
       {explore && <fog attach="fog" args={[palette.sky[3], 24, 82]} />}
       <Sun preset={preset} focus={focus} />
-      {diorama ? <Diorama {...shared} view={view} /> : <LabPreview {...preview} {...shared} view={view} />}
-      <DebugOverlay />
+      {diorama
+        ? <Diorama {...shared} view={view} inputPreview={inputPreview} />
+        : <LabPreview {...preview} {...shared} view={view} />}
+      <DebugOverlay inputPreview={inputPreview} />
       {children}
     </>
   );

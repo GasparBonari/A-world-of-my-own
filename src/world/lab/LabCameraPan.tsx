@@ -12,10 +12,11 @@ type LabCameraPanProps = {
   focus: Vector3;
   anchor?: Vector3;
   orbit?: (x: number, y: number) => void;
+  keyboard?: boolean;
   reducedMotion: () => boolean;
 };
 
-export function LabCameraPan({ focus, anchor, orbit, reducedMotion }: LabCameraPanProps) {
+export function LabCameraPan({ focus, anchor, orbit, keyboard = true, reducedMotion }: LabCameraPanProps) {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const keys = useMemo(() => new Set<string>(), []);
@@ -67,8 +68,10 @@ export function LabCameraPan({ focus, anchor, orbit, reducedMotion }: LabCameraP
       if (drag?.id === event.pointerId) drag = undefined;
     }
 
-    window.addEventListener("keydown", keyDown);
-    window.addEventListener("keyup", keyUp);
+    if (keyboard) {
+      window.addEventListener("keydown", keyDown);
+      window.addEventListener("keyup", keyUp);
+    }
     window.addEventListener("blur", clearInput);
     canvas.addEventListener("pointerdown", pointerDown);
     canvas.addEventListener("pointermove", pointerMove);
@@ -82,7 +85,7 @@ export function LabCameraPan({ focus, anchor, orbit, reducedMotion }: LabCameraP
       canvas.removeEventListener("pointermove", pointerMove);
       canvas.removeEventListener("lostpointercapture", pointerEnd);
     };
-  }, [canvas, keys, move, reducedMotion]);
+  }, [canvas, keyboard, keys, move, reducedMotion]);
 
   useFrame((_, delta) => {
     if (reducedMotion()) {

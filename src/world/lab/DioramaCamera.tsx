@@ -16,10 +16,11 @@ type DioramaCameraProps = {
   character: readonly [x: number, z: number];
   focus: Vector3;
   view: number;
+  keyboardPan: boolean;
   reducedMotion: () => boolean;
 };
 
-export function DioramaCamera({ cabin, character, focus, view, reducedMotion }: DioramaCameraProps) {
+export function DioramaCamera({ cabin, character, focus, view, keyboardPan, reducedMotion }: DioramaCameraProps) {
   const camera = useThree((state) => state.camera);
   const perspective = camera instanceof PerspectiveCamera;
   const target = useMemo(() => new Vector3(character[0], dioramaHeight(...character) + 1.36, character[1]), [character]);
@@ -78,6 +79,7 @@ export function DioramaCamera({ cabin, character, focus, view, reducedMotion }: 
       focus={focus}
       anchor={perspective ? target : overviewAnchor}
       orbit={perspective ? updateOrbit : undefined}
+      keyboard={keyboardPan}
       reducedMotion={reducedMotion}
     />
   );

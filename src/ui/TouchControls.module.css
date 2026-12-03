@@ -1,0 +1,62 @@
+.controls {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .controls {
+    display: block;
+  }
+}
+
+.joystick,
+.actions {
+  position: absolute;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+
+.joystick {
+  inset-inline-start: max(1rem, env(safe-area-inset-left));
+  width: 6rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--mw-wood);
+  border-radius: 50%;
+  background: var(--mw-paper);
+  touch-action: none;
+  user-select: none;
+}
+
+.thumb {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: calc(100% / 3);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--mw-wood);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.actions {
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  display: flex;
+  gap: 0.5rem;
+}
+
+.actions button {
+  min-width: 3rem;
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--mw-wood);
+  color: var(--mw-ink);
+  background: var(--mw-paper);
+  font: inherit;
+  font-family: var(--mw-font-pixel), sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.actions button[aria-pressed="true"] {
+  color: var(--mw-paper);
+  background: var(--mw-wood);
+}
