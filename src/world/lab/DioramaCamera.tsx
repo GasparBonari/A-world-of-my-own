@@ -3,7 +3,7 @@
 import { useThree } from "@react-three/fiber";
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { Box3, Mesh, PerspectiveCamera, Ray, Vector3, type Object3D } from "three";
-import { dimetric } from "../engine/cameraPresets";
+import { CameraRig } from "../engine/CameraRig";
 import { LabCameraPan } from "./LabCameraPan";
 import { playerSpawn } from "./dioramaLayout";
 import { dioramaHeight } from "./dioramaTerrain";
@@ -21,7 +21,33 @@ type DioramaCameraProps = {
 
 export function DioramaCamera({ cabin, focus, view, reducedMotion }: DioramaCameraProps) {
   const camera = useThree((state) => state.camera);
-  const perspective = camera instanceof PerspectiveCamera;
+  return camera instanceof PerspectiveCamera
+    ? <DioramaOrbit cabin={cabin} focus={focus} view={view} reducedMotion={reducedMotion} />
+    : <DioramaFollow focus={focus} view={view} reducedMotion={reducedMotion} />;
+}
+
+function DioramaFollow({ focus, view, reducedMotion }: Omit<DioramaCameraProps, "cabin">) {
+  const camera = useThree((state) => state.camera);
+  const framingOffset = useMemo(() => new Vector3(), []);
+  const panStep = useMemo(() => new Vector3(), []);
+  useLayoutEffect(() => {
+    framingOffset.copy(overviewAnchor).sub(playerSpawn.position);
+  }, [framingOffset, view]);
+
+  const pan = useCallback((x: number, y: number) => {
+    framingOffset.add(panStep.set(x, y, 0).applyQuaternion(camera.quaternion));
+  }, [camera, framingOffset, panStep]);
+
+  return (
+    <>
+      <CameraRig focus={focus} framingOffset={framingOffset} view={view} reducedMotion={reducedMotion} />
+      <LabCameraPan onPan={pan} keyboard={false} reducedMotion={reducedMotion} />
+    </>
+  );
+}
+
+function DioramaOrbit({ cabin, focus, view, reducedMotion }: DioramaCameraProps) {
+  const camera = useThree((state) => state.camera);
   const target = useMemo(() => {
     const { x, y, z } = playerSpawn.position;
     return new Vector3(x, y + 1.36, z);
@@ -58,29 +84,15 @@ export function DioramaCamera({ cabin, focus, view, reducedMotion }: DioramaCame
   }, [camera, orbit, target]);
 
   useLayoutEffect(() => {
-    if (perspective) {
-      angles.current = { yaw: (26 + 90 * view) * degrees, pitch: 13 * degrees };
-      updateOrbit(0, 0);
-      return;
-    }
-
-    const yaw = (dimetric.yawDeg + 90 * view) * degrees;
-    const elevation = dimetric.elevationDeg * degrees;
-    const distance = 33;
-    focus.copy(overviewAnchor);
-    camera.position.set(
-      distance * Math.cos(elevation) * Math.sin(yaw),
-      distance * Math.sin(elevation),
-      distance * Math.cos(elevation) * Math.cos(yaw),
-    ).add(focus);
-    camera.lookAt(focus);
-  }, [camera, focus, perspective, updateOrbit, view]);
+    angles.current = { yaw: (26 + 90 * view) * degrees, pitch: 13 * degrees };
+    updateOrbit(0, 0);
+  }, [updateOrbit, view]);
 
   return (
     <LabCameraPan
       focus={focus}
-      anchor={perspective ? target : overviewAnchor}
-      orbit={perspective ? updateOrbit : undefined}
+      anchor={target}
+      onPan={updateOrbit}
       keyboard={false}
       reducedMotion={reducedMotion}
     />

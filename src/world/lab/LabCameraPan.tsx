@@ -9,22 +9,22 @@ const panSpeed = 0.45;
 const arrowKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
 type LabCameraPanProps = {
-  focus: Vector3;
+  focus?: Vector3;
   anchor?: Vector3;
-  orbit?: (x: number, y: number) => void;
+  onPan?: (x: number, y: number) => void;
   keyboard?: boolean;
   reducedMotion: () => boolean;
 };
 
-export function LabCameraPan({ focus, anchor, orbit, keyboard = true, reducedMotion }: LabCameraPanProps) {
+export function LabCameraPan({ focus, anchor, onPan, keyboard = true, reducedMotion }: LabCameraPanProps) {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const keys = useMemo(() => new Set<string>(), []);
   const pendingStep = useRef({ x: 0, y: 0 });
-  const move = useMemo(() => orbit ?? ((x: number, y: number) => {
+  const move = useMemo(() => onPan ?? ((x: number, y: number) => {
     camera.translateX(x);
     camera.translateY(y);
-  }), [camera, orbit]);
+  }), [camera, onPan]);
 
   useEffect(() => {
     let drag: { id: number; x: number; y: number } | undefined;
@@ -95,13 +95,13 @@ export function LabCameraPan({ focus, anchor, orbit, keyboard = true, reducedMot
     } else if (keys.size > 0) {
       const x = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
       const y = Number(keys.has("ArrowUp")) - Number(keys.has("ArrowDown"));
-      const speed = orbit ? 4 * panSpeed : panSpeed;
-      const distance = speed * Math.min(delta, 0.05) / (Math.hypot(x, y) || 1);
+      const distance = panSpeed * Math.min(delta, 0.05) / (Math.hypot(x, y) || 1);
       move(x * distance, y * distance);
     }
     pendingStep.current.x = 0;
     pendingStep.current.y = 0;
 
+    if (!focus) return;
     // Keep shadow coverage centred on the plane the lab camera pans along.
     camera.getWorldDirection(focus);
     focus.multiplyScalar((anchor?.dot(focus) ?? 0) - camera.position.dot(focus)).add(camera.position);

@@ -72,7 +72,7 @@ export function Player({ scene, material, spawn, world, reducedMotion, onInput }
     if (frame === clock.frame) return;
     clock.frame = frame;
     character.setPose(samplePose(clip, frame));
-  }, -1);
+  }, -3);
 
   return (
     <group ref={group} name="player">

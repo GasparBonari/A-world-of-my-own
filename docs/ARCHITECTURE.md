@@ -117,7 +117,9 @@ src/
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
                                          ✅ low-res target, snapping, post effects, nearest upscale
       cameraPresets.ts                   ✅ dimetric preset
-      CameraRig.tsx                      🔲 diorama + explore modes
+      CameraRig.tsx  cameraFollow.ts  cameraFollow.test.ts
+                                         ✅ damped diorama follow
+                                         🔲 explore mode
       exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
       quality.ts                         ✅ tiers: buffer target, pixel size, glow
       input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
@@ -176,8 +178,10 @@ src/
 
 `/lab?scene=diorama` shows the playable 30 × 30 m look-spike island. WASD
 and arrows move relative to the camera. Shift runs. Coarse pointers get the
-joystick, Run toggle and Interact button. Pointer drag pans the camera, Q
-rotates left by 90°, and the camera buttons rotate in either direction.
+joystick, Run toggle and Interact button. The orthographic camera follows
+the player with the opening cabin framing as an offset. Pointer drag adjusts
+that offset. Q rotates left by 90°, and the camera buttons rotate in either
+direction.
 Z toggles zoom on viewports at least 700 CSS px wide. An explicit `scale`
 overrides both zoom settings. `view=0…3` and `zoom=out` set the initial view
 and zoom for repeatable screenshots. `cam=persp` switches to an 8.6 m orbit
@@ -338,8 +342,9 @@ dissolve, or an instant cut with reduced motion.
   `dimetric = { yaw: 45, elevation: 30, scaleBoost: 0 }`. At 45° and 30°, world
   axes project to exact 2:1 pixel lines.
 - Follows the player with a critically damped spring (`maath/easing.damp3`,
-  ~0.25 s) and a small look-ahead in the movement direction. Snapping happens
-  **after** damping.
+  0.25 s) and 0.1 s of horizontal look-ahead based on resolved velocity.
+  Reduced motion removes the lead. The sun takes the damped focus and
+  `PixelPipeline` snaps the render camera **after** damping.
 - **Four views.** `view` 0–3 adds `view × 90°` to the preset yaw (default
   45°, so 45°, 135°, 225° and 315°). Every view keeps the exact 2:1 pixel
   lines. Q/E, the on-screen buttons, and a two-finger twist rotate one step.
@@ -767,6 +772,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D36 | **Use the diorama's opening cabin framing as an offset from the player** in 2.5. Pointer drag adjusts the offset until the view changes. The debug perspective camera still orbits the spawn until 2.7. | Keeps the established cabin composition at spawn while making the orthographic views follow movement. |
 | D35 | **Make movement the diorama lab default in 2.4.** Use the rendered terrain triangles, deck and stair heights from the lab layout, and transformed GLB colliders. The layout supplies circle footprints for unmarked trunks and large boulders. Keep the optional input readout and reserve E for Interact. | Tests walking, sliding and entering the cabin in the existing scene. Pointer drag and the camera buttons keep the fixed lab camera usable until 2.5. |
 | D34 | **Use an opt-in diorama input readout in 2.3.** In this preview the arrows report movement and E reports interaction. Camera buttons and pointer drag still exercise the camera. | The lab can verify the same intent that 2.4 will consume, across both camera projections, before player movement and collision exist. |
 | D33 | **Author character keyframes on the 12 fps timeline.** Keyframes specify Euler offsets from rest and may move the root vertically in metres. | The sampler and lab can address the same integer frame, and the walk and run can express foot contact and lift while the player's world position stays fixed. |

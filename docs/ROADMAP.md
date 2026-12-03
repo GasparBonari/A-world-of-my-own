@@ -337,8 +337,9 @@ on top until the owner approves it (1.8).
     tunnelling at run speed, and the slope and water limits. The player walks
     around the diorama without getting stuck.
 
-- [ ] **2.5 Camera follow**
-  - Files: `src/world/engine/CameraRig.tsx`
+- [x] **2.5 Camera follow**
+  - Files: `src/world/engine/CameraRig.tsx`, `cameraFollow.ts` (+ tests),
+    `src/world/lab/DioramaCamera.tsx`
   - Do: damped follow with look-ahead, snapping after damping, and no
     look-ahead with reduced motion.
   - Accept: walking and running feel smooth with no shimmer. Stopping
@@ -583,3 +584,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 2.2 added special-node parsing and combined the character's rigid parts into one skinned mesh. The lab plays idle, walk and run at 12 fps and can hold a selected frame for review (D33).
 - 2026-12-03 — 2.3 added camera-relative keyboard and touch input, a coarse-pointer joystick with Run and Interact controls, and a diorama readout for verifying input (D34).
 - 2026-12-03 — 2.4 made the lab diorama walkable with speed-based poses, collision sliding, cabin stair and wall handling, and slope and water limits (D35).
+- 2026-12-03 — 2.5 added damped orthographic follow with velocity look-ahead, reduced-motion support and pixel snapping after damping. The lab retains the opening cabin framing and drag-to-pan control (D36).
