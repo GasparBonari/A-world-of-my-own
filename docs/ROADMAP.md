@@ -290,7 +290,7 @@ on top until the owner approves it (1.8).
   - Accept: the model validates and reads at game scale in the lab and diorama.
     Compare all four sides and the ground-level view with the reference.
 
-- [ ] **1.8 Look approval (owner)**
+- [x] **1.8 Look approval (owner)**
   - Review the diorama in the browser. (The look itself was chosen in 1.7d.) Feedback becomes changes to
     ART_DIRECTION and 1.7 is repeated (as `1.7b`, …) until approved. Record
     the approval date in the Changelog.
@@ -299,8 +299,9 @@ on top until the owner approves it (1.8).
 
 ## Phase 2 — Character & movement
 
-- [ ] **2.1 Character model**
-  - Files: `art/models/character.ts`, accessory models as needed
+- [x] **2.1 Character model**
+  - Files: `art/models/character.ts`, `src/world/lab/CharacterJointControls.tsx`,
+    `src/world/lab/LabScene.tsx`
   - Do: verify the 1.7h model's joints against MODEL_BRIEF §7 and refine
     the geometry where needed.
   - Accept: validation passes. Lab screenshots show a recognisable
@@ -578,3 +579,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 1.7f framed the path with sagging rope fences, added terracotta porch planters and flower patches, scattered rounded boulder clusters from the banks into the shallows, and gave the pines drooping tiers. Reviewed all four views and perspective against `cabin-exterior`.
 - 2026-12-03 — 1.7g strengthened the one-buffer-pixel outlines around foliage clumps and props, extended them to low quality, and reviewed the before and after captures against all four references (D31).
 - 2026-12-03 — 1.7h replaced the diorama placeholder with Gaspar's rounded chibi model, with swept hair, a short mullet, a loose tee, olive cargo shorts and chunky sneakers. Reviewed the four turntable angles and in-scene captures against `character.webp` (D32).
+- 2026-12-03 — 2.1 refined the character's joint overlap and rest pose, verified all 16 joints, and added lab sliders for inspecting each axis at ±60°. Reviewed the four views at the 29 px reference scale.

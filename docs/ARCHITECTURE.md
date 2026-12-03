@@ -139,6 +139,9 @@ src/
     interaction/  registry.ts  Interactables.tsx  🔲
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   LabCameraPan.tsx       ✅ lab-only camera panning
+                  CharacterJointControls.tsx  CharacterJointControls.module.css
+                  characterJointPreview.ts  characterJointPreview.test.ts
+                                          ✅ lab-only rigid joint controls and repeatable pose links
                   Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
                   dioramaLayout.ts       ✅ diorama scenery placements
   games/                                 🔲 later: core/, snowboard/, surf/
@@ -173,6 +176,14 @@ initial view and zoom for repeatable screenshots. `cam=persp` switches to an
 8.6 m orbit around the character, initially pitched down by 13°. It accepts
 pointer drag or arrow keys and pulls in when its sightline crosses a cabin
 mesh's bounds.
+
+For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
+joint at a time from −60° to +60°. Selecting another joint or resetting the
+pose restores the previous joint to rest. Use the rotation buttons, Q/E or
+`view=0…3` for the four turntable angles. Pose links take a joint id without
+the `j_` prefix and angles in degrees, for example
+`/lab?model=character&joint=arm_lower_l&x=-60&view=3`. The preview keeps the
+lowest point of the posed model at ground level.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
@@ -660,6 +671,12 @@ Character likeness (1.7h): the diorama uses 42 draw calls and 36,230
 triangles on medium across the reviewed views, and 37 draw calls and 36,220
 triangles on low. The character is 1,192 triangles and 51,936 bytes. The
 atlas and generated models total 255,257 bytes.
+
+Character joint review (2.1): the single-model lab shows 38 draw calls and
+2,400 triangles on medium, and 33 draw calls and 2,390 triangles on low,
+including shadows and post. The diorama totals match 1.7h. The character is
+1,192 triangles and 45,300 bytes, and generated models and atlas total
+248,621 bytes.
 
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per

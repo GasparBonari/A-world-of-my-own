@@ -29,7 +29,7 @@ export function LabCameraPan({ focus, anchor, orbit, reducedMotion }: LabCameraP
     let drag: { id: number; x: number; y: number } | undefined;
 
     function keyDown(event: KeyboardEvent) {
-      if (event.target instanceof HTMLSelectElement) return;
+      if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
       if (!arrowKeys.includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       keys.add(event.key);

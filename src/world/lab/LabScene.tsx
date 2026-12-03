@@ -3,7 +3,7 @@
 import { useGLTF, useProgress } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { Box3, Float32BufferAttribute, GridHelper, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
+import { Box3, Float32BufferAttribute, GridHelper, MathUtils, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
 import palette from "../../../art/palette/palette.json";
 import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
@@ -69,11 +69,8 @@ function LabGrid({ size }: { size: number }) {
   return <primitive object={grid} />;
 }
 
-function LabPreview({ model, grid, spin, atlasPreview, atlas, material, focus, reducedMotion }: {
-  model: string;
-  grid: boolean;
-  spin: boolean;
-  atlasPreview: boolean;
+function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, atlas, material, focus, reducedMotion }:
+  Pick<LabOptions, "model" | "view" | "grid" | "spin" | "atlasPreview" | "jointPose"> & {
   atlas: Atlas;
   material: Material;
   focus: Vector3;
@@ -99,11 +96,32 @@ function LabPreview({ model, grid, spin, atlasPreview, atlas, material, focus, r
   const group = useRef<Group>(null);
   const spinTime = useRef(0);
 
-  useFrame((_, delta) => {
-    if (!spin || !group.current || reducedMotion()) return;
+  useLayoutEffect(() => {
+    if (!jointPose || !group.current) return;
+    const pivot = previewModel.getObjectByName(`j_${jointPose.joint}`);
+    if (!pivot) return;
 
-    spinTime.current = (spinTime.current + delta) % 8;
-    group.current.rotation.y = Math.floor(spinTime.current / 2) * (Math.PI / 2);
+    const turntable = group.current;
+    const { x, y, z } = jointPose.angles;
+    const radians = MathUtils.degToRad;
+    pivot.rotation.set(radians(x), radians(y), radians(z));
+    if (x || y || z) {
+      // Keep the ground from cutting through the raised or tilted feet.
+      turntable.updateWorldMatrix(true, false);
+      turntable.position.y = -new Box3().setFromObject(previewModel, true).min.y;
+    }
+
+    return () => {
+      pivot.rotation.set(0, 0, 0);
+      turntable.position.y = 0;
+    };
+  }, [jointPose, previewModel]);
+
+  useFrame((_, delta) => {
+    if (!group.current) return;
+    if (spin && !reducedMotion()) spinTime.current = (spinTime.current + delta) % 8;
+    const spinSteps = spin ? Math.floor(spinTime.current / 2) : 0;
+    group.current.rotation.y = (spinSteps - view) * (Math.PI / 2);
   });
 
   return (
@@ -143,7 +161,7 @@ function LabStage({ children, diorama, perspective, view, ...preview }: LabScene
       {!explore && <color attach="background" args={[palette.paper[3]]} />}
       {explore && <fog attach="fog" args={[palette.sky[3], 24, 82]} />}
       <Sun preset={preset} focus={focus} />
-      {diorama ? <Diorama {...shared} view={view} /> : <LabPreview {...preview} {...shared} />}
+      {diorama ? <Diorama {...shared} view={view} /> : <LabPreview {...preview} {...shared} view={view} />}
       <DebugOverlay />
       {children}
     </>

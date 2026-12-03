@@ -4,6 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { isQualityTier, type QualityTier } from "../engine/quality";
 import { WorldMount } from "../WorldMount";
+import { CharacterJointControls } from "./CharacterJointControls";
+import { readCharacterJointPose } from "./characterJointPreview";
 import styles from "./DebugOverlay.module.css";
 
 const zoomableViewport = "(min-width: 700px)";
@@ -23,6 +25,8 @@ export function LabMount() {
   const [selectedQuality, setSelectedQuality] = useState<QualityTier>();
   const model = searchParams.get("model") ?? "bench";
   const diorama = searchParams.get("scene") === "diorama";
+  const characterPreview = !diorama && model === "character";
+  const [jointPose, setJointPose] = useState(() => readCharacterJointPose(searchParams));
   const perspective = searchParams.get("cam") === "persp";
   const initialView = Number(searchParams.get("view"));
   const viewFromUrl = Number.isInteger(initialView) && initialView >= 0 && initialView < 4 ? initialView : 0;
@@ -46,7 +50,7 @@ export function LabMount() {
   }, [zoomFromUrl]);
 
   useEffect(() => {
-    if (!diorama) return;
+    if (!diorama && !characterPreview) return;
     function keyDown(event: KeyboardEvent) {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
       const key = event.key.toLowerCase();
@@ -62,7 +66,7 @@ export function LabMount() {
 
     window.addEventListener("keydown", keyDown);
     return () => window.removeEventListener("keydown", keyDown);
-  }, [canZoom, diorama, rotate, toggleZoom]);
+  }, [canZoom, characterPreview, diorama, rotate, toggleZoom]);
 
   if (!diorama && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
 
@@ -82,6 +86,7 @@ export function LabMount() {
           scaleOffset: canZoom && !isZoomedOut ? 1 : 0,
           quality,
           grade: searchParams.get("lut") === "identity" ? "identity" : undefined,
+          jointPose: characterPreview ? jointPose : undefined,
         }}
       />
       <label className={`${styles.readout} ${styles.quality}`}>
@@ -95,7 +100,8 @@ export function LabMount() {
           <option value="high">High</option>
         </select>
       </label>
-      {diorama && (
+      {characterPreview && <CharacterJointControls pose={jointPose} onChange={setJointPose} />}
+      {(diorama || characterPreview) && (
         <div className={styles.camera} role="group" aria-label="Lab camera">
           <button type="button" onClick={() => rotate(-1)}>Rotate left (Q)</button>
           <button type="button" onClick={() => rotate(1)}>Rotate right (E)</button>

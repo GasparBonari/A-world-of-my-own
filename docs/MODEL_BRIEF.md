@@ -156,19 +156,34 @@ models placed by the location's layout.
 
 ## 7. The character
 
-**Segmented rigid parts, no skinning in the source.** Each part is a separate
-mesh parented to a joint node placed exactly at the pivot. The runtime merges
-the parts into one skinned mesh and animates the joints from TypeScript poses.
+**Segmented rigid parts, no skinning in the source.** Each joint sits exactly
+at the pivot and carries its visible part as a mesh child. Other joints are
+siblings of that mesh, so each joint inherits the parent pivot's transform.
+The runtime merges the parts into one skinned mesh and animates the joints
+from TypeScript poses.
 
 ```
 j_root (ground, between feet)
-└─ j_hips ─ hips
-   ├─ j_spine ─ torso
-   │  ├─ j_head ─ head, hair, (beard), (cap)
-   │  ├─ j_arm_upper_l ─ arm_upper_l ─ j_arm_lower_l ─ arm_lower_l ─ j_hand_l ─ hand_l
-   │  └─ j_arm_upper_r ─ … (mirror)
-   ├─ j_leg_upper_l ─ leg_upper_l ─ j_leg_lower_l ─ leg_lower_l ─ j_foot_l ─ foot_l
-   └─ j_leg_upper_r ─ … (mirror)
+└─ j_hips
+   ├─ hips (mesh)
+   ├─ j_spine
+   │  ├─ torso (mesh)
+   │  ├─ j_head
+   │  │  └─ head (mesh, including hair)
+   │  ├─ j_arm_upper_l
+   │  │  ├─ arm_upper_l (mesh)
+   │  │  └─ j_arm_lower_l
+   │  │     ├─ arm_lower_l (mesh)
+   │  │     └─ j_hand_l
+   │  │        └─ hand_l (mesh)
+   │  └─ j_arm_upper_r (mirror)
+   ├─ j_leg_upper_l
+   │  ├─ leg_upper_l (mesh)
+   │  └─ j_leg_lower_l
+   │     ├─ leg_lower_l (mesh)
+   │     └─ j_foot_l
+   │        └─ foot_l (mesh)
+   └─ j_leg_upper_r (mirror)
 ```
 
 - **Rest pose:** standing straight, arms down and slightly out (~10°), facing
@@ -176,7 +191,9 @@ j_root (ground, between feet)
   left (−X when facing +Z).
 - **Proportions:** total ≈ 1.8. Head (incl. hair) ≈ 0.7. Torso ≈ 0.5.
   Legs ≈ 0.6. Hands and feet slightly oversized.
-- Parts overlap a little at the joints so no gaps open when rotating ±60°.
+- The adjacent visible parts overlap around each pivot so no gaps open when
+  rotating ±60°. Use the joint sliders in `/lab?model=character` to check the
+  extrema, and the low tier for the 16 px/unit framing.
 - Colours from `skin`, `hair`, `cloth`, `mustard`, `outline`… per the
   owner's description in ART_DIRECTION → Character. Face details are small
   painted faces (eyes = `outline` swatch, 0.06–0.08 units).

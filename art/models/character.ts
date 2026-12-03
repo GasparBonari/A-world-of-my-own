@@ -147,28 +147,29 @@ function addTorso(spine: ModelNode) {
 }
 
 function addArm(spine: ModelNode, side: "l" | "r", sign: number) {
-  const shoulder = joint(spine, `arm_upper_${side}`, { at: [sign * 0.197, 0.347, 0] });
-  smooth(shape(shoulder, `sleeve_${side}`, [
-    [-0.197, 0.105, 0.104, sign * 0.087],
-    [-0.10, 0.119, 0.117, sign * 0.053],
-    [0.037, 0.104, 0.102, sign * 0.014],
+  const shoulder = joint(spine, `arm_upper_${side}`, { at: [sign * 0.205, 0.347, 0] });
+  smooth(shape(shoulder, `arm_upper_${side}`, [
+    [-0.207, 0.105, 0.104, sign * 0.052],
+    [-0.10, 0.119, 0.117, sign * 0.033],
+    [0.037, 0.104, 0.102, sign * 0.006],
   ], "paper_3", {
     hem: side === "l"
       ? [-0.016, 0.008, 0.03, 0.017, 0.02, 0.018, 0.013, 0.013]
       : [0.008, -0.016, 0.013, 0.013, 0.018, 0.02, 0.017, 0.03],
   }));
-  const elbow = joint(shoulder, `arm_lower_${side}`, { at: [sign * 0.085, -0.178, 0.003] });
-  smooth(shape(elbow, `forearm_${side}`, [
-    [-0.203, 0.058, 0.064, sign * 0.055, 0.016],
+  const elbow = joint(shoulder, `arm_lower_${side}`, { at: [sign * 0.049, -0.178, 0.003] });
+  smooth(shape(elbow, side === "l" ? "forearm_l" : "arm_lower_r", [
+    [-0.221, 0.058, 0.064, sign * 0.031, 0.019],
     [0.053, 0.076, 0.079],
   ], "skin_3", { sides: 6 }));
   if (side === "l") {
     shape(elbow, "watch_band", [
-      [-0.164, 0.071, 0.079, -0.049, 0.014], [-0.123, 0.074, 0.081, -0.04, 0.01],
+      [-0.164, 0.071, 0.079, -0.025, 0.014], [-0.123, 0.074, 0.081, -0.021, 0.01],
     ], "hair_0", { sides: 6 });
-    box(elbow, "watch_face", { at: [-0.101, -0.17, 0.037], size: [0.056, 0.058, 0.071], color: "metal_1" });
+    box(elbow, "watch_face", { at: [-0.077, -0.17, 0.037], size: [0.056, 0.058, 0.071], color: "metal_1" });
+    merge(elbow, "arm_lower_l", elbow.children);
   }
-  const wrist = joint(elbow, `hand_${side}`, { at: [sign * 0.052, -0.179, 0.016] });
+  const wrist = joint(elbow, `hand_${side}`, { at: [sign * 0.025, -0.179, 0.016] });
   smooth(shape(wrist, `hand_${side}`, [
     [-0.12, 0.045, 0.06, sign * 0.008, 0.016], [-0.086, 0.076, 0.078, sign * 0.009, 0.02],
     [0.025, 0.062, 0.069],
@@ -184,13 +185,15 @@ function addLeg(hips: ModelNode, side: "l" | "r", sign: number) {
   box(thigh, `cargo_pocket_${side}`, {
     at: [sign * 0.081, -0.172, 0.091], size: [0.11, 0.108, 0.076], color: "olive_1",
   });
+  merge(thigh, `leg_upper_${side}`, thigh.children);
   const knee = joint(thigh, `leg_lower_${side}`, { at: [sign * 0.01, -0.199, 0] });
   smooth(shape(knee, `calf_${side}`, [
-    [-0.271, 0.063, 0.066], [0.065, 0.079, 0.072],
+    [-0.298, 0.063, 0.066], [0.065, 0.079, 0.072],
   ], "skin_3", { sides: 6 }));
   shape(knee, `sock_${side}`, [
     [-0.306, 0.066, 0.074], [-0.187, 0.076, 0.079, 0, -0.005],
   ], "paper_3", { sides: 6 });
+  merge(knee, `leg_lower_${side}`, knee.children);
   const ankle = joint(knee, `foot_${side}`, { at: [0, -0.279, 0] });
   const toe = sign * 0.018;
   shape(ankle, `sole_${side}`, [
@@ -201,17 +204,18 @@ function addLeg(hips: ModelNode, side: "l" | "r", sign: number) {
     [0.026, 0.083, 0.114, toe, 0.035], [0.066, 0.07, 0.083],
   ], "hair_0"));
   paint(shoe, "paper_3", ({ normal }) => normal[1] > 0.56 && normal[2] > 0.36);
-  merge(ankle, `shoe_${side}`, ankle.children);
+  merge(ankle, `foot_${side}`, ankle.children);
 }
 
 export function build() {
   const root = model("character");
   const ground = joint(root, "root", { at: [0, 0, 0] });
   const hips = joint(ground, "hips", { at: [0, 0.62, 0] });
-  smooth(shape(hips, "waist", [[-0.122, 0.222, 0.137], [0.067, 0.218, 0.149]], "olive_1"));
+  // Hide the waist's upper rim inside the shirt so it surrounds the spine pivot.
+  smooth(shape(hips, "hips", [[-0.122, 0.222, 0.137], [0.12, 0.174, 0.115]], "olive_1"));
   const spine = joint(hips, "spine", { at: [0, 0.073, 0] });
   addTorso(spine);
-  addHead(joint(spine, "head", { at: [0, 0.444, 0.006] }));
+  addHead(joint(spine, "head", { at: [0, 0.414, 0.006] }));
 
   for (const [side, sign] of [["l", -1], ["r", 1]] as const) {
     addArm(spine, side, sign);
