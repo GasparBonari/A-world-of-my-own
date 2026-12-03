@@ -70,7 +70,7 @@ docs/art-references/                     ✅ concept art (owner)
 art/                                     ✅ asset SOURCES (not served)
   palette/palette.json                   ✅ ramps → hex (single source of colour)
   palette/tiles/*.tile.txt | *.png       ✅ 16×16 detail tiles (planks, shingles…)
-  lib/mw/                                ✅ model helper library (geometry, paint, nodes, GLB document)
+  lib/mw/                                ✅ model helper library (geometry, paint, smooth shading, nodes, GLB document)
   models/*.ts                            ✅ one generator per model (or model family)
   models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
@@ -83,7 +83,7 @@ scripts/
   screenshot.ts                          ✅ Playwright screenshot of a dev URL
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
-    models/*.glb                         ✅ generated models (bench, cabin)
+    models/*.glb                         ✅ generated bench, cabin, vegetation, rock and placeholder character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   cv.pdf                                 🔲 owner
 src/
@@ -92,7 +92,7 @@ src/
     page.tsx  HomePage.module.css        ✅ "/" placeholder hero and <WorldMount/>
                                         🔲 <Menu/>, panel host
     about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
-    lab/page.dev.tsx                      ✅ dev-only model viewer (404 in production)
+    lab/page.dev.tsx                      ✅ dev-only model viewer and diorama (404 in production)
     sitemap.ts  robots.ts                🔲
   content/                               🔲 typed data only, imports nothing from world/ui/games
     types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
@@ -115,16 +115,19 @@ src/
       cameraPresets.ts                   ✅ dimetric preset
       CameraRig.tsx                      🔲 diorama + explore modes
       exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
-      quality.ts                         ✅ buffer target areas and lab tier switching
+      quality.ts                         ✅ tiers: buffer target, pixel size, outlines, glow
       input.ts                           🔲
     materials/
-      worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, light bands, emissive, fog
+      worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, toon ramp, emissive, fog
       post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
+      bloom.glsl.ts                      ✅ emissive glow pass (extract + separable blur)
+      atlasGeometry.ts  atlasGeometry.test.ts  ✅ palette geometry for the lab terrain and water, face-projected tile UVs
       water.glsl.ts                     🔲
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                🔲
     terrain/      islandDef.ts  heightField.ts  Terrain.tsx  scatter.ts  🔲
-    water/        Ocean.tsx              🔲
+    water/        oceanV1.ts             ✅ temporary stepped water for the lab
+                  Ocean.tsx              🔲
     assets/       loadModel.ts              ✅ assign the shared material to model instances
                   nodeNames.ts              🔲 parse ix_/col_/cut_/zone_/j_ nodes
     props/        Prop.tsx  InstancedProps.tsx  🔲
@@ -135,7 +138,7 @@ src/
     interaction/  registry.ts  Interactables.tsx  🔲
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   LabCameraPan.tsx       ✅ lab-only camera panning
-                  Diorama.tsx            🔲 dev-only diorama scene
+                  Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
   games/                                 🔲 later: core/, snowboard/, surf/
   audio/                                 🔲 later
 ```
@@ -159,6 +162,15 @@ src/
 | `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
 | `/lab` | Dev-only viewer. `?model=<name>` renders one model on a ground plane sized to its rotating footprint (minimum 4 × 4 m). `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
+
+`/lab?scene=diorama` shows the 30 × 30 m look-spike island. Arrow keys or
+pointer drag pan, Q/E rotate in 90° steps, and Z toggles zoom on viewports
+at least 700 CSS px wide. An explicit `scale` overrides both zoom settings.
+Buttons mirror the rotate and zoom keys. `view=0…3` and `zoom=out` set the
+initial view and zoom for repeatable screenshots. `cam=persp` switches to an
+8.6 m orbit around the character, initially pitched down by 13°. It accepts
+pointer drag or arrow keys and pulls in when its sightline crosses a cabin
+mesh's bounds.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
@@ -222,17 +234,22 @@ are no empty required fields. Until the owner fills them in, files contain
 The scene is **rendered small and scaled up with nearest-neighbour filtering**. It isn't pixelated after the fact.
 
 ```
-1. Choose scale s (integer) and buffer size:
+1. Choose the full-size scale s (integer), then the tier's pixel size (pixelMath.selectWorldBuffer):
      s = max(2, round(sqrt(deviceW·deviceH / targetArea)))
-     targetArea = 640×360 (medium/high) or 480×270 (low)        (tune)
-     bufferW = ceil(deviceW / s) + 2,  bufferH = ceil(deviceH / s) + 2   (1 px margin)
+     targetArea = 640×360 (medium/high) or 480×270 (low)
+     full (low):         scale = s,              PPU = 16
+     half (medium/high): scale = round(s / 2),   PPU = 16 · s / scale   (same framing, D30)
+     bufferW = ceil(deviceW / scale) + 2,  bufferH = ceil(deviceH / scale) + 2   (1 px margin)
 2. Diorama camera only (orthographic). Snap the camera (pixelMath.snapCamera):
      project the desired camera position onto camera right R and up U,
-     round each to a multiple of 1/PPU (PPU = 16 px per unit),
+     round each to a multiple of 1/PPU,
      keep desired − snapped as the remainder in buffer pixels (−0.5 ≤ r < 0.5).
-3. Render the scene into the low-res target (colour + depth, with normals and light on outline tiers per D11).
-   WorldMaterial applies Bayer 4×4 dither at light-band transitions while it still has continuous irradiance.
-4. Post pass at low res: outlines (medium/high) → colour grade (3D LUT).
+3. Render the scene into the low-res target (colour + depth, with normals and light in a second
+   attachment on outline and glow tiers per D11; alpha 1 flags emissive pixels).
+3b. Glow (medium/high): extract emissive pixels into a half-float target at device/6, then
+   blur it with two separable 9-tap passes (the second spread ×2).
+4. Post pass at low res: outlines (medium/high) → add glow × preset.glow → colour grade
+   (3D LUT, then preset saturation and warmth).
 5. Center the scaled buffer, shift it by −remainder·s (0 for perspective),
    then round its origin to the nearest device pixel. Blit with nearest
    filtering at scale s, cropping the margin at the canvas edges.
@@ -244,6 +261,10 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
   `useFrame` with priority 1). `toneMapping = NoToneMapping`. Textures are
   sRGB and output is sRGB.
 - The orthographic frustum height in world units is `bufferH / PPU`.
+- Lab close-up uses `s + 1` on viewports at least 700 CSS px wide. Zoom-out
+  uses the fitted scale `s`. At DPR 1 and medium quality, 1280 × 720 uses
+  429 × 242 close up and 642 × 362 zoomed out. 1920 × 1080 close up uses
+  482 × 272 and 390 × 844 uses 197 × 424. Each uses 16 PPU.
 - **The pipeline is camera-agnostic.** The explore camera (perspective) uses
   steps 1, 3, 4, 5 and 6 unchanged, without snapping. Outlines linearise depth
   for perspective. Beyond ~25 units *(tune)* the material fades detail tiles
@@ -256,11 +277,11 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 
 ### Quality tiers (`engine/quality.ts`)
 
-| Tier | Target area | Shadows | Outlines | Scatter density | Water | Explore fog distance |
-|---|---|---|---|---|---|
-| low | 480×270 | blob decals | off | 40 % | stepped colour only | 60 |
-| medium | 640×360 | 1024 hard | on | 70 % | + shoreline foam | 90 |
-| high | 640×360 | 2048 hard | on | 100 % | + foam + swell | 120 |
+| Tier | Target area | Pixel size | Shadows | Outlines | Glow | Scatter density | Water | Explore fog distance |
+|---|---|---|---|---|---|---|---|---|
+| low | 480×270 | full | blob decals | off | off | 40 % | stepped colour only | 60 |
+| medium | 640×360 | half | 1024 hard | on | on | 70 % | + shoreline foam | 90 |
+| high | 640×360 | half | 2048 hard | on | on | 100 % | + foam + swell | 120 |
 
 `auto` starts at medium and uses drei `PerformanceMonitor` to step down or up
 (at most one change per 10 s). The tier is shown and overridable in Settings.
@@ -354,7 +375,9 @@ Unused cells are transparent. The generated index has the shape
 `{ cellSize: 16, atlasSize: 256, cells: { wood_2: [2, 0], ... }, emissiveRow: 7 }`.
 Roadmap 2.7 adds `averages` for the explore camera's distance fade.
 Cells are `[column, row]`, zero-based from the PNG's top-left. Tile keys use
-the `tile_` prefix, for example `tile_planks`.
+the `tile_` prefix, for example `tile_planks`. GLBs store cell origins, so
+adding or renaming a tile shifts later cells. Run `npm run gen`, not just
+`npm run palette`, after changing tiles.
 
 **UV scheme (two UV sets per vertex):**
 
@@ -373,12 +396,12 @@ material to every mesh. The GLB cache retains the source geometry.
 **WorldMaterial** patches `MeshLambertMaterial` via `onBeforeCompile` and
 uses three's light, shadow and fog-distance inputs.
 
-- Diffuse irradiance, including cast shadows, selects **3 bands** (lit / mid /
-  shadow) *(tune)*. The lit band preserves the sampled colour. The other
-  bands blend the shaded colour toward the preset's atlas swatch
-  (`shadow_0` at golden hour). A Bayer 4×4 threshold offset applies near
-  transitions in smooth lighting. Flat bands and hard cast-shadow jumps stay
-  crisp. In diorama mode the pattern follows the snapped view plane.
+- Diffuse irradiance, including cast shadows, drives a **smooth toon ramp**
+  (D30, values in ART_DIRECTION → Light). The shaded colour blends toward the
+  preset's atlas swatch (`shadow_0` at golden hour) and into albedo as light
+  rises, and the brightest light lifts toward `emissive_3`. Smooth-shaded
+  models (`smooth()` in `art/lib/mw`) get round gradients. Flat-shaded faces
+  get one colour each.
 - Cells in atlas row 7 (the `emissive` ramp) are unlit (windows, lamps, fire)
   and use the preset's emissive multiplier (1 at golden hour).
 - Planned options as defines: `WIND` (vertex sway from a world-space noise, amplitude
@@ -386,6 +409,7 @@ uses three's light, shadow and fog-distance inputs.
 - Fog uses the scene's linear or exponential distance settings and an
   optional world-height fade. The shader blends toward a palette swatch
   (`paper_2` by default) in clear, half-haze and full-haze bands.
+  Fully fogged surfaces skip outlines to keep the horizon seamless.
 
 **Outlines (post pass).** A four-neighbour scan finds one-buffer-pixel
 silhouettes on the far side of depth discontinuities. It shifts the darker
@@ -395,8 +419,14 @@ Convex creases shift the brighter face toward `paper_3`. Normals and light
 come from the scene's second colour attachment (D11).
 The character will always get an outline.
 
+**Glow (medium/high).** Emissive pixels (normal-light alpha 1) are extracted,
+blurred at device/6 and added before the grade, scaled by the preset's
+`glow`.
+
 **Colour grade (post pass).** A 16³ LUT maps linear scene colours after
 outlining. Identity is neutral and golden hour gently warms the palette.
+The preset's `saturation` and `warmth` (a multiply toward `emissive_3`)
+follow the LUT.
 Scene pixels and the final blit use nearest sampling. The LUT interpolates
 between colour samples.
 
@@ -413,7 +443,7 @@ Buildings the player is inside fade their `cut_*` parts.
   the preset updates the open lab through Next.js Fast Refresh. Fog colour
   applies when the scene enables fog.
 - One directional sun casts hard shadows using a nearest-sampled shadow map.
-  The lab uses a 1024² map covering 40 × 40 units *(tune)*. The shadow camera
+  The lab uses a 1024² map covering 40 × 40 units. The shadow camera
   follows the camera rig's focus and snaps along the light's right and up
   axes in whole shadow texels (D25).
 - Hemisphere ambient uses sky and ground colours. Later, the visitor's
@@ -423,6 +453,10 @@ Buildings the player is inside fade their `cut_*` parts.
 
 ## Terrain & water (`world/terrain`, `world/water`)
 
+- The look spike uses a hand-shaped triangle mesh with a level cabin
+  clearing, a path through the grass and a tidal shelf below the rock faces.
+  The static `oceanV1.ts` mesh shares the shore's contour. It paints depth
+  and foam with atlas bands and broken ripple strokes.
 - **Procedural, defined in code** (`islandDef.ts`): coastline shape (radial
   SDF + seeded noise), peak (position, height ~45 *(tune)*, radius), **flatten
   zones** (cabin plateau, campsite), **paths** (polylines), beach band. Fully
@@ -594,6 +628,20 @@ Cabin preview (1.6): 33 draw calls and 6,014 triangles on medium, including
 the shadow map and both fullscreen draws. The model itself is 3,004
 triangles and 78,740 bytes as an optimised GLB.
 
+Lab diorama (1.7): at most 37 draw calls and 13,320 triangles across the
+reviewed medium zoomed-out and orbit views, including shadows and both
+fullscreen draws. The generated GLBs and atlas total about 139 KB. On this
+host, Chromium with SwiftShader reached 60 FPS in the 1280 × 720 medium
+captures and 32 FPS in the 390 × 844 low test. The desktop iGPU and phone
+hardware measurements are scheduled for 6.2. The deferred production world
+scripts total 246.2 KB gzipped and the static export omits the lab.
+
+Mix look (1.7d–e): 42 draw calls and 16,926 triangles in the medium
+close-up, including shadows, the 5 glow passes and both fullscreen draws.
+Low uses 37 draw calls. Medium and high fill four times the buffer pixels of
+the old look (half-size pixels), plus a device/6 glow target. Re-measure frame
+rate on hardware in 6.2.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -650,3 +698,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D30 | **Adopt the "HD pixel + soft light" look (1.7d, owner choice from the 1.7c comparison).** Medium and high render half-size pixels at the same framing. Light is a smooth toon ramp instead of 3 dithered bands. Emissive pixels glow, and the grade adds saturation and warmth per preset. Organic models opt into smooth normals with `smooth()`. Low keeps full-size pixels and no glow. Supersedes D29's switch. | Of the four looks compared against the references, only this one combines their crisp pixel edges, outlines and textures with smooth warm light and glowing lamps. Half-size pixels and no MSAA keep it near the old cost. Baking smooth normals into the GLBs keeps runtime code free of model rules. |
+| D29 | *(Superseded by D30; the switch and `looks.ts` were removed in 1.7d.)* **Lab-only look spike (1.7c): `?look=pixel|hd|soft|mix`.** One `Look` record in `engine/looks.ts` sets buffer resolution, light bands or a smooth ramp, foliage smoothing, tile filtering, emissive glow, MSAA and grade. Every look keeps the pixel look's framing. `pixel` is the default and renders byte-identically. | The owner rejected the strict pixel look against `island-overview`. Comparing real renders before rewriting ART_DIRECTION is cheaper. Once a direction is chosen, the losing paths and this switch are removed or promoted. |
+| D28 | **Project terrain tiles per face, the way `art/lib/mw` does, with rows running downhill on steep faces and toward +Z on the ground** (`tileUvs`). | 1.7b puts detail tiles on the terrain. The old top-down `(x, −z)` mapping streaked cliffs, and a fixed orientation lets cliff tiles draw lit ledge lips. |
+| D27 | **Use temporary lab terrain, water and sky for 1.7.** Shore geometry defines the water bands. The perspective post pass fills empty pixels with four atlas sky colours around a matching fog horizon. | The look spike exercises both cameras with the same atlas and WorldMaterial. The height field, ocean shader, sky dome and distance detail fade have their own roadmap steps. |

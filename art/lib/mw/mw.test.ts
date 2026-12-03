@@ -9,7 +9,7 @@ import palette from "../../palette/palette.json";
 import { toGltf } from "./document";
 import {
   array, box, colliderBox, colliderCircle, cone, cutaway, cylinder, extrude, fx, group, importGltf,
-  interact, jitter, joint, merge, mesh, model, paint, prism, remapToPalette, rng, spawn, tile, zone,
+  interact, jitter, joint, merge, mesh, model, paint, prism, remapToPalette, rng, smooth, sphere, spawn, tile, zone,
 } from "./index";
 import { swatches } from "./swatches";
 
@@ -30,6 +30,7 @@ describe("primitives", () => {
     ["extrude", (root: ReturnType<typeof model>) => extrude(root, "shape", {
       polygon: [[-1, -1], [1, -1], [1, 1], [-1, 1]], height: 1, color,
     }), 12],
+    ["sphere", (root: ReturnType<typeof model>) => sphere(root, "shape", { radius: 1, squash: 0.5, color }), 32],
     ["mesh", (root: ReturnType<typeof model>) => mesh(root, "shape", {
       positions: [[-1, 0, -1], [1, 0, -1], [-1, 1, 1]], faces: [[0, 1, 2]], color,
     }), 1],
@@ -54,6 +55,34 @@ describe("primitives", () => {
       expect(normals.getElement(i * 3 + 1, [0, 0, 0])).toEqual(expected);
       expect(normals.getElement(i * 3 + 2, [0, 0, 0])).toEqual(expected);
     }
+  });
+
+  it("smooths marked sides through merge and keeps the caps creased", () => {
+    const root = model("test");
+    smooth(cylinder(root, "trunk", { radius: 1, height: 1, sides: 8, color }), ({ normal }) => Math.abs(normal[1]) < 0.5);
+    box(root, "block", { size: [1, 1, 1], at: [3, 0, 0], color });
+    merge(root, "merged", root.children);
+
+    const primitive = toGltf(root, cells).getRoot().listMeshes()[0].listPrimitives()[0];
+    const position = primitive.getAttribute("POSITION")!;
+    const normals = primitive.getAttribute("NORMAL")!;
+    let smoothSides = 0;
+    for (let i = 0; i < normals.getCount(); i++) {
+      const [px, py, pz] = position.getElement(i, [0, 0, 0]);
+      const [nx, ny, nz] = normals.getElement(i, [0, 0, 0]);
+      if (px > 2) {
+        // The unmarked box keeps axis-aligned face normals.
+        expect([nx, ny, nz].filter((value) => Math.abs(value) > 0.999)).toHaveLength(1);
+      } else if (Math.abs(ny) < 0.01) {
+        // Smoothed side normals point straight out through their own vertex.
+        expect(nx * px + nz * pz).toBeCloseTo(Math.hypot(px, pz), 4);
+        smoothSides++;
+      } else {
+        expect(Math.abs(ny)).toBeCloseTo(1);
+        expect(py === 0 || py === 1).toBe(true);
+      }
+    }
+    expect(smoothSides).toBe(8 * 6);
   });
 
   it("rejects degenerate faces", () => {

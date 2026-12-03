@@ -15,6 +15,13 @@ Octopath Traveler's depth and light, Animal Crossing's friendliness.
 
 Three words: **warm, crafted, alive.**
 
+**The look (D30, chosen by the owner on 2026-12-03 from the lab comparison):
+"HD pixel + soft light".** Crisp pixel edges, blocky pixel-art textures and
+1 px outlines, lit by a **smooth, warm toon ramp** with **glowing lights** and
+a warm, slightly saturated grade. Organic shapes (leaf clumps, bushes,
+boulders) are smooth-shaded so they read round and puffy. Built things stay
+faceted.
+
 ## Visual references
 
 `docs/art-references/` holds the visual targets: concept art made with
@@ -36,8 +43,10 @@ here, the rule wins, unless the owner updates it.
 ### Reference notes (2026-12-02)
 
 The references are 2D pixel paintings, denser and finer than the game will be.
-At 16 px per unit, the game reads **chunkier and simpler**: fewer, bigger
-details, with the same palette, light and mood.
+The game reads **chunkier and simpler**: fewer, bigger details, with the same
+palette, light and mood. What makes them read the way they do: crisp pixel
+edges, bold outlines around every shape, smooth warm light across surfaces,
+glowing windows and lanterns, puffy clumped foliage, and high density.
 
 - **`character.webp`**: proportions (≈ 3 heads), the big spiky brown hair
   silhouette, off-white oversized tee, olive cargo shorts, black-and-white
@@ -105,10 +114,16 @@ asset "look pixelated" by itself.
 
 ## Pixel rules
 
-1. **16 buffer pixels per world unit (PPU 16).** A one-metre span along either
-   diorama camera-plane axis covers 16 buffer pixels. Oblique faces are foreshortened.
-2. **Buffer ≈ 640×360** on desktop, scaled by an integer. Never non-integer,
-   never smoothed.
+1. **Framing is fitted at 16 px per unit**: a one-metre span covers 16
+   full-size pixels (scale `s`). Oblique faces are foreshortened. Detail
+   tiles are authored at **16 texels per unit**.
+2. **Medium and high render half-size pixels** at the same framing: buffer
+   scale `s½ = round(s / 2)`, so a metre covers `16 · s / s½` buffer pixels
+   (24–32). Geometry edges, outlines and light get finer, and a tile texel
+   spans about two buffer pixels. **Low renders full-size pixels** (phones).
+   The fitting target is 640×360 (480×270 on low). The lab diorama takes one
+   tighter integer step for the close-up on viewports at least 700 CSS px
+   wide. Always an integer scale, never smoothed.
 3. **Camera dimetric 45° / 30°**, orthographic. Ground lines run at 2:1.
    The default view sees model fronts (+Z) and right sides (+X). The visitor
    can rotate in 90° steps, so **every model is finished on all four sides**
@@ -126,7 +141,7 @@ asset "look pixelated" by itself.
 Single source: `art/palette/palette.json`. Ramps have up to 4 shades ordered
 from `_0` (darkest) to `_3` (lightest). `outline` and `shadow` have only `_0`.
 Swatch names are `<ramp>_<n>`, e.g. `wood_2`.
-Starter values *(tune in 1.7)*:
+Look-spike values:
 
 | Ramp | _0 | _1 | _2 | _3 | Use |
 |---|---|---|---|---|---|
@@ -136,7 +151,7 @@ Starter values *(tune in 1.7)*:
 | `stone` | `#3d3a45` | `#5f5b66` | `#8a8590` | `#b8b2b5` | chimneys, cut stone, paths |
 | `rock` | `#3b2f33` | `#5c4a4a` | `#82695f` | `#a88d7a` | volcanic rock, cliffs, boulders |
 | `sand` | `#a7744d` | `#d3a066` | `#eecb8c` | `#fbe7b5` | beach, dry paths |
-| `grass` | `#2f4a32` | `#4d7038` | `#7a9a45` | `#a8c25c` | ground cover |
+| `grass` | `#2f4a32` | `#526d38` | `#879944` | `#b1bd59` | ground cover |
 | `leaf` | `#1f3a33` | `#2f5a3f` | `#4b7f45` | `#7aa65a` | broadleaf trees, bushes, palms |
 | `pine` | `#18302f` | `#25473f` | `#36624b` | `#4e7f58` | conifers |
 | `water` | `#173a52` | `#1f6072` | `#2f8f8f` | `#63c3b0` | ocean depth bands, river |
@@ -151,6 +166,7 @@ Starter values *(tune in 1.7)*:
 | `emissive` | `#ff9b3d` | `#ffc25c` | `#ffe08a` | `#fff3c4` | **unlit**: windows, lamps, screens, fire |
 | `outline` | `#2a1f2d` | — | — | — | character outline, darkest accents |
 | `shadow` | `#5a3a5e` | — | — | — | dusky violet lighting tint |
+| `sky` | `#8e79aa` | `#b281a2` | `#d68e95` | `#e6b29a` | violet zenith through peach horizon |
 
 Rules:
 - **Base colours come from the palette.** Lighting, outlines and grading
@@ -160,7 +176,8 @@ Rules:
   trim. Lighting provides the light and shadow, so don't paint shadows into
   models.
 - **Shadows are warm, never grey.** The shadow band tints toward
-  `shadow_0` (dusky violet) at golden hour *(tune)*.
+  `shadow_0` (dusky violet) at golden hour. Mix 18% into the shadow band and
+  8% into the mid band, in linear colour.
 - Keep saturation highest on focal objects (cabin, character, surfboards) and
   calmer on the large fields (terrain, ocean).
 
@@ -176,27 +193,61 @@ plank seams, shingle rows and bark lines. Tiles must repeat seamlessly.
 Step 0.5 starts with `planks`, `logs`, `shingles`, `cobbles`, `bark`,
 `path_dirt` and `path_sand`. `rug` and `books` are planned for the cabin.
 
+**Surface detail (1.7b).** Flat colour on big faces reads as "just pixels".
+Natural surfaces carry a tile, the way the reference paints texture into
+every surface:
+
+| Tile | Use |
+|---|---|
+| `grass`, `grass_shade` | meadow, with darker patches |
+| `sand` | beaches |
+| `cliff`, `cliff_lit` | terrain cliffs: stepped ledges, dark seam over a lit lip |
+| `rock` | boulders |
+| `leaf` | leaf clumps, bushes and palm fronds |
+| `pine` | conifer boughs |
+| `water_shallow` | the shallow ocean band |
+
+- **Ground tiles draw details in 2 × 2 blocks.** The diorama camera squashes the
+  ground about 2:1, so 1-texel marks drop out. Steep and organic surfaces
+  can use 1-texel lines if each mark is at least 2 texels wide.
+- On smooth-shaded models, use one tile per surface. Light does the shading,
+  and a per-face lighter tile would redraw the facets. Only the flat-shaded
+  terrain keeps a `_lit` variant (`cliff_lit`: one shade up, `paper_2` lip).
+- Only terrain tiles (`createAtlasGeometry`) keep a fixed orientation, with rows
+  running downhill. Model tiles can appear flipped on some faces, so tiles
+  used on models must not depend on up or down.
+- Leave deep water and other far fields plain. A 1 m repeat across the
+  open sea reads as wallpaper.
+
 ## Light
 
-- **One warm sun** (golden hour: low, from the south-west, so the default
-  view sees lit fronts with long shadows to the north-east *(tune)*), plus sky
-  and ground ambient. The sun is fixed in the world, so rotated views can be
-  backlit: tune ambient so shadowed faces stay readable (never below the
-  `_1` shade of their ramp) and enjoy the rim-lit silhouettes.
-- **3 light bands**: lit, mid, shadow *(tune)*. Hard edges, no gradients.
-  Dithering only at the band borders on large surfaces.
+- **One warm sun** (golden hour: from the south-west at about 25° elevation,
+  so the default view sees lit fronts with long shadows to the north-east),
+  plus sky and ground ambient at 0.55 intensity. Some rotated views are
+  backlit. Ambient keeps the shadowed faces readable (never below the
+  `_1` shade of their ramp) and preserves the rim-lit silhouettes.
+- **Smooth toon ramp** (D30): no hard bands. Shaded colour is
+  `mix(albedo · 0.7, shadow_0, 0.2)`, blending into full albedo between
+  irradiance 0.16 and 0.74. Above 0.78 the brightest light lifts up to 60%
+  toward `albedo · emissive_3 · 1.12`, a warm sunlit glint.
 - **Hard shadows** with crisp pixel edges, warm tinted.
-- **Emissive** (windows, screen, lamps, fire) is always full-bright. At
-  golden hour windows glow softly. At night they're the main light.
+- **Emissive** (windows, screen, lamps, fire) is always full-bright and
+  **glows**: a soft halo (preset `glow`, 2.5 at golden hour) spreads about
+  20–40 device pixels around it. At night they're the main light. Use
+  `emissive` only for real light sources, never for decoration.
+- **Grade:** the golden-hour LUT, then saturation × 1.12 and a 12% multiply
+  toward `emissive_3` (preset `saturation`, `warmth`).
 - Fog: low-lying warm haze over the ocean horizon and around the peak,
-  quantised into 2–3 bands.
+  quantised into 2–3 bands. The lab's perspective diorama starts the fog
+  transition at 24 m and completes it at 82 m, matching the water's horizon
+  colour to `sky_3`.
 
 ## Outlines
 
 - 1 px, computed in post. Outer silhouettes take the darker neighbouring
-  colour shifted toward `outline`, never pure black.
+  colour shifted 55% toward `outline_0`, never pure black.
 - Inner creases (roof ridges, table edges) get a 1 px **lighter** highlight
-  on the lit side. This is the key "crafted" detail.
+  on the lit side, shifted 14% toward `paper_3`.
 - The character always has a full outer outline so it reads on any background.
 
 ## Shape language
@@ -206,13 +257,18 @@ Step 0.5 starts with `planks`, `logs`, `shingles`, `cobbles`, `bark`,
 - **Finished from every side.** Backs get real detail too (a back window, a
   woodpile, a water barrel, a back door), so rotating the view is rewarding
   and never shows a blank wall.
-- **Low poly, flat shaded.** Bevels only if they're ≥ 0.125 units (2 px).
-  Cylinders use 6–8 sides, and 12 only for big round features.
+- **Low poly.** Built things (cabin, furniture, fences, props) are **flat
+  shaded**. Bevels only if they're ≥ 0.125 units (2 px). Cylinders use 6–8
+  sides, and 12 only for big round features.
+- **Organic shapes are puffy and smooth-shaded** (`smooth()`, MODEL_BRIEF):
+  broadleaf canopies and bushes are clouds of round clumps (`sphere`), not
+  one faceted blob. The depth breaks between clumps draw the dark
+  separations the references show. Boulders and fronds are smooth too.
 - **Slight irregularity** (a leaning post, uneven logs, varied tree heights)
   makes it feel handmade. Use seeded randomness in scripts, not chaos.
 - Real-world scale with small props exaggerated: door 2.2 × 1.2, table height
   0.8, chair 0.5, bookshelf 2.0, surfboard 2.1 long, palm 6–9, pine 5–10,
-  cabin storey ~2.8 *(tune)*.
+  cabin wall height above the floor 3.0.
 
 ## Character
 
@@ -307,6 +363,7 @@ Before ticking a visual step, check the screenshot for:
 - [ ] Every colour from the palette, with warm (not grey) shadows
 - [ ] Silhouettes readable, nothing thinner than 2 px flickering
 - [ ] Outlines are 1 px with darker outer edges and lighter inner creases
+- [ ] Light is smooth and warm, with no hard bands. Lights glow, organic shapes read round and built things stay crisp
 - [ ] Density: no large empty areas near points of interest
 - [ ] Matches the reference's composition, palette and mood (list differences)
 - [ ] Budgets hold (draw calls and triangles shown in the `/lab` overlay)

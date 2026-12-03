@@ -8,11 +8,22 @@ import { bufferToWorld } from "../engine/pixelMath";
 const panSpeed = 0.45;
 const arrowKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
-export function LabCameraPan({ focus, reducedMotion }: { focus: Vector3; reducedMotion: () => boolean }) {
+type LabCameraPanProps = {
+  focus: Vector3;
+  anchor?: Vector3;
+  orbit?: (x: number, y: number) => void;
+  reducedMotion: () => boolean;
+};
+
+export function LabCameraPan({ focus, anchor, orbit, reducedMotion }: LabCameraPanProps) {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
   const keys = useMemo(() => new Set<string>(), []);
   const pendingStep = useRef({ x: 0, y: 0 });
+  const move = useMemo(() => orbit ?? ((x: number, y: number) => {
+    camera.translateX(x);
+    camera.translateY(y);
+  }), [camera, orbit]);
 
   useEffect(() => {
     let drag: { id: number; x: number; y: number } | undefined;
@@ -47,8 +58,7 @@ export function LabCameraPan({ focus, reducedMotion }: { focus: Vector3; reduced
 
     function pointerMove(event: PointerEvent) {
       if (drag?.id !== event.pointerId) return;
-      camera.translateX((drag.x - event.clientX) / 48);
-      camera.translateY((event.clientY - drag.y) / 48);
+      move((drag.x - event.clientX) / 48, (event.clientY - drag.y) / 48);
       drag.x = event.clientX;
       drag.y = event.clientY;
     }
@@ -72,25 +82,26 @@ export function LabCameraPan({ focus, reducedMotion }: { focus: Vector3; reduced
       canvas.removeEventListener("pointermove", pointerMove);
       canvas.removeEventListener("lostpointercapture", pointerEnd);
     };
-  }, [camera, canvas, keys, reducedMotion]);
+  }, [canvas, keys, move, reducedMotion]);
 
   useFrame((_, delta) => {
     if (reducedMotion()) {
-      camera.translateX(bufferToWorld(pendingStep.current.x));
-      camera.translateY(bufferToWorld(pendingStep.current.y));
+      if (pendingStep.current.x || pendingStep.current.y) {
+        move(bufferToWorld(pendingStep.current.x), bufferToWorld(pendingStep.current.y));
+      }
     } else if (keys.size > 0) {
       const x = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
       const y = Number(keys.has("ArrowUp")) - Number(keys.has("ArrowDown"));
-      const distance = panSpeed * Math.min(delta, 0.05) / (Math.hypot(x, y) || 1);
-      camera.translateX(x * distance);
-      camera.translateY(y * distance);
+      const speed = orbit ? 4 * panSpeed : panSpeed;
+      const distance = speed * Math.min(delta, 0.05) / (Math.hypot(x, y) || 1);
+      move(x * distance, y * distance);
     }
     pendingStep.current.x = 0;
     pendingStep.current.y = 0;
 
-    // The lab pans parallel to its image plane and starts out looking at the origin.
+    // Keep shadow coverage centred on the plane the lab camera pans along.
     camera.getWorldDirection(focus);
-    focus.multiplyScalar(-camera.position.dot(focus)).add(camera.position);
+    focus.multiplyScalar((anchor?.dot(focus) ?? 0) - camera.position.dot(focus)).add(camera.position);
   }, -2);
 
   return null;

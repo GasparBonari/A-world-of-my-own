@@ -2,11 +2,13 @@ const pixelsPerUnit = 16;
 const bufferMargin = 1;
 const minimumScale = 2;
 
-export function selectPixelBuffer(deviceWidth: number, deviceHeight: number, targetArea: number, scaleOverride?: number) {
+export function selectPixelBuffer(
+  deviceWidth: number, deviceHeight: number, targetArea: number, scaleOverride?: number, scaleOffset = 0,
+) {
   const fittedScale = Math.round(Math.sqrt(deviceWidth * deviceHeight / targetArea));
   const scale = scaleOverride !== undefined && Number.isSafeInteger(scaleOverride)
     ? Math.max(minimumScale, Math.min(scaleOverride, Math.max(deviceWidth, deviceHeight)))
-    : Math.max(minimumScale, fittedScale);
+    : Math.max(minimumScale, fittedScale + scaleOffset);
 
   return {
     scale,
@@ -15,18 +17,38 @@ export function selectPixelBuffer(deviceWidth: number, deviceHeight: number, tar
   };
 }
 
-export function worldToBuffer(units: number) {
-  return units * pixelsPerUnit;
+export type PixelSize = "full" | "half";
+
+// Half-size pixels keep the full-size framing (device pixels per unit) and
+// spend those device pixels on finer buffer pixels. PPU becomes 16 × s / s½.
+export function selectWorldBuffer(
+  deviceWidth: number, deviceHeight: number, targetArea: number, pixelSize: PixelSize,
+  scaleOverride?: number, scaleOffset = 0,
+) {
+  const pixel = selectPixelBuffer(deviceWidth, deviceHeight, targetArea, scaleOverride, scaleOffset);
+  if (pixelSize === "full") return { ...pixel, pixelsPerUnit };
+
+  const scale = Math.max(1, Math.round(pixel.scale / 2));
+  return {
+    scale,
+    width: Math.ceil(deviceWidth / scale) + 2 * bufferMargin,
+    height: Math.ceil(deviceHeight / scale) + 2 * bufferMargin,
+    pixelsPerUnit: pixelsPerUnit * pixel.scale / scale,
+  };
 }
 
-export function bufferToWorld(pixels: number) {
-  return pixels / pixelsPerUnit;
+export function worldToBuffer(units: number, ppu = pixelsPerUnit) {
+  return units * ppu;
+}
+
+export function bufferToWorld(pixels: number, ppu = pixelsPerUnit) {
+  return pixels / ppu;
 }
 
 // Coordinates are world-space distances along the camera's right and up axes.
-export function snapCamera(right: number, up: number) {
-  const x = worldToBuffer(right);
-  const y = worldToBuffer(up);
+export function snapCamera(right: number, up: number, ppu = pixelsPerUnit) {
+  const x = worldToBuffer(right, ppu);
+  const y = worldToBuffer(up, ppu);
   return { x: x - Math.round(x), y: y - Math.round(y) };
 }
 

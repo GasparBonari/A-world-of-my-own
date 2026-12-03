@@ -55,7 +55,7 @@ validator (unless the rule is wrong, in which case change it in the docs first).
 | Visible sides | **All four, plus undersides.** The default view sees the front (+Z) and right (+X), but visitors rotate the camera in 90° steps and can walk around in the third-person explore camera. Finish every side; the front can be the richest, and backs still get detail (a window, a woodpile, a back door). Overhangs, porch ceilings and canopies are closed and coloured underneath. |
 | Origin | Ground-level centre of the footprint (`min y = 0`), except decals. |
 | `at` | Box, cylinder, cone and prism are placed by their **base centre** `[x, y_bottom, z]`. Extruded polygons and custom meshes use the supplied local coordinates. `size` is `[width x, height y, depth z]`. |
-| Shading | Flat (the lib writes per-face normals). |
+| Shading | Flat by default (the lib writes per-face normals). Organic shapes (leaf clumps, bushes, boulders, fronds) call `smooth()` so they read round (ART_DIRECTION → Shape language). |
 | Geometry | Closed where visible, normals outward, no zero-area faces, ≥ 0.01 gap between coplanar surfaces (no z-fighting). |
 | Detail | Minimum feature 0.125, prefer ≥ 0.25. Cylinders 6–8 sides (12 for big round features). |
 | Colour | **Only** through `color:` / `paint()` / `tile()` with palette names, which TypeScript checks against the palette. No materials, vertex colours or images. |
@@ -71,8 +71,8 @@ The API (built in roadmap step 0.6; keep this section in sync):
 
 ```ts
 import {
-  model, group, box, cylinder, cone, prism, extrude, mesh,
-  paint, tile, array, jitter, merge, rng,
+  model, group, box, cylinder, cone, sphere, prism, extrude, mesh,
+  paint, tile, smooth, array, jitter, merge, rng,
   interact, colliderBox, colliderCircle, cutaway, zone, fx, spawn, joint,
   type Params, type ModelNode,
 } from "../lib/mw";
@@ -85,6 +85,7 @@ const g = group(root, "porch", { at: [0, 0, 3], rotY: 0 });   // empty node for 
 box(parent, "walls", { size: [6, 2.8, 4], at: [0, 0, 0], rotY: 0, color: "log_2" });
 cylinder(parent, "post", { radius: 0.12, height: 2.4, sides: 6, at, color });
 cone(parent, "pine_top", { radius: 1.4, height: 3, sides: 7, at, color });
+sphere(parent, "clump", { radius: 1.1, squash: 0.86, at, color });   // 32-triangle ball, base at `at`
 prism(parent, "roof", { size: [7, 1.6, 5], at, color });      // gable wedge, ridge along X
 extrude(parent, "chimney", { polygon: [[x, z], …], height, at, color });
 mesh(parent, "custom", { positions: [[x, y, z], …], faces: [[0, 1, 2], …], color });
@@ -92,6 +93,7 @@ mesh(parent, "custom", { positions: [[x, y, z], …], faces: [[0, 1, 2], …], c
 // Colour & texture: every face ends up with exactly one swatch or tile
 paint(node, "roof_3", (f) => f.normal[1] > 0.5);   // swatch on selected faces (all faces without a filter)
 tile(node, "shingles", (f) => f.normal[1] > 0.3, { rotate: 0 });   // world-projected, 1 unit = 1 tile
+smooth(node, (f) => f.normal[1] > -0.5);           // averaged normals on export (80° crease); survives merge
 
 // Modelling helpers
 array(node, { count: 8, offset: [0, 0.3, 0] });    // original plus seven copies
@@ -113,7 +115,11 @@ joint(parent, "head", { at });                              // → j_head (chara
 Writing, validation and optimisation happen in `scripts/build-assets.ts`,
 never in generators.
 
-Angles are in degrees. Face filters see local-space triangle normals. Tile
+Angles are in degrees. Face filters see local-space triangle normals.
+`smooth` marks faces. On export, each marked vertex averages the normals of
+coincident marked faces within 80°, counting each face plane once. Opposing
+faces (both sides of a thin frond) stay sharp. `array` and `merge` keep the
+mark. Tile
 coordinates project onto the face in model space, including parent transforms.
 `array` and `merge` operate on leaf meshes. Merging replaces the sources and
 bakes their transforms. Jitter moves coincident vertices together and keeps

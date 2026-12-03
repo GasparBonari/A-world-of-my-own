@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Shape, Triangle as ThreeTriangle, Vector3,
-  type BufferGeometry,
+  BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, OctahedronGeometry, Shape, Triangle as ThreeTriangle,
+  Vector3, type BufferGeometry,
 } from "three";
 import { group, localMatrix, uniqueName, type ModelNode, type Transform, type Triangle, type Vec2, type Vec3 } from "./nodes";
 import type { Swatch } from "./swatches";
@@ -48,6 +48,14 @@ export function cylinder(parent: ModelNode, name: string, options: Round) {
 export function cone(parent: ModelNode, name: string, options: Round) {
   const { radius, height, sides } = options;
   return fromGeometry(parent, name, new ConeGeometry(radius, height, sides).translate(0, Math.fround(height / 2), 0), options);
+}
+
+// A 32-triangle ball (octahedron subdivided once) for leaf clumps, bushes and
+// pebbles. `squash` scales the height. Mark it with smooth() so it reads round.
+export function sphere(parent: ModelNode, name: string, options: Painted & { radius: number; squash?: number }) {
+  const { radius, squash = 1 } = options;
+  const geometry = new OctahedronGeometry(radius, 1).scale(1, squash, 1).translate(0, Math.fround(radius * squash), 0);
+  return fromGeometry(parent, name, geometry, options);
 }
 
 export function prism(parent: ModelNode, name: string, options: Sized) {
@@ -104,6 +112,15 @@ export function tile(node: ModelNode, name: string, filter?: FaceFilter, { rotat
   return node;
 }
 
+// Mark faces for smooth shading: organic shapes (leaf clumps, boulders) read
+// round under the toon light ramp. Faces more than 80° apart stay creased.
+export function smooth(node: ModelNode, filter?: FaceFilter) {
+  for (const face of node.faces) {
+    if (!filter || filter({ normal: faceNormal(face.vertices).toArray() })) face.smooth = true;
+  }
+  return node;
+}
+
 export function rng(seed: number) {
   let state = seed >>> 0;
   // Mulberry32 uses 32-bit arithmetic so results match across JS runtimes.
@@ -155,9 +172,10 @@ export function array(node: ModelNode, { count, offset }: { count: number; offse
     const copy = group(node.parent, uniqueName(node.parent, node.name), { at });
     copy.rotation.copy(node.rotation);
     copy.scale = node.scale;
-    copy.faces = node.faces.map(({ vertices: [a, b, c], finish }) => ({
+    copy.faces = node.faces.map(({ vertices: [a, b, c], finish, smooth }) => ({
       vertices: [a.clone(), b.clone(), c.clone()],
       finish,
+      smooth,
     }));
     copies.push(copy);
   }
@@ -173,10 +191,10 @@ export function merge(parent: ModelNode, name: string, nodes: readonly ModelNode
   for (const node of sources) {
     const matrix = localMatrix(node);
     const mirrored = matrix.determinant() < 0;
-    for (const { vertices: [a, b, c], finish } of node.faces) {
+    for (const { vertices: [a, b, c], finish, smooth } of node.faces) {
       const corners = mirrored ? [a, c, b] : [a, b, c];
       const vertices = corners.map((point) => point.clone().applyMatrix4(matrix)) as Triangle;
-      merged.faces.push({ vertices, finish });
+      merged.faces.push({ vertices, finish, smooth });
     }
     node.parent = null;
   }

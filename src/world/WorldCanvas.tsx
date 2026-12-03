@@ -66,7 +66,13 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       frameloop={lab ? "always" : "demand"}
     >
       <Suspense fallback={null}>
-        <PixelPipeline scaleOverride={lab?.scaleOverride} quality={lab?.quality} grade={lab?.grade} />
+        <PixelPipeline
+          scaleOverride={lab?.scaleOverride}
+          scaleOffset={lab?.scaleOffset}
+          quality={lab?.quality}
+          grade={lab?.grade}
+          labSky={lab?.diorama && perspective}
+        />
         {lab && LabScene ? (
           <LabScene {...lab}>
             <FirstFrame />

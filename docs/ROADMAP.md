@@ -210,12 +210,12 @@ on top until the owner approves it (1.8).
   - Accept: validation passes within the `building` budget. `/lab?model=cabin`
     screenshots from all four sides (`&spin=1`) pass the ART_DIRECTION checklist.
 
-- [ ] **1.7 Diorama**
+- [x] **1.7 Diorama**
   - Files: `src/world/lab/Diorama.tsx`, `art/models/{tree_pine,tree_broadleaf,palm,rock,character_placeholder}.ts`,
     `src/world/water/oceanV1.ts` (temporary), docs with tuned values
   - Do: `/lab?scene=diorama`, about 30 × 30 units: a hand-built temporary
     ground mesh (grass plateau sloping to sand and water), the cabin, 6–10
-    trees and rocks, a stepped-depth water plane with a simple shoreline band,
+    trees and rocks in total, a stepped-depth water plane with a simple shoreline band,
     and a static placeholder segmented character (MODEL_BRIEF §7 proportions)
     next to the door. Debug camera pan, plus debug Q/E 90° rotation, a
     zoom-out toggle (instant switches are fine here) and a debug
@@ -229,8 +229,63 @@ on top until the owner approves it (1.8).
     Backlit views stay readable. They're compared to `island-overview` and
     `cabin-exterior` if present. Within budgets.
 
+- [x] **1.7b Surface detail** (owner feedback: "pure pixels, no definition")
+  - Files: `art/palette/tiles/*`, `art/models/{tree_pine,tree_broadleaf,palm,rock}.ts`,
+    `src/world/materials/atlasGeometry.ts`, `src/world/lab/dioramaTerrain.ts`,
+    `src/world/water/oceanV1.ts`, ART_DIRECTION → Detail tiles
+  - Do: keep the pixel pipeline (16 PPU, integer scale). Replace flat
+    swatches on natural surfaces with detail tiles: grass, sand, cliffs,
+    boulders, leaves, pines, bark and shallow water. Project terrain tiles
+    per face so cliffs don't streak.
+  - Accept: close-up, zoomed-out, rotated and perspective screenshots show
+    texture inside every large natural surface, with no streaking and no
+    visible tile grid on the open sea. `npm run check` passes. Within budgets.
+
+- [x] **1.7c Look comparison spike** (owner: "still nothing close to the references"; switch removed in 1.7d)
+  - Files: `src/world/engine/looks.ts`, `pipelineUniforms.ts`, `pixelMath.ts`, `PixelPipeline.tsx`,
+    `src/world/materials/{worldMaterial,worldMaterial.glsl,post.glsl,bloom.glsl,smoothNormals}.ts`,
+    `src/world/lab/{LabMount,LabScene,Diorama}.tsx`, ARCHITECTURE (D29)
+  - Do: a lab-only `?look=` switch and a Look picker. `pixel` (current), `hd` (half-size art
+    pixels, 4 dithered bands, smooth foliage, glow) and `soft` (native resolution, MSAA,
+    continuous toon ramp, smooth foliage, smoothed tiles, glow, warmer grade) and `mix`
+    (`hd` resolution and textures with `soft` lighting, glow and grade). Each keeps
+    the same framing. No model or ART_DIRECTION changes.
+  - Accept: `pixel` is pixel-identical to before. All three looks render in the close-up,
+    zoomed-out and `cam=persp` views without console errors. `npm run check` passes.
+
+- [x] **1.7d Adopt the mix look** (owner chose "HD pixel + soft light", D30)
+  - Files: `src/world/engine/{PixelPipeline.tsx,pixelMath.ts,quality.ts}`,
+    `src/world/materials/{worldMaterial,worldMaterial.glsl,post.glsl,bloom.glsl}.ts`,
+    `src/world/environment/timeOfDay.ts`, `art/lib/mw/{geometry,document,smoothNormals}.ts`,
+    `art/models/{tree_pine,palm,rock}.ts`, ART_DIRECTION, MODEL_BRIEF, ARCHITECTURE
+  - Do: make the mix the only renderer (home page included) and remove the look
+    switch. Tiers pick pixel size and glow, and the preset holds glow, saturation and
+    warmth. Bake smooth normals into GLBs with `smooth()` instead of runtime smoothing.
+    Drop the per-face `_lit` foliage tiles.
+  - Accept: medium renders like the 1.7c `mix` look, and low renders full-size pixels
+    without glow. Library tests cover `smooth` through `merge`. `npm run check` passes.
+
+- [x] **1.7e Puffy foliage**
+  - Files: `art/lib/mw/geometry.ts` (`sphere`), `art/models/{tree_broadleaf,bush}.ts`,
+    `art/models/manifest.ts`, `src/world/lab/Diorama.tsx`
+  - Do: rebuild the broadleaf as a cloud of smooth round clumps. Add a bush with
+    optional red or gold flowers and place nine around the cabin and path.
+  - Accept: canopies read as puffy clumps with dark separations in the close-up,
+    zoomed-out and orbit views. Every model stays within the `vegetation` budget.
+
+- [ ] **1.7f Diorama density & shoreline**
+  - Do: per `cabin-exterior`: a rope-and-post fence along the path, boulder
+    clusters along the shore and in the shallows, porch plants and small
+    flowers. Pines with drooping tiers instead of cones.
+  - Accept: no large empty areas near the cabin. Compared with `cabin-exterior`.
+
+- [ ] **1.7g Bolder outlines**
+  - Do: tune outline darkness and coverage toward the references, which outline
+    every shape boldly, including clump separations and props on grass.
+  - Accept: before and after screenshots at medium and low, reviewed against all references.
+
 - [ ] **1.8 Look approval (owner)**
-  - Review the diorama in the browser. Feedback becomes changes to
+  - Review the diorama in the browser. (The look itself was chosen in 1.7d.) Feedback becomes changes to
     ART_DIRECTION and 1.7 is repeated (as `1.7b`, …) until approved. Record
     the approval date in the Changelog.
 
@@ -509,3 +564,8 @@ on top until the owner approves it (1.8).
 - 2026-12-02 — 1.4 added the live golden-hour preset, hemisphere lighting, and hard shadows that stay stable as the lab camera pans (D25).
 - 2026-12-02 — 1.5 added one-pixel outlines using MRT, identity and golden-hour LUTs, Bayer dithering at light-band transitions, and tier switching in the lab (D11).
 - 2026-12-02 — 1.6 added the log cabin shell, cutaway roof and walls, emissive windows, and an open porch entry with interior and exterior spawns. Reviewed all four views on the fitted lab ground (D26).
+- 2026-12-03 — 1.7 added the cabin diorama, beach and stepped water, eight trees, two rock clusters, a segmented placeholder and debug cameras. Reviewed nine captures and tuned the palette, lighting and outlines (D27).
+- 2026-12-03 — 1.7b added surface detail: twelve new detail tiles on the terrain, trees, palms, boulders and shallow water, plus face-projected terrain tile UVs (D28).
+- 2026-12-03 — 1.7c added a lab-only look comparison: pixel, HD pixel and soft stylised over the same diorama (D29).
+- 2026-12-03 — 1.7d adopted the owner's "HD pixel + soft light" look everywhere. It adds half-size pixels on medium and high, a smooth toon ramp, emissive glow, a warmer grade and `smooth()` normals baked into GLBs, and removes the look switch (D30).
+- 2026-12-03 — 1.7e rebuilt the broadleaf from smooth round clumps (new `sphere` primitive) and added bushes with red and gold flowers around the cabin.

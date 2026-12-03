@@ -22,6 +22,7 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
     worldFogCell: { value: new Vector2(...atlasCell(atlas, options.swatch ?? "paper_2")) },
     worldFogHeights: { value: new Vector2(...(options.heights ?? [0, 0])) },
     worldEmissiveBoost: { value: options.emissiveBoost ?? 1 },
+    worldWarmCell: { value: new Vector2(...atlasCell(atlas, "emissive_3")) },
   };
 
   material.onBeforeCompile = (shader) => {

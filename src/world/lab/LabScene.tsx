@@ -15,6 +15,7 @@ import { normalLightOutput, skipOutlineOutput } from "../materials/post.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
 import type { LabOptions } from "../WorldMount";
 import { DebugOverlay } from "./DebugOverlay";
+import { Diorama } from "./Diorama";
 import { LabCameraPan } from "./LabCameraPan";
 
 function LoadingProgress() {
@@ -68,16 +69,17 @@ function LabGrid({ size }: { size: number }) {
   return <primitive object={grid} />;
 }
 
-function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps) {
+function LabPreview({ model, grid, spin, atlasPreview, atlas, material, focus, reducedMotion }: {
+  model: string;
+  grid: boolean;
+  spin: boolean;
+  atlasPreview: boolean;
+  atlas: Atlas;
+  material: Material;
+  focus: Vector3;
+  reducedMotion: () => boolean;
+}) {
   const { scene } = useGLTF(`/assets/gen/models/${model}.glb`, false);
-  const atlas = useAtlas();
-  const preset = goldenHour;
-  const material = useMemo(() => createWorldMaterial(atlas, {
-    swatch: preset.fogColor,
-    shadowTint: preset.shadowTint,
-    emissiveBoost: preset.emissiveBoost,
-  }), [atlas, preset]);
-  useLayoutEffect(() => () => material.dispose(), [material]);
   const previewModel = useMemo(() => {
     const model = loadModel(scene, material);
     model.traverse((node) => {
@@ -94,17 +96,8 @@ function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps
     const radius = Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z));
     return Math.max(4, 2 * Math.ceil(radius + 1));
   }, [previewModel]);
-  const focus = useMemo(() => new Vector3(), []);
   const group = useRef<Group>(null);
   const spinTime = useRef(0);
-
-  const reducedMotion = useMemo(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    return () => {
-      const { reducedMotion } = useSettingsStore.getState();
-      return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
-    };
-  }, []);
 
   useFrame((_, delta) => {
     if (!spin || !group.current || reducedMotion()) return;
@@ -115,14 +108,42 @@ function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps
 
   return (
     <>
-      <color attach="background" args={[palette.paper[3]]} />
-      <Sun preset={preset} focus={focus} />
       <LabGround atlas={atlas} atlasPreview={atlasPreview} material={material} size={groundSize} />
       {grid && <LabGrid size={groundSize} />}
       <group ref={group}>
         <primitive object={previewModel} />
       </group>
       <LabCameraPan focus={focus} reducedMotion={reducedMotion} />
+    </>
+  );
+}
+
+function LabStage({ children, diorama, perspective, view, ...preview }: LabSceneProps) {
+  const atlas = useAtlas();
+  const preset = goldenHour;
+  const explore = diorama && perspective;
+  const material = useMemo(() => createWorldMaterial(atlas, {
+    swatch: explore ? "sky_3" : preset.fogColor,
+    shadowTint: preset.shadowTint,
+    emissiveBoost: preset.emissiveBoost,
+  }), [atlas, explore, preset]);
+  useLayoutEffect(() => () => material.dispose(), [material]);
+  const focus = useMemo(() => new Vector3(), []);
+  const reducedMotion = useMemo(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    return () => {
+      const { reducedMotion } = useSettingsStore.getState();
+      return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
+    };
+  }, []);
+  const shared = { atlas, material, focus, reducedMotion };
+
+  return (
+    <>
+      {!explore && <color attach="background" args={[palette.paper[3]]} />}
+      {explore && <fog attach="fog" args={[palette.sky[3], 24, 82]} />}
+      <Sun preset={preset} focus={focus} />
+      {diorama ? <Diorama {...shared} view={view} /> : <LabPreview {...preview} {...shared} />}
       <DebugOverlay />
       {children}
     </>
@@ -132,7 +153,7 @@ function LabPreview({ model, grid, spin, atlasPreview, children }: LabSceneProps
 export function LabScene(props: LabSceneProps) {
   return (
     <Suspense fallback={<LoadingProgress />}>
-      <LabPreview {...props} />
+      <LabStage {...props} />
     </Suspense>
   );
 }

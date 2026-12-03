@@ -1,6 +1,7 @@
 import { Document, type Buffer as GltfBuffer, type Material } from "@gltf-transform/core";
 import { Matrix4, Vector3 } from "three";
 import { faceNormal } from "./geometry";
+import { smoothNormals } from "./smoothNormals";
 import { availableName, localMatrix, walk, type ModelNode, type Triangle } from "./nodes";
 
 export type AtlasCells = Readonly<Record<string, readonly [column: number, row: number]>>;
@@ -24,8 +25,9 @@ function buildMesh(
   const normals: number[] = [];
   const uv: number[] = [];
   const uv1: number[] = [];
+  const smoothVertices: boolean[] = [];
 
-  for (const { vertices, finish } of node.faces) {
+  for (const { vertices, finish, smooth } of node.faces) {
     if ("sourceColor" in finish) throw new Error(`${node.name}: use remapToPalette() before exporting imported geometry`);
     const name = "swatch" in finish ? finish.swatch : `tile_${finish.tile}`;
     const cell = cells[name];
@@ -37,10 +39,13 @@ function buildMesh(
     for (const [i, vertex] of vertices.entries()) {
       positions.push(vertex.x, vertex.y, vertex.z);
       normals.push(normal.x, normal.y, normal.z);
+      smoothVertices.push(smooth === true);
       uv1.push(...cell);
       uv.push(...(axes ? [projected[i].dot(axes[0]), projected[i].dot(axes[1])] : [0, 0]));
     }
   }
+
+  if (smoothVertices.includes(true)) smoothNormals(positions, normals, (vertex) => smoothVertices[vertex]);
 
   const primitive = doc.createPrimitive().setMaterial(material);
   for (const [semantic, type, data] of [

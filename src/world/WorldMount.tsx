@@ -15,11 +15,14 @@ declare global {
 
 export type LabOptions = {
   model: string;
+  diorama: boolean;
+  view: number;
   grid: boolean;
   spin: boolean;
   perspective: boolean;
   atlasPreview: boolean;
   scaleOverride?: number;
+  scaleOffset?: number;
   quality: QualityTier;
   grade?: TimeOfDayPreset["lut"];
 };
@@ -59,6 +62,7 @@ class WorldErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 export function WorldMount({ lab }: { lab?: LabOptions }) {
   const status = useWorldStore((state) => state.status);
   const progress = useWorldStore((state) => lab ? state.progress : 0);
+  const previewName = lab?.diorama ? "diorama" : lab?.model;
 
   useEffect(() => {
     window.__mwReady = false;
@@ -71,7 +75,7 @@ export function WorldMount({ lab }: { lab?: LabOptions }) {
   }, []);
 
   if (lab && status === "unsupported") return <p className={styles.notice}>WebGL2 is unavailable.</p>;
-  if (lab && status === "failed") return <p className={styles.notice}>Could not preview {lab.model}.</p>;
+  if (lab && status === "failed") return <p className={styles.notice}>Could not preview {previewName}.</p>;
   if (status !== "loading" && status !== "ready") return null;
 
   return (
@@ -80,7 +84,7 @@ export function WorldMount({ lab }: { lab?: LabOptions }) {
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>
       {lab && status === "loading" && (
-        <p className={styles.loading} role="status">Loading {lab.model}… {progress}%</p>
+        <p className={styles.loading} role="status">Loading {previewName}… {progress}%</p>
       )}
     </div>
   );

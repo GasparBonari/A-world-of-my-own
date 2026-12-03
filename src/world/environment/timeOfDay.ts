@@ -12,6 +12,12 @@ export type TimeOfDayPreset = {
   fogColor: Swatch;
   lut: "identity" | "goldenHour";
   emissiveBoost: number;
+  /** Additive glow around emissive pixels (0 = none). */
+  glow: number;
+  /** Post-LUT saturation multiplier. */
+  saturation: number;
+  /** Post-LUT multiply toward the warm `emissive_3` swatch, 0–1. */
+  warmth: number;
 };
 
 export const goldenHour: TimeOfDayPreset = {
@@ -20,9 +26,12 @@ export const goldenHour: TimeOfDayPreset = {
   sunIntensity: 1.5,
   ambientSky: palette.paper[2],
   ambientGround: palette.rock[2],
-  ambientIntensity: 0.42,
+  ambientIntensity: 0.55,
   shadowTint: "shadow_0",
   fogColor: "paper_2",
   lut: "goldenHour",
   emissiveBoost: 1,
+  glow: 2.5,
+  saturation: 1.12,
+  warmth: 0.12,
 };

@@ -1,4 +1,3 @@
-import { worldToBuffer } from "../engine/pixelMath";
 import { normalLightOutput } from "./post.glsl";
 
 export const worldVertexVaryings = /* glsl */ `
@@ -29,6 +28,7 @@ export const worldAtlasSampling = /* glsl */ `
   uniform float worldEmissiveRow;
   uniform float worldEmissiveBoost;
   uniform vec2 worldShadowCell;
+  uniform vec2 worldWarmCell;
   #ifdef USE_FOG
     uniform vec2 worldFogCell;
     uniform vec2 worldFogHeights;
@@ -37,20 +37,6 @@ export const worldAtlasSampling = /* glsl */ `
   vec3 worldAtlasSample(vec2 cell, vec2 tileUv) {
     vec2 texel = floor(fract(tileUv) * worldCellSize) + 0.5;
     return texture2D(map, (cell * worldCellSize + texel) / worldAtlasSize).rgb;
-  }
-
-  int bayer2(ivec2 p) {
-    return ((p.x ^ p.y) & 1) * 2 + (p.y & 1);
-  }
-
-  float lightBandDither(vec2 viewPosition) {
-    // Keep the pattern anchored to the snapped view plane when the camera pans.
-    vec2 grid = isOrthographic
-      ? (viewPosition - viewMatrix[3].xy) * ${worldToBuffer(1).toFixed(1)} + 0.25
-      : gl_FragCoord.xy;
-    ivec2 pixel = ivec2(floor(grid));
-    int bayer = 4 * bayer2(pixel) + bayer2(pixel >> 1);
-    return (float(bayer) + 0.5) / 16.0 - 0.5;
   }
 `;
 
@@ -61,19 +47,17 @@ export const worldSurfaceFragment = /* glsl */ `
   // thresholds in units of irradiance, independent of the atlas colour.
   float light = PI * dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
   bool emissiveCell = cell.y == worldEmissiveRow;
-  worldNormalLight = vec4(normal * 0.5 + 0.5, max(clamp(light, 0.0, 1.0), 0.01));
-  // Flat lighting stays in one band, and hard cast-shadow jumps stay crisp.
-  float lightGradient = fwidth(light);
-  float bandWidth = lightGradient < 0.08 ? min(lightGradient * 2.0, 0.07) : 0.0;
-  float ditheredLight = light + lightBandDither(-vViewPosition.xy) * bandWidth;
-  outgoingLight = albedo;
+  // Alpha 1 marks emissive pixels for the glow pass.
+  worldNormalLight = vec4(normal * 0.5 + 0.5, emissiveCell ? 1.0 : clamp(light, 0.01, 0.99));
   if (emissiveCell) {
-    outgoingLight *= worldEmissiveBoost;
-  } else if (ditheredLight < 0.65) {
-    vec3 tint = worldAtlasSample(worldShadowCell, vec2(0.0));
-    outgoingLight = ditheredLight < 0.30
-      ? mix(albedo * 0.65, tint, 0.25)
-      : mix(albedo * 0.82, tint, 0.10);
+    outgoingLight = albedo * worldEmissiveBoost;
+  } else {
+    // Toon ramp (D30): the warm shadow colour blends into albedo, then the
+    // brightest light lifts toward the warm sunlit swatch.
+    vec3 shade = mix(albedo * 0.7, worldAtlasSample(worldShadowCell, vec2(0.0)), 0.2);
+    outgoingLight = mix(shade, albedo, smoothstep(0.16, 0.74, light));
+    vec3 warm = worldAtlasSample(worldWarmCell, vec2(0.0));
+    outgoingLight = mix(outgoingLight, outgoingLight * warm * 1.12, smoothstep(0.78, 1.0, light) * 0.6);
   }
 
   #ifdef USE_FOG
@@ -89,6 +73,7 @@ export const worldSurfaceFragment = /* glsl */ `
     if (fogBand > 0.0) {
       outgoingLight = mix(outgoingLight, worldAtlasSample(worldFogCell, vec2(0.0)), fogBand);
     }
+    if (fogBand == 1.0) worldNormalLight = vec4(0.0);
   #endif
   #include <opaque_fragment>
 `;

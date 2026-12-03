@@ -14,6 +14,19 @@ export const postFragmentShader = /* glsl */ `
   uniform mat4 projectionInverse;
   uniform bool perspective;
   uniform bool outlines;
+  #ifdef BLOOM
+    uniform sampler2D bloomTexture;
+    uniform float bloomStrength;
+  #endif
+  #ifdef GRADE_ADJUST
+    uniform float gradeSaturation;
+    uniform float gradeWarmth;
+    uniform vec2 warmUv;
+  #endif
+  #ifdef LAB_SKY
+    uniform vec3 skyUp;
+    uniform vec2 skySwatches[4];
+  #endif
   out vec4 postColor;
 
   const ivec2 neighbors[4] = ivec2[4](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1));
@@ -78,8 +91,8 @@ export const postFragmentShader = /* glsl */ `
       }
     }
 
-    if (outerEdge) color.rgb = mix(darkest, texture(atlas, outlineUv).rgb, 0.68);
-    else if (innerEdge) color.rgb = mix(color.rgb, texture(atlas, highlightUv).rgb, 0.22);
+    if (outerEdge) color.rgb = mix(darkest, texture(atlas, outlineUv).rgb, 0.55);
+    else if (innerEdge) color.rgb = mix(color.rgb, texture(atlas, highlightUv).rgb, 0.14);
     return color;
   }
 
@@ -87,9 +100,33 @@ export const postFragmentShader = /* glsl */ `
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     vec4 color = readSceneColor(pixel);
     if (outlines) color = addOutlines(pixel, color);
+    #ifdef LAB_SKY
+      if (color.a == 0.0) {
+        ivec2 size = textureSize(sceneColor, 0);
+        vec3 ray = normalize(viewPosition(pixel, 1.0, size));
+        float elevation = dot(ray, skyUp);
+        float dither = float((pixel.x ^ pixel.y) & 1) * 0.014;
+        int band = int(clamp(floor((elevation + dither) * 20.0), 0.0, 3.0));
+        color = vec4(texture(atlas, skySwatches[band]).rgb, 1.0);
+      }
+    #endif
+
+    #ifdef BLOOM
+      vec3 glow = texture(bloomTexture, (vec2(pixel) + 0.5) / vec2(textureSize(sceneColor, 0))).rgb * bloomStrength;
+      // Composite premultiplied, so glow also shows over transparent pixels.
+      vec3 premultiplied = color.rgb * color.a + glow;
+      color.a = max(color.a, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0));
+      color.rgb = premultiplied / max(color.a, 1.0 / 255.0);
+    #endif
 
     float lutSize = float(textureSize(colorLut, 0).x);
     vec3 lutUv = (clamp(color.rgb, 0.0, 1.0) * (lutSize - 1.0) + 0.5) / lutSize;
-    postColor = vec4(texture(colorLut, lutUv).rgb * color.a, color.a);
+    vec3 graded = texture(colorLut, lutUv).rgb;
+    #ifdef GRADE_ADJUST
+      graded = mix(vec3(dot(graded, luma)), graded, gradeSaturation);
+      vec3 warm = texture(atlas, warmUv).rgb;
+      graded *= mix(vec3(1.0), warm / max(warm.r, max(warm.g, warm.b)), gradeWarmth);
+    #endif
+    postColor = vec4(graded * color.a, color.a);
   }
 `;

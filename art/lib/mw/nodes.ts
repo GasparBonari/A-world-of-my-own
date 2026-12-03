@@ -12,7 +12,8 @@ export type Finish =
   | { sourceColor: Vec3 };
 
 export type Triangle = [Vector3, Vector3, Vector3];
-export type Face = { vertices: Triangle; finish: Finish };
+// `smooth` faces share averaged normals with coincident smooth faces on export.
+export type Face = { vertices: Triangle; finish: Finish; smooth?: boolean };
 export type ModelNode = {
   name: string;
   parent: ModelNode | null;
