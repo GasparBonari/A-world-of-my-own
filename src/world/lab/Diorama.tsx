@@ -5,14 +5,18 @@ import { useLayoutEffect, useMemo } from "react";
 import { Float32BufferAttribute, Mesh, type BufferGeometry, type Material, type Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { loadModel } from "../assets/loadModel";
+import { readModelColliders } from "../assets/modelColliders";
+import { createColliderIndex, type Collider } from "../collision/colliders";
+import type { InputIntent } from "../engine/inputIntent";
 import type { Atlas } from "../materials/atlas";
 import { createAtlasGeometry, type AtlasFace, type Point3 } from "../materials/atlasGeometry";
+import { Player } from "../player/Player";
 import { createOceanV1 } from "../water/oceanV1";
 import { DioramaCamera } from "./DioramaCamera";
-import { cabinPosition, character, placements } from "./dioramaLayout";
+import { cabinPosition, placements, playerSpawn, sampleDioramaPlayerGround, solidPropRadii } from "./dioramaLayout";
 import { dioramaHeight, shore, terrainFaces } from "./dioramaTerrain";
 
-const models = ["cabin", ...new Set(placements.map(([name]) => name))];
+const models = ["cabin", "character", ...new Set(placements.map(([name]) => name))];
 
 function mergeStaticModels(meshes: readonly Mesh[]) {
   const sources = meshes.map((mesh) => {
@@ -61,11 +65,11 @@ type DioramaProps = {
   material: Material;
   focus: Vector3;
   view: number;
-  inputPreview?: boolean;
+  onInput?: (intent: InputIntent) => void;
   reducedMotion: () => boolean;
 };
 
-export function Diorama({ atlas, material, focus, view, inputPreview, reducedMotion }: DioramaProps) {
+export function Diorama({ atlas, material, focus, view, onInput, reducedMotion }: DioramaProps) {
   const files = useGLTF(models.map((name) => `/assets/gen/models/${name}.glb`), false);
   const cabin = useMemo(() => {
     const model = loadModel(files[0].scene, material);
@@ -76,24 +80,31 @@ export function Diorama({ atlas, material, focus, view, inputPreview, reducedMot
     model.updateMatrixWorld(true);
     return model;
   }, [files, material]);
-  const geometry = useMemo(() => {
+  const { geometry, world } = useMemo(() => {
     const meshes: Mesh[] = [];
+    const colliders: Collider[] = readModelColliders(cabin);
     for (const [name, x, z, scale, rotation, groundOffset = -0.15] of placements) {
       const instance = files[models.indexOf(name)].scene.clone();
       instance.position.set(x, dioramaHeight(x, z) + groundOffset, z);
       instance.scale.setScalar(scale);
       instance.rotation.y = rotation;
-      instance.updateMatrixWorld(true);
+      const authored = readModelColliders(instance);
+      colliders.push(...authored);
+      const radius = solidPropRadii[name];
+      if (!authored.length && radius) colliders.push({ shape: "circle", x, z, radius: radius * scale });
       instance.traverse((object) => {
         if (object instanceof Mesh) meshes.push(object);
       });
     }
     return {
-      props: mergeStaticModels(meshes),
-      ground: createAtlasGeometry(atlas, [...terrainFaces, ...meadowDetails()]),
-      water: createOceanV1(atlas, shore),
-    } satisfies Record<string, BufferGeometry>;
-  }, [atlas, files]);
+      geometry: {
+        props: mergeStaticModels(meshes),
+        ground: createAtlasGeometry(atlas, [...terrainFaces, ...meadowDetails()]),
+        water: createOceanV1(atlas, shore),
+      } satisfies Record<string, BufferGeometry>,
+      world: { nearby: createColliderIndex(colliders), sampleGround: sampleDioramaPlayerGround },
+    };
+  }, [atlas, cabin, files]);
   useLayoutEffect(() => () => {
     Object.values(geometry).forEach((part) => part.dispose());
   }, [geometry]);
@@ -104,12 +115,12 @@ export function Diorama({ atlas, material, focus, view, inputPreview, reducedMot
       <mesh geometry={geometry.props} material={material} castShadow receiveShadow />
       <mesh geometry={geometry.ground} material={material} castShadow receiveShadow />
       <mesh geometry={geometry.water} material={material} receiveShadow />
+      <Player scene={files[1].scene} material={material} spawn={playerSpawn} world={world}
+        reducedMotion={reducedMotion} onInput={onInput} />
       <DioramaCamera
         cabin={cabin}
-        character={character}
         focus={focus}
         view={view}
-        keyboardPan={!inputPreview}
         reducedMotion={reducedMotion}
       />
     </>

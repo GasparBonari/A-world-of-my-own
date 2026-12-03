@@ -328,7 +328,7 @@ on top until the owner approves it (1.8).
   - Accept: unit tests for intent merging. Works with keyboard and touch
     emulation.
 
-- [ ] **2.4 Controller & collision**
+- [x] **2.4 Controller & collision**
   - Files: `src/world/player/controller.ts`, `src/world/collision/{colliders,resolve}.ts`
     (+ tests), `src/world/player/Player.tsx`, `src/state/playerStore.ts`
   - Do: per ARCHITECTURE → Player. Use the diorama ground and the cabin's
@@ -582,3 +582,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 2.1 refined the character's joint overlap and rest pose, verified all 16 joints, and added lab sliders for inspecting each axis at ±60°. Reviewed the four views at the 29 px reference scale.
 - 2026-12-03 — 2.2 added special-node parsing and combined the character's rigid parts into one skinned mesh. The lab plays idle, walk and run at 12 fps and can hold a selected frame for review (D33).
 - 2026-12-03 — 2.3 added camera-relative keyboard and touch input, a coarse-pointer joystick with Run and Interact controls, and a diorama readout for verifying input (D34).
+- 2026-12-03 — 2.4 made the lab diorama walkable with speed-based poses, collision sliding, cabin stair and wall handling, and slope and water limits (D35).

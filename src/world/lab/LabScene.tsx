@@ -2,12 +2,13 @@
 
 import { useGLTF, useProgress } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Box3, Float32BufferAttribute, GridHelper, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
 import palette from "../../../art/palette/palette.json";
 import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { loadModel } from "../assets/loadModel";
+import type { InputIntent } from "../engine/inputIntent";
 import { Sun } from "../environment/Sun";
 import { goldenHour } from "../environment/timeOfDay";
 import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
@@ -139,6 +140,8 @@ function LabStage({ children, diorama, inputPreview, perspective, view, ...previ
   }), [atlas, explore, preset]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   const focus = useMemo(() => new Vector3(), []);
+  const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
+  const reportInput = useCallback((intent: InputIntent) => inputReadout.current?.(intent), []);
   const reducedMotion = useMemo(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     return () => {
@@ -155,9 +158,9 @@ function LabStage({ children, diorama, inputPreview, perspective, view, ...previ
       {explore && <fog attach="fog" args={[palette.sky[3], 24, 82]} />}
       <Sun preset={preset} focus={focus} />
       {diorama
-        ? <Diorama {...shared} view={view} inputPreview={inputPreview} />
+        ? <Diorama {...shared} view={view} onInput={inputPreview ? reportInput : undefined} />
         : <LabPreview {...preview} {...shared} view={view} />}
-      <DebugOverlay inputPreview={inputPreview} />
+      <DebugOverlay inputListenerRef={inputPreview ? inputReadout : undefined} />
       {children}
     </>
   );

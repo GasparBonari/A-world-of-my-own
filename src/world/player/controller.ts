@@ -1,0 +1,65 @@
+import type { PlayerState } from "../../state/playerStore";
+import type { ColliderIndex, PointXZ } from "../collision/colliders";
+import { resolveMovement } from "../collision/resolve";
+
+const radius = 0.35;
+const walkSpeed = 3.5;
+const runSpeed = 6.5;
+const acceleration = 22;
+const friction = 28;
+const maxSlope = 50 * Math.PI / 180;
+const maxWaterDepth = 0.4;
+const maxStepHeight = 0.2;
+
+export type Ground = { height: number; slope: number };
+export type SampleGround = (x: number, z: number) => Ground | undefined;
+export type PlayerSpawn = Pick<PlayerState, "position" | "facing">;
+export type PlayerWorld = { sampleGround: SampleGround; nearby: ColliderIndex };
+type MoveIntent = { move: PointXZ; run: boolean };
+
+export function createPlayerState(spawn: PlayerSpawn): PlayerState {
+  return { ...spawn, velocity: { x: 0, z: 0 }, state: "idle" };
+}
+
+export function stepPlayer(
+  player: PlayerState,
+  { move, run }: MoveIntent,
+  { sampleGround, nearby }: PlayerWorld,
+  delta: number,
+  reducedMotion = false,
+): PlayerState {
+  const dt = Math.min(delta, 0.1);
+  if (dt <= 0) return player;
+
+  const speed = run ? runSpeed : walkSpeed;
+  const dx = move.x * speed - player.velocity.x;
+  const dz = move.z * speed - player.velocity.z;
+  const change = Math.hypot(dx, dz);
+  const rate = move.x || move.z ? acceleration : friction;
+  const blend = change > 0 ? Math.min(1, rate * dt / change) : 1;
+  const distance = {
+    x: (player.velocity.x + dx * blend) * dt,
+    z: (player.velocity.z + dz * blend) * dt,
+  };
+  if (!distance.x && !distance.z && player.state === "idle") return player;
+
+  let height = player.position.y;
+  const position = resolveMovement(player.position, distance, radius, nearby, (to) => {
+    const ground = sampleGround(to.x, to.z);
+    if (!ground || ground.height < -maxWaterDepth || ground.slope > maxSlope ||
+      ground.height - height > maxStepHeight) return false;
+    height = ground.height;
+    return true;
+  });
+  const velocity = { x: (position.x - player.position.x) / dt, z: (position.z - player.position.z) / dt };
+  const actualSpeed = Math.hypot(velocity.x, velocity.z);
+  const state = actualSpeed < 0.12 ? "idle" : actualSpeed > 4.2 ? "run" : "walk";
+  let facing = player.facing;
+  if (state !== "idle") {
+    const difference = Math.atan2(velocity.x, velocity.z) - facing;
+    const turn = Math.atan2(Math.sin(difference), Math.cos(difference));
+    facing += turn * (reducedMotion ? 1 : 1 - Math.exp(-18 * dt));
+  }
+
+  return { position: { x: position.x, y: height, z: position.z }, velocity, facing, state };
+}

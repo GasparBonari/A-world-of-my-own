@@ -6,6 +6,7 @@ export const movementKeys = {
 } as const;
 
 export type CameraForward = { x: number; z: number };
+export type InputIntent = ReturnType<typeof mergeInput>;
 
 type InputSources = {
   keys: ReadonlySet<string>;

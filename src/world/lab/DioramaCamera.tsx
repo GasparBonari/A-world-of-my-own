@@ -5,6 +5,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { Box3, Mesh, PerspectiveCamera, Ray, Vector3, type Object3D } from "three";
 import { dimetric } from "../engine/cameraPresets";
 import { LabCameraPan } from "./LabCameraPan";
+import { playerSpawn } from "./dioramaLayout";
 import { dioramaHeight } from "./dioramaTerrain";
 
 const degrees = Math.PI / 180;
@@ -13,17 +14,18 @@ const orbitDistance = 8.6;
 
 type DioramaCameraProps = {
   cabin: Object3D;
-  character: readonly [x: number, z: number];
   focus: Vector3;
   view: number;
-  keyboardPan: boolean;
   reducedMotion: () => boolean;
 };
 
-export function DioramaCamera({ cabin, character, focus, view, keyboardPan, reducedMotion }: DioramaCameraProps) {
+export function DioramaCamera({ cabin, focus, view, reducedMotion }: DioramaCameraProps) {
   const camera = useThree((state) => state.camera);
   const perspective = camera instanceof PerspectiveCamera;
-  const target = useMemo(() => new Vector3(character[0], dioramaHeight(...character) + 1.36, character[1]), [character]);
+  const target = useMemo(() => {
+    const { x, y, z } = playerSpawn.position;
+    return new Vector3(x, y + 1.36, z);
+  }, []);
   const angles = useRef({ yaw: 0, pitch: 0 });
   const orbit = useMemo(() => {
     const cabinBounds: Box3[] = [];
@@ -79,7 +81,7 @@ export function DioramaCamera({ cabin, character, focus, view, keyboardPan, redu
       focus={focus}
       anchor={perspective ? target : overviewAnchor}
       orbit={perspective ? updateOrbit : undefined}
-      keyboard={keyboardPan}
+      keyboard={false}
       reducedMotion={reducedMotion}
     />
   );

@@ -1,4 +1,5 @@
 import type { AtlasFace, Point3 } from "../materials/atlasGeometry";
+import type { SampleGround } from "../player/controller";
 
 // The two front vertices on each ring leave room for the footpath and divide
 // the beach into banks. The remaining shore is a steep, broken rock shelf.
@@ -111,13 +112,23 @@ export const terrainFaces: readonly AtlasFace[] = [
   })),
 ];
 
-export function dioramaHeight(x: number, z: number) {
-  for (const { points: [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] } of terrainFaces) {
-    const area = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+const groundTriangles = terrainFaces.map(({ points }) => {
+  const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] = points;
+  const area = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+  const riseX = (ay - cy) * (bz - cz) + (by - cy) * (cz - az);
+  const riseZ = (ay - cy) * (cx - bx) + (by - cy) * (ax - cx);
+  return { points, area, slope: Math.atan2(Math.hypot(riseX, riseZ), Math.abs(area)) };
+});
+
+export const sampleDioramaGround: SampleGround = (x, z) => {
+  for (const { points: [[ax, ay, az], [bx, by, bz], [cx, cy, cz]], area, slope } of groundTriangles) {
     const a = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / area;
     const b = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / area;
     const c = 1 - a - b;
-    if (a >= -1e-8 && b >= -1e-8 && c >= -1e-8) return a * ay + b * by + c * cy;
+    if (a >= -1e-8 && b >= -1e-8 && c >= -1e-8) return { height: a * ay + b * by + c * cy, slope };
   }
-  return 0;
+};
+
+export function dioramaHeight(x: number, z: number) {
+  return sampleDioramaGround(x, z)?.height ?? 0;
 }

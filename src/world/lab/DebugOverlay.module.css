@@ -30,11 +30,13 @@
   gap: 0.375rem;
 }
 
-.inputCamera {
-  inset-block: 4.5rem auto;
+@media (pointer: coarse) {
+  .dioramaCamera {
+    inset-block: 4.5rem auto;
+  }
 }
 
-.inputReadout {
+.inputReadout .readout {
   margin-block-start: 0;
 }
 
@@ -72,7 +74,8 @@
     inset-block-start: 2.5rem;
   }
 
-  .inputCamera {
+  .dioramaCamera {
     inset-block-start: 6rem;
+    inset-block-end: auto;
   }
 }

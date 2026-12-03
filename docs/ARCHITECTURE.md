@@ -106,7 +106,8 @@ src/
   state/
     settingsStore.ts  worldStore.ts      ✅ reduced motion preference, world loading state
     inputStore.ts                        ✅ touch movement, run toggle and interact press
-    uiStore.ts  playerStore.ts  interactionStore.ts  🔲
+    playerStore.ts                       ✅ player position, velocity, facing and pose
+    uiStore.ts  interactionStore.ts      🔲
   world/
     WorldMount.tsx  WorldMount.module.css ✅ WebGL2 detection, dynamic import, loading and fallback
                                          🔲 lite mode
@@ -133,13 +134,14 @@ src/
                   Ocean.tsx              🔲
     assets/       loadModel.ts              ✅ assign the shared material to model instances
                   nodeNames.ts  nodeNames.test.ts  ✅ parse special model node names
+                  modelColliders.ts  modelColliders.test.ts  ✅ read positioned collider nodes
     props/        Prop.tsx  InstancedProps.tsx  🔲
     locations/    Cabin.tsx  Beach.tsx  …  🔲
     layout/       world.ts               🔲 placement of locations, props, spawns (data)
     player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
                   poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk and run at 12 fps
-                  Player.tsx  controller.ts  🔲
-    collision/    colliders.ts  resolve.ts  🔲 pure TS
+                  Player.tsx  controller.ts  controller.test.ts  ✅ movement and pose playback
+    collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
     interaction/  registry.ts  Interactables.tsx  🔲
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   LabCameraPan.tsx       ✅ lab-only camera panning
@@ -172,20 +174,19 @@ src/
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
 | `/lab` | Dev-only viewer. `?model=<name>` renders one model on a ground plane sized to its rotating footprint (minimum 4 × 4 m). `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
 
-`/lab?scene=diorama` shows the 30 × 30 m look-spike island. Arrow keys or
-pointer drag pan, Q/E rotate in 90° steps, and Z toggles zoom on viewports
-at least 700 CSS px wide. An explicit `scale` overrides both zoom settings.
-Buttons mirror the rotate and zoom keys. `view=0…3` and `zoom=out` set the
-initial view and zoom for repeatable screenshots. `cam=persp` switches to an
-8.6 m orbit around the character, initially pitched down by 13°. It accepts
-pointer drag or arrow keys and pulls in when its sightline crosses a cabin
-mesh's bounds.
+`/lab?scene=diorama` shows the playable 30 × 30 m look-spike island. WASD
+and arrows move relative to the camera. Shift runs. Coarse pointers get the
+joystick, Run toggle and Interact button. Pointer drag pans the camera, Q
+rotates left by 90°, and the camera buttons rotate in either direction.
+Z toggles zoom on viewports at least 700 CSS px wide. An explicit `scale`
+overrides both zoom settings. `view=0…3` and `zoom=out` set the initial view
+and zoom for repeatable screenshots. `cam=persp` switches to an 8.6 m orbit
+around the spawn, initially pitched down by 13°. Pointer drag orbits, with a
+push-in when its sightline crosses a cabin mesh's bounds.
 
-Add `&input=1` to the diorama to inspect the merged movement in world X/Z,
-run state and counts for interact and Esc. WASD and the arrows report
-movement. E, Enter and Space report interact. Use the camera buttons to
-change the view and pointer drag to pan or orbit. On coarse pointers the
-preview shows a joystick, Run toggle and Interact button.
+Add `&input=1` to inspect input direction and the run flag, player position
+and pose, and the counts for Interact (E, Enter, Space or the touch button)
+and Esc.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -242,7 +243,7 @@ are no empty required fields. Until the owner fills them in, files contain
 | `uiStore` | `panel: SectionId \| null`, `heroDismissed`, `menuOpen`, `open(id)`, `close()` | no |
 | `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `audio: boolean`, `preferredCamera: "diorama" \| "explore"` | localStorage |
 | `worldStore` | `status: "idle" \| "loading" \| "ready" \| "failed" \| "unsupported"`, `progress`, `travelTo(locationId)` request, camera `cameraMode: "diorama" \| "explore"`, `view: 0 \| 1 \| 2 \| 3` and `zoom: -1 \| 0` with `rotate(±1)` / `setZoom()` / `setCameraMode()` | no |
-| `playerStore` | `position`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
+| `playerStore` | `position`, `velocity`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()` | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
 
@@ -585,13 +586,16 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   world X/Z using the camera's horizontal heading. Interact and Esc are
   consumed on read. Click/tap targeting is planned with interactables.
 - **Controller** (`controller.ts`, pure): acceleration and friction, walk ~3.5
-  u/s and run ~6.5 u/s *(tune)*, turn smoothing, `y = heightAt(x,z)`,
-  blocked where slope is above the limit or water depth is over 0.4 *(tune)*.
-  Tap-to-target steers straight with collision sliding (A* on a coarse grid
-  only if it proves necessary).
+  u/s and run ~6.5 u/s *(tune)*, turn smoothing and ground sampling for Y.
+  Blocks slopes steeper than 50°, water deeper than 0.4 m, and upward steps
+  over 0.2 m *(tune)*. The lab samples its mesh triangles, deck and stair
+  tops. Tap-to-target arrives with interactions and steers straight with
+  collision sliding (A* on a coarse grid only if it proves necessary).
 - **Collision** (`collision/`, pure): circle player (r ≈ 0.35) vs circles and
   oriented boxes on the XZ plane, resolved by penetration push-out with
-  sliding, against a spatial hash of static colliders.
+  sliding, against a spatial hash of static colliders. Each movement substep
+  is at most half the player's radius. `modelColliders.ts` reads collider
+  transforms from placed GLBs.
 - **Character** (`character.ts`): takes the decoded `character.glb` scene,
   builds a bone hierarchy from `j_*` nodes and merges the rigid parts into
   one `SkinnedMesh` with both atlas UV sets. Each vertex is weighted 1.0 to
@@ -599,8 +603,8 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - **Poses** (`poses/*.ts`): looping keyframes are indexed by frame and carry
   local Euler angles in degrees and an optional vertical root offset.
   `poseSampler.ts` interpolates the authored keys and holds each sample for
-  a **12 fps** step. The lab selects idle, walk or run. The controller will
-  select movement poses in 2.4.
+  a **12 fps** step. The player selects idle, walk or run from its resolved
+  speed. Reduced motion holds the idle pose and turns the player instantly.
 
 ## Interaction (`world/interaction`)
 
@@ -702,6 +706,11 @@ triangles on medium, and 5 draw calls and 2,390 triangles on low, including
 shadows and post. The character takes one scene draw and one shadow draw.
 The source model is 1,192 triangles against its 1,200-triangle budget.
 
+Playable diorama (2.4): 44 draw calls and 36,230 triangles across the
+reviewed medium views, including zoom-out and perspective. Low uses 39 draw
+calls and 36,220 triangles. The animated player adds one scene draw and one
+shadow draw after moving out of the merged static props.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -758,6 +767,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D35 | **Make movement the diorama lab default in 2.4.** Use the rendered terrain triangles, deck and stair heights from the lab layout, and transformed GLB colliders. The layout supplies circle footprints for unmarked trunks and large boulders. Keep the optional input readout and reserve E for Interact. | Tests walking, sliding and entering the cabin in the existing scene. Pointer drag and the camera buttons keep the fixed lab camera usable until 2.5. |
 | D34 | **Use an opt-in diorama input readout in 2.3.** In this preview the arrows report movement and E reports interaction. Camera buttons and pointer drag still exercise the camera. | The lab can verify the same intent that 2.4 will consume, across both camera projections, before player movement and collision exist. |
 | D33 | **Author character keyframes on the 12 fps timeline.** Keyframes specify Euler offsets from rest and may move the root vertically in metres. | The sampler and lab can address the same integer frame, and the walk and run can express foot contact and lift while the player's world position stays fixed. |
 | D32 | **Bring the segmented character's rest pose into the look spike** (1.7h). Step 2.1 verifies joint clearance on this model. | Gaspar can review the likeness at game scale during look approval. |

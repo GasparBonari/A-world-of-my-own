@@ -65,7 +65,7 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
     function keyDown(event: KeyboardEvent) {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
       const key = event.key.toLowerCase();
-      if (key === "q" || (key === "e" && !inputPreview)) {
+      if (key === "q" || (key === "e" && !diorama)) {
         event.preventDefault();
         rotate(key === "q" ? -1 : 1);
       }
@@ -77,7 +77,7 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
 
     window.addEventListener("keydown", keyDown);
     return () => window.removeEventListener("keydown", keyDown);
-  }, [canZoom, characterPreview, diorama, inputPreview, rotate, toggleZoom]);
+  }, [canZoom, characterPreview, diorama, rotate, toggleZoom]);
 
   if (!diorama && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
 
@@ -124,12 +124,12 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
       )}
       {(diorama || characterPreview) && (
         <div
-          className={inputPreview ? `${styles.camera} ${styles.inputCamera}` : styles.camera}
+          className={diorama ? `${styles.camera} ${styles.dioramaCamera}` : styles.camera}
           role="group"
           aria-label="Lab camera"
         >
           <button type="button" onClick={() => rotate(-1)}>Rotate left (Q)</button>
-          <button type="button" onClick={() => rotate(1)}>{inputPreview ? "Rotate right" : "Rotate right (E)"}</button>
+          <button type="button" onClick={() => rotate(1)}>{diorama ? "Rotate right" : "Rotate right (E)"}</button>
           {canZoom && (
             <button type="button" aria-pressed={isZoomedOut} onClick={toggleZoom}>
               Zoom out (Z)
@@ -137,7 +137,7 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
           )}
         </div>
       )}
-      {inputPreview && ready && <div className={styles.inputTouchControls}>{touchControls}</div>}
+      {diorama && ready && <div className={styles.inputTouchControls}>{touchControls}</div>}
     </>
   );
 }
