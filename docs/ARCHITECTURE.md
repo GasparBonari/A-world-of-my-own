@@ -83,7 +83,7 @@ scripts/
   screenshot.ts                          ✅ Playwright screenshot of a dev URL
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
-    models/*.glb                         ✅ generated bench, cabin, vegetation, rock and placeholder character
+    models/*.glb                         ✅ generated cabin, fence, planters, flowers, vegetation, rocks, bench and placeholder character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   cv.pdf                                 🔲 owner
 src/
@@ -139,6 +139,7 @@ src/
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   LabCameraPan.tsx       ✅ lab-only camera panning
                   Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
+                  dioramaLayout.ts       ✅ diorama scenery placements
   games/                                 🔲 later: core/, snowboard/, surf/
   audio/                                 🔲 later
 ```
@@ -261,10 +262,11 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
   `useFrame` with priority 1). `toneMapping = NoToneMapping`. Textures are
   sRGB and output is sRGB.
 - The orthographic frustum height in world units is `bufferH / PPU`.
-- Lab close-up uses `s + 1` on viewports at least 700 CSS px wide. Zoom-out
-  uses the fitted scale `s`. At DPR 1 and medium quality, 1280 × 720 uses
-  429 × 242 close up and 642 × 362 zoomed out. 1920 × 1080 close up uses
-  482 × 272 and 390 × 844 uses 197 × 424. Each uses 16 PPU.
+- Lab close-up adds one full-size scale step on viewports at least 700 CSS
+  px wide. Zoom-out uses the fitted scale. At DPR 1 and medium quality,
+  1280 × 720 uses a 642 × 362 buffer at 24 PPU close up, and 1282 × 722 at
+  32 PPU zoomed out. The 1920 × 1080 close-up is 962 × 542 at 32 PPU and
+  the 390 × 844 portrait view is 392 × 846 at 32 PPU.
 - **The pipeline is camera-agnostic.** The explore camera (perspective) uses
   steps 1, 3, 4, 5 and 6 unchanged, without snapping. Outlines linearise depth
   for perspective. Beyond ~25 units *(tune)* the material fades detail tiles
@@ -641,6 +643,11 @@ close-up, including shadows, the 5 glow passes and both fullscreen draws.
 Low uses 37 draw calls. Medium and high fill four times the buffer pixels of
 the old look (half-size pixels), plus a device/6 glow target. Re-measure frame
 rate on hardware in 6.2.
+
+Diorama density and shoreline (1.7f): the lab overlay shows 42 draw calls
+and 34,518 triangles on medium, including shadows and post, across the
+close-up, zoomed-out and perspective views. Low shows 37 draw calls and
+34,508 triangles. The generated GLBs and atlas total 223,169 bytes.
 
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per

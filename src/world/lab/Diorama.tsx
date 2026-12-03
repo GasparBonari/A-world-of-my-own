@@ -9,37 +9,10 @@ import type { Atlas } from "../materials/atlas";
 import { createAtlasGeometry, type AtlasFace, type Point3 } from "../materials/atlasGeometry";
 import { createOceanV1 } from "../water/oceanV1";
 import { DioramaCamera } from "./DioramaCamera";
+import { cabinPosition, character, placements } from "./dioramaLayout";
 import { dioramaHeight, shore, terrainFaces } from "./dioramaTerrain";
 
-const cabinPosition = [0, 1.65, -2.05] as const;
-const character = [2.78, 4.65] as const;
-
-const models = [
-  "cabin", "tree_pine", "tree_broadleaf", "palm", "rock", "character_placeholder",
-  "bush", "bush_flowers_red", "bush_flowers_gold",
-];
-const placements = [
-  ["tree_pine", -7.3, -7.75, 1.12, 0.3],
-  ["tree_pine", -4.1, -8.65, 0.89, -0.5],
-  ["tree_pine", 3.75, -9.05, 0.98, 1.4],
-  ["tree_broadleaf", -8.0, -3.2, 1.08, -0.3],
-  ["tree_broadleaf", 0.0, -8.0, 0.88, 2.4],
-  ["tree_broadleaf", 7.7, -5.3, 0.98, 0.72],
-  ["palm", -6.25, 7.85, 0.84, 0.8],
-  ["palm", 10.1, 6.7, 0.78, 0.7],
-  ["rock", 6.9, 6.95, 1.08, 0.7],
-  ["rock", -9.15, 8.9, 0.91, -0.8],
-  ["character_placeholder", ...character, 1, 0.62],
-  ["bush_flowers_red", -3.7, 2.7, 1.05, 0.4],
-  ["bush", 5.4, 1.9, 1.1, 1.2],
-  ["bush_flowers_gold", -0.2, 5.5, 0.9, 2.1],
-  ["bush_flowers_red", 4.5, 6.1, 0.95, -0.6],
-  ["bush", 5.7, 7.7, 1.0, 0.3],
-  ["bush", -6.6, 1.4, 1.15, 2.6],
-  ["bush_flowers_gold", -5.3, 4.9, 1.0, -1.1],
-  ["bush", -2.2, -6.5, 1.1, 0.9],
-  ["bush_flowers_red", 4.9, -6.3, 1.0, 1.7],
-] as const;
+const models = ["cabin", ...new Set(placements.map(([name]) => name))];
 
 function mergeStaticModels(meshes: readonly Mesh[]) {
   const sources = meshes.map((mesh) => {
@@ -77,15 +50,6 @@ function meadowDetails() {
       const tuft: [Point3, Point3, Point3] = [[x - 0.11, y, z], [x + 0.12, y, z + 0.09], [x + 0.13, y + height, z + 0.06]];
       const cell = index % 4 === 1 ? "grass_1" : "grass_3";
       faces.push({ points: tuft, cell }, { points: [tuft[0], tuft[2], tuft[1]], cell });
-
-      if (index % 4 === 0) {
-        const bloom: [Point3, Point3, Point3] = [
-          [x, y + height - 0.035, z + 0.03], [x + 0.25, y + height + 0.03, z + 0.025],
-          [x + 0.13, y + height + 0.12, z + 0.11],
-        ];
-        const flower = index % 8 === 0 ? "roof_3" : "paper_3";
-        faces.push({ points: bloom, cell: flower }, { points: [bloom[0], bloom[2], bloom[1]], cell: flower });
-      }
     }
   }
 
@@ -113,9 +77,9 @@ export function Diorama({ atlas, material, focus, view, reducedMotion }: Diorama
   }, [files, material]);
   const geometry = useMemo(() => {
     const meshes: Mesh[] = [];
-    for (const [name, x, z, scale, rotation] of placements) {
+    for (const [name, x, z, scale, rotation, groundOffset = -0.15] of placements) {
       const instance = files[models.indexOf(name)].scene.clone();
-      instance.position.set(x, dioramaHeight(x, z) - (name === "character_placeholder" ? 0 : 0.15), z);
+      instance.position.set(x, dioramaHeight(x, z) + groundOffset, z);
       instance.scale.setScalar(scale);
       instance.rotation.y = rotation;
       instance.updateMatrixWorld(true);

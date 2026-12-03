@@ -273,7 +273,7 @@ on top until the owner approves it (1.8).
   - Accept: canopies read as puffy clumps with dark separations in the close-up,
     zoomed-out and orbit views. Every model stays within the `vegetation` budget.
 
-- [ ] **1.7f Diorama density & shoreline**
+- [x] **1.7f Diorama density & shoreline**
   - Do: per `cabin-exterior`: a rope-and-post fence along the path, boulder
     clusters along the shore and in the shallows, porch plants and small
     flowers. Pines with drooping tiers instead of cones.
@@ -569,3 +569,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 1.7c added a lab-only look comparison: pixel, HD pixel and soft stylised over the same diorama (D29).
 - 2026-12-03 — 1.7d adopted the owner's "HD pixel + soft light" look everywhere. It adds half-size pixels on medium and high, a smooth toon ramp, emissive glow, a warmer grade and `smooth()` normals baked into GLBs, and removes the look switch (D30).
 - 2026-12-03 — 1.7e rebuilt the broadleaf from smooth round clumps (new `sphere` primitive) and added bushes with red and gold flowers around the cabin.
+- 2026-12-03 — 1.7f framed the path with sagging rope fences, added terracotta porch planters and flower patches, scattered rounded boulder clusters from the banks into the shallows, and gave the pines drooping tiers. Reviewed all four views and perspective against `cabin-exterior`.
