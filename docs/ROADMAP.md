@@ -284,6 +284,12 @@ on top until the owner approves it (1.8).
     every shape boldly, including clump separations and props on grass.
   - Accept: before and after screenshots at medium and low, reviewed against all references.
 
+- [x] **1.7h Character likeness** (owner feedback)
+  - Do: replace the blocky diorama placeholder with the segmented character
+    from `character.webp`, prioritising the silhouette, hair, face and outfit.
+  - Accept: the model validates and reads at game scale in the lab and diorama.
+    Compare all four sides and the ground-level view with the reference.
+
 - [ ] **1.8 Look approval (owner)**
   - Review the diorama in the browser. (The look itself was chosen in 1.7d.) Feedback becomes changes to
     ART_DIRECTION and 1.7 is repeated (as `1.7b`, …) until approved. Record
@@ -295,8 +301,8 @@ on top until the owner approves it (1.8).
 
 - [ ] **2.1 Character model**
   - Files: `art/models/character.ts`, accessory models as needed
-  - Do: MODEL_BRIEF §7 with the owner's description (ART_DIRECTION →
-    Character) and the `character` reference.
+  - Do: verify the 1.7h model's joints against MODEL_BRIEF §7 and refine
+    the geometry where needed.
   - Accept: validation passes. Lab screenshots show a recognisable
     chibi at 29 px, with no gaps when joints rotate ±60° (lab joint debug
     sliders).
@@ -571,3 +577,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 1.7e rebuilt the broadleaf from smooth round clumps (new `sphere` primitive) and added bushes with red and gold flowers around the cabin.
 - 2026-12-03 — 1.7f framed the path with sagging rope fences, added terracotta porch planters and flower patches, scattered rounded boulder clusters from the banks into the shallows, and gave the pines drooping tiers. Reviewed all four views and perspective against `cabin-exterior`.
 - 2026-12-03 — 1.7g strengthened the one-buffer-pixel outlines around foliage clumps and props, extended them to low quality, and reviewed the before and after captures against all four references (D31).
+- 2026-12-03 — 1.7h replaced the diorama placeholder with Gaspar's rounded chibi model, with swept hair, a short mullet, a loose tee, olive cargo shorts and chunky sneakers. Reviewed the four turntable angles and in-scene captures against `character.webp` (D32).

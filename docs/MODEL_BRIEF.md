@@ -174,7 +174,7 @@ j_root (ground, between feet)
 - **Rest pose:** standing straight, arms down and slightly out (~10°), facing
   +Z. All joint rotations are zero in the rest pose. `_l` = the character's
   left (−X when facing +Z).
-- **Proportions:** total ≈ 1.8. Head (incl. hair) ≈ 0.6. Torso ≈ 0.5.
+- **Proportions:** total ≈ 1.8. Head (incl. hair) ≈ 0.7. Torso ≈ 0.5.
   Legs ≈ 0.6. Hands and feet slightly oversized.
 - Parts overlap a little at the joints so no gaps open when rotating ±60°.
 - Colours from `skin`, `hair`, `cloth`, `mustard`, `outline`… per the

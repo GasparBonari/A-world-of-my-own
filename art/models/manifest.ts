@@ -21,5 +21,5 @@ export const manifest: readonly ModelEntry[] = [
   { name: "bush", module: "bush", category: "vegetation", params: {} },
   { name: "bush_flowers_red", module: "bush", category: "vegetation", params: { flowers: 1, seed: 2 } },
   { name: "bush_flowers_gold", module: "bush", category: "vegetation", params: { flowers: 2, seed: 3 } },
-  { name: "character_placeholder", module: "character_placeholder", category: "character", params: {} },
+  { name: "character", module: "character", category: "character", params: {} },
 ];

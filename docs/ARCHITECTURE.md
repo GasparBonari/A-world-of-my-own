@@ -72,6 +72,7 @@ art/                                     ✅ asset SOURCES (not served)
   palette/tiles/*.tile.txt | *.png       ✅ 16×16 detail tiles (planks, shingles…)
   lib/mw/                                ✅ model helper library (geometry, paint, smooth shading, nodes, GLB document)
   models/*.ts                            ✅ one generator per model (or model family)
+    character.ts                         ✅ segmented exploration character
   models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
   vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
@@ -83,7 +84,7 @@ scripts/
   screenshot.ts                          ✅ Playwright screenshot of a dev URL
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
-    models/*.glb                         ✅ generated cabin, fence, planters, flowers, vegetation, rocks, bench and placeholder character
+    models/*.glb                         ✅ generated cabin, fence, planters, flowers, vegetation, rocks, bench and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   cv.pdf                                 🔲 owner
 src/
@@ -655,6 +656,11 @@ Bolder outlines (1.7g): the deferred production world scripts total 247.4 KB
 gzipped. Low adds the depth texture and normal-light attachment to its
 existing scene pass. The lab draw and triangle counts match 1.7f.
 
+Character likeness (1.7h): the diorama uses 42 draw calls and 36,230
+triangles on medium across the reviewed views, and 37 draw calls and 36,220
+triangles on low. The character is 1,192 triangles and 51,936 bytes. The
+atlas and generated models total 255,257 bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -711,6 +717,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D32 | **Bring the segmented character's rest pose into the look spike** (1.7h). Step 2.1 verifies joint clearance on this model. | Gaspar can review the likeness at game scale during look approval. |
 | D31 | **Keep one-buffer-pixel outlines on every tier** (1.7g). Classify occlusion edges using adjacent view-space tangent planes and use a stronger `outline_0` mix. | Foliage and small props read against busy surfaces, including at the low tier's full-size pixel scale. MRT and the existing post pass keep draw counts within budget. |
 | D30 | **Adopt the "HD pixel + soft light" look (1.7d, owner choice from the 1.7c comparison).** Medium and high render half-size pixels at the same framing. Light is a smooth toon ramp instead of 3 dithered bands. Emissive pixels glow, and the grade adds saturation and warmth per preset. Organic models opt into smooth normals with `smooth()`. Low keeps full-size pixels and no glow. Supersedes D29's switch. | Of the four looks compared against the references, only this one combines their crisp pixel edges, outlines and textures with smooth warm light and glowing lamps. Half-size pixels and no MSAA keep it near the old cost. Baking smooth normals into the GLBs keeps runtime code free of model rules. |
 | D29 | *(Superseded by D30; the switch and `looks.ts` were removed in 1.7d.)* **Lab-only look spike (1.7c): `?look=pixel|hd|soft|mix`.** One `Look` record in `engine/looks.ts` sets buffer resolution, light bands or a smooth ramp, foliage smoothing, tile filtering, emissive glow, MSAA and grade. Every look keeps the pixel look's framing. `pixel` is the default and renders byte-identically. | The owner rejected the strict pixel look against `island-overview`. Comparing real renders before rewriting ART_DIRECTION is cheaper. Once a direction is chosen, the losing paths and this switch are removed or promoted. |

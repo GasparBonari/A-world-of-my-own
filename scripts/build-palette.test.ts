@@ -41,13 +41,16 @@ describe("buildAtlas", () => {
       shadow_0: [12, 4],
       sky_0: [0, 5],
       sky_3: [3, 5],
+      olive_0: [4, 5],
+      olive_3: [7, 5],
       emissive_0: [0, 7],
       emissive_3: [3, 7],
       tile_tile00: [0, 8],
       tile_tile15: [15, 8],
       tile_tile16: [0, 9],
     });
-    expect(Object.keys(metadata.cells)).toHaveLength(82 + 17);
+    const swatchCount = Object.values(palette).flat().length;
+    expect(Object.keys(metadata.cells)).toHaveLength(swatchCount + Object.keys(tiles).length);
     expect(cellPixel(image, 15, 0, 15, 15)).toBe("b8b2b5ff");
     expect(cellPixel(image, 3, 7)).toBe("fff3c4ff");
     expect(cellPixel(image, 4, 7)).toBe("00000000");

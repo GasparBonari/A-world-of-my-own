@@ -14,7 +14,7 @@ export const placements: readonly Placement[] = [
   ["tree_broadleaf", 7.7, -5.3, 0.98, 0.72],
   ["palm", -6.25, 7.85, 0.84, 0.8],
   ["palm", 10.1, 6.7, 0.78, 0.7],
-  ["character_placeholder", ...character, 1, 0.62, 0],
+  ["character", ...character, 1, 0.62, 0],
   ["bush_flowers_red", -3.7, 2.7, 1.05, 0.4],
   ["bush", 5.4, 1.9, 1.1, 1.2],
   ["bush_flowers_gold", -0.2, 5.5, 0.9, 2.1],

@@ -167,6 +167,7 @@ Look-spike values:
 | `outline` | `#2a1f2d` | — | — | — | character outline, darkest accents |
 | `shadow` | `#5a3a5e` | — | — | — | dusky violet lighting tint |
 | `sky` | `#8e79aa` | `#b281a2` | `#d68e95` | `#e6b29a` | violet zenith through peach horizon |
+| `olive` | `#383321` | `#584b2e` | `#71633c` | `#938254` | cargo shorts |
 
 Rules:
 - **Base colours come from the palette.** Lighting, outlines and grading
@@ -274,10 +275,11 @@ every surface:
 
 ## Character
 
-A chibi version of Gaspar, about 1.8 units tall (≈ 29 px). The head is about
-⅓ of the height. Big readable hair, simple face (2 px eyes), 
-short legs, chunky feet and hands. Silhouette first: you should
-recognise him at 29 px from hair, outfit colours and posture.
+A chibi version of Gaspar, about 1.8 units tall (≈ 29 px). The head
+including the hair occupies a little over a third of the height. Use rounded
+cheeks, a swept fringe with distinct tapered locks, a small smile, short legs,
+and chunky feet and hands. At game scale the fringe, cream tee and dark
+backpack should anchor the silhouette.
 
 ### Character Appearance
 
