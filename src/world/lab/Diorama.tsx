@@ -65,11 +65,12 @@ type DioramaProps = {
   material: Material;
   focus: Vector3;
   view: number;
+  perspective: boolean;
   onInput?: (intent: InputIntent) => void;
   reducedMotion: () => boolean;
 };
 
-export function Diorama({ atlas, material, focus, view, onInput, reducedMotion }: DioramaProps) {
+export function Diorama({ atlas, material, focus, view, perspective, onInput, reducedMotion }: DioramaProps) {
   const files = useGLTF(models.map((name) => `/assets/gen/models/${name}.glb`), false);
   const cabin = useMemo(() => {
     const model = loadModel(files[0].scene, material);
@@ -116,7 +117,7 @@ export function Diorama({ atlas, material, focus, view, onInput, reducedMotion }
       <mesh geometry={geometry.ground} material={material} castShadow receiveShadow />
       <mesh geometry={geometry.water} material={material} receiveShadow />
       <Player scene={files[1].scene} material={material} spawn={playerSpawn} world={world}
-        reducedMotion={reducedMotion} onInput={onInput} />
+        reducedMotion={reducedMotion} dioramaControls={!perspective} onInput={onInput} />
       <DioramaCamera
         cabin={cabin}
         focus={focus}

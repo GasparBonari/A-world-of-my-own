@@ -116,17 +116,17 @@ GitHub link, live link. Every project is presented the same way. There is no
   model; his look is described by him in ART_DIRECTION.md → Character).
 - Animations: idle, walk, run, interact, sit, type at the computer. Later:
   surf, snowboard, emotes.
-- **Desktop:** WASD / arrow keys to move, Shift to run, E / Enter / Space to
+- **Desktop:** WASD / arrow keys to move, Shift to run, Enter / Space to
   interact, Esc to close, Tab to cycle nearby interactables. Clicking an
   interactable walks there and opens it.
 - **Touch:** virtual joystick (bottom-left), interact button (bottom-right),
   tap an interactable to walk there and open it.
 - **Two camera modes**, switched with V or a button:
   - **Diorama** (default): follows smoothly at a fixed isometric angle, as
-    crisp pixel art. Visitors can **rotate the view in 90° steps** (Q / E, or
-    two on-screen buttons) to see behind buildings, and **zoom out one step**
-    outdoors to see more of the island (mouse wheel, − / + keys, pinch, or a
-    button).
+    crisp pixel art. Visitors can **rotate the view in 90° steps** (Q / E,
+    two on-screen buttons, or a two-finger twist) to see behind buildings,
+    and **zoom out one step** outdoors to see more of the island (mouse wheel,
+    − / + keys, pinch, or a button).
   - **Explore** (third-person, like a video game): the camera sits behind the
     character and orbits freely (mouse drag, drag on the right side of a
     touch screen, or hold Q / E). It's the same pixel-art rendering in

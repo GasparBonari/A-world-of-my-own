@@ -1,9 +1,10 @@
 "use client";
 
 import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
-import { lazy, Suspense, useLayoutEffect } from "react";
+import { lazy, Suspense, useLayoutEffect, useMemo } from "react";
+import { useSettingsStore } from "../state/settingsStore";
 import { useWorldStore } from "../state/worldStore";
-import { dimetric } from "./engine/cameraPresets";
+import { dimetric, yawForView } from "./engine/cameraPresets";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import type { LabOptions } from "./WorldMount";
 
@@ -11,7 +12,7 @@ const LabScene = process.env.NODE_ENV === "development"
   ? lazy(() => import("./lab/LabScene").then((module) => ({ default: module.LabScene })))
   : null;
 
-const yaw = (dimetric.yawDeg * Math.PI) / 180;
+const yaw = yawForView(0);
 const elevation = (dimetric.elevationDeg * Math.PI) / 180;
 const distance = 10;
 const dioramaCamera = {
@@ -52,6 +53,13 @@ function FirstFrame() {
 
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const perspective = lab?.perspective ?? false;
+  const reducedMotion = useMemo(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    return () => {
+      const { reducedMotion } = useSettingsStore.getState();
+      return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
+    };
+  }, []);
 
   return (
     <Canvas
@@ -68,13 +76,13 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       <Suspense fallback={null}>
         <PixelPipeline
           scaleOverride={lab?.scaleOverride}
-          scaleOffset={lab?.scaleOffset}
+          dioramaReducedMotion={lab?.diorama && !perspective ? reducedMotion : undefined}
           quality={lab?.quality}
           grade={lab?.grade}
           labSky={lab?.diorama && perspective}
         />
         {lab && LabScene ? (
-          <LabScene {...lab}>
+          <LabScene {...lab} reducedMotion={reducedMotion}>
             <FirstFrame />
           </LabScene>
         ) : (

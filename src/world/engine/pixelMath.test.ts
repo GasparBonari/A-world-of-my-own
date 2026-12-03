@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blitOrigin, bufferToWorld, selectWorldBuffer, selectPixelBuffer, snapCamera, worldToBuffer } from "./pixelMath";
+import { blitOrigin, bufferToWorld, canZoomOut, selectWorldBuffer, selectPixelBuffer, snapCamera, worldToBuffer } from "./pixelMath";
 import { qualityTiers } from "./quality";
 
 describe("selectPixelBuffer", () => {
@@ -35,6 +35,27 @@ describe("selectPixelBuffer", () => {
   it("clamps the override between two and the longer device dimension", () => {
     expect(selectPixelBuffer(1280, 720, qualityTiers.medium.targetArea, 1).scale).toBe(2);
     expect(selectPixelBuffer(1280, 720, qualityTiers.medium.targetArea, 1_000_000).scale).toBe(1280);
+  });
+
+  it("clamps a negative zoom offset at the minimum full-size scale", () => {
+    expect(selectPixelBuffer(390, 844, qualityTiers.medium.targetArea, undefined, -1).scale).toBe(2);
+  });
+});
+
+describe("diorama zoom", () => {
+  it("keeps a distinct integer scale step on a small portrait screen", () => {
+    const { targetArea, pixelSize } = qualityTiers.medium;
+    expect(canZoomOut(390, 844, targetArea, pixelSize)).toBe(true);
+    expect(selectWorldBuffer(390, 844, targetArea, pixelSize, undefined, 1).pixelsPerUnit).toBe(24);
+    expect(selectWorldBuffer(390, 844, targetArea, pixelSize).pixelsPerUnit).toBe(32);
+  });
+
+  it("honours fixed scales and disallows low-tier zoom-out above its target area", () => {
+    const { targetArea, pixelSize } = qualityTiers.low;
+    expect(canZoomOut(1280, 720, targetArea, pixelSize, 3)).toBe(false);
+    expect(canZoomOut(1280, 720, targetArea, pixelSize)).toBe(true);
+    expect(canZoomOut(1920, 1080, targetArea, pixelSize)).toBe(true);
+    expect(canZoomOut(1600, 900, targetArea, pixelSize)).toBe(false);
   });
 });
 

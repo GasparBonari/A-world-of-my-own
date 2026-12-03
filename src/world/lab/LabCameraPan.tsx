@@ -52,6 +52,7 @@ export function LabCameraPan({ focus, anchor, onPan, keyboard = true, reducedMot
     }
 
     function pointerDown(event: PointerEvent) {
+      if (event.pointerType === "touch" && !event.isPrimary) drag = undefined;
       if (!event.isPrimary || event.button !== 0) return;
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
       canvas.setPointerCapture(event.pointerId);

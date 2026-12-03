@@ -24,7 +24,6 @@ export type LabOptions = {
   perspective: boolean;
   atlasPreview: boolean;
   scaleOverride?: number;
-  scaleOffset?: number;
   quality: QualityTier;
   inputPreview?: boolean;
   grade?: TimeOfDayPreset["lut"];

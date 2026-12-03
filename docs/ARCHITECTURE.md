@@ -101,10 +101,11 @@ src/
     content.test.ts                      🔲 schema + uniqueness checks
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and interact
+    CameraControls.tsx                   ✅ orthographic rotation and zoom buttons
     sections/                            🔲 AboutSection, ProjectsSection, ProjectDetail… (used by pages AND panels)
     Menu  Panel  PanelHost  Hero  Prompt  Settings  Loader   🔲
   state/
-    settingsStore.ts  worldStore.ts      ✅ reduced motion preference, world loading state
+    settingsStore.ts  worldStore.ts      ✅ reduced motion, world loading, diorama view and zoom
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts  interactionStore.ts      🔲
@@ -116,13 +117,14 @@ src/
     engine/
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
                                          ✅ low-res target, snapping, post effects, nearest upscale
-      cameraPresets.ts                   ✅ dimetric preset
+      cameraPresets.ts  cameraPresets.test.ts  ✅ dimetric preset and four view angles
       CameraRig.tsx  cameraFollow.ts  cameraFollow.test.ts
-                                         ✅ damped diorama follow
+                                         ✅ damped diorama follow and rotation
                                          🔲 explore mode
       exploreCamera.ts                   🔲 pure orbit, recentre and obstruction maths (tested)
       quality.ts                         ✅ tiers: buffer target, pixel size, glow
       input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
+      cameraGesture.ts  cameraGesture.test.ts         ✅ two-finger twist and pinch
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, toon ramp, emissive, fog
       post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
@@ -179,18 +181,18 @@ src/
 `/lab?scene=diorama` shows the playable 30 × 30 m look-spike island. WASD
 and arrows move relative to the camera. Shift runs. Coarse pointers get the
 joystick, Run toggle and Interact button. The orthographic camera follows
-the player with the opening cabin framing as an offset. Pointer drag adjusts
-that offset. Q rotates left by 90°, and the camera buttons rotate in either
-direction.
-Z toggles zoom on viewports at least 700 CSS px wide. An explicit `scale`
-overrides both zoom settings. `view=0…3` and `zoom=out` set the initial view
-and zoom for repeatable screenshots. `cam=persp` switches to an 8.6 m orbit
-around the spawn, initially pitched down by 13°. Pointer drag orbits, with a
-push-in when its sightline crosses a cabin mesh's bounds.
+the player with a lens offset that keeps the cabin framed. Pointer drag
+adjusts that offset until the next rotation. Q/E, the camera buttons or a
+two-finger twist rotate by 90°. The wheel, − / +, Z, a pinch or the zoom button
+change the zoom when the tier's buffer allows it. An explicit integer
+`scale` overrides both zoom settings. `view=0…3` and `zoom=out` set the
+initial view and zoom for repeatable screenshots. `cam=persp` switches to an
+8.6 m orbit around the spawn, initially pitched down by 13°. Pointer drag
+orbits, with a push-in when its sightline crosses a cabin mesh's bounds.
 
 Add `&input=1` to inspect input direction and the run flag, player position
-and pose, and the counts for Interact (E, Enter, Space or the touch button)
-and Esc.
+and pose, and the counts for Interact (Enter, Space or the touch button)
+and Esc. The perspective debug camera still allows E to interact.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -246,7 +248,7 @@ are no empty required fields. Until the owner fills them in, files contain
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `heroDismissed`, `menuOpen`, `open(id)`, `close()` | no |
 | `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `audio: boolean`, `preferredCamera: "diorama" \| "explore"` | localStorage |
-| `worldStore` | `status: "idle" \| "loading" \| "ready" \| "failed" \| "unsupported"`, `progress`, `travelTo(locationId)` request, camera `cameraMode: "diorama" \| "explore"`, `view: 0 \| 1 \| 2 \| 3` and `zoom: -1 \| 0` with `rotate(±1)` / `setZoom()` / `setCameraMode()` | no |
+| `worldStore` | `status: "idle" \| "loading" \| "ready" \| "failed" \| "unsupported"`, `progress`, camera `view: 0 \| 1 \| 2 \| 3` and `zoom: -1 \| 0` with `rotate(±1)` / `setZoom()`, `rotating` and `zoomAvailable`. Planned additions are `cameraMode: "diorama" \| "explore"` with `setCameraMode()` and `travelTo(locationId)`. | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()` | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
@@ -273,7 +275,7 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
      full (low):         scale = s,              PPU = 16
      half (medium/high): scale = round(s / 2),   PPU = 16 · s / scale   (same framing, D30)
      bufferW = ceil(deviceW / scale) + 2,  bufferH = ceil(deviceH / scale) + 2   (1 px margin)
-2. Diorama camera only (orthographic). Snap the camera (pixelMath.snapCamera):
+2. Diorama camera only (orthographic, outside a spin). Snap the camera (pixelMath.snapCamera):
      project the desired camera position onto camera right R and up U,
      round each to a multiple of 1/PPU,
      keep desired − snapped as the remainder in buffer pixels (−0.5 ≤ r < 0.5).
@@ -286,6 +288,8 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 5. Center the scaled buffer, shift it by −remainder·s (0 for perspective),
    then round its origin to the nearest device pixel. Blit with nearest
    filtering at scale s, cropping the margin at the canvas edges.
+   During a zoom dissolve, a 4×4 Bayer pattern reveals the new pixels over
+   the previous graded frame in the same blit.
 6. HTML UI sits on top at native resolution.
 ```
 
@@ -294,11 +298,11 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
   `useFrame` with priority 1). `toneMapping = NoToneMapping`. Textures are
   sRGB and output is sRGB.
 - The orthographic frustum height in world units is `bufferH / PPU`.
-- Lab close-up adds one full-size scale step on viewports at least 700 CSS
-  px wide. Zoom-out uses the fitted scale. At DPR 1 and medium quality,
+- Lab close-up adds one full-size scale step above the fitted scale.
+  Zoom-out uses the fitted scale. At DPR 1 and medium quality,
   1280 × 720 uses a 642 × 362 buffer at 24 PPU close up, and 1282 × 722 at
   32 PPU zoomed out. The 1920 × 1080 close-up is 962 × 542 at 32 PPU and
-  the 390 × 844 portrait view is 392 × 846 at 32 PPU.
+  the 390 × 844 portrait view zoomed out is 392 × 846 at 32 PPU.
 - **The pipeline is camera-agnostic.** The explore camera (perspective) uses
   steps 1, 3, 4, 5 and 6 unchanged, without snapping. Outlines linearise depth
   for perspective. Beyond ~25 units *(tune)* the material fades detail tiles
@@ -348,18 +352,20 @@ dissolve, or an instant cut with reduced motion.
 - **Four views.** `view` 0–3 adds `view × 90°` to the preset yaw (default
   45°, so 45°, 135°, 225° and 315°). Every view keeps the exact 2:1 pixel
   lines. Q/E, the on-screen buttons, and a two-finger twist rotate one step.
-  The rotation is a ~350 ms eased spin around the player (shimmer during the
-  spin is acceptable), then snapping resumes. With reduced motion it's an
-  instant cut. Movement input is camera-relative, so controls stay intuitive
-  in every view. The sun stays fixed in the world, so some views are backlit
-  (ART_DIRECTION → Light).
+  The rotation is a 350 ms eased spin around the tracked player (shimmer
+  during the spin is acceptable), then snapping resumes. The lab's
+  orthographic lens offset preserves the cabin framing as the camera orbits.
+  With reduced motion it's an instant cut. Movement follows the current
+  camera heading, including during a spin. The sun stays fixed in the world,
+  so some views are backlit (ART_DIRECTION → Light).
 - **Zoom only by integer scale.** Scale offset = `zoom + scaleBoost`:
   outdoors the visitor can step out one level (`zoom: -1`, mouse wheel, − / +,
   pinch or a button) to see more of the island. Interiors add
-  `scaleBoost: +1`. Scale never drops below 2. On the low tier zoom-out is
-  disabled when it would exceed the buffer budget. Changes happen with a short
-  dither dissolve (instant with reduced motion). The view and zoom persist
-  while walking in and out of buildings.
+  `scaleBoost: +1`. The full-size scale has a minimum of 2. On the low tier zoom-out is
+  disabled when the fitted buffer's drawable area would exceed the low
+  tier's 480 × 270 target. A 200 ms dither dissolve uses the saved graded
+  frame and the live frame's integer zoom. Reduced motion cuts instantly.
+  The view and zoom persist while walking in and out of buildings.
 - `travelTo(locationId)`: damped flight to the location's camera anchor.
   It's an instant cut with reduced motion. The player teleports to the
   location spawn when farther than ~20 units, otherwise auto-walks.
@@ -588,8 +594,9 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - **Input** (`engine/input.ts`) reads keyboard and touch into
   `{ move: { x, z }, run, interact, cancel }`. It adds keyboard and
   joystick axes, caps the combined vector at unit length, and maps it to
-  world X/Z using the camera's horizontal heading. Interact and Esc are
-  consumed on read. Click/tap targeting is planned with interactables.
+  world X/Z using the camera's horizontal heading. Interact (Enter, Space
+  or touch) and Esc are consumed on read. Click/tap targeting is planned
+  with interactables.
 - **Controller** (`controller.ts`, pure): acceleration and friction, walk ~3.5
   u/s and run ~6.5 u/s *(tune)*, turn smoothing and ground sampling for Y.
   Blocks slopes steeper than 50°, water deeper than 0.4 m, and upward steps
@@ -616,11 +623,11 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - The registry holds `{ id, position, radius, target: SectionId | ActionId,
   prompt }` from location node names and layout.
 - Each frame it finds interactables within radius and focuses the nearest in
-  front of the player (Tab cycles). The UI shows a `Prompt` ("E · Projects")
+  front of the player (Tab cycles). The UI shows a `Prompt` ("Enter · Projects")
   through `interactionStore`.
-- Trigger by key, button or click/tap. Click or tap on a distant interactable
-  walks there first. The player plays `interact` or `sit` and then
-  `uiStore.open(target)`.
+- Trigger by Enter, Space, button or click/tap. Clicking or tapping on a
+  distant interactable walks there first. The player plays `interact` or
+  `sit` and then calls `uiStore.open(target)`.
 - With the panel open, player input is suspended. On mobile, when the panel
   covers the viewport, the canvas switches to `frameloop="demand"`.
 
@@ -716,6 +723,11 @@ reviewed medium views, including zoom-out and perspective. Low uses 39 draw
 calls and 36,220 triangles. The animated player adds one scene draw and one
 shadow draw after moving out of the merged static props.
 
+Diorama rotation and zoom (2.6): the reviewed medium views and live zoom
+dissolve use up to 44 draw calls and 36,230 triangles. Low uses 39 draw calls
+and 36,220 triangles at 1280 × 720. The deferred production world scripts
+total 249.1 KB gzipped.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -772,6 +784,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D37 | **Give Q/E to the orthographic camera** in 2.6. Enter, Space and touch remain interaction inputs. The lab preserves D36's opening framing with a lens offset during the orbit and offers both integer zoom steps on touch viewports when the tier allows them. | Resolves the shared E binding. Keeping the lens offset separate from the orbit preserves the cabin composition while the camera turns around the player. |
 | D36 | **Use the diorama's opening cabin framing as an offset from the player** in 2.5. Pointer drag adjusts the offset until the view changes. The debug perspective camera still orbits the spawn until 2.7. | Keeps the established cabin composition at spawn while making the orthographic views follow movement. |
 | D35 | **Make movement the diorama lab default in 2.4.** Use the rendered terrain triangles, deck and stair heights from the lab layout, and transformed GLB colliders. The layout supplies circle footprints for unmarked trunks and large boulders. Keep the optional input readout and reserve E for Interact. | Tests walking, sliding and entering the cabin in the existing scene. Pointer drag and the camera buttons keep the fixed lab camera usable until 2.5. |
 | D34 | **Use an opt-in diorama input readout in 2.3.** In this preview the arrows report movement and E reports interaction. Camera buttons and pointer drag still exercise the camera. | The lab can verify the same intent that 2.4 will consume, across both camera projections, before player movement and collision exist. |

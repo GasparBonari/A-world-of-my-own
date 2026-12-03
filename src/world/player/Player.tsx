@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Vector3, type Group, type Material, type Object3D } from "three";
 import { usePlayerStore } from "../../state/playerStore";
@@ -17,10 +17,12 @@ type PlayerProps = {
   spawn: PlayerSpawn;
   world: PlayerWorld;
   reducedMotion: () => boolean;
+  dioramaControls: boolean;
   onInput?: (intent: InputIntent) => void;
 };
 
-export function Player({ scene, material, spawn, world, reducedMotion, onInput }: PlayerProps) {
+export function Player({ scene, material, spawn, world, reducedMotion, dioramaControls, onInput }: PlayerProps) {
+  const canvas = useThree((state) => state.gl.domElement);
   const character = useMemo(() => createCharacter(scene, material), [scene, material]);
   const forward = useMemo(() => new Vector3(), []);
   const group = useRef<Group>(null);
@@ -33,13 +35,13 @@ export function Player({ scene, material, spawn, world, reducedMotion, onInput }
   }, [spawn]);
 
   useLayoutEffect(() => {
-    const binding = bindInput();
+    const binding = bindInput(dioramaControls ? canvas : undefined);
     input.current = binding;
     return () => {
       input.current = null;
       binding.dispose();
     };
-  }, []);
+  }, [canvas, dioramaControls]);
 
   useLayoutEffect(() => {
     playback.current.frame = -1;

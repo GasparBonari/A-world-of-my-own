@@ -5,7 +5,6 @@ import { useFrame } from "@react-three/fiber";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Box3, Float32BufferAttribute, GridHelper, Mesh, PlaneGeometry, Vector3, type Group, type Material } from "three";
 import palette from "../../../art/palette/palette.json";
-import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { loadModel } from "../assets/loadModel";
 import type { InputIntent } from "../engine/inputIntent";
@@ -52,7 +51,7 @@ function LabGround({ atlas, atlasPreview, material, size }: {
   return <mesh rotation-x={-Math.PI / 2} geometry={geometry} material={material} receiveShadow />;
 }
 
-type LabSceneProps = LabOptions & { children: ReactNode };
+type LabSceneProps = LabOptions & { children: ReactNode; reducedMotion: () => boolean };
 
 function LabGrid({ size }: { size: number }) {
   const grid = useMemo(() => {
@@ -129,7 +128,7 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
   );
 }
 
-function LabStage({ children, diorama, inputPreview, perspective, view, ...preview }: LabSceneProps) {
+function LabStage({ children, diorama, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
   const atlas = useAtlas();
   const preset = goldenHour;
   const explore = diorama && perspective;
@@ -142,13 +141,6 @@ function LabStage({ children, diorama, inputPreview, perspective, view, ...previ
   const focus = useMemo(() => new Vector3(), []);
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
   const reportInput = useCallback((intent: InputIntent) => inputReadout.current?.(intent), []);
-  const reducedMotion = useMemo(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    return () => {
-      const { reducedMotion } = useSettingsStore.getState();
-      return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
-    };
-  }, []);
   const shared = { atlas, material, focus, reducedMotion };
 
   return (
@@ -158,7 +150,7 @@ function LabStage({ children, diorama, inputPreview, perspective, view, ...previ
       {explore && <fog attach="fog" args={[palette.sky[3], 24, 82]} />}
       <Sun preset={preset} focus={focus} />
       {diorama
-        ? <Diorama {...shared} view={view} onInput={inputPreview ? reportInput : undefined} />
+        ? <Diorama {...shared} view={view} perspective={perspective} onInput={inputPreview ? reportInput : undefined} />
         : <LabPreview {...preview} {...shared} view={view} />}
       <DebugOverlay inputListenerRef={inputPreview ? inputReadout : undefined} />
       {children}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { useWorldStore } from "../../state/worldStore";
 import { isQualityTier, type QualityTier } from "../engine/quality";
 import { isCharacterPoseName, type CharacterPoseName } from "../player/poses";
@@ -10,19 +10,7 @@ import { CharacterJointControls } from "./CharacterJointControls";
 import { readCharacterJointPose } from "./characterJointPreview";
 import styles from "./DebugOverlay.module.css";
 
-const zoomableViewport = "(min-width: 700px)";
-
-function subscribeToViewport(update: () => void) {
-  const query = window.matchMedia(zoomableViewport);
-  query.addEventListener("change", update);
-  return () => query.removeEventListener("change", update);
-}
-
-function wideViewport() {
-  return window.matchMedia(zoomableViewport).matches;
-}
-
-export function LabMount({ touchControls }: { touchControls: ReactNode }) {
+export function LabMount({ cameraControls, touchControls }: { cameraControls: ReactNode; touchControls: ReactNode }) {
   const searchParams = useSearchParams();
   const [selectedQuality, setSelectedQuality] = useState<QualityTier>();
   const model = searchParams.get("model") ?? "bench";
@@ -39,16 +27,12 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
   const frame = requestedFrame !== null && /^\d+$/.test(requestedFrame) ? Number(requestedFrame) : NaN;
   const poseFrame = pose && selectedPose === undefined && Number.isSafeInteger(frame) ? frame : undefined;
   const perspective = searchParams.get("cam") === "persp";
-  const initialView = Number(searchParams.get("view"));
-  const viewFromUrl = Number.isInteger(initialView) && initialView >= 0 && initialView < 4 ? initialView : 0;
+  const dioramaControls = diorama && !perspective;
+  const viewFromUrl = ([0, 1, 2, 3] as const)[Number(searchParams.get("view"))] ?? 0;
   const [view, setView] = useState<number>();
-  const [zoomedOut, setZoomedOut] = useState<boolean>();
   const zoomFromUrl = searchParams.get("zoom") === "out";
-  const isZoomedOut = zoomedOut ?? zoomFromUrl;
   const scale = searchParams.get("scale");
   const scaleOverride = scale?.trim() ? Number(scale) : undefined;
-  const isWide = useSyncExternalStore(subscribeToViewport, wideViewport, () => false);
-  const canZoom = diorama && !perspective && isWide && !Number.isSafeInteger(scaleOverride);
   const requestedQuality = searchParams.get("quality");
   const quality = selectedQuality ?? (isQualityTier(requestedQuality) ? requestedQuality : "medium");
 
@@ -56,12 +40,14 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
     setView((current) => ((current ?? viewFromUrl) + step + 4) % 4);
   }, [viewFromUrl]);
 
-  const toggleZoom = useCallback(() => {
-    setZoomedOut((current) => !(current ?? zoomFromUrl));
-  }, [zoomFromUrl]);
+  useLayoutEffect(() => {
+    if (!dioramaControls) return;
+    useWorldStore.setState({ view: viewFromUrl, zoom: zoomFromUrl ? -1 : 0 });
+    return () => useWorldStore.setState({ zoomAvailable: false });
+  }, [dioramaControls, viewFromUrl, zoomFromUrl]);
 
   useEffect(() => {
-    if (!diorama && !characterPreview) return;
+    if (dioramaControls || (!diorama && !characterPreview)) return;
     function keyDown(event: KeyboardEvent) {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
       const key = event.key.toLowerCase();
@@ -69,15 +55,11 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
         event.preventDefault();
         rotate(key === "q" ? -1 : 1);
       }
-      if (key === "z" && canZoom) {
-        event.preventDefault();
-        toggleZoom();
-      }
     }
 
     window.addEventListener("keydown", keyDown);
     return () => window.removeEventListener("keydown", keyDown);
-  }, [canZoom, characterPreview, diorama, rotate, toggleZoom]);
+  }, [characterPreview, diorama, dioramaControls, rotate]);
 
   if (!diorama && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
 
@@ -94,7 +76,6 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
           perspective,
           atlasPreview: searchParams.get("atlas") === "1",
           scaleOverride,
-          scaleOffset: canZoom && !isZoomedOut ? 1 : 0,
           quality,
           inputPreview,
           grade: searchParams.get("lut") === "identity" ? "identity" : undefined,
@@ -122,18 +103,17 @@ export function LabMount({ touchControls }: { touchControls: ReactNode }) {
           onModeChange={setSelectedPose}
         />
       )}
-      {(diorama || characterPreview) && (
+      {(characterPreview || (diorama && (!dioramaControls || ready))) && (
         <div
           className={diorama ? `${styles.camera} ${styles.dioramaCamera}` : styles.camera}
           role="group"
           aria-label="Lab camera"
         >
-          <button type="button" onClick={() => rotate(-1)}>Rotate left (Q)</button>
-          <button type="button" onClick={() => rotate(1)}>{diorama ? "Rotate right" : "Rotate right (E)"}</button>
-          {canZoom && (
-            <button type="button" aria-pressed={isZoomedOut} onClick={toggleZoom}>
-              Zoom out (Z)
-            </button>
+          {dioramaControls ? cameraControls : (
+            <>
+              <button type="button" onClick={() => rotate(-1)}>Rotate left (Q)</button>
+              <button type="button" onClick={() => rotate(1)}>{diorama ? "Rotate right" : "Rotate right (E)"}</button>
+            </>
           )}
         </div>
       )}

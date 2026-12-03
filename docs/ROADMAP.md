@@ -345,7 +345,7 @@ on top until the owner approves it (1.8).
   - Accept: walking and running feel smooth with no shimmer. Stopping
     doesn't overshoot visibly.
 
-- [ ] **2.6 Camera rotation & zoom**
+- [x] **2.6 Camera rotation & zoom**
   - Files: `src/world/engine/CameraRig.tsx`, `src/state/worldStore.ts`,
     `src/world/engine/input.ts`, `src/ui/CameraControls.tsx`, `pixelMath.ts` (+ tests)
   - Do: per ARCHITECTURE → Camera: four views (Q/E, on-screen buttons,
@@ -585,3 +585,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 2.3 added camera-relative keyboard and touch input, a coarse-pointer joystick with Run and Interact controls, and a diorama readout for verifying input (D34).
 - 2026-12-03 — 2.4 made the lab diorama walkable with speed-based poses, collision sliding, cabin stair and wall handling, and slope and water limits (D35).
 - 2026-12-03 — 2.5 added damped orthographic follow with velocity look-ahead, reduced-motion support and pixel snapping after damping. The lab retains the opening cabin framing and drag-to-pan control (D36).
+- 2026-12-03 — 2.6 added four eased diorama views and an integer zoom step with a dither dissolve. Keyboard, wheel, buttons and two-finger gestures share camera state, and reduced motion cuts instantly (D37).

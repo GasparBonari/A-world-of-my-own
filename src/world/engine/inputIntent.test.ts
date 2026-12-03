@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { yawForView } from "./cameraPresets";
 import { mergeInput } from "./inputIntent";
 
 const idle = {
@@ -36,12 +37,13 @@ describe("mergeInput", () => {
   });
 
   it.each([
-    [-1, -1, 1, -1],
-    [-1, 1, -1, -1],
-    [1, 1, -1, 1],
-    [1, -1, 1, 1],
-  ])("aligns the axes to camera heading (%i, %i)", (x, z, rightX, rightZ) => {
-    const cameraForward = { x: 0.2 * x, z: 0.2 * z };
+    [0, -1, -1, 1, -1],
+    [1, -1, 1, -1, -1],
+    [2, 1, 1, -1, 1],
+    [3, 1, -1, 1, 1],
+  ])("aligns keyboard and touch axes to diorama view %i", (view, x, z, rightX, rightZ) => {
+    const yaw = yawForView(view);
+    const cameraForward = { x: -0.2 * Math.sin(yaw), z: -0.2 * Math.cos(yaw) };
     const { move: up } = mergeInput({ ...idle, keys: new Set(["arrowup"]) }, cameraForward);
     const { move: right } = mergeInput({ ...idle, touchMove: { x: 1, y: 0 } }, cameraForward);
     expect(up.x).toBeCloseTo(x * Math.SQRT1_2);

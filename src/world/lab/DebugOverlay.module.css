@@ -30,9 +30,17 @@
   gap: 0.375rem;
 }
 
+.dioramaCamera kbd {
+  font: inherit;
+}
+
 @media (pointer: coarse) {
   .dioramaCamera {
     inset-block: 4.5rem auto;
+  }
+
+  .dioramaCamera kbd {
+    display: none;
   }
 }
 
@@ -62,11 +70,7 @@
   background: var(--mw-paper);
   font: inherit;
   cursor: pointer;
-}
-
-.camera button[aria-pressed="true"] {
-  color: var(--mw-paper);
-  background: var(--mw-wood);
+  touch-action: manipulation;
 }
 
 @media (max-width: 440px) {
@@ -77,5 +81,8 @@
   .dioramaCamera {
     inset-block-start: 6rem;
     inset-block-end: auto;
+    inset-inline-start: 1rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 }

@@ -122,8 +122,8 @@ asset "look pixelated" by itself.
    (24–32). Geometry edges, outlines and light get finer, and a tile texel
    spans about two buffer pixels. **Low renders full-size pixels** (phones).
    The fitting target is 640×360 (480×270 on low). The lab diorama takes one
-   tighter integer step for the close-up on viewports at least 700 CSS px
-   wide. Always an integer scale, never smoothed.
+   tighter integer step for the close-up. Zoom dissolves between the two
+   integer scales with a 4×4 pixel pattern. Reduced motion cuts between them.
 3. **Camera dimetric 45° / 30°**, orthographic. Ground lines run at 2:1.
    The default view sees model fronts (+Z) and right sides (+X). The visitor
    can rotate in 90° steps, so **every model is finished on all four sides**
@@ -134,7 +134,9 @@ asset "look pixelated" by itself.
    chair legs). Exaggerate small props.
 6. **Stepped motion.** The character animates at 12 fps and VFX at 8–12 fps.
    Wind sway and water flow are continuous but low amplitude.
-7. **Camera locked to the pixel grid** (snapping) in diorama mode. Static scenery never shimmers there. The explore camera is the documented exception (see Two camera looks).
+7. **Camera locked to the pixel grid** (snapping) in settled diorama views.
+   A short quarter turn can shimmer while the angle changes. The explore
+   camera shares the pixel buffer and allows free rotation (see Two camera looks).
 
 ## Palette
 
@@ -352,7 +354,7 @@ portfolio.
 - **Panels:** large, generous padding, max width ~760 px of text, real images,
   clear hierarchy. Subtle pixel-art frame (a 9-slice border image or a
   CSS-stepped border) and nothing heavier.
-- **Prompts:** a small pixel label above the focused object ("E · Projects").
+- **Prompts:** a small pixel label above the focused object ("Enter · Projects").
   On touch, a big interact button.
 - Contrast AA everywhere. A visible focus ring (`--mw-accent`, 2 px).
 - Motion: short (150–250 ms) eased fades and slides. None with reduced motion.

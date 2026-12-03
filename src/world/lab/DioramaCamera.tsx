@@ -23,24 +23,22 @@ export function DioramaCamera({ cabin, focus, view, reducedMotion }: DioramaCame
   const camera = useThree((state) => state.camera);
   return camera instanceof PerspectiveCamera
     ? <DioramaOrbit cabin={cabin} focus={focus} view={view} reducedMotion={reducedMotion} />
-    : <DioramaFollow focus={focus} view={view} reducedMotion={reducedMotion} />;
+    : <DioramaFollow focus={focus} reducedMotion={reducedMotion} />;
 }
 
-function DioramaFollow({ focus, view, reducedMotion }: Omit<DioramaCameraProps, "cabin">) {
+function DioramaFollow({ focus, reducedMotion }: Pick<DioramaCameraProps, "focus" | "reducedMotion">) {
   const camera = useThree((state) => state.camera);
-  const framingOffset = useMemo(() => new Vector3(), []);
+  const framingOffset = useMemo(() => overviewAnchor.clone().sub(playerSpawn.position), []);
+  const panOffset = useMemo(() => new Vector3(), []);
   const panStep = useMemo(() => new Vector3(), []);
-  useLayoutEffect(() => {
-    framingOffset.copy(overviewAnchor).sub(playerSpawn.position);
-  }, [framingOffset, view]);
 
   const pan = useCallback((x: number, y: number) => {
-    framingOffset.add(panStep.set(x, y, 0).applyQuaternion(camera.quaternion));
-  }, [camera, framingOffset, panStep]);
+    panOffset.add(panStep.set(x, y, 0).applyQuaternion(camera.quaternion));
+  }, [camera, panOffset, panStep]);
 
   return (
     <>
-      <CameraRig focus={focus} framingOffset={framingOffset} view={view} reducedMotion={reducedMotion} />
+      <CameraRig focus={focus} framingOffset={framingOffset} panOffset={panOffset} reducedMotion={reducedMotion} />
       <LabCameraPan onPan={pan} keyboard={false} reducedMotion={reducedMotion} />
     </>
   );
