@@ -414,7 +414,7 @@ on top until the owner approves it (1.8).
     budgets hold in both camera modes (record the measured numbers in
     ARCHITECTURE), and screenshots pass the checklist against `island-overview`.
 
-- [ ] **3.6 Sky, horizon & distance**
+- [x] **3.6 Sky, horizon & distance**
   - Files: `src/world/environment/Sky.tsx`, `timeOfDay.ts`, `src/world/water/Ocean.tsx`,
     `src/world/terrain/scatter.ts`
   - Do: a sky dome with a pink-violet gradient in dithered palette bands and
@@ -592,3 +592,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 3.3 added the height-texture ocean, with stepped depth bands, shoreline foam, glints, reduced-motion support and high-tier swell. Reviewed four wide views and the beach in both cameras and measured 11 draw calls and 110,475 triangles on medium (D41).
 - 2026-12-04 — 3.4 added five vegetation and rock variants, seeded instanced scatter with clear trails and reserved plateaus, and wind that respects reduced motion. Reviewed the four wide views and the beach in perspective, with a medium peak of 53 draw calls and 186,209 triangles (D42).
 - 2026-12-04 — 3.5 put the playable island on the home page with a beach trail spawn, surfboards and a chair, and the cabin on its plateau. Verified a 36-second keyboard run from the beach to the north cliff rim and measured 57 draw calls and 145,106 triangles in the widest medium view (D43).
+- 2026-12-04 — 3.6 added the dithered golden-hour sky, drifting low-poly cloud banks, the continuous sea horizon and scatter culling at the fog plane. Reviewed the sea, summit and cross-island views. The widest medium view used 57 draw calls and 145,106 triangles (D44).
