@@ -132,7 +132,7 @@ vertices on the local base plane at `y = 0`. After editing the palette, run
 |---|---|---|
 | `ix_<id>` | Anything the player can interact with | Place at the object's front, at hand height. The location config maps `<id>` to a section. |
 | `col_box` / `col_circle` | Everything the player shouldn't walk through | Footprints only (2D on XZ). Pass full width and depth as box `size`. The library writes half-extents to node scale. Leave doorways open. |
-| `cut_<group>` | Parts hiding an interior | `cut_roof` (always fades) and one group per wall by its outward side: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. The runtime fades the two walls facing the camera, whatever the view. Keep each wall's furniture-free inner face clean, since it's the backdrop in other views. |
+| `cut_<group>` | Parts hiding an interior | `cut_roof` (always fades) and one group per wall by its outward side: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. The runtime fades the two walls facing the camera, whatever the view. Keep each wall's furniture-free inner face clean, since it's the backdrop in other views. Leave the bottom course in an uncut sibling group (`wall_base_<side>`) so a faded wall still outlines the room and its doorway. |
 | `zone_<id>` | Trigger volumes | `zone_interior` covers the walkable interior. |
 | `fx_<id>` | VFX or light anchors | `fx_chimney`, `fx_window_*`, `fx_campfire`, `fx_lamp`. |
 | `spawn_<id>` | Where the player appears | `spawn_door_inside`, `spawn_door_outside`, facing in degrees (0 = +Z). |

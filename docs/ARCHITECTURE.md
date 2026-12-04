@@ -446,8 +446,9 @@ dissolve, or an instant cut with reduced motion.
   and adds `scaleBoost: +1` to the stored diorama zoom. The boost adds
   render pixels per metre at the exterior buffer resolution. A narrow
   viewport caps the framing at the largest integer scale that fits the
-  room's 11.5 m frame, with the same minimum scale of 2 and a finer buffer
-  when the fit calls for one. On the low tier zoom-out is
+  room's 16.5 m frame, with the same minimum scale of 2 and a finer buffer
+  when the fit calls for one. Where the frame is still wider than the
+  screen, the lens offset is limited so the player stays 2 m inside it. On the low tier zoom-out is
   disabled when the fitted buffer's drawable area would exceed the low
   tier's 480 × 270 target. A 200 ms dither dissolve uses the saved graded
   frame and the live frame's integer zoom. Reduced motion cuts instantly.
@@ -699,7 +700,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 |---|---|
 | `ix_<id>` | Interactable anchor (Empty). Location config maps `<id>` → section id or action. Optional `extras.radius`. |
 | `col_box`, `col_circle` | Collider (Empty). Box: half-extents = scale x/z. Circle: radius = scale x. Rotation around Y respected. |
-| `cut_<group>` | Cutaway part, faded when the player is inside the matching zone. `cut_roof` (and anything above the interior) always fades. Walls are named by their **outward side in model space**: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. A wall fades when its outward direction (after the location's `rotationY`) faces the current camera view, so the two walls nearest the camera are always the ones removed. |
+| `cut_<group>` | Cutaway part, faded when the player is inside the matching zone. `cut_roof` (and anything above the interior) always fades. Walls are named by their **outward side in model space**: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. A wall fades when its outward direction (after the location's `rotationY`) faces the current camera view, so the two walls nearest the camera are always the ones removed. Each wall's bottom course sits in an uncut `wall_base_<side>` group and stays visible (D52). |
 | `zone_<id>` | Trigger volume (Empty, cube display, scale = half-extents), e.g. `zone_interior`. |
 | `j_<joint>` | Character joint (Empty). See MODEL_BRIEF.md → Character. |
 | `fx_<id>` | Anchor for VFX sprites or lights (`fx_chimney`, `fx_lamp`). |
@@ -986,6 +987,15 @@ touch preview uses 32 draws and 105,738 triangles. The full island overview
 stays at 57 draws and 148,298 triangles on Medium. The deferred world
 scripts total 246,268 bytes gzipped.
 
+Bigger cabin (5.2b), lab at 1280 × 720 Medium: the cabin is 3,720 triangles
+against its 4,000 budget. The four interior views peak at 36 draws and
+138,326 triangles, indoor explore at 45 draws and 141,334, and the wide island
+overview at 57 draws and 149,014. The lab diorama uses 44 draws and 37,662
+triangles. The deferred world scripts measure 251,972 bytes gzipped, which
+is over the 250,000-byte budget. The previous commit already measured
+251,873 bytes with the same method, so the 6.2 performance pass must reduce
+them.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1043,6 +1053,8 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D52 | **Keep the bottom log course of cut walls and turn the porch boards** (owner feedback, 2026-12-04). Faded walls leave a one-course stub with the door gap, and porch planks run along the front wall, crossing the interior floor boards at the threshold. | With both near walls removed, the shared deck made porch props and interior furniture look like one space. A low stub marks the boundary without hiding the floor. |
+| D51 | **Grow the cabin to 11 × 8 m with nine log courses** (owner, 2026-12-04). The cabin sits 1.2 m behind the plateau centre so its porch, steps and trail-side props keep their positions. On screens too narrow for the room, the interior lens follows the player toward the room's edges. | The 7.6 × 5.6 m room left no space for new objects, and the indoor explore camera pressed against the walls. Doubling the floor area keeps the building within its budget and on its plateau. |
 | D50 | **Support both camera modes inside the cabin** (owner, 2026-12-04). Explore uses shorter camera arms indoors, with the same cutaway and clearance from the open door and solid furniture. | The player can enter and leave at ground level with the same controls and camera choice. |
 | D49 | **Use one cabin mesh for the shell, exterior props and furnishings.** Tagged vertex ranges dither the roof, the two near walls and mounted art in the colour and shadow passes. Fade foreground scatter along the room sightline in diorama. Centre the interior diorama on the room and apply the zoom boost at the exterior render resolution. | Continuous walking uses the authored doorway and furniture footprints. The room reads from all four angles, receives finer detail as the camera steps closer, and stays within the render budgets. |
 | D48 | **Review the furniture in `/lab?scene=cabin-interior`.** Use the cabin's floor and rear walls with a shared cabin-local furniture layout. The lab swaps the visible walls and mounted art on quarter turns. The room and model turntables use the page background to keep glow on emissive surfaces. | The room can be reviewed at play scale before 5.2 adds in-game placement, camera transitions and cutaways. |

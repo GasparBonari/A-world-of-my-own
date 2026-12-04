@@ -2,10 +2,10 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { PerspectiveCamera, Vector3, type Camera } from "three";
+import { OrthographicCamera, PerspectiveCamera, Vector3, type Camera } from "three";
 import { usePlayerStore } from "../../state/playerStore";
 import { useWorldStore } from "../../state/worldStore";
-import { dampPlayerFocus } from "./cameraFollow";
+import { dampPlayerFocus, keepTrackedInFrame } from "./cameraFollow";
 import { dimetric, shortestYawDelta, yawForView } from "./cameraPresets";
 import { ExploreRig, type ExploreRigOptions } from "./ExploreRig";
 
@@ -21,6 +21,8 @@ type CameraRigProps = {
 
 const elevation = dimetric.elevationDeg * Math.PI / 180;
 const spinDuration = 0.35;
+// World units between the player and the frame edge when the room is wider than the screen.
+const interiorEdgeMargin = 2;
 
 export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   const get = useThree((state) => state.get);
@@ -48,6 +50,8 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, panOffset, re
   const tracked = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => new Vector3(), []);
   const panAtStart = useMemo(() => new Vector3(), []);
+  const right = useMemo(() => new Vector3(), []);
+  const up = useMemo(() => new Vector3(), []);
   const initialized = useRef(false);
   const spin = useRef({ view: 0, yaw: yawForView(0), start: yawForView(0), arc: 0, progress: 1 });
 
@@ -93,8 +97,17 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, panOffset, re
     const { progress } = spin.current;
     if (progress === 1) panAtStart.set(0, 0, 0);
     // The lens frames the cabin independently of the camera's orbit around the player.
-    if (interiorFocus && useWorldStore.getState().interior) framing.copy(interiorFocus).sub(tracked);
-    else framing.copy(framingOffset).add(panOffset).addScaledVector(panAtStart, 1 - progress);
+    if (interiorFocus && useWorldStore.getState().interior) {
+      framing.copy(interiorFocus).sub(tracked);
+      // A narrow screen can't fit the whole room, so keep the player in view instead.
+      if (camera instanceof OrthographicCamera) {
+        keepTrackedInFrame(
+          framing, right.set(1, 0, 0).applyQuaternion(camera.quaternion), up.set(0, 1, 0).applyQuaternion(camera.quaternion),
+          (camera.right - camera.left) / (2 * camera.zoom), (camera.top - camera.bottom) / (2 * camera.zoom),
+          interiorEdgeMargin,
+        );
+      }
+    } else framing.copy(framingOffset).add(panOffset).addScaledVector(panAtStart, 1 - progress);
     focus.copy(tracked).add(framing);
     camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(tracked);
   }, -2);

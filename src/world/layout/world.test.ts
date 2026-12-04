@@ -17,14 +17,14 @@ describe("walkable island layout", () => {
     expect(y).toBe(field.surfaceHeightAt(x, z));
 
     const [cabinX, cabinY, cabinZ] = cabin.position;
-    const heights = [5.8, 5.4, 4.9, 4.5].map((localZ) => sampleGround(cabinX + 1.65, cabinZ + localZ)?.height);
+    const heights = [7, 6.6, 6.1, 5.7].map((localZ) => sampleGround(cabinX + 1.65, cabinZ + localZ)?.height);
     expect(heights).toEqual([cabinY, cabinY + 1 / 6, cabinY + 2 / 6, cabinY + 0.5]);
   });
 
   it("uses only the solid scatter footprints present on the active tier", () => {
     const plants = placeLandmarkPlants(field);
     expect(scatterFootprints(plants, 0.4)).toContainEqual({ shape: "circle", x: 4.9, z: 104.2, radius: 0.309 });
-    expect(scatterFootprints(plants, 0.4).map(({ x, z }) => [x, z])).not.toContainEqual([16.5, 54.45]);
+    expect(scatterFootprints(plants, 0.4).map(({ x, z }) => [x, z])).not.toContainEqual([15.6, 55.3]);
     const procedural = buildScatter(islandDef, field);
     expect(scatterFootprints(procedural, 0.4).length).toBeLessThan(scatterFootprints(procedural, 0.7).length);
   });
@@ -38,7 +38,8 @@ describe("walkable island layout", () => {
     };
     let player = createPlayerState(islandSpawn(field));
     let frames = 0;
-    for (const [x, z] of [[7, 96], [14, 81], [34, -102]]) {
+    // Pass east of the cabin deck and the plateau rock.
+    for (const [x, z] of [[7, 96], [14, 81], [31.5, 60], [34, -102]]) {
       while (frames < 2200 && Math.hypot(x - player.position.x, z - player.position.z) > 0.5) {
         const dx = x - player.position.x;
         const dz = z - player.position.z;

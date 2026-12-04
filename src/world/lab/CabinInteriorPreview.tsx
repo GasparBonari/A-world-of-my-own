@@ -35,6 +35,8 @@ export function CabinInteriorPreview({ view, material, focus, reducedMotion }: {
     shell.updateMatrixWorld(true);
     floor.traverse(collect);
     for (const wall of farWalls) shell.getObjectByName(`cut_wall_${wall}`)?.traverse(collect);
+    // Near walls keep their bottom course, as they do in game.
+    for (const wall of walls) shell.getObjectByName(`wall_base_${wall}`)?.traverse(collect);
 
     for (const { model, at, yaw, wall } of cabin.furnishings) {
       if (wall && !farWalls.includes(wall)) continue;

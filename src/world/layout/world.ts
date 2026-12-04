@@ -9,11 +9,14 @@ import { cabinInterior } from "./cabinInterior";
 const [cabinZone] = islandDef.flattenZones;
 const [beachX, beachZ] = islandDef.beach.arrival;
 
+// The cabin sits behind the plateau centre so its porch and steps meet the trail.
+const cabinSetback = 1.2;
+
 export const cabin = {
   model: "cabin",
-  position: [cabinZone.center[0], cabinZone.height, cabinZone.center[1]],
+  position: [cabinZone.center[0], cabinZone.height, cabinZone.center[1] - cabinSetback],
   interiorFocus: [0, 1.63, 0.57],
-  interiorFitWidth: 11.5,
+  interiorFitWidth: 16.5,
   interiorExploreDistances: [3.4, 4.7],
   furnishings: cabinInterior,
   decorations: [
@@ -46,7 +49,7 @@ const landmarkPlants = [
   ["tree_broadleaf", 13.5, 45.3, 1.45, 0.8],
   ["tree_broadleaf_tall", 28.5, 42, 1.42, 1.2],
   ["tree_pine", 18.5, 40.4, 1.2, 0.5],
-  ["bush", 16.5, 54.45, 1.18, 1.6],
+  ["bush", 15.6, 55.3, 1.18, 1.6],
   ["bush", 28.3, 52.3, 1.15, 2.4],
   ["bush", 29.8, 55.8, 0.9, 0.7],
   ["bush", 14.55, 53.8, 1.05, 1.1],

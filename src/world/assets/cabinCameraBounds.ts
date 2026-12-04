@@ -15,7 +15,8 @@ export function cabinCameraBounds(cabin: Object3D, obstacleMeshes?: ReadonlySet<
     if (!(node instanceof Mesh) || (obstacleMeshes && !obstacleMeshes.has(node) && node !== door)) return;
     const box = new Box3().setFromObject(node, true);
     // The merged wall and trim each span the doorway. Keep the opening in their bounds.
-    if ((node.name === "wall_joinery_pz" || node.name === "entry_trim") && left && right && openingTop !== undefined) {
+    const spansDoorway = ["wall_joinery_pz", "wall_base_logs_pz", "entry_trim"].includes(node.name);
+    if (spansDoorway && left && right && openingTop !== undefined) {
       const leftSide = box.clone();
       const rightSide = box.clone();
       const header = box.clone();

@@ -486,6 +486,18 @@ on top until the owner approves it (1.8).
     walls are cut. The interior zoom preserves the selected render resolution.
     Reduced motion cuts instantly.
 
+- [x] **5.2b Bigger cabin** (owner feedback: more room for objects and for
+  the explore camera)
+  - Files: `art/models/cabin.ts`, `layout/cabinInterior.ts`, `layout/world.ts`,
+    `locations/cabinGround.ts`, `lab/dioramaLayout.ts`
+  - Do: grow the cabin to 11 × 8 m with nine log courses, keeping the door,
+    porch depth and steps where the trail meets them. Spread the furniture
+    into workstation, lounge and stove zones and leave open floor for later
+    pieces.
+  - Accept: the building stays within its triangle budget. The explore camera
+    reaches full arm length across the room. The interior reads from all four
+    diorama views, and the player stays in frame on a phone.
+
 - [ ] **5.3 Interaction system**
   - Files: `src/world/interaction/*`, `src/state/interactionStore.ts`, `src/ui/Prompt.tsx`
   - Do: per ARCHITECTURE → Interaction, mapping computer→projects,
@@ -602,3 +614,5 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 5.2 made the furnished cabin walkable with doorway spawns, rotating cutaways, an integer interior zoom and temporary diorama mode. Verified keyboard, touch and reduced motion. The medium island overview peaked at 57 draw calls and 148,298 triangles (D49).
 - 2026-12-04 — 5.2 fixed the cabin zoom to preserve render resolution through the doorway. The closer view uses more render pixels per metre, and quality remains controlled by Settings and Auto.
 - 2026-12-04 — 5.2 enabled Explore in the cabin with shorter orbit distances and clearance around the door and furniture. The camera mode remains selectable indoors (D50).
+- 2026-12-04 — 5.2b grew the cabin to 11 × 8 m with nine log courses and twice the floor area. The furniture is grouped into workstation, lounge and stove zones, with open floor for later pieces. The porch, steps and trail stay in place. On narrow screens the interior frame keeps the player in view. Reviewed four diorama views, indoor explore and a 390 × 844 phone. The building uses 3,720 of its 4,000 triangles (D51).
+- 2026-12-04 — 5.2b kept the bottom log course of cut walls and turned the porch boards along the front wall, so the threshold between porch and interior stays readable while walls are faded (D52).

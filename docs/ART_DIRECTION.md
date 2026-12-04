@@ -129,7 +129,8 @@ asset "look pixelated" by itself.
    The fitting target is 640×360 (480×270 on low). The lab diorama takes one
    tighter integer step for the close-up. The cabin's zoom boost increases
    pixels per metre while keeping the exterior's screen pixel size. A narrow
-   viewport may use finer screen pixels to fit the room. Zoom dissolves
+   viewport may use finer screen pixels to fit the room, and when even those
+   can't fit it the frame slides to keep the character in view. Zoom dissolves
    between frames with a 4×4 pixel pattern. Reduced motion cuts between them.
 3. **Camera dimetric 45° / 30°**, orthographic. Ground lines run at 2:1.
    The default view sees model fronts (+Z) and right sides (+X). The visitor
@@ -308,7 +309,7 @@ flower patches and terracotta planters mark the cabin approach on the plateau.
   makes it feel handmade. Use seeded randomness in scripts, not chaos.
 - Real-world scale with small props exaggerated: door 2.2 × 1.2, table height
   0.8, chair 0.5, bookshelf 2.0, surfboard 2.1 long, palm 6–9, pine 5–10,
-  cabin wall height above the floor 3.0.
+  cabin wall height above the floor 3.4 (nine logs) on an 11 × 8 m footprint.
 
 ## Character
 
