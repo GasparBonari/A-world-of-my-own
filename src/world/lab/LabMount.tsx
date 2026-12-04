@@ -37,6 +37,7 @@ function WorldLab({
   const scene = searchParams.get("scene");
   const diorama = scene === "diorama";
   const island = scene === "island";
+  const cabinInterior = scene === "cabin-interior";
   const at = searchParams.get("at");
   const outlook = searchParams.get("look");
   const islandOutlook = outlook === "sea" || outlook === "peak" || outlook === "across" ? islandOutlooks[outlook] : undefined;
@@ -44,7 +45,8 @@ function WorldLab({
   const terrain = scene === "terrain";
   const inputPreview = playable && searchParams.get("input") === "1";
   const ready = useWorldStore((state) => state.status === "ready");
-  const characterPreview = !playable && !terrain && model === "character";
+  const characterPreview = !playable && !terrain && !cabinInterior && model === "character";
+  const rotatePreview = characterPreview || cabinInterior;
   const [jointPose, setJointPose] = useState(() => readCharacterJointPose(searchParams));
   const [selectedPose, setSelectedPose] = useState<CharacterPoseName | "joint">();
   const requestedPose = searchParams.get("pose");
@@ -83,7 +85,7 @@ function WorldLab({
   }, [camera, playable, perspective, viewFromUrl, zoomFromUrl]);
 
   useEffect(() => {
-    if (!characterPreview) return;
+    if (!rotatePreview) return;
     function keyDown(event: KeyboardEvent) {
       if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLSelectElement) return;
       const key = event.key.toLowerCase();
@@ -95,17 +97,18 @@ function WorldLab({
 
     window.addEventListener("keydown", keyDown);
     return () => window.removeEventListener("keydown", keyDown);
-  }, [characterPreview, rotate]);
+  }, [rotatePreview, rotate]);
 
-  if (!playable && !terrain && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
+  if (!playable && !terrain && !cabinInterior && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
 
   return (
     <>
       <WorldMount
-        key={playable || terrain ? `scene:${scene}` : model}
+        key={playable || terrain || cabinInterior ? `scene:${scene}` : model}
         lab={{
           model,
           diorama,
+          cabinInterior,
           island: island ? {
             overview: searchParams.get("overview") === "1",
             atCabin: at === "cabin",
@@ -146,7 +149,7 @@ function WorldLab({
           onModeChange={setSelectedPose}
         />
       )}
-      {(characterPreview || (playable && ready)) && (
+      {(rotatePreview || (playable && ready)) && (
         <div
           className={playable ? `${styles.camera} ${styles.dioramaCamera}` : styles.camera}
           role="group"

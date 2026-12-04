@@ -17,6 +17,7 @@ import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
 import { normalLightOutput, skipOutlineOutput } from "../materials/post.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
 import type { LabOptions } from "../WorldMount";
+import { CabinInteriorPreview } from "./CabinInteriorPreview";
 import { DebugOverlay } from "./DebugOverlay";
 import { Diorama } from "./Diorama";
 import { LabCameraPan } from "./LabCameraPan";
@@ -119,11 +120,10 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
   );
 }
 
-export function LabScene({ children, diorama, terrain, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
+export function LabScene({ children, diorama, cabinInterior, terrain, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
   const atlas = useAtlas();
   const preset = goldenHour;
   const terrainPreview = terrain !== undefined;
-  const landscape = diorama || terrainPreview;
   const material = useMemo(() => terrainPreview ? null : createWorldMaterial(atlas, {
     swatch: diorama ? preset.sky.bands[0] : preset.fogColor,
     shadowTint: preset.shadowTint,
@@ -133,6 +133,7 @@ export function LabScene({ children, diorama, terrain, inputPreview, perspective
   const backdrop = useMemo(() => new Color(palette.paper[3]), []);
   const fog = useMemo(() => new Fog(palette.sky[3], exploreFogNear, qualityTiers[preview.quality].exploreFogFar), [preview.quality]);
   useFrame(({ camera, scene }) => {
+    // The page supplies the turntable and cabin backdrops outside the glow pass.
     if (!diorama) return;
     const explore = camera instanceof PerspectiveCamera;
     scene.background = explore ? null : backdrop;
@@ -145,15 +146,19 @@ export function LabScene({ children, diorama, terrain, inputPreview, perspective
 
   return (
     <>
-      {/* The page's paper background keeps clear pixels out of the character's glow pass. */}
-      {!landscape && !preview.jointPose && <primitive attach="background" object={backdrop} />}
       <Sun preset={preset} focus={focus} />
       {terrain && <TerrainPreview {...shared} {...terrain} quality={preview.quality} view={view} />}
-      {material && (diorama
-        ? <Diorama {...shared} material={material}
+      {material && diorama && (
+        <Diorama {...shared} material={material}
           initialExploreYaw={perspective ? (26 + 90 * view) * Math.PI / 180 : undefined}
           onInput={inputPreview ? reportInput : undefined} />
-        : <LabPreview {...preview} {...shared} material={material} view={view} />)}
+      )}
+      {material && cabinInterior && (
+        <CabinInteriorPreview material={material} view={view} focus={focus} reducedMotion={reducedMotion} />
+      )}
+      {material && !diorama && !cabinInterior && (
+        <LabPreview {...preview} {...shared} material={material} view={view} />
+      )}
       <DebugOverlay inputListenerRef={inputPreview ? inputReadout : undefined} />
       {children}
     </>

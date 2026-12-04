@@ -78,8 +78,10 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
   back-right wall. A coffee table on a patterned rug sits in the centre, with
   a suitcase covered in travel stickers. **Change:** the notebook, documents
   and phone are all on one coffee table in the image. Spread them out so
-  each interactable has its own spot (e.g. documents in a desk tray, phone
-  on a side table), keeping each at least 1.2 units from the next.
+  each interactable has its own spot, keeping anchors at least 1.2 units
+  apart on the floor plane. The cabin puts the documents in a desk tray,
+  the notebook on the coffee table, and the phone on the side table. The
+  framed landscapes hang by the desk.
 
 ## Two camera looks
 
@@ -197,7 +199,7 @@ line (e.g. `a=wood_2`).
 One tile = 1 world unit. Use 2–3 shades and a few readable shapes, such as
 plank seams, shingle rows and bark lines. Tiles must repeat seamlessly.
 Step 0.5 starts with `planks`, `logs`, `shingles`, `cobbles`, `bark`,
-`path_dirt` and `path_sand`. `rug` and `books` are planned for the cabin.
+`path_dirt` and `path_sand`. Cabin book spines are painted geometry.
 
 **Surface detail (1.7b).** Flat colour on big faces reads as "just pixels".
 Natural surfaces carry a tile, the way the reference paints texture into
@@ -215,6 +217,7 @@ every surface:
 | `leaf` | leaf clumps, bushes and palm fronds |
 | `pine` | conifer boughs |
 | `water_shallow` | the shallow ocean band |
+| `cabin_rug` | cream, gold, terracotta and teal woven rug border |
 
 - **Ground tiles draw details in 2 × 2 blocks.** The diorama camera squashes the
   ground about 2:1, so 1-texel marks drop out. Steep and organic surfaces

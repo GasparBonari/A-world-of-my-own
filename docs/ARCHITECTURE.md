@@ -76,6 +76,10 @@ art/                                     ✅ asset SOURCES (not served)
     grass_tuft.ts                        ✅ closed, folded grass blades
     beach_gear.ts                        ✅ two surfboards and a low beach chair
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
+    desk.ts  chair.ts  computer.ts       ✅ cabin workstation
+    bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
+    wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, world map and framed landscapes
+    rug.ts  cabin_tables.ts  cabin_lounge.ts ✅ rug, tables, armchair, stove and suitcase
   models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
   vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
@@ -88,7 +92,7 @@ scripts/
   strip-content-js.ts  strip-content-js.test.ts  ✅ postbuild: removes JS from exported content pages (D45)
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
-    models/*.glb                         ✅ generated cabin, fence, planters, flowers, vegetation, rocks, bench and character
+    models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   content/projects/*                     ✅ project screenshots (owner content, committed)
   cv.pdf                                 🔲 owner
@@ -100,7 +104,7 @@ src/
     not-found.tsx                        ✅ 404 page
     (content)/layout.tsx  ContentLayout.module.css  ✅ route group (no URL segment): <main> and footer back to the island
     (content)/about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   ✅ content pages
-    lab/page.dev.tsx                      ✅ dev-only model, diorama, heightmap, terrain and playable island previews (404 in production)
+    lab/page.dev.tsx                      ✅ dev-only model, cabin interior, diorama, heightmap, terrain and playable island previews (404 in production)
     sitemap.ts  robots.ts                ✅
   content/                               ✅ typed data only, imports nothing from world/ui/games
     types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
@@ -167,12 +171,14 @@ src/
     locations/    Cabin.tsx  Beach.tsx    ✅ exterior location meshes and colliders
                   cabinGround.ts         ✅ shared cabin deck and stair heights
     layout/       world.ts  world.test.ts  ✅ locations, props, spawn and walkable layout verification
+                  cabinInterior.ts        ✅ cabin-local furniture and wall placements
     player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
                   poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk and run at 12 fps
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement and pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
     interaction/  registry.ts  Interactables.tsx  🔲
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
+                  CabinInteriorPreview.tsx ✅ furnished cabin cutaway for art review
                   LabCameraPan.tsx       ✅ lab-only camera panning
                   CharacterJointControls.tsx  CharacterJointControls.module.css
                   characterJointPreview.ts  characterJointPreview.test.ts  LabCharacter.tsx
@@ -699,9 +705,13 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   visible quality tier. The deck and stairs share ground sampling with the
   lab diorama. Explore uses the cabin's doorway-aware camera bounds and
   fades the scatter instances that cross the camera arm.
+- `layout/cabinInterior.ts` places the furniture relative to the cabin
+  model origin. The lab combines the floor, the two far walls and the
+  visible furnishings into one mesh for art review. The authored collider
+  footprints leave a path from the interior spawn to every anchor radius.
+  The playable location gets its interior cutaway, door spawns and camera
+  in 5.2.
 - Later locations add camera anchors, zones and interactable mappings by id.
-  The cabin's cutaway parts get separate meshes when the interior is built
-  in 5.2 so they can fade per view.
 - **A new location = a model + a layout entry (+ a small component only if
   it has unique behaviour).** No engine changes.
 
@@ -927,6 +937,12 @@ assets and exported fonts total 557,737 bytes. The deferred production world
 scripts total 243,495 bytes gzipped. Chromium on Intel Iris Xe sustained
 60 fps in the fixed medium review angles and the 390 × 844 low sea view.
 
+Cabin furniture (5.1), lab captures at 1280 × 720 with shadows and post
+processing. The four medium views, the wide view and the perspective view
+peak at 9 draw calls and 8,158 triangles. Low wide uses 4 draw calls and
+8,148 triangles. The 17 furniture GLBs total 98,240 bytes, bringing
+generated assets and exported fonts to 656,505 bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -984,6 +1000,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D48 | **Review the furniture in `/lab?scene=cabin-interior`.** Use the cabin's floor and rear walls with a shared cabin-local furniture layout. The lab swaps the visible walls and mounted art on quarter turns. The room and model turntables use the page background to keep glow on emissive surfaces. | The room can be reviewed at play scale before 5.2 adds in-game placement, camera transitions and cutaways. |
 | D47 | **On home, wait for a paint and an idle callback before probing WebGL2 and importing the world.** Check saved Lite mode before scheduling and again before loading. Show asset progress until the first frame enables Explore. On context loss, return to the hero for the current page visit. Turning Lite mode on and back off also starts a fresh attempt. | The portfolio is usable while the island loads, and Lite mode skips the renderer and assets on entry. The lab remains an immediate diagnostic entry point. |
 | D46 | **Panels are a native modal `<dialog>`.** The browser makes the page inert and reports Esc. A small Tab handler wraps focus at the ends, and focus returns to the opener on close. The panel content is a lazy chunk. | Built-in inertness and Esc with no focus-trap dependency. Wrapping Tab keeps focus off the browser chrome as the roadmap asks. The lazy chunk keeps section code out of the island's initial scripts. |
 | D45 | **Content pages ship no JavaScript.** A postbuild step (`scripts/strip-content-js.ts`) removes scripts and script preloads from every exported page except `index.html`, keeping JSON-LD. Chosen by the owner on 2026-12-04. | React and the Next.js runtime are about 138 KB gzipped on every App Router page, more than the 100 KB budget. The pages are complete static HTML (the menu is plain links, images use native lazy loading), so nothing is lost but client-side navigation. |

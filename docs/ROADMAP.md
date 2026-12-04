@@ -467,10 +467,9 @@ on top until the owner approves it (1.8).
 
 ## Phase 5 — Cabin & interactions
 
-- [ ] **5.1 Interior furniture**
-  - Files: model scripts: desk, chair, computer, bookshelf, notebook, documents,
-    phone, wall surfboards, world map, photo frames, rug, lamp (split if
-    large)
+- [x] **5.1 Interior furniture**
+  - Files: furniture model scripts, `layout/cabinInterior.ts`,
+    `lab/CabinInteriorPreview.tsx` (`/lab?scene=cabin-interior`)
   - Accept: each passes validation and has an `ix_*` anchor where relevant.
     The interior matches `cabin-interior` if present.
 
@@ -597,3 +596,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 4.3 added the always-visible menu, the shared section components and static pages for About, Experience, Skills, Projects (list and nine details), Contact and CV, with canonical and Open Graph metadata, a sitemap, robots.txt and a 404 page. Content pages ship no JavaScript (D45). Verified without JS, the keyboard order and skip link, AA text contrast and heading structure at desktop and phone sizes.
 - 2026-12-04 — 4.4 added panels over the island: a modal dialog with Esc, backdrop close, Tab wrap and focus return, synced with `?s=`. The menu opens panels on `/`, links inside a panel open other panels, and the world ignores keys while one is open. Section content loads with the first panel. Verified deep links, keyboard, mouse and reduced motion in a production build (D46).
 - 2026-12-04 — 4.5 added the prerendered hero, idle island loading with progress, and saved quality, reduced motion and Lite mode settings. Verified first paint before world download, zero world requests in Lite mode, and portfolio access after WebGL context loss (D47).
+- 2026-12-04 — 5.1 added 17 cabin furniture models, eight interaction anchors and a lab cutaway to review the furnished room. Reviewed the four dimetric views, wide, low and perspective. The medium preview peaked at 9 draw calls and 8,158 triangles (D48).
