@@ -430,7 +430,7 @@ on top until the owner approves it (1.8).
 
 ## Phase 4 — Site shell & content
 
-- [ ] **4.1 Content (owner)**: can happen any time and replaces placeholders.
+- [x] **4.1 Content (owner)**: can happen any time and replaces placeholders.
   - Provide: profile (name, role, pitch, about), projects (text + screenshots),
     experience, skills, education, contact links, `public/cv.pdf`.
 
