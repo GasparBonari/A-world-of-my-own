@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import palette from "../../../art/palette/palette.json";
+import { bakeHeightField, type HeightField } from "../terrain/heightField";
+import { islandDef } from "../terrain/islandDef";
+import styles from "./HeightMapPreview.module.css";
+
+const bands = [
+  { min: 39, label: "39 m and up", color: palette.snow[2] },
+  { min: 32, label: "32–39 m", color: palette.rock[3] },
+  { min: 23, label: "23–32 m", color: palette.rock[2] },
+  { min: 15, label: "15–23 m", color: palette.pine[2] },
+  { min: 8, label: "8–15 m", color: palette.grass[1] },
+  { min: 2.5, label: "2.5–8 m", color: palette.grass[2] },
+  { min: 0, label: "0–2.5 m", color: palette.sand[2] },
+  { min: -3, label: "−3–0 m", color: palette.water[3] },
+  { min: -8, label: "−8 to −3 m", color: palette.water[2] },
+  { min: -Infinity, label: "Below −8 m", color: palette.water[1] },
+].map((band) => ({ ...band, rgb: Number.parseInt(band.color.slice(1), 16) }));
+
+const trailColor = palette.mustard[3];
+const landmarks = [
+  { label: "Summit", center: islandDef.peak.center },
+  ...islandDef.flattenZones,
+  { label: "Beach arrival", center: islandDef.beach.arrival },
+];
+
+function drawMap(context: CanvasRenderingContext2D, { min, size, spacing, samples }: HeightField) {
+  const image = context.createImageData(size, size);
+  for (let index = 0; index < samples.length; index++) {
+    const rgb = (bands.find((band) => samples[index] >= band.min) ?? bands[bands.length - 1]).rgb;
+    const offset = index * 4;
+    image.data[offset] = rgb >> 16;
+    image.data[offset + 1] = (rgb >> 8) & 255;
+    image.data[offset + 2] = rgb & 255;
+    image.data[offset + 3] = 255;
+  }
+  context.putImageData(image, 0, 0);
+
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = trailColor;
+  for (const path of islandDef.paths) {
+    context.beginPath();
+    for (const [x, z] of path.points) {
+      context.lineTo((x - min) / spacing + 0.5, (z - min) / spacing + 0.5);
+    }
+    context.lineWidth = path.width / spacing;
+    context.stroke();
+  }
+}
+
+export function HeightMapPreview() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const field = useMemo(() => bakeHeightField(islandDef), []);
+  const { min, size, spacing } = field;
+  const span = (size - 1) * spacing;
+
+  useEffect(() => {
+    const context = canvas.current?.getContext("2d");
+    if (!context) return;
+    drawMap(context, field);
+    window.__mwReady = true;
+    return () => { window.__mwReady = false; };
+  }, [field]);
+
+  return (
+    <section className={styles.preview} aria-labelledby="heightmap-heading" style={{ "--heightmap-sample-width": `${size}px` } as CSSProperties}>
+      <header className={styles.heading}>
+        <h1 id="heightmap-heading">Island heightmap</h1>
+        <p>{span} × {span} m · {spacing} m grid</p>
+        <p>0 WebGL draws · 0 triangles</p>
+      </header>
+      <div className={styles.map}>
+        <canvas
+          ref={canvas}
+          width={size}
+          height={size}
+          role="img"
+          aria-label="North-up island elevation map with a northwest summit, steep shores and a southern beach. Paths connect the beach, cabin, campsite and east headland."
+        />
+        <span className={styles.north} aria-label="North is up">N ↑</span>
+        {landmarks.map(({ label, center: [x, z] }) => (
+          <span key={label} className={styles.landmark} style={{
+            left: `${((x - min) / spacing + 0.5) / size * 100}%`,
+            top: `${((z - min) / spacing + 0.5) / size * 100}%`,
+          }}>
+            {label}
+          </span>
+        ))}
+      </div>
+      <div className={styles.legend}>
+        <h2>Elevation</h2>
+        <ul>
+          {bands.map(({ label, color }) => (
+            <li key={label}><span style={{ backgroundColor: color }} />{label}</li>
+          ))}
+          <li><span style={{ backgroundColor: trailColor }} />Trail</li>
+        </ul>
+      </div>
+    </section>
+  );
+}

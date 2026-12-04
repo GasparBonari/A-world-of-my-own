@@ -376,7 +376,7 @@ on top until the owner approves it (1.8).
 
 ## Phase 3 — The island
 
-- [ ] **3.1 Island definition & height field**
+- [x] **3.1 Island definition & height field**
   - Files: `src/world/terrain/islandDef.ts`, `heightField.ts`, `heightField.test.ts`
   - Do: per ARCHITECTURE → Terrain, following the SPEC §4 layout: peak NW,
     cabin plateau centre-south, beach south, an east headland reserved for
@@ -587,3 +587,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 2.5 added damped orthographic follow with velocity look-ahead, reduced-motion support and pixel snapping after damping. The lab retains the opening cabin framing and drag-to-pan control (D36).
 - 2026-12-03 — 2.6 added four eased diorama views and an integer zoom step with a dither dissolve. Keyboard, wheel, buttons and two-finger gestures share camera state, and reduced motion cuts instantly (D37).
 - 2026-12-04 — 2.7 added the playable third-person explore camera, a saved mode switch, cabin and terrain clearance, dithered prop fades, distance tile filtering and tiered fog. Reviewed desktop and touch controls and the cabin doorway in the lab (D38).
+- 2026-12-04 — 3.1 baked the seeded island height field with a northwest summit, southern beach, level clearings and connecting trails. Verified the closed coastline, sampled heights and north-up lab preview (D39).

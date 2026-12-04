@@ -9,10 +9,22 @@ import { isCharacterPoseName, type CharacterPoseName } from "../player/poses";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";
 import { readCharacterJointPose } from "./characterJointPreview";
+import { HeightMapPreview } from "./HeightMapPreview";
 import styles from "./DebugOverlay.module.css";
 
-export function LabMount({ cameraControls, touchControls }: { cameraControls: ReactNode; touchControls: ReactNode }) {
+type LabControls = { cameraControls: ReactNode; touchControls: ReactNode };
+
+export function LabMount(controls: LabControls) {
   const searchParams = useSearchParams();
+  if (searchParams.get("scene") === "heightmap") return <HeightMapPreview />;
+  return <WorldLab {...controls} searchParams={searchParams} />;
+}
+
+function WorldLab({
+  cameraControls,
+  touchControls,
+  searchParams,
+}: LabControls & { searchParams: ReturnType<typeof useSearchParams> }) {
   const [selectedQuality, setSelectedQuality] = useState<QualityTier>();
   const model = searchParams.get("model") ?? "bench";
   const diorama = searchParams.get("scene") === "diorama";

@@ -1,0 +1,150 @@
+import type { IslandDefinition, TerrainPoint } from "./islandDef";
+
+export type HeightField = {
+  readonly min: number;
+  readonly spacing: number;
+  readonly size: number;
+  /** Rows run north to south (+Z), columns west to east (+X). */
+  readonly samples: Float32Array;
+  heightAt(x: number, z: number): number;
+  normalAt(x: number, z: number): { x: number; y: number; z: number };
+  slopeAt(x: number, z: number): number;
+};
+
+function mix(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+function smoothstep(min: number, max: number, value: number) {
+  const t = Math.max(0, Math.min(1, (value - min) / (max - min)));
+  return t * t * (3 - 2 * t);
+}
+
+function latticeValue(seed: number, x: number, z: number) {
+  let hash = seed ^ Math.imul(x, 0x9e3779b1) ^ Math.imul(z, 0x85ebca77);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
+  hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
+  return ((hash ^ (hash >>> 16)) >>> 0) / 0x80000000 - 1;
+}
+
+function valueNoise(seed: number, x: number, z: number) {
+  const left = Math.floor(x);
+  const top = Math.floor(z);
+  const tx = smoothstep(left, left + 1, x);
+  const tz = smoothstep(top, top + 1, z);
+  return mix(
+    mix(latticeValue(seed, left, top), latticeValue(seed, left + 1, top), tx),
+    mix(latticeValue(seed, left, top + 1), latticeValue(seed, left + 1, top + 1), tx),
+    tz,
+  );
+}
+
+function coastalHeight({ coast, beach, seed }: IslandDefinition, x: number, z: number) {
+  const heading = Math.atan2(z, x);
+  const bearing = (heading / (2 * Math.PI) + 1) % 1 * coast.radii.length;
+  const sector = Math.floor(bearing);
+  const radius = mix(
+    coast.radii[sector],
+    coast.radii[(sector + 1) % coast.radii.length],
+    smoothstep(0, 1, bearing - sector),
+  );
+  const east = Math.cos(heading);
+  const south = Math.sin(heading);
+  const irregularity = coast.noise * (
+    valueNoise(seed, east * 5, south * 5) * 0.7 + valueNoise(seed, east * 12, south * 12) * 0.3
+  );
+  const inland = radius + irregularity - Math.hypot(x, z);
+  const beachWeight = smoothstep(...beach.southness, south);
+
+  if (inland <= 0) {
+    const offshore = -inland;
+    const depth = offshore * mix(0.66, 0.17, beachWeight) +
+      Math.max(0, offshore - beach.width) * beachWeight * 0.28;
+    return { height: -Math.min(12, depth), inland };
+  }
+
+  const cliffFace = 1 - (1 - Math.min(1, inland / 8)) ** 2;
+  const cliffs = 8 * cliffFace + 3 * smoothstep(8, 44, inland);
+  const beachSlope = 2.5 * Math.min(1, inland / beach.width) + 8.5 * smoothstep(beach.width, beach.width + 34, inland);
+  const relief = (valueNoise(seed, x / 24, z / 24) * 1.8 + valueNoise(seed, x / 9, z / 9) * 0.7) *
+    smoothstep(5, 38, inland);
+  return { height: mix(cliffs, beachSlope, beachWeight) + relief, inland };
+}
+
+function ellipseOffset(x: number, z: number, center: TerrainPoint, radii: TerrainPoint) {
+  return [(x - center[0]) / radii[0], (z - center[1]) / radii[1]] as const;
+}
+
+function bakeHeight(definition: IslandDefinition, x: number, z: number) {
+  const { peak, flattenZones, spacing } = definition;
+  const { height: coastHeight, inland } = coastalHeight(definition, x, z);
+  if (inland <= 0) return coastHeight;
+
+  const [peakX, peakZ] = ellipseOffset(x, z, peak.center, peak.radii);
+  const peakDistance = Math.hypot(peakX, peakZ);
+  const ridges = 1 + 0.16 * Math.cos(5 * Math.atan2(peakZ, peakX) + peakDistance * 3);
+  const summit = Math.max(0, 1 - peakDistance * mix(1, ridges, smoothstep(0, 0.4, peakDistance))) ** 1.35;
+  let height = mix(coastHeight, peak.height, summit * smoothstep(0, 20, inland));
+
+  for (const zone of flattenZones) {
+    const [zoneX, zoneZ] = ellipseOffset(x, z, zone.center, zone.radii);
+    const distance = (Math.hypot(zoneX, zoneZ) - 1) * Math.min(...zone.radii);
+    // The core stays level even in cells that straddle its edge.
+    const padding = spacing * Math.SQRT2;
+    const weight = 1 - smoothstep(padding, padding + zone.blend, distance);
+    height = mix(height, zone.height, weight);
+  }
+
+  return height;
+}
+
+export function bakeHeightField(definition: IslandDefinition): HeightField {
+  const { gridRadius, spacing } = definition;
+  const min = -gridRadius;
+  const size = Math.ceil(2 * gridRadius / spacing) + 1;
+  const samples = new Float32Array(size * size);
+
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      samples[row * size + col] = bakeHeight(definition, min + col * spacing, min + row * spacing);
+    }
+  }
+
+  function cellAt(x: number, z: number) {
+    const gridX = Math.max(0, Math.min(size - 1, (x - min) / spacing));
+    const gridZ = Math.max(0, Math.min(size - 1, (z - min) / spacing));
+    const col = Math.min(size - 2, Math.floor(gridX));
+    const row = Math.min(size - 2, Math.floor(gridZ));
+    const index = row * size + col;
+    return {
+      nw: samples[index], ne: samples[index + 1],
+      sw: samples[index + size], se: samples[index + size + 1],
+      tx: gridX - col, tz: gridZ - row,
+    };
+  }
+
+  function gradientAt(x: number, z: number) {
+    const { nw, ne, sw, se, tx, tz } = cellAt(x, z);
+    return {
+      dx: mix(ne - nw, se - sw, tz) / spacing,
+      dz: mix(sw - nw, se - ne, tx) / spacing,
+    };
+  }
+
+  return {
+    min, spacing, size, samples,
+    heightAt(x, z) {
+      const { nw, ne, sw, se, tx, tz } = cellAt(x, z);
+      return mix(mix(nw, ne, tx), mix(sw, se, tx), tz);
+    },
+    normalAt(x, z) {
+      const { dx, dz } = gradientAt(x, z);
+      const length = Math.hypot(dx, 1, dz);
+      return { x: -dx / length, y: 1 / length, z: -dz / length };
+    },
+    slopeAt(x, z) {
+      const { dx, dz } = gradientAt(x, z);
+      return Math.atan(Math.hypot(dx, dz));
+    },
+  };
+}

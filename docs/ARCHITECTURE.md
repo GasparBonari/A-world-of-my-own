@@ -93,7 +93,7 @@ src/
     page.tsx  HomePage.module.css        ✅ "/" placeholder hero and <WorldMount/>
                                         🔲 <Menu/>, panel host
     about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
-    lab/page.dev.tsx                      ✅ dev-only model viewer and diorama (404 in production)
+    lab/page.dev.tsx                      ✅ dev-only model, diorama and heightmap previews (404 in production)
     sitemap.ts  robots.ts                🔲
   content/                               🔲 typed data only, imports nothing from world/ui/games
     types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
@@ -133,7 +133,8 @@ src/
       water.glsl.ts                     🔲
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                🔲
-    terrain/      islandDef.ts  heightField.ts  Terrain.tsx  scatter.ts  🔲
+    terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
+                  Terrain.tsx  paths.ts  scatter.ts  🔲
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx              🔲
     assets/       loadModel.ts              ✅ assign the shared material to model instances
@@ -154,6 +155,7 @@ src/
                                           ✅ joint controls, pose playback and repeatable frame links
                   Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
                   dioramaLayout.ts       ✅ diorama scenery placements
+                  HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
   games/                                 🔲 later: core/, snowboard/, surf/
   audio/                                 🔲 later
 ```
@@ -195,6 +197,10 @@ when `zoom=out` is set. Both projections follow the player.
 Add `&input=1` to inspect input direction and the run flag, player position
 and pose, and the counts for Interact (Enter, Space or the touch button)
 and Esc.
+
+`/lab?scene=heightmap` shows the baked island grid north-up. Elevation bands,
+landmark labels and trail lines use the same height and placement data as the
+terrain definition. The 2D canvas preview works without WebGL2.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -509,13 +515,16 @@ Buildings the player is inside fade their `cut_*` parts.
   The static `oceanV1.ts` mesh shares the shore's contour. It paints depth
   and foam with atlas bands and broken ripple strokes.
 - **Procedural, defined in code** (`islandDef.ts`): coastline shape (radial
-  SDF + seeded noise), peak (position, height ~45 *(tune)*, radius), **flatten
-  zones** (cabin plateau, campsite), **paths** (polylines), beach band. Fully
-  deterministic from a seed.
+  SDF with direction radii and seeded noise), a 45 m northwest peak, a
+  shallow southern beach, and **flatten zones** for the cabin plateau, west
+  campsite and east headland. **Paths** (polylines with widths) link the
+  beach to the cabin and branch to the two reserved sites. Fully deterministic
+  from a seed.
 - `heightField.ts` (pure) bakes the definition into a grid with **2 units**
-  spacing *(tune)*. It exposes `heightAt(x, z)` (bilinear),
-  `normalAt(x, z)` and `slopeAt(x, z)`. Physics and the mesh use the same
-  grid.
+  spacing *(tune)*. The first grid has 161 × 161 samples spanning −160 to
+  +160 m in X and Z. It exposes `heightAt(x, z)` (bilinear),
+  `normalAt(x, z)` (unit vector) and `slopeAt(x, z)` (radians), with queries
+  clamped to the grid edges. Physics and the mesh use the same grid.
 - The terrain mesh is flat-shaded, with WorldMaterial biome colouring by height
   and slope in stepped bands (sand → grass → forest floor → rock → snow).
   Paths are a separate strip mesh draped on the terrain and use a path tile.
@@ -742,6 +751,10 @@ camera modes use up to 39 draw calls and 36,220 triangles on low. Deferred
 production world scripts total 249.2 KB gzipped, and generated models and
 atlas files total 250,365 bytes with tile averages.
 
+Island height field (3.1): the lab's 161 × 161 heightmap uses a 2D canvas
+with zero WebGL draw calls and triangles. The full grid would yield 51,200
+terrain triangles at two per cell when meshed in 3.2.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -798,6 +811,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D39 | **Review the baked height field in a north-up 2D lab preview.** Keep one raster pixel per terrain sample, with elevation bands and trail lines. | The map checks the coastline, clearings and paths before the terrain mesh and materials arrive. |
 | D38 | **Share the canvas and graded-frame dissolve between camera modes.** Explore keeps a damped follow point above the player, shortens the camera arm against cabin bounds and fades props within the existing merged draw. Forward movement triggers recentering after two seconds without orbit input. | Dissolves use a single world render per frame. Recentering during forward travel preserves a stable heading for backing up and moving sideways. Perspective lab links retain a reproducible cabin-facing angle for review. |
 | D37 | **Give Q/E to the orthographic camera** in 2.6. Enter, Space and touch remain interaction inputs. The lab preserves D36's opening framing with a lens offset during the orbit and offers both integer zoom steps on touch viewports when the tier allows them. | Resolves the shared E binding. Keeping the lens offset separate from the orbit preserves the cabin composition while the camera turns around the player. |
 | D36 | **Use the diorama's opening cabin framing as an offset from the player** in 2.5. Pointer drag adjusts the offset until the view changes. The debug perspective camera still orbits the spawn until 2.7. | Keeps the established cabin composition at spawn while making the orthographic views follow movement. |
