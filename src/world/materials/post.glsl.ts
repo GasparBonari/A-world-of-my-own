@@ -46,7 +46,8 @@ export const postFragmentShader = /* glsl */ `
     ivec2 size = textureSize(sceneColor, 0);
     float depth = texelFetch(sceneDepth, pixel, 0).r;
     vec4 surface = texelFetch(sceneNormalLight, pixel, 0);
-    if (depth < 1.0 && surface.a == 0.0) return color;
+    bool background = depth >= 1.0 || (surface.a == 0.0 && surface.r == 1.0);
+    if (!background && surface.a == 0.0) return color;
 
     vec3 position = viewPosition(pixel, depth, size);
     vec3 normal = normalize(surface.xyz * 2.0 - 1.0);
@@ -67,7 +68,7 @@ export const postFragmentShader = /* glsl */ `
       float pixelWidth = length(pixelStep);
       float currentPlane = dot(delta, normal);
       float nearbyPlane = dot(delta, nearbyNormal);
-      bool separated = depth >= 1.0;
+      bool separated = background;
       if (!separated && abs(delta.z) > pixelWidth) {
         // A crease can cross between the two sample rays. An occlusion keeps
         // the nearer tangent plane in front on both rays.

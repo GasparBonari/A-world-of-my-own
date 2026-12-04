@@ -1,0 +1,72 @@
+import { horizonColor } from "./horizon.glsl";
+import { normalLightOutput } from "./post.glsl";
+
+export const skyVertexShader = /* glsl */ `
+  varying vec3 vDirection;
+  #ifdef SKY_CLOUDS
+    attribute vec2 uv1;
+    varying vec2 vSwatch;
+  #endif
+
+  void main() {
+    #ifdef SKY_CLOUDS
+      vSwatch = uv1;
+      vDirection = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;
+    #else
+      vDirection = position;
+    #endif
+    // Keep the dome centred on the camera while retaining world-aligned bearings.
+    vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * vDirection, 1.0);
+    #ifdef SKY_CLOUDS
+      // The cloud lobes depth-test against each other in a narrow range at the sky's depth.
+      clip.z = clip.w * (0.99988 + 0.00011 * length(vDirection) / 140.0);
+    #else
+      clip.z = clip.w;
+    #endif
+    gl_Position = clip;
+  }
+`;
+
+export const skyFragmentShader = /* glsl */ `
+  uniform sampler2D atlasTexture;
+  varying vec3 vDirection;
+  #ifdef SKY_CLOUDS
+    uniform float atlasCellScale;
+    varying vec2 vSwatch;
+  #else
+    uniform vec2 skyBands[4];
+    ${horizonColor}
+
+    float bayer2(vec2 bits) {
+      return 2.0 * bits.x + 3.0 * bits.y - 4.0 * bits.x * bits.y;
+    }
+
+    float skyDither(vec2 pixel) {
+      return (4.0 * bayer2(mod(pixel, 2.0)) + bayer2(mod(floor(pixel * 0.5), 2.0)) + 0.5) / 16.0;
+    }
+  #endif
+  layout(location = 0) out vec4 skyColor;
+  ${normalLightOutput}
+
+  void main() {
+    float elevation = normalize(vDirection).y;
+    #ifdef SKY_CLOUDS
+      vec3 color = texture(atlasTexture, (floor(vSwatch + 0.5) + 0.5) * atlasCellScale).rgb;
+    #else
+      vec3 color;
+      if (elevation < 0.0) {
+        color = horizonSea(atlasTexture, -elevation);
+      } else {
+        float shade = 3.0 * smoothstep(0.01, 0.53, pow(elevation, 0.65));
+        float steps = shade * 5.0;
+        shade = (floor(steps) + step(skyDither(floor(gl_FragCoord.xy)), fract(steps))) / 5.0;
+        int band = min(2, int(shade));
+        color = mix(texture(atlasTexture, skyBands[band]).rgb,
+          texture(atlasTexture, skyBands[band + 1]).rgb, shade - float(band));
+      }
+    #endif
+    skyColor = linearToOutputTexel(vec4(color, 1.0));
+    // Background marker lets foreground outlines cross the sky without inking clouds.
+    worldNormalLight = vec4(1.0, 0.0, 0.0, 0.0);
+  }
+`;

@@ -75,6 +75,7 @@ art/                                     ✅ asset SOURCES (not served)
     character.ts                         ✅ segmented exploration character
     grass_tuft.ts                        ✅ closed, folded grass blades
     beach_gear.ts                        ✅ two surfboards and a low beach chair
+    cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
   models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
   vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
@@ -136,8 +137,9 @@ src/
       atlasGeometry.ts  atlasGeometry.test.ts  ✅ palette geometry for the lab terrain and water, face-projected tile UVs
       wind.glsl.ts                       ✅ root-anchored scatter sway for colour and shadow passes
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell
+      sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
-                  Sky.tsx                🔲
+                  Sky.tsx                ✅ explore dome, cloud belt and fog distances
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
@@ -226,6 +228,9 @@ overlay. Use `cam=ortho` or `cam=persp`, `view=0…3`, `zoom=out`, and the
 Quality selector. `overview=1` fits the full island in a 365 × 205 m
 orthographic frame for review. `at=cabin` starts the player on the porch
 approach, and `input=1` enables the input and position readout.
+Use `cam=persp&look=sea` from the beach, `cam=persp&at=peak-trail&look=peak`
+from the west trail, and `cam=persp&look=across` from the beach to reproduce
+the atmosphere review angles.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -412,8 +417,8 @@ dissolve, or an instant cut with reduced motion.
 
 - Perspective, 50° vertical FOV, behind and above the player. The aim point
   is 1.15 m above the feet, with a default pitch of 18° and distances of
-  7 or 9.5 m. Near 0.3 m, far 180 m. The lab uses the close-up pixel scale
-  for both distances.
+  7 or 9.5 m. Near 0.3 m, far 480 m on the full island and 180 m in the
+  look-spike diorama. The lab uses the close-up pixel scale for both distances.
 - **Orbit:** drag with the mouse (pointer lock is optional), drag on the right
   half of a touch screen, or hold Q/E (or the arrow buttons) for continuous
   yaw. Pitch is clamped to 5°–60°. The mouse wheel or pinch picks one of two
@@ -490,9 +495,8 @@ uses three's light, shadow and fog-distance inputs.
   filtering in both cameras. Cutaway fades for building parts are planned.
 - Fog uses the scene's linear or exponential distance settings and an
   optional world-height fade. The shader blends toward a palette swatch
-  (`paper_2` by default) in clear, half-haze and full-haze bands.
-  Deep water uses continuous haze into the sky's horizon colour. Fully fogged
-  surfaces skip outlines.
+  (`paper_2` by default) in clear, half-haze and full-haze bands. Terrain
+  and scatter use eased transitions between bands. Dense haze suppresses outlines.
 
 **Outlines (post pass).** A four-neighbour scan finds one-buffer-pixel
 silhouettes on the far side of depth discontinuities. It shifts the darker
@@ -523,10 +527,17 @@ Buildings the player is inside fade their `cut_*` parts.
 
 - `timeOfDay.ts` defines `goldenHour`, the sole MVP preset. It sets
   `sunDir` (the direction toward the sun), sun and hemisphere colours and
-  intensities, and the atlas swatches for shadow tint and fog. It also
+  intensities, and the atlas swatches for shadow tint, sky bands and distant sea.
+  The sky's lowest band supplies the island fog colour. The preset also
   supplies `emissiveBoost` and the LUT identifier for 1.5. Saving changes to
   the preset updates the open lab through Next.js Fast Refresh. Fog colour
   applies when the scene enables fog.
+- `Sky.tsx` draws a camera-centred dome aligned to world bearings and one
+  instanced belt of low-poly cloud banks in explore mode. Its palette bands
+  dither in the same pixel buffer as the scene. Cloud lobes depth-test near
+  the end of the frustum, and the post pass treats them as background for
+  foreground silhouettes. Cloud drift runs at one fifth speed with reduced
+  motion. The look-spike lab still uses its original post-pass gradient.
 - One directional sun casts hard shadows using a nearest-sampled shadow map.
   The lab uses a 1024² map covering 40 × 40 units. The shadow camera
   follows the camera rig's focus and snaps along the light's right and up
@@ -569,6 +580,8 @@ Buildings the player is inside fade their `cut_*` parts.
   trails, flatten zone cores and supplied colliders. Each base samples the
   rendered height field. Low and medium keep placements ranked below 0.4
   and 0.7 respectively, so their transforms are shared with high.
+  Explore packs instances into each draw up to the fog plane, retaining any
+  instance whose sway-padded bounds still touch the visible side of the plane.
 - **Wind**: `InstancedMesh` batches share the palette material and a
   single wind clock. Gentle world-space gusts shear the foliage above its
   base in the colour and shadow shaders. Reduced motion holds the current
@@ -581,7 +594,9 @@ Buildings the player is inside fade their `cut_*` parts.
   and estimate distance to shore. Low draws four depth bands. Medium adds
   shoreline foam, a broken outer breaker and quantised glints using scrolling
   noise on a two-texel world grid. High also displaces the mesh by up to 0.12 m.
-  Reduced motion runs the water animation at one fifth speed.
+  Deep water and the dome below the horizon sample the same angular blend
+  from distant blue to peach. Fully hazed water hands off to the dome at the
+  far plane. Reduced motion runs the water animation at one fifth speed.
 
 ## Asset pipeline (`art/`, `scripts/`)
 
@@ -846,6 +861,24 @@ Iris Xe measured 60 fps in all sampled medium views and both low-tier phone
 viewport samples. A keyboard run from the beach trail to the north cliff rim
 took 36 seconds. Physical phone profiling is part of 6.2.
 
+Sky, horizon and distance (3.6), 1280 × 720, with shadows and post processing:
+
+| View | Tier | Draw calls | Triangles |
+|---|---|---:|---:|
+| Wide island, each dimetric view | Medium | 57 | 145,106 |
+| Explore out to sea from the beach | Medium | 25 | 98,990 |
+| Explore up at the summit from the west trail | Medium | 41 | 109,460 |
+| Explore across the island from the beach | Medium | 35 | 97,104 |
+| Explore orbit across the beach, porch approach and west trail (separate maxima) | Medium | 47 | 133,844 |
+| Explore out to sea from the beach | Low | 20 | 85,680 |
+| Explore out to sea from the beach | High | 25 | 132,688 |
+
+The dome and 17 cloud banks add two draws and 5,120 triangles in explore.
+The cloud model uses 288 of its 1,500-triangle allowance. The generated
+assets and exported fonts total 557,737 bytes. The deferred production world
+scripts total 243,495 bytes gzipped. Chromium on Intel Iris Xe sustained
+60 fps in the fixed medium review angles and the 390 × 844 low sea view.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -902,6 +935,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D44 | **Draw the island explore sky and sea horizon with a shared atlas blend.** Keep the cloud belt camera-centred, extend the island frustum to 480 m and compact scatter instance draws at the fog plane. Terrain haze thins toward the summit. | The horizon stays continuous as the camera orbits, the snow cap reads from the trails, and hidden scatter drops out of both draws and triangle totals. |
 | D43 | **Run the island behind the home hero and share it with the lab.** Register the home scene's Three.js objects explicitly in an R3F root, load meshopt GLBs with the Three.js loader, and merge each static location before rendering. Omit submerged terrain below the deepest swell. | The world stays in the deferred bundle and within the geometry budget. The lab can measure the same scene from either camera, including a full-island frame. |
 | D42 | **Preview island vegetation in the terrain lab.** Share seeded placements across tiers and batch the tree variants by model and area. Apply the same root-anchored wind in the colour and shadow passes. | Quality changes preserve retained placements, spatial batches limit shadow submissions, and a single clock keeps visible tree sway aligned with cast shadows. |
 | D41 | **Preview the island ocean in the terrain lab.** Interpolate the height texture on the terrain's triangle split and smooth the slope channel across faces. | The same surface defines the waterline in every view. Smoothing the slope keeps the foam and outer breaker continuous across triangle edges. |

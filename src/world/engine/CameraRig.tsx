@@ -15,7 +15,7 @@ type CameraRigProps = {
   panOffset: Vector3;
   distance?: number;
   reducedMotion: () => boolean;
-  explore: ExploreRigOptions;
+  explore: ExploreRigOptions & { far?: number };
 };
 
 const elevation = dimetric.elevationDeg * Math.PI / 180;
@@ -24,7 +24,8 @@ const spinDuration = 0.35;
 export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   const get = useThree((state) => state.get);
   const [orthographic] = useState(() => get().camera);
-  const perspective = useMemo(() => new PerspectiveCamera(50, 1, 0.3, 180), []);
+  const { far = 180, ...orbit } = explore;
+  const perspective = useMemo(() => new PerspectiveCamera(50, 1, 0.3, far), [far]);
 
   useFrame(({ camera, set }) => {
     const active = useWorldStore.getState().cameraMode === "explore" ? perspective : orthographic;
@@ -36,7 +37,7 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   return (
     <>
       <DioramaRig {...diorama} camera={orthographic} />
-      <ExploreRig {...explore} camera={perspective} focus={diorama.focus} reducedMotion={diorama.reducedMotion} />
+      <ExploreRig {...orbit} camera={perspective} focus={diorama.focus} reducedMotion={diorama.reducedMotion} />
     </>
   );
 }

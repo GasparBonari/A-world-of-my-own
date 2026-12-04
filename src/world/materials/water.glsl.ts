@@ -1,3 +1,4 @@
+import { horizonColor } from "./horizon.glsl";
 import { normalLightOutput } from "./post.glsl";
 
 export const waterVertexShader = /* glsl */ `
@@ -23,7 +24,8 @@ export const waterVertexShader = /* glsl */ `
 export const waterFragmentShader = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D atlasTexture;
-  uniform vec2 swatchUv[7];
+  uniform vec2 swatchUv[6];
+  ${horizonColor}
   uniform highp sampler2D heightTexture;
   uniform float gridMin;
   uniform float gridSpacing;
@@ -36,7 +38,6 @@ export const waterFragmentShader = /* glsl */ `
 
   const int softFoam = 4;
   const int brightFoam = 5;
-  const int horizon = 6;
 
   vec3 swatch(int index) {
     return texture(atlasTexture, swatchUv[index]).rgb;
@@ -125,12 +126,15 @@ export const waterFragmentShader = /* glsl */ `
 
     float haze = 0.0;
     #ifdef USE_FOG
+      vec3 ray = vSurface - cameraPosition;
+      float distanceToWater = length(ray);
       #ifdef FOG_EXP2
-        haze = 1.0 - exp(-pow(fogDensity * vFogDepth, 2.0));
+        haze = 1.0 - exp(-pow(fogDensity * distanceToWater, 2.0));
       #else
-        haze = smoothstep(fogNear, fogFar, vFogDepth);
+        haze = smoothstep(fogNear, fogFar * 1.65, distanceToWater);
       #endif
-      color = mix(color, swatch(horizon), haze);
+      float depression = -ray.y / distanceToWater;
+      color = mix(color, horizonSea(atlasTexture, depression), haze);
     #endif
     waterColor = linearToOutputTexel(vec4(color, 1.0));
     // At grazing angles a pixel can span metres of water. Suppress false depth edges in the haze.

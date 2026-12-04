@@ -1,7 +1,7 @@
 import type { Collider } from "../collision/colliders";
 import type { PlayerSpawn } from "../player/controller";
 import type { HeightField } from "../terrain/heightField";
-import { islandDef } from "../terrain/islandDef";
+import { islandDef, type TerrainPoint } from "../terrain/islandDef";
 import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
 import { withCabinGround } from "../locations/cabinGround";
 
@@ -75,8 +75,8 @@ export function scatterFootprints(placements: readonly ScatterPlacement[], densi
   });
 }
 
-export function islandSpawn(field: HeightField, atCabin = false): PlayerSpawn {
-  const [x, z] = atCabin ? [23.65, 58.2] : islandDef.beach.arrival;
+export function islandSpawn(field: HeightField, atCabin = false, start?: TerrainPoint): PlayerSpawn {
+  const [x, z] = start ?? (atCabin ? [23.65, 58.2] : islandDef.beach.arrival);
   return { position: { x, y: field.surfaceHeightAt(x, z), z }, facing: Math.PI };
 }
 

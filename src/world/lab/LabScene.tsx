@@ -13,7 +13,7 @@ import { loadModel } from "../assets/loadModel";
 import type { InputIntent } from "../engine/inputIntent";
 import { qualityTiers } from "../engine/quality";
 import { Sun } from "../environment/Sun";
-import { goldenHour } from "../environment/timeOfDay";
+import { exploreFogNear, goldenHour } from "../environment/timeOfDay";
 import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
 import { normalLightOutput, skipOutlineOutput } from "../materials/post.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
@@ -139,15 +139,15 @@ function LabStage({ children, diorama, terrain, inputPreview, perspective, view,
   const terrainPreview = terrain !== undefined;
   const landscape = diorama || terrainPreview;
   const material = useMemo(() => terrainPreview ? null : createWorldMaterial(atlas, {
-    swatch: diorama ? "sky_3" : preset.fogColor,
+    swatch: diorama ? preset.sky.bands[0] : preset.fogColor,
     shadowTint: preset.shadowTint,
     emissiveBoost: preset.emissiveBoost,
   }), [atlas, diorama, preset, terrainPreview]);
   useLayoutEffect(() => () => material?.dispose(), [material]);
   const backdrop = useMemo(() => new Color(palette.paper[3]), []);
-  const fog = useMemo(() => new Fog(palette.sky[3], 24, qualityTiers[preview.quality].exploreFogFar), [preview.quality]);
+  const fog = useMemo(() => new Fog(palette.sky[3], exploreFogNear, qualityTiers[preview.quality].exploreFogFar), [preview.quality]);
   useFrame(({ camera, scene }) => {
-    if (!landscape) return;
+    if (!diorama) return;
     const explore = camera instanceof PerspectiveCamera;
     scene.background = explore ? null : backdrop;
     scene.fog = explore ? fog : null;

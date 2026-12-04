@@ -2,12 +2,22 @@ import { describe, expect, it } from "vitest";
 import type { Collider } from "../collision/colliders";
 import { bakeHeightField } from "./heightField";
 import { islandDef } from "./islandDef";
-import { buildScatter, scatterModels } from "./scatter";
+import { beyondScatterFog, buildScatter, scatterModels } from "./scatter";
 
 const field = bakeHeightField(islandDef);
 const placements = buildScatter(islandDef, field);
 
 describe("island scatter", () => {
+  it("culls only when the entire prop is beyond the view-space fog plane", () => {
+    const camera = { x: 10, y: 7, z: 20 };
+    const east = { x: 1, y: 0, z: 0 };
+    expect(beyondScatterFog({ x: 103, y: 7, z: 20 }, 4, camera, east, 90)).toBe(false);
+    expect(beyondScatterFog({ x: 104, y: 7, z: 20 }, 4, camera, east, 90)).toBe(true);
+    expect(beyondScatterFog({ x: 60, y: 7, z: 106 }, 4, camera, east, 90)).toBe(false);
+    const downward = { x: 0, y: -Math.SQRT1_2, z: -Math.SQRT1_2 };
+    expect(beyondScatterFog({ x: 10, y: -63, z: -50 }, 4, camera, downward, 90)).toBe(true);
+  });
+
   it("generates stable quality ranks and transforms from the seed", () => {
     expect(buildScatter(islandDef, field)).toEqual(placements);
     expect(buildScatter({ ...islandDef, seed: islandDef.seed + 1 }, field)).not.toEqual(placements);

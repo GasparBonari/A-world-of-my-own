@@ -23,6 +23,7 @@ export const swatches = [
   "shadow_0",
   "sky_0", "sky_1", "sky_2", "sky_3",
   "olive_0", "olive_1", "olive_2", "olive_3",
+  "cloud_0", "cloud_1", "cloud_2", "cloud_3",
 ] as const;
 
 export type Swatch = (typeof swatches)[number];

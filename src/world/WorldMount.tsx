@@ -8,6 +8,7 @@ import type { QualityTier } from "./engine/quality";
 import type { TimeOfDayPreset } from "./environment/timeOfDay";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
 import type { CharacterPoseName } from "./player/poses";
+import type { TerrainPoint } from "./terrain/islandDef";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import styles from "./WorldMount.module.css";
 
@@ -20,7 +21,7 @@ declare global {
 export type LabOptions = {
   model: string;
   diorama: boolean;
-  island?: { overview: boolean; atCabin: boolean };
+  island?: { overview: boolean; atCabin: boolean; start?: TerrainPoint; initialYaw?: number; initialPitch?: number };
   terrain?: { overview: boolean; shore: boolean };
   view: number;
   grid: boolean;

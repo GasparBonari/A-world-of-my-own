@@ -55,10 +55,11 @@ export function Terrain({ atlas, field, definition, preset }: {
     return geometry;
   }, [field, definition.paths]);
   const material = useMemo(() => createWorldMaterial(atlas, {
-    swatch: "sky_3",
+    swatch: preset.sky.bands[0],
+    heights: [0, 34],
     shadowTint: preset.shadowTint,
     terrain: { southness: definition.beach.southness },
-  }), [atlas, definition.beach.southness, preset.shadowTint]);
+  }), [atlas, definition.beach.southness, preset.shadowTint, preset.sky]);
   useLayoutEffect(() => () => terrain.dispose(), [terrain]);
   useLayoutEffect(() => () => paths.dispose(), [paths]);
   useLayoutEffect(() => () => material.dispose(), [material]);

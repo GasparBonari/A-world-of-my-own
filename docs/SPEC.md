@@ -166,10 +166,11 @@ Each game runs in **its own scene** with the same renderer and art style. The
 island is the entrance, not the course. Both share one game core: session
 states, input, scoring, local records and overlays. Snowboarding comes first.
 
-## 9. Atmosphere (after launch)
+## 9. Atmosphere
 
-The world feels alive even when idle: water, foam, wind in vegetation, chimney
-smoke, glowing windows, clouds, birds. Later: time of day from the visitor's
+Water, foam, wind in vegetation and drifting clouds make the island feel
+alive even when idle. Chimney smoke, glowing windows and birds are part of
+the MVP. Later: time of day from the visitor's
 local clock (golden hour, night with lit windows, campfire and lighthouse),
 weather (snow on the peak, occasional rain), boats, ski lift motion, easter
 eggs. Audio (waves, wind, birds, fire) is optional and **muted by default**.

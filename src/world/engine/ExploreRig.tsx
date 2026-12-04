@@ -17,32 +17,33 @@ export type ExploreRigOptions = {
   heightAt: (x: number, z: number) => number;
   input: RefObject<WorldInput | null>;
   initialYaw?: number;
+  initialPitch?: number;
 };
 
 const minimumArm = 0.95;
 const escapeTurns = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI];
 const frameStep = (delta: number) => Math.max(0, Math.min(delta, 0.05));
 
-export function ExploreRig({ camera, focus, buildings, heightAt, input, initialYaw, reducedMotion }:
+export function ExploreRig({ camera, focus, buildings, heightAt, input, initialYaw, initialPitch, reducedMotion }:
   ExploreRigOptions & { camera: PerspectiveCamera; focus: Vector3; reducedMotion: () => boolean }) {
   const aim = useMemo(() => new Vector3(), []);
   const anchor = useMemo(() => new Vector3(), []);
   const smoothedArm = useRef<number | null>(null);
   const orbit = useRef<ReturnType<typeof createExploreOrbit> | null>(null);
-  const openingYaw = useRef(initialYaw);
+  const opening = useRef({ yaw: initialYaw, pitch: initialPitch });
 
   useFrame(({ camera: active }, delta) => {
     if (active !== camera) {
       orbit.current = null;
       smoothedArm.current = null;
-      openingYaw.current = undefined;
+      opening.current.yaw = undefined;
+      opening.current.pitch = undefined;
       return;
     }
     const { facing, velocity, position } = usePlayerStore.getState();
     if (!orbit.current) {
-      orbit.current = createExploreOrbit(openingYaw.current ?? facing + Math.PI);
+      orbit.current = createExploreOrbit(opening.current.yaw ?? facing + Math.PI, opening.current.pitch);
       aim.set(position.x, position.y + exploreFocusHeight, position.z);
-      openingYaw.current = undefined;
     }
     const angles = orbit.current;
     const orbitInput = input.current?.readOrbit();

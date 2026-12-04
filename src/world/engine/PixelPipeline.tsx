@@ -9,18 +9,13 @@ import {
 } from "three";
 import { useWorldStore } from "../../state/worldStore";
 import { goldenHour, type TimeOfDayPreset } from "../environment/timeOfDay";
-import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
+import { atlasSampleUv, useAtlas, type Atlas } from "../materials/atlas";
 import { createColorLut } from "../materials/colorLut";
 import { bloomBlurShader, bloomExtractShader } from "../materials/bloom.glsl";
 import { postFragmentShader } from "../materials/post.glsl";
 import { blitFragmentShader, blitVertexShader } from "./pixelBlit.glsl";
 import { blitOrigin, bufferToWorld, canZoomOut, selectWorldBuffer, snapCamera } from "./pixelMath";
 import { qualityTiers, type QualityTier } from "./quality";
-
-function atlasSampleUv(atlas: Atlas, swatch: string) {
-  return new Vector2(...atlasCell(atlas, swatch))
-    .multiplyScalar(atlas.cellSize).addScalar(0.5).divideScalar(atlas.atlasSize);
-}
 
 // Glow resolution in device pixels per glow texel, whatever the pixel size.
 const glowDownsample = 6;
@@ -69,7 +64,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
     projectionInverse: { value: new Matrix4() },
     skyEnabled: { value: false },
     skyUp: { value: new Vector3() },
-    skySwatches: { value: labSky ? ["sky_3", "sky_2", "sky_1", "sky_0"].map((swatch) => atlasSampleUv(atlas, swatch)) : [] },
+    skySwatches: { value: labSky ? preset.sky.bands.map((swatch) => atlasSampleUv(atlas, swatch)) : [] },
     bloomTexture: { value: target.texture },
     bloomStrength: { value: preset.glow },
     gradeSaturation: { value: preset.saturation },

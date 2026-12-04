@@ -1,5 +1,5 @@
 import { useLoader } from "@react-three/fiber";
-import { FileLoader, Loader, NearestFilter, SRGBColorSpace, TextureLoader, type Texture } from "three";
+import { FileLoader, Loader, NearestFilter, SRGBColorSpace, TextureLoader, Vector2, type Texture } from "three";
 
 type AtlasCell = readonly [column: number, row: number];
 
@@ -39,6 +39,12 @@ class AtlasLoader extends Loader<Atlas> {
 export function atlasCell(atlas: Atlas, name: string): AtlasCell {
   if (!Object.hasOwn(atlas.cells, name)) throw new Error(`Unknown atlas cell "${name}"`);
   return atlas.cells[name];
+}
+
+export function atlasSampleUv(atlas: Atlas, name: string) {
+  const [column, row] = atlasCell(atlas, name);
+  const scale = atlas.cellSize / atlas.atlasSize;
+  return new Vector2((column + 0.5) * scale, (row + 0.5) * scale);
 }
 
 export function useAtlas(): Atlas {

@@ -3,27 +3,28 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
-  DataTexture, FloatType, GLSL3, PlaneGeometry, RGFormat, ShaderMaterial, UniformsLib, UniformsUtils, Vector2,
+  DataTexture, FloatType, GLSL3, PlaneGeometry, RGFormat, ShaderMaterial, UniformsLib, UniformsUtils,
   type Mesh,
 } from "three";
 import type { QualityTier } from "../engine/quality";
-import { atlasCell, type Atlas } from "../materials/atlas";
+import { islandExploreFar, type TimeOfDayPreset } from "../environment/timeOfDay";
+import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import { waterFragmentShader, waterVertexShader } from "../materials/water.glsl";
 import type { HeightField } from "../terrain/heightField";
 import { bakeOceanHeight } from "./oceanHeight";
 
-const swatches = ["water_0", "water_1", "water_2", "water_3", "foam_0", "foam_2", "sky_3"];
+const swatches = ["water_0", "water_1", "water_2", "water_3", "foam_0", "foam_2"];
 
-export function Ocean({ atlas, field, quality, reducedMotion }: {
+export function Ocean({ atlas, field, preset, quality, reducedMotion }: {
   atlas: Atlas;
   field: HeightField;
+  preset: TimeOfDayPreset;
   quality: QualityTier;
   reducedMotion: () => boolean;
 }) {
   const swell = quality === "high";
   const mesh = useRef<Mesh<PlaneGeometry, ShaderMaterial>>(null);
   const time = useRef(0);
-  const cellScale = atlas.cellSize / atlas.atlasSize;
   const heightTexture = useMemo(() => {
     // Float texels preserve the mesh heights on both sides of sea level.
     const texture = new DataTexture(bakeOceanHeight(field), field.size, field.size, RGFormat, FloatType);
@@ -31,7 +32,8 @@ export function Ocean({ atlas, field, quality, reducedMotion }: {
     return texture;
   }, [field]);
   const geometry = useMemo(() => {
-    const span = (field.size - 1) * field.spacing * 5;
+    // Cover the corners of the explore frustum from either end of the island.
+    const span = 2 * (-field.min + islandExploreFar * 1.5);
     const segments = swell ? 96 : 1;
     return new PlaneGeometry(span, span, segments, segments).rotateX(-Math.PI / 2);
   }, [field, swell]);
@@ -48,17 +50,16 @@ export function Ocean({ atlas, field, quality, reducedMotion }: {
     uniforms: {
       ...UniformsUtils.clone(UniformsLib.fog),
       atlasTexture: { value: atlas.texture },
-      swatchUv: { value: swatches.map((name) => {
-        const [column, row] = atlasCell(atlas, name);
-        return new Vector2((column + 0.5) * cellScale, (row + 0.5) * cellScale);
-      }) },
+      swatchUv: { value: swatches.map((name) => atlasSampleUv(atlas, name)) },
+      horizonUv: { value: atlasSampleUv(atlas, preset.sky.bands[0]) },
+      distantSeaUv: { value: atlasSampleUv(atlas, preset.sky.distantSea) },
       heightTexture: { value: heightTexture },
       gridMin: { value: field.min },
       gridSpacing: { value: field.spacing },
       texelsPerMetre: { value: atlas.cellSize },
       waterTime: { value: 0 },
     },
-  }), [atlas, cellScale, field, heightTexture, quality, swell]);
+  }), [atlas, field, heightTexture, preset.sky, quality, swell]);
   useLayoutEffect(() => () => heightTexture.dispose(), [heightTexture]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => () => material.dispose(), [material]);

@@ -30,6 +30,16 @@ export type ScatterPlacement = {
   rank: number;
 };
 
+type Point3 = { x: number; y: number; z: number };
+
+export function beyondScatterFog(
+  centre: Point3, radius: number, camera: Point3, forward: Point3, fogFar: number,
+): boolean {
+  const depth = (centre.x - camera.x) * forward.x + (centre.y - camera.y) * forward.y
+    + (centre.z - camera.z) * forward.z;
+  return depth - radius >= fogFar;
+}
+
 type Site = { height: number; up: number; southness: number; patch: number; roll: number; variant: number };
 type Choice = { model: ScatterModel; size: number; chance: number };
 type Layer = { spacing: number; seed: number; choose(site: Site): Choice | undefined };

@@ -13,8 +13,8 @@ const orbitSpeed = 100 * radians;
 const dragSpeed = 0.006;
 const recentreDelay = 2;
 
-export function createExploreOrbit(yaw: number) {
-  return { yaw, targetYaw: yaw, pitch: explorePitch, targetPitch: explorePitch, secondsSinceOrbit: 0 };
+export function createExploreOrbit(yaw: number, pitch = explorePitch) {
+  return { yaw, targetYaw: yaw, pitch, targetPitch: pitch, secondsSinceOrbit: 0 };
 }
 
 type Orbit = ReturnType<typeof createExploreOrbit>;

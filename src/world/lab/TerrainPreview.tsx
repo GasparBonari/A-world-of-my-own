@@ -5,6 +5,7 @@ import { useLayoutEffect, useMemo } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { dimetric, yawForView } from "../engine/cameraPresets";
 import type { QualityTier } from "../engine/quality";
+import { Sky } from "../environment/Sky";
 import { goldenHour } from "../environment/timeOfDay";
 import type { Atlas } from "../materials/atlas";
 import { InstancedProps } from "../props/InstancedProps";
@@ -51,7 +52,8 @@ export function TerrainPreview({ atlas, focus, overview, shore, quality, view, r
 
   return (
     <>
-      <Ocean atlas={atlas} field={field} quality={quality} reducedMotion={reducedMotion} />
+      <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
+      <Ocean atlas={atlas} field={field} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
       <InstancedProps atlas={atlas} placements={scatter} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       {!overview && !(camera instanceof PerspectiveCamera) && <LabCameraPan reducedMotion={reducedMotion} />}

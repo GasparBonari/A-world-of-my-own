@@ -13,6 +13,13 @@ import { HeightMapPreview } from "./HeightMapPreview";
 import styles from "./DebugOverlay.module.css";
 
 type LabControls = { cameraControls: ReactNode; touchControls: ReactNode };
+const radians = Math.PI / 180;
+const peakTrailStart = [-61, 40.3] as const;
+const islandOutlooks = {
+  sea: { initialYaw: 168 * radians, initialPitch: 6 * radians },
+  peak: { initialYaw: -9 * radians, initialPitch: 5 * radians },
+  across: { initialYaw: -21 * radians, initialPitch: 9 * radians },
+};
 
 export function LabMount(controls: LabControls) {
   const searchParams = useSearchParams();
@@ -30,6 +37,9 @@ function WorldLab({
   const scene = searchParams.get("scene");
   const diorama = scene === "diorama";
   const island = scene === "island";
+  const at = searchParams.get("at");
+  const outlook = searchParams.get("look");
+  const islandOutlook = outlook === "sea" || outlook === "peak" || outlook === "across" ? islandOutlooks[outlook] : undefined;
   const playable = diorama || island;
   const terrain = scene === "terrain";
   const inputPreview = playable && searchParams.get("input") === "1";
@@ -96,7 +106,12 @@ function WorldLab({
         lab={{
           model,
           diorama,
-          island: island ? { overview: searchParams.get("overview") === "1", atCabin: searchParams.get("at") === "cabin" } : undefined,
+          island: island ? {
+            overview: searchParams.get("overview") === "1",
+            atCabin: at === "cabin",
+            start: at === "peak-trail" ? peakTrailStart : undefined,
+            ...islandOutlook,
+          } : undefined,
           terrain: terrain ? { overview: zoomFromUrl, shore: searchParams.get("shore") === "1" } : undefined,
           view: view ?? viewFromUrl,
           grid: searchParams.get("grid") === "1",

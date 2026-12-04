@@ -182,15 +182,23 @@ export const worldSurfaceFragment = /* glsl */ `
     }
     #ifdef WORLD_SCATTER
       // Distant canopies need to fade through to the sky when they rise above the terrain.
-      if (smoothstep(0.78, 1.0, haze) > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
+      if (smoothstep(0.92, 1.0, haze) > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
     #endif
     float fogBand = floor(haze * 2.0 + 0.5) / 2.0;
+    #if defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)
+      // Wide faces and canopies can cross a band in one view. Soften the borders of the half-haze band.
+      fogBand = 0.5 * (smoothstep(0.08, 0.41, haze) + smoothstep(0.54, 1.0, haze));
+    #endif
     // Avoid a full-width stripe at the horizon where the flat ocean meets the sky.
     if (all(equal(cell, worldDeepWaterCell))) fogBand = haze;
     if (fogBand > 0.0) {
       outgoingLight = mix(outgoingLight, worldAtlasSample(worldFogCell, vec2(0.0)), fogBand);
     }
-    if (fogBand == 1.0) worldNormalLight = vec4(0.0);
+    #if defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)
+      if (fogBand > 0.9) worldNormalLight = vec4(0.0);
+    #else
+      if (fogBand == 1.0) worldNormalLight = vec4(0.0);
+    #endif
   #endif
   #include <opaque_fragment>
 `;

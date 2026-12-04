@@ -96,7 +96,8 @@ The same world, palette, light, materials and outlines in two cameras
   colours, detail tiles fading to flat colour in the distance, no tiny
   high-contrast details on large surfaces, and a sky that matters (pink-violet
   gradient with dithered bands and chunky clouds, as in the references).
-  Until 3.6, the island and lab fill the sky with a plain palette gradient.
+  The playable island and terrain lab use the golden-hour sky dome. The
+  look-spike diorama keeps its simpler gradient for comparison.
   From ground level visitors see **undersides** (roof overhangs, porch
   ceilings, tree canopies), which must be closed and coloured, never open or
   blank.
@@ -171,6 +172,7 @@ Look-spike values:
 | `shadow` | `#5a3a5e` | — | — | — | dusky violet lighting tint |
 | `sky` | `#8e79aa` | `#b281a2` | `#d68e95` | `#e6b29a` | violet zenith through peach horizon |
 | `olive` | `#383321` | `#584b2e` | `#71633c` | `#938254` | cargo shorts |
+| `cloud` | `#c58094` | `#df929b` | `#f5a380` | `#ffc68d` | rose cloud undersides through gold-lit tops |
 
 Rules:
 - **Base colours come from the palette.** Lighting, outlines and grading
@@ -262,9 +264,15 @@ flower patches and terracotta planters mark the cabin approach on the plateau.
 - **Grade:** the golden-hour LUT, then saturation × 1.12 and a 12% multiply
   toward `emissive_3` (preset `saturation`, `warmth`).
 - Fog: low-lying warm haze over the ocean horizon and around the peak,
-  quantised into 2–3 bands. The lab's explore view starts the transition at
-  24 m and reaches full haze at 60, 90 or 120 m by quality tier. Deep water
-  blends continuously into `sky_3` at the horizon.
+  with clear, half-haze and full-haze bands. The terrain and scatter soften
+  the bands' borders. Explore fog starts at 24 m and reaches full haze at
+  60, 90 or 120 m by quality tier. The haze thins with elevation so the snow
+  cap still reads from the trails. Deep water moves into a blue-violet strip
+  that blends continuously into the peach `sky_3` horizon.
+- **Sky:** dithered peach, pink, mauve and violet from the horizon upwards.
+  Give the cloud banks chunky, uneven lobes and apricot tops. Keep gaps
+  between banks and leave their soft pink undersides free of dark outlines.
+  The banks drift at one fifth speed with reduced motion.
 
 ## Outlines
 

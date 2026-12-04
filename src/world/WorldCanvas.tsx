@@ -8,6 +8,7 @@ import { dimetric, yawForView } from "./engine/cameraPresets";
 import type { InputIntent } from "./engine/inputIntent";
 import { IslandCanvas } from "./engine/IslandCanvas";
 import { PixelPipeline } from "./engine/PixelPipeline";
+import { islandExploreFar } from "./environment/timeOfDay";
 import { IslandScene } from "./IslandScene";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import type { LabOptions } from "./WorldMount";
@@ -38,7 +39,7 @@ const perspectiveCamera = {
   far: 100,
 };
 const terrainOrthographicCamera = { ...dioramaCamera, far: 800 };
-const terrainPerspectiveCamera = { ...perspectiveCamera, far: 180 };
+const terrainPerspectiveCamera = { ...perspectiveCamera, far: islandExploreFar };
 
 function FirstFrame() {
   const gl = useThree((state) => state.gl);
@@ -94,7 +95,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
             cameraReducedMotion={island || lab?.diorama ? reducedMotion : undefined}
             quality={lab?.quality}
             grade={lab?.grade}
-            labSky={island || lab?.diorama || Boolean(lab?.terrain)}
+            labSky={lab?.diorama}
             orthographicFit={lab?.island?.overview ? [365, 205] : lab?.terrain?.overview ? [400, 225] : undefined}
           />
           {island ? (
