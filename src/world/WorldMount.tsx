@@ -61,8 +61,8 @@ function supportsWebGL2() {
   }
 }
 
-export function WorldMount({ lab, cameraControls, touchControls }: {
-  lab?: LabOptions; cameraControls?: ReactNode; touchControls?: ReactNode;
+export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
+  lab?: LabOptions; cameraControls?: ReactNode; touchControls?: ReactNode; prompt?: ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
@@ -133,6 +133,7 @@ export function WorldMount({ lab, cameraControls, touchControls }: {
       <WorldErrorBoundary>
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>
+      {interactive && status === "ready" && prompt}
       {interactive && status === "ready" && cameraControls && (
         <div className={styles.camera} role="group" aria-label="Island camera">{cameraControls}</div>
       )}

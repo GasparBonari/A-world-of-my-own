@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useRef, type PointerEvent } from "react";
 import { useInputStore } from "../state/inputStore";
+import { useInteractionStore } from "../state/interactionStore";
 import styles from "./TouchControls.module.css";
 
-export function TouchControls({ showInteract = true }: { showInteract?: boolean }) {
+export function TouchControls({ interaction = "always" }: { interaction?: "always" | "nearby" }) {
   const pointer = useRef<number | null>(null);
   const thumb = useRef<HTMLSpanElement>(null);
   const running = useInputStore((state) => state.touchRun);
+  const nearby = useInteractionStore((state) => state.focused !== null);
 
   function moveJoystick(event: PointerEvent<HTMLDivElement>) {
     if (pointer.current !== event.pointerId) return;
@@ -73,7 +75,7 @@ export function TouchControls({ showInteract = true }: { showInteract?: boolean 
         }))}>
           Run
         </button>
-        {showInteract && (
+        {(interaction === "always" || nearby) && (
           <button type="button" onClick={() => useInputStore.setState({ touchInteract: true })}>
             Interact
           </button>

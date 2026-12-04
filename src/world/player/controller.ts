@@ -2,7 +2,7 @@ import type { PlayerState } from "../../state/playerStore";
 import type { ColliderIndex, PointXZ } from "../collision/colliders";
 import { resolveMovement } from "../collision/resolve";
 
-const radius = 0.35;
+export const playerRadius = 0.35;
 const walkSpeed = 3.5;
 const runSpeed = 6.5;
 const acceleration = 22;
@@ -44,7 +44,7 @@ export function stepPlayer(
   if (!distance.x && !distance.z && player.state === "idle") return player;
 
   let height = player.position.y;
-  const position = resolveMovement(player.position, distance, radius, nearby, (to) => {
+  const position = resolveMovement(player.position, distance, playerRadius, nearby, (to) => {
     const ground = sampleGround(to.x, to.z);
     if (!ground || ground.height < -maxWaterDepth || ground.slope > maxSlope ||
       ground.height - height > maxStepHeight) return false;

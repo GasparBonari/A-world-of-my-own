@@ -12,6 +12,7 @@ import { qualityTiers, type QualityTier } from "./engine/quality";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
+import { useCabinInteractions } from "./interaction/useCabinInteractions";
 import { beach, cabin, cabinPropModels, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./layout/world";
 import { Beach, prepareBeach } from "./locations/Beach";
 import { Cabin, prepareCabin } from "./locations/Cabin";
@@ -41,14 +42,6 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
 }) {
   const canvas = useThree((state) => state.gl.domElement);
   const input = useRef<WorldInput>(null);
-  useLayoutEffect(() => {
-    const binding = bindInput(canvas, behindHero);
-    input.current = binding;
-    return () => {
-      input.current = null;
-      binding.dispose();
-    };
-  }, [canvas, behindHero]);
 
   const atlas = useAtlas();
   const files = useWorldModels(urls);
@@ -60,6 +53,15 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
     cabin: prepareCabin(cabinFile.scene, files.slice(3).map(({ scene }) => scene), cabinMaterial),
     beach: prepareBeach(beachFile.scene, material, field),
   }), [cabinFile, beachFile, files, cabinMaterial, material, field]);
+  const interactions = useCabinInteractions(locations.cabin);
+  useLayoutEffect(() => {
+    const binding = bindInput(canvas, behindHero, interactions);
+    input.current = binding;
+    return () => {
+      input.current = null;
+      binding.dispose();
+    };
+  }, [canvas, behindHero, interactions]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => cabinMaterial.dispose(), [cabinMaterial]);
   useLayoutEffect(() => () => {
@@ -109,7 +111,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Beach gear={locations.beach.gear} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
-        reducedMotion={reducedMotion} input={input} onInput={onInput} />
+        reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent} />
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
         distance={overview ? 350 : undefined}

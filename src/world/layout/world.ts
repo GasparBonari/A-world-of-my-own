@@ -1,3 +1,4 @@
+import type { SectionId } from "../../content/sections";
 import type { Collider } from "../collision/colliders";
 import type { PlayerSpawn } from "../player/controller";
 import type { HeightField } from "../terrain/heightField";
@@ -19,6 +20,14 @@ export const cabin = {
   interiorFitWidth: 16.5,
   interiorExploreDistances: [3.4, 4.7],
   furnishings: cabinInterior,
+  interactions: {
+    computer: "projects",
+    bookshelf: "skills",
+    notebook: "experience",
+    documents: "cv",
+    phone: "contact",
+    photo_frames: "about",
+  } satisfies Record<string, SectionId>,
   decorations: [
     { model: "meadow_flowers", x: 17.45, z: 54.95, yaw: 0.6 },
     { model: "meadow_flowers", x: 20.25, z: 57.42, yaw: 1.8 },

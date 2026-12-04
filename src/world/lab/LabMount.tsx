@@ -12,7 +12,7 @@ import { readCharacterJointPose } from "./characterJointPreview";
 import { HeightMapPreview } from "./HeightMapPreview";
 import styles from "./DebugOverlay.module.css";
 
-type LabControls = { cameraControls: ReactNode; touchControls: ReactNode };
+type LabControls = { cameraControls: ReactNode; touchControls: ReactNode; prompt: ReactNode };
 const radians = Math.PI / 180;
 const peakTrailStart = [-61, 40.3] as const;
 const islandOutlooks = {
@@ -30,6 +30,7 @@ export function LabMount(controls: LabControls) {
 function WorldLab({
   cameraControls,
   touchControls,
+  prompt,
   searchParams,
 }: LabControls & { searchParams: ReturnType<typeof useSearchParams> }) {
   const [selectedQuality, setSelectedQuality] = useState<QualityTier>();
@@ -105,6 +106,7 @@ function WorldLab({
     <>
       <WorldMount
         key={playable || terrain || cabinInterior ? `scene:${scene}` : model}
+        prompt={island ? prompt : undefined}
         lab={{
           model,
           diorama,

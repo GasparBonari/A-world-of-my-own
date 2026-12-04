@@ -7,11 +7,16 @@ import { mergeInput, movementKeys, type CameraForward } from "./inputIntent";
 const heldKeys = new Set([...Object.values(movementKeys).flat(), "shift"]);
 const interactKeys = new Set(["enter", " "]);
 
-export function bindInput(canvas: HTMLCanvasElement, behindHero = false) {
+export function bindInput(canvas: HTMLCanvasElement, behindHero = false, actions?: {
+  cycle: () => boolean;
+  tap: (x: number, y: number) => void;
+}) {
   const keys = new Set<string>();
   let interact = false;
   let cancel = false;
-  const gestures = bindCameraGestures(canvas);
+  const gestures = bindCameraGestures(canvas, actions ? (x, y) => {
+    if (!blocked(useUiStore.getState())) actions.tap(x, y);
+  } : undefined);
   const unsubscribe = useWorldStore.subscribe((state, previous) => {
     if (state.cameraMode === previous.cameraMode) return;
     gestures.clear();
@@ -31,8 +36,13 @@ export function bindInput(canvas: HTMLCanvasElement, behindHero = false) {
     const key = event.key.toLowerCase();
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;
-    if ((key === "enter" || key === " ") && target instanceof Element &&
-      target.closest("button, a[href], summary, [role='button']")) return;
+    if (key === "tab" || interactKeys.has(key)) {
+      if (target instanceof Element && target.closest("button, a[href], summary, [role='button']")) return;
+      if (key === "tab") {
+        if (!event.shiftKey && !event.repeat && actions?.cycle()) event.preventDefault();
+        return;
+      }
+    }
 
     if (["q", "e", "v", "-", "_", "+", "=", "z"].includes(key)) {
       event.preventDefault();
@@ -82,6 +92,7 @@ export function bindInput(canvas: HTMLCanvasElement, behindHero = false) {
   document.addEventListener("visibilitychange", visibilityChange);
 
   return {
+    blocked: () => blocked(useUiStore.getState()),
     readOrbit() {
       const { orbitButton, orbitStep } = useWorldStore.getState();
       if (orbitStep) useWorldStore.setState({ orbitStep: 0 });
@@ -114,14 +125,19 @@ export function bindInput(canvas: HTMLCanvasElement, behindHero = false) {
 
 export type WorldInput = ReturnType<typeof bindInput>;
 
-function bindCameraGestures(canvas: HTMLCanvasElement) {
+function bindCameraGestures(canvas: HTMLCanvasElement, onTap?: (x: number, y: number) => void) {
   const listeners = new AbortController();
   const { signal } = listeners;
   const touches = new Map<number, { x: number; y: number }>();
   let start: ReturnType<typeof measureTouchPair> | null = null;
   let drag: { id: number; x: number; y: number } | undefined;
+  let tap: { id: number; x: number; y: number } | undefined;
   let x = 0;
   let y = 0;
+
+  function movedFromTap(event: PointerEvent) {
+    return tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8;
+  }
 
   function measure() {
     if (touches.size !== 2) return null;
@@ -146,12 +162,14 @@ function bindCameraGestures(canvas: HTMLCanvasElement) {
       start = measure();
       if (touches.size > 1) drag = undefined;
     }
+    if (onTap) tap = event.isPrimary && touches.size <= 1 ? { id: event.pointerId, ...point } : undefined;
     if (useWorldStore.getState().cameraMode !== "explore" || (!touch && !event.isPrimary)) return;
     const { left, width } = canvas.getBoundingClientRect();
     if (!touch || (touches.size === 1 && point.x >= left + width / 2)) drag = { id: event.pointerId, ...point };
   }, { signal });
 
   canvas.addEventListener("pointermove", (event) => {
+    if (tap?.id === event.pointerId && movedFromTap(event)) tap = undefined;
     if (drag?.id === event.pointerId) {
       x += drag.x - event.clientX;
       y += event.clientY - drag.y;
@@ -184,6 +202,11 @@ function bindCameraGestures(canvas: HTMLCanvasElement) {
   }, { signal });
 
   function removePointer(event: PointerEvent) {
+    if (tap?.id === event.pointerId) {
+      const activate = event.type === "pointerup" && !movedFromTap(event);
+      tap = undefined;
+      if (activate) onTap?.(event.clientX, event.clientY);
+    }
     if (touches.delete(event.pointerId)) start = measure();
     if (drag?.id === event.pointerId) drag = undefined;
   }
@@ -202,6 +225,7 @@ function bindCameraGestures(canvas: HTMLCanvasElement) {
       touches.clear();
       start = null;
       drag = undefined;
+      tap = undefined;
       x = y = 0;
     },
     dispose: () => listeners.abort(),

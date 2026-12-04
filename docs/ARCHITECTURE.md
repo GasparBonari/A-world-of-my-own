@@ -122,14 +122,14 @@ src/
     Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions
     Loader.tsx  Loader.module.css        ✅ island asset progress
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion and lite mode
-    Prompt.tsx                           🔲
+    Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
                                          ✅ saved settings, world loading, camera controls and interior state
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts                           ✅ hero dismissal, settings dialog, open panel and section actions
-    interactionStore.ts                  🔲
+    interactionStore.ts                  ✅ nearby targets, selected target and prompt activation
   world/
     WorldMount.tsx  WorldMount.module.css  WorldErrorBoundary.tsx
                                          ✅ saved lite gate, idle import, WebGL2 detection and fallback
@@ -178,7 +178,8 @@ src/
                   poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk and run at 12 fps
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement and pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
-    interaction/  registry.ts  Interactables.tsx  🔲
+    interaction/  modelInteractions.ts  useCabinInteractions.ts  ✅ positioned GLB anchors, object picking and interaction input
+                  selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and cabin-floor routing
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   CabinInteriorPreview.tsx ✅ furnished cabin cutaway for art review
                   LabCameraPan.tsx       ✅ lab-only camera panning
@@ -725,7 +726,8 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   mounted items fade with their walls. Scatter fades along the wider room
   sightline so trees clear the rear views. The art preview shares the
   layout, room centre and wall selection.
-- Later locations add camera anchors, zones and interactable mappings by id.
+- Cabin interaction mappings live in `layout/world.ts`. Later locations can
+  supply their own mappings, zones and camera anchors.
 - **A new location = a model + a layout entry (+ a small component only if
   it has unique behaviour).** No engine changes.
 
@@ -735,14 +737,13 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   `{ move: { x, z }, run, interact, cancel }`. It adds keyboard and
   joystick axes, caps the combined vector at unit length, and maps it to
   world X/Z using the camera's horizontal heading. Interact (Enter, Space
-  or touch) and Esc are consumed on read. Click/tap targeting is planned
-  with interactables.
+  or touch) and Esc are consumed on read. A short click or tap on the
+  canvas selects an object. Drags and multi-touch gestures control the camera.
 - **Controller** (`controller.ts`, pure): acceleration and friction, walk ~3.5
   u/s and run ~6.5 u/s *(tune)*, turn smoothing and ground sampling for Y.
   Blocks slopes steeper than 50°, water deeper than 0.4 m, and upward steps
   over 0.2 m *(tune)*. The lab samples its mesh triangles, deck and stair
-  tops. Tap-to-target arrives with interactions and steers straight with
-  collision sliding (A* on a coarse grid only if it proves necessary).
+  tops. Click-to-walk uses the same controller and footprint as manual movement.
 - **Collision** (`collision/`, pure): circle player (r ≈ 0.35) vs circles and
   oriented boxes on the XZ plane, resolved by penetration push-out with
   sliding, against a spatial hash of static colliders. Each movement substep
@@ -760,16 +761,22 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 
 ## Interaction (`world/interaction`)
 
-- The registry holds `{ id, position, radius, target: SectionId | ActionId,
-  prompt }` from location node names and layout.
-- Each frame it finds interactables within radius and focuses the nearest in
-  front of the player (Tab cycles). The UI shows a `Prompt` ("Enter · Projects")
-  through `interactionStore`.
-- Trigger by Enter, Space, button or click/tap. Clicking or tapping on a
-  distant interactable walks there first. The player plays `interact` or
-  `sit` and then calls `uiStore.open(target)`.
-- With the panel open, player input is suspended. On mobile, when the panel
-  covers the viewport, the canvas switches to `frameloop="demand"`.
+- The cabin combines transformed `ix_*` anchors and their authored radii with
+  section ids from the layout. The photo frames open About. The world map
+  is reserved for Travel.
+- Inside the cabin, distance is measured on the floor plane. Focus favours
+  reachable objects in front of the player, then falls back to the closest
+  reachable object. Tab cycles while playing, and Shift+Tab uses native
+  browser focus navigation. The HTML prompt follows the selected object
+  above the scene. The touch Interact button appears in range on home.
+- Enter, Space or the Interact button opens the focused section. Clicking or
+  tapping a furnishing picks its triangles in the merged cabin mesh. Cut
+  walls are skipped when sufficiently faded. For distant objects, the
+  player walks straight when clear and routes around the cabin's solid
+  footprints otherwise. Manual movement or Esc cancels the walk.
+- `uiStore.open(target)` opens the shared panel. Player movement and camera
+  input stop while it is open. Step 5.4 adds the interaction poses and
+  6.2 handles demand rendering behind a fullscreen panel.
 
 ## Mini-games (`games/`, after v1)
 
@@ -992,9 +999,17 @@ against its 4,000 budget. The four interior views peak at 36 draws and
 138,326 triangles, indoor explore at 45 draws and 141,334, and the wide island
 overview at 57 draws and 149,014. The lab diorama uses 44 draws and 37,662
 triangles. The deferred world scripts measure 251,972 bytes gzipped, which
-is over the 250,000-byte budget. The previous commit already measured
-251,873 bytes with the same method, so the 6.2 performance pass must reduce
-them.
+was over the 250,000-byte budget at this step. The previous commit measured
+251,873 bytes with the same method.
+
+Cabin interactions (5.3), lab at 1280 × 720: the widest Medium island
+views measure 57 draws and 149,026 triangles. The four cabin views peak at
+36 draws and 138,350 triangles. The Explore view across the island uses
+35 draws and 101,024 triangles. The diorama uses 52 draws and 37,686
+triangles on Medium and 47 draws and 37,676 triangles on Low. The HTML
+prompt and object picking add zero render passes. The generated cabin
+measures 3,732 of its 4,000 triangles after D52. The deferred production
+world scripts measure 248,312 bytes gzipped.
 
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
@@ -1027,6 +1042,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D53 | **Pick cabin furniture in the merged mesh and search the cabin floor only when a straight approach is blocked.** Use the transformed anchors for proximity and the furniture bounds for the HTML prompt. | The open door and lounge furniture can block direct approaches. Reusing the cabin geometry and colliders keeps the walk predictable with zero extra render passes. |
 | D1 | **Default camera: orthographic dimetric (yaw 45°, elevation 30°)**, preset-driven, with **four 90° views** (D20) and an optional third-person explore mode (D21) | Exact 2:1 pixel lines and visible depth in every view. |
 | D2 | **Character: custom segmented (rigid-part) 3D model**, poses in TypeScript at 12 fps stepped | Each part gets one joint weight at runtime, avoiding weight painting and rig retargeting. The pixel pipeline renders the character from any angle. |
 | D3 | **3D models are TypeScript generators** (`art/models`, helper lib `art/lib/mw`) written by coding agents (Codex, Claude Code) or by hand. No Blender required. Hand-made or third-party glTF comes in through `importGltf` + `remapToPalette`. ChatGPT only for concept art. (Revised 2026-12-02: was Blender Python scripts.) | Same language and toolchain as the app, runs anywhere (including cloud agents and the host's build), type-checked palette names, reproducible, diffable, parametric and validated. The build uses ES modules for three.js in Node. |

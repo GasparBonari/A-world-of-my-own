@@ -1,0 +1,39 @@
+.anchor {
+  position: absolute;
+  inset-inline-start: clamp(5rem, var(--prompt-x, 50%), 100% - 5rem);
+  inset-block-start: max(calc(var(--mw-menu-block) + 3rem), var(--prompt-y, 50%));
+  translate: -50% calc(-100% - 0.5rem);
+  pointer-events: none;
+}
+
+.anchor:not([data-positioned="true"]) .prompt {
+  visibility: hidden;
+}
+
+.prompt {
+  min-block-size: 2rem;
+  padding-inline: 0.625rem;
+  border: 0;
+  background: var(--mw-paper);
+  color: var(--mw-ink);
+  box-shadow: var(--mw-frame);
+  font: 1rem var(--mw-font-pixel), monospace;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.prompt kbd {
+  font: inherit;
+}
+
+@media (pointer: coarse) {
+  .prompt {
+    min-block-size: 2.75rem;
+  }
+
+  .prompt kbd {
+    display: none;
+  }
+}

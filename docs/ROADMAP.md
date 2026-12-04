@@ -498,7 +498,7 @@ on top until the owner approves it (1.8).
     reaches full arm length across the room. The interior reads from all four
     diorama views, and the player stays in frame on a phone.
 
-- [ ] **5.3 Interaction system**
+- [x] **5.3 Interaction system**
   - Files: `src/world/interaction/*`, `src/state/interactionStore.ts`, `src/ui/Prompt.tsx`
   - Do: per ARCHITECTURE → Interaction, mapping computer→projects,
     bookshelf→skills, notebook→experience, documents→cv, phone→contact,
@@ -616,3 +616,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 5.2 enabled Explore in the cabin with shorter orbit distances and clearance around the door and furniture. The camera mode remains selectable indoors (D50).
 - 2026-12-04 — 5.2b grew the cabin to 11 × 8 m with nine log courses and twice the floor area. The furniture is grouped into workstation, lounge and stove zones, with open floor for later pieces. The porch, steps and trail stay in place. On narrow screens the interior frame keeps the player in view. Reviewed four diorama views, indoor explore and a 390 × 844 phone. The building uses 3,720 of its 4,000 triangles (D51).
 - 2026-12-04 — 5.2b kept the bottom log course of cut walls and turned the porch boards along the front wall, so the threshold between porch and interior stays readable while walls are faded (D52).
+- 2026-12-04 — 5.3 connected the six cabin objects to portfolio panels, with a nearby prompt, Tab selection and collision-aware click or tap to walk. Verified keyboard, mouse and touch, and checked that a panel blocks world input. The widest Medium island view measured 57 draws and 149,026 triangles (D53).
