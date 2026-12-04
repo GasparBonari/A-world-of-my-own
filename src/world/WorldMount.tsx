@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useSettingsStore } from "../state/settingsStore";
+import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import type { QualityTier } from "./engine/quality";
 import type { TimeOfDayPreset } from "./environment/timeOfDay";
@@ -55,38 +56,79 @@ function supportsWebGL2() {
 export function WorldMount({ lab, cameraControls, touchControls }: {
   lab?: LabOptions; cameraControls?: ReactNode; touchControls?: ReactNode;
 }) {
+  const viewport = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
   const progress = useWorldStore((state) => lab ? state.progress : 0);
-  const previewName = lab?.island ? "island" : lab?.diorama ? "diorama" : lab?.terrain ? "terrain" : lab?.model;
+  const dismissed = useUiStore((state) => state.heroDismissed);
   const home = !lab;
+  const lite = useSettingsStore((state) => home && state.lite);
+  const active = !lite && (status === "loading" || status === "ready");
+  const interactive = !home || (dismissed && status === "ready");
+  const previewName = lab?.island ? "island" : lab?.diorama ? "diorama" : lab?.terrain ? "terrain" : lab?.model;
 
   useEffect(() => {
     window.__mwReady = false;
-    if (home) {
-      useWorldStore.setState({ view: 0, zoom: 0, exploreFar: false });
-      useWorldStore.getState().setCameraMode(useSettingsStore.getState().preferredCamera);
+    if (lite || (home && useSettingsStore.getState().lite)) return;
+    let cancelIdle: (() => void) | undefined;
+
+    function start() {
+      if (home) {
+        const settings = useSettingsStore.getState();
+        if (settings.lite) return;
+        useWorldStore.setState({ view: 0, zoom: 0, exploreFar: false, autoQuality: "medium" });
+        useWorldStore.getState().setCameraMode(settings.preferredCamera);
+      }
+      useWorldStore.setState({ status: supportsWebGL2() ? "loading" : "unsupported", progress: 0 });
     }
-    useWorldStore.setState({ status: supportsWebGL2() ? "loading" : "unsupported", progress: 0 });
+
+    // Let the prerendered hero paint before probing WebGL or requesting the scene.
+    const frame = home ? window.requestAnimationFrame(() => {
+      if (typeof window.requestIdleCallback === "function") {
+        const idle = window.requestIdleCallback(start, { timeout: 1500 });
+        cancelIdle = () => window.cancelIdleCallback(idle);
+      } else {
+        const timer = window.setTimeout(start, 0);
+        cancelIdle = () => window.clearTimeout(timer);
+      }
+    }) : undefined;
+    if (!home) start();
 
     return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+      cancelIdle?.();
       window.__mwReady = false;
       useWorldStore.setState({ status: "idle", progress: 0 });
+      if (home) useUiStore.setState({ heroDismissed: false });
     };
-  }, [home]);
+  }, [home, lite]);
+
+  useEffect(() => {
+    const container = viewport.current;
+    if (!active || !container) return;
+
+    function contextLost() {
+      window.__mwReady = false;
+      useWorldStore.setState({ status: "failed", progress: 0 });
+    }
+
+    // The canvas dispatches this event without bubbling.
+    container.addEventListener("webglcontextlost", contextLost, true);
+    return () => container.removeEventListener("webglcontextlost", contextLost, true);
+  }, [active]);
 
   if (lab && status === "unsupported") return <p className={styles.notice}>WebGL2 is unavailable.</p>;
   if (lab && status === "failed") return <p className={styles.notice}>Could not preview {previewName}.</p>;
-  if (status !== "loading" && status !== "ready") return null;
+  if (!active) return null;
 
   return (
-    <div className={styles.viewport}>
+    <div ref={viewport} className={styles.viewport} data-interactive={interactive}>
       <WorldErrorBoundary>
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>
-      {status === "ready" && cameraControls && (
+      {interactive && status === "ready" && cameraControls && (
         <div className={styles.camera} role="group" aria-label="Island camera">{cameraControls}</div>
       )}
-      {status === "ready" && touchControls}
+      {interactive && status === "ready" && touchControls}
       {lab && status === "loading" && (
         <p className={styles.loading} role="status">Loading {previewName}… {progress}%</p>
       )}

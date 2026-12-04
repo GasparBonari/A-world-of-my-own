@@ -84,3 +84,15 @@
     display: none;
   }
 }
+
+.compact {
+  inline-size: min(27rem, 100% - 2rem);
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 2rem);
+  box-shadow: var(--mw-frame);
+  pointer-events: auto;
+}
+
+.compact .content {
+  padding: 0 clamp(1rem, 5vw, 1.75rem) 1.75rem;
+}

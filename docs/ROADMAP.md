@@ -454,7 +454,7 @@ on top until the owner approves it (1.8).
   - Accept: `/?s=projects/<slug>` opens directly. Panels and pages render
     the same components.
 
-- [ ] **4.5 Hero, loading, lite mode & settings**
+- [x] **4.5 Hero, loading, lite mode & settings**
   - Files: `src/ui/{Hero,Loader,Settings}.tsx`, `src/app/page.tsx`, `WorldMount.tsx`
   - Do: the hero renders instantly and the world imports at idle with
     progress. "Explore the island" dismisses the hero, and "View portfolio"
@@ -596,3 +596,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 4.2 added the typed content model and section registry, filled in from the previous portfolio and the project READMEs (`docs/content-draft.md`), with nine projects, compressed screenshots and alt text. Everything still missing is marked `TODO(owner)`, and tests check schema, placeholders, links, image sizes and section ids.
 - 2026-12-04 — 4.3 added the always-visible menu, the shared section components and static pages for About, Experience, Skills, Projects (list and nine details), Contact and CV, with canonical and Open Graph metadata, a sitemap, robots.txt and a 404 page. Content pages ship no JavaScript (D45). Verified without JS, the keyboard order and skip link, AA text contrast and heading structure at desktop and phone sizes.
 - 2026-12-04 — 4.4 added panels over the island: a modal dialog with Esc, backdrop close, Tab wrap and focus return, synced with `?s=`. The menu opens panels on `/`, links inside a panel open other panels, and the world ignores keys while one is open. Section content loads with the first panel. Verified deep links, keyboard, mouse and reduced motion in a production build (D46).
+- 2026-12-04 — 4.5 added the prerendered hero, idle island loading with progress, and saved quality, reduced motion and Lite mode settings. Verified first paint before world download, zero world requests in Lite mode, and portfolio access after WebGL context loss (D47).

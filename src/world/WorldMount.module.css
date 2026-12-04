@@ -8,6 +8,10 @@
   touch-action: none;
 }
 
+.viewport[data-interactive="false"] {
+  pointer-events: none;
+}
+
 .camera {
   position: absolute;
   inset-block-start: var(--mw-menu-block);

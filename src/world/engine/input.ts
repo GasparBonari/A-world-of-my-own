@@ -7,7 +7,7 @@ import { mergeInput, movementKeys, type CameraForward } from "./inputIntent";
 const heldKeys = new Set([...Object.values(movementKeys).flat(), "shift"]);
 const interactKeys = new Set(["enter", " "]);
 
-export function bindInput(canvas: HTMLCanvasElement) {
+export function bindInput(canvas: HTMLCanvasElement, behindHero = false) {
   const keys = new Set<string>();
   let interact = false;
   let cancel = false;
@@ -18,14 +18,16 @@ export function bindInput(canvas: HTMLCanvasElement) {
     keys.delete("q");
     keys.delete("e");
   });
-  // An open panel owns the keyboard: arrows and Space scroll it, Esc closes it.
+  const blocked = ({ panel, settingsOpen, heroDismissed }: ReturnType<typeof useUiStore.getState>) =>
+    Boolean(panel || settingsOpen || (behindHero && !heroDismissed));
+  // The keyboard belongs to the landing page or dialog until the visitor starts playing.
   const unsubscribePanel = useUiStore.subscribe((state, previous) => {
-    if (state.panel && !previous.panel) clear();
+    if (blocked(state) && !blocked(previous)) clear();
   });
 
   function keyDown(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (useUiStore.getState().panel) return;
+    if (blocked(useUiStore.getState())) return;
     const key = event.key.toLowerCase();
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;

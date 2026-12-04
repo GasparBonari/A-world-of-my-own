@@ -95,7 +95,7 @@ public/
 src/
   app/
     layout.tsx  globals.css              ✅ fonts, tokens, metadata, skip link and <Menu/> on every page
-    page.tsx  HomePage.module.css        ✅ "/" placeholder hero, island input controls, <WorldMount/> and <PanelHost/>
+    page.tsx                             ✅ "/" hero, settings, island input controls, <WorldMount/> and <PanelHost/>
     site.ts  site.test.ts                ✅ NEXT_PUBLIC_SITE_URL origin and shared page metadata (canonical, Open Graph)
     not-found.tsx                        ✅ 404 page
     (content)/layout.tsx  ContentLayout.module.css  ✅ route group (no URL segment): <main> and footer back to the island
@@ -115,19 +115,20 @@ src/
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
-    Hero  Prompt  Settings  Loader       🔲
+    Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions
+    Loader.tsx  Loader.module.css        ✅ island asset progress
+    Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion and lite mode
+    Prompt.tsx                           🔲
   state/
-    settingsStore.ts  worldStore.ts      ✅ reduced motion, preferred camera, world loading and camera controls
+    settingsStore.ts  worldStore.ts      ✅ saved quality, reduced motion, lite mode and camera; world loading, auto tier and camera controls
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     playerStore.ts                       ✅ player position, velocity, facing and pose
-    uiStore.ts                           ✅ open panel, open(id), close()
+    uiStore.ts                           ✅ hero dismissal, settings dialog, open panel and section actions
     interactionStore.ts                  🔲
   world/
     WorldMount.tsx  WorldMount.module.css  WorldErrorBoundary.tsx
-                                         ✅ WebGL2 detection, dynamic import, loading and fallback
-                                         🔲 lite mode
-    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root and playable island
-                                         🔲 quality provider
+                                         ✅ saved lite gate, idle import, WebGL2 detection and fallback
+    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root, asset progress, quality selection and playable island
     engine/
       IslandCanvas.tsx                   ✅ R3F root with a small Three.js catalogue
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
@@ -199,7 +200,7 @@ src/
 
 | Route | Renders |
 |---|---|
-| `/` | Hero (HTML, instant) + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
+| `/` | Hero (prerendered HTML) + Settings + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
 | `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`, `dynamicParams = false`). |
 | `/lab` | Dev-only viewer. `?model=<name>` renders one model on a ground plane sized to its rotating footprint (minimum 4 × 4 m). `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
@@ -259,6 +260,11 @@ background so empty pixels stay out of the glow pass.
   writes `?s=<sectionId>` with `history.replaceState`. Esc, the Close button
   or a backdrop click clears it. Panels and pages render the same
   `ui/sections/*` component (D46).
+- The home hero uses the profile's name and role. Until the owner fills in
+  the pitch, it describes the two ways to browse the site. View portfolio
+  opens Projects over the island and links to `/projects` without JavaScript.
+  Explore is enabled after the first rendered frame. It dismisses the hero
+  and enables world input. Settings uses the modal without a section URL.
 - On `/` the menu opens panels instead of navigating (modified clicks still
   open the page). Inside a panel, links to another section's route open that
   panel. While a panel is open the world ignores the keyboard, so arrows and
@@ -310,9 +316,9 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 
 | Store | Holds | Persisted |
 |---|---|---|
-| `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`. `heroDismissed` arrives in 4.5. | no |
-| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `audio: boolean`, `preferredCamera: "diorama" \| "explore"` | localStorage |
-| `worldStore` | World loading, active `cameraMode` with `setCameraMode()`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, explore `exploreFar` and orbit button intent. `travelTo(locationId)` is planned. | no |
+| `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
+| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`. Audio is planned. | localStorage |
+| `worldStore` | World loading and Auto quality tier, active `cameraMode` with `setCameraMode()`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, explore `exploreFar` and orbit button intent. `travelTo(locationId)` is planned. | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()` | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
@@ -385,8 +391,10 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 | medium | 640×360 | half | 1024 hard | on | on | 70 % | + foam and glints | 90 |
 | high | 640×360 | half | 2048 hard | on | on | 100 % | + swell | 120 |
 
-`auto` starts at medium and uses drei `PerformanceMonitor` to step down or up
-(at most one change per 10 s). The tier is shown and overridable in Settings.
+`auto` starts at medium and uses drei `PerformanceMonitor` while playing to
+step down or up (at most one change per 10 s). The current Auto tier is
+shown and overridable in Settings. Device profiling and threshold tuning
+are part of 6.2.
 The lab's Quality selector switches buffer target, pixel size, glow, water
 and scatter density.
 The lab uses the same sun shadow map for each tier during the look spike.
@@ -770,6 +778,13 @@ Panels (4.4): the initial modern scripts on `/` total 149 KB gzipped, 2.5 KB
 more than in 4.3. The section components and content (about 8 KB gzipped)
 load as a separate chunk with the first panel.
 
+Home launch (4.5): the initial modern scripts on `/` total about 150 KB
+gzipped and the deferred world scripts total about 244 KB gzipped. The hero
+painted before the world scripts were requested in the production export.
+A fresh visit with saved Lite mode made zero WebGL probes and downloaded no
+world scripts or assets. The four wide medium island views measured 57
+draw calls and 145,106 triangles each.
+
 World mount baseline (1.1): the deferred scripts on the production home
 page total 243 KB gzipped, including Three.js and R3F. The initial scripts
 contain no Three.js. The dev lab bench uses 4 draw calls (5 with its grid)
@@ -924,8 +939,9 @@ and pausing when the tab is hidden.
 - The canvas is `aria-hidden`. Every interactable is mirrored by the menu.
 - Reduced motion: no camera flights or look-ahead, instant cuts, slower
   ambient motion, no screen dissolves.
-- WebGL2 missing or context lost → `worldStore.status = "unsupported"/"failed"`,
-  the hero stays, and the "Explore" button is hidden with a short note.
+- Missing WebGL2 skips the import. Context loss or a world error unmounts
+  the canvas and brings back the hero. All three show a short note in place
+  of Explore, with the portfolio still available.
 
 ## Testing & screenshots
 
@@ -968,6 +984,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D47 | **On home, wait for a paint and an idle callback before probing WebGL2 and importing the world.** Check saved Lite mode before scheduling and again before loading. Show asset progress until the first frame enables Explore. On context loss, return to the hero for the current page visit. Turning Lite mode on and back off also starts a fresh attempt. | The portfolio is usable while the island loads, and Lite mode skips the renderer and assets on entry. The lab remains an immediate diagnostic entry point. |
 | D46 | **Panels are a native modal `<dialog>`.** The browser makes the page inert and reports Esc. A small Tab handler wraps focus at the ends, and focus returns to the opener on close. The panel content is a lazy chunk. | Built-in inertness and Esc with no focus-trap dependency. Wrapping Tab keeps focus off the browser chrome as the roadmap asks. The lazy chunk keeps section code out of the island's initial scripts. |
 | D45 | **Content pages ship no JavaScript.** A postbuild step (`scripts/strip-content-js.ts`) removes scripts and script preloads from every exported page except `index.html`, keeping JSON-LD. Chosen by the owner on 2026-12-04. | React and the Next.js runtime are about 138 KB gzipped on every App Router page, more than the 100 KB budget. The pages are complete static HTML (the menu is plain links, images use native lazy loading), so nothing is lost but client-side navigation. |
 | D44 | **Draw the island explore sky and sea horizon with a shared atlas blend.** Keep the cloud belt camera-centred, extend the island frustum to 480 m and compact scatter instance draws at the fog plane. Terrain haze thins toward the summit. | The horizon stays continuous as the camera orbits, the snow cap reads from the trails, and hidden scatter drops out of both draws and triangle totals. |

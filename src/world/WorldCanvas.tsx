@@ -1,8 +1,11 @@
 "use client";
 
 import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
-import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { PerformanceMonitor } from "@react-three/drei/core/PerformanceMonitor";
+import { useProgress } from "@react-three/drei/core/Progress";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useSettingsStore } from "../state/settingsStore";
+import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { dimetric, yawForView } from "./engine/cameraPresets";
 import type { InputIntent } from "./engine/inputIntent";
@@ -50,6 +53,7 @@ function FirstFrame() {
     const unsubscribe = addAfterEffect(() => {
       if (gl.info.render.frame === previousFrame) return;
       unsubscribe();
+      if (useWorldStore.getState().status !== "loading") return;
       window.__mwReady = true;
       useWorldStore.setState({ status: "ready", progress: 100 });
     });
@@ -60,8 +64,35 @@ function FirstFrame() {
   return null;
 }
 
+function LoadingProgress() {
+  const progress = useProgress((state) => state.active ? state.progress : 0);
+
+  useEffect(() => {
+    if (!Number.isFinite(progress) || useWorldStore.getState().status !== "loading") return;
+    useWorldStore.setState({ progress: Math.min(99, Math.max(0, Math.round(progress))) });
+  }, [progress]);
+
+  return null;
+}
+
+function increaseQuality() {
+  if (!document.hidden) {
+    useWorldStore.setState(({ autoQuality }) => ({ autoQuality: autoQuality === "low" ? "medium" : "high" }));
+  }
+}
+
+function decreaseQuality() {
+  if (!document.hidden) {
+    useWorldStore.setState(({ autoQuality }) => ({ autoQuality: autoQuality === "high" ? "medium" : "low" }));
+  }
+}
+
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const island = !lab || Boolean(lab.island);
+  const preference = useSettingsStore((state) => state.quality);
+  const autoQuality = useWorldStore((state) => state.autoQuality);
+  const playing = useUiStore((state) => state.heroDismissed && !state.panel && !state.settingsOpen);
+  const quality = lab?.quality ?? (preference === "auto" ? autoQuality : preference);
   const perspective = lab?.perspective && !lab.diorama && !island;
   const orthographicOptions = lab?.terrain || lab?.island?.overview ? terrainOrthographicCamera : dioramaCamera;
   const perspectiveOptions = lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
@@ -78,40 +109,45 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const SceneCanvas = process.env.NODE_ENV === "development" && lab ? Canvas : IslandCanvas;
 
   return (
-    <SceneCanvas
-      key={perspective ? "perspective" : "orthographic"}
-      aria-hidden="true"
-      orthographic={!perspective}
-      flat
-      shadows="basic"
-      camera={perspective ? perspectiveOptions : orthographicOptions}
-      gl={{ antialias: false }}
-      dpr={[0, Infinity]}
-    >
-      <WorldErrorBoundary>
-        <Suspense fallback={null}>
-          <PixelPipeline
-            scaleOverride={lab?.scaleOverride}
-            cameraReducedMotion={island || lab?.diorama ? reducedMotion : undefined}
-            quality={lab?.quality}
-            grade={lab?.grade}
-            labSky={lab?.diorama}
-            orthographicFit={lab?.island?.overview ? [365, 205] : lab?.terrain?.overview ? [400, 225] : undefined}
-          />
-          {island ? (
-            <>
-              <IslandScene quality={lab?.quality ?? "medium"} reducedMotion={reducedMotion}
-                {...lab?.island} onInput={lab?.inputPreview ? reportInput : undefined} />
-              {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
-              <FirstFrame />
-            </>
-          ) : lab && LabScene && (
-            <LabScene {...lab} reducedMotion={reducedMotion}>
-              <FirstFrame />
-            </LabScene>
-          )}
-        </Suspense>
-      </WorldErrorBoundary>
-    </SceneCanvas>
+    <>
+      <LoadingProgress />
+      <SceneCanvas
+        key={perspective ? "perspective" : "orthographic"}
+        aria-hidden="true"
+        orthographic={!perspective}
+        flat
+        shadows="basic"
+        camera={perspective ? perspectiveOptions : orthographicOptions}
+        gl={{ antialias: false }}
+        dpr={[0, Infinity]}
+      >
+        <WorldErrorBoundary>
+          <Suspense fallback={null}>
+            <PixelPipeline
+              scaleOverride={lab?.scaleOverride}
+              cameraReducedMotion={island || lab?.diorama ? reducedMotion : undefined}
+              quality={quality}
+              grade={lab?.grade}
+              labSky={lab?.diorama}
+              orthographicFit={lab?.island?.overview ? [365, 205] : lab?.terrain?.overview ? [400, 225] : undefined}
+            />
+            {island ? (
+              <>
+                <IslandScene quality={quality} reducedMotion={reducedMotion} behindHero={!lab}
+                  {...lab?.island} onInput={lab?.inputPreview ? reportInput : undefined} />
+                {!lab && preference === "auto" && playing &&
+                  <PerformanceMonitor iterations={40} onIncline={increaseQuality} onDecline={decreaseQuality} />}
+                {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
+                <FirstFrame />
+              </>
+            ) : lab && LabScene && (
+              <LabScene {...lab} reducedMotion={reducedMotion}>
+                <FirstFrame />
+              </LabScene>
+            )}
+          </Suspense>
+        </WorldErrorBoundary>
+      </SceneCanvas>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { useSettingsStore, type CameraMode } from "./settingsStore";
+import { useSettingsStore, type CameraMode, type QualityPreference } from "./settingsStore";
 
 type View = 0 | 1 | 2 | 3;
 type Zoom = -1 | 0;
@@ -7,6 +7,7 @@ type Zoom = -1 | 0;
 type WorldState = {
   status: "idle" | "loading" | "ready" | "failed" | "unsupported";
   progress: number;
+  autoQuality: Exclude<QualityPreference, "auto">;
   view: View;
   zoom: Zoom;
   rotating: boolean;
@@ -24,6 +25,7 @@ type WorldState = {
 export const useWorldStore = create<WorldState>((set) => ({
   status: "idle",
   progress: 0,
+  autoQuality: "medium",
   view: 0,
   zoom: 0,
   rotating: false,

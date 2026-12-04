@@ -27,9 +27,10 @@ import { Ocean } from "./water/Ocean";
 
 const urls = [cabin.model, beach.model, "character", ...cabinDecorationModels].map((name) => `/assets/gen/models/${name}.glb`);
 
-export function IslandScene({ quality, reducedMotion, overview, atCabin, start, initialYaw, initialPitch, onInput }: {
+export function IslandScene({ quality, reducedMotion, behindHero, overview, atCabin, start, initialYaw, initialPitch, onInput }: {
   quality: QualityTier;
   reducedMotion: () => boolean;
+  behindHero: boolean;
   overview?: boolean;
   atCabin?: boolean;
   start?: TerrainPoint;
@@ -40,13 +41,13 @@ export function IslandScene({ quality, reducedMotion, overview, atCabin, start, 
   const canvas = useThree((state) => state.gl.domElement);
   const input = useRef<WorldInput>(null);
   useLayoutEffect(() => {
-    const binding = bindInput(canvas);
+    const binding = bindInput(canvas, behindHero);
     input.current = binding;
     return () => {
       input.current = null;
       binding.dispose();
     };
-  }, [canvas]);
+  }, [canvas, behindHero]);
 
   const atlas = useAtlas();
   const files = useWorldModels(urls);

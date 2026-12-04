@@ -8,6 +8,7 @@ type Props = {
   label: string;
   /** Changes when the panel shows something new, to reset scroll and focus. */
   contentKey: string;
+  compact?: boolean;
   onClose: () => void;
   onClickCapture?: (event: MouseEvent<HTMLDialogElement>) => void;
   children: ReactNode;
@@ -34,7 +35,7 @@ function wrapTab(event: KeyboardEvent<HTMLDialogElement>) {
 // A modal <dialog>: the browser makes the page behind it inert and reports Esc
 // as `cancel`; wrapTab keeps Tab inside. Mounting opens it and unmounting
 // closes it and returns focus to whatever opened it.
-export function Panel({ label, contentKey, onClose, onClickCapture, children }: Props) {
+export function Panel({ label, contentKey, compact, onClose, onClickCapture, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const reducedMotion = useSettingsStore((state) => state.reducedMotion);
 
@@ -59,7 +60,7 @@ export function Panel({ label, contentKey, onClose, onClickCapture, children }: 
   return (
     <dialog
       ref={ref}
-      className={styles.panel}
+      className={compact ? `${styles.panel} ${styles.compact}` : styles.panel}
       aria-label={label}
       tabIndex={-1}
       data-motion={reducedMotion === "on" ? "reduce" : reducedMotion === "off" ? "full" : "system"}

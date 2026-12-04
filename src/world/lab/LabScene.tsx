@@ -1,14 +1,13 @@
 "use client";
 
-import { useGLTF, useProgress } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import {
   Box3, Color, Float32BufferAttribute, Fog, GridHelper, Mesh, PerspectiveCamera, PlaneGeometry,
   Vector3, type Group, type Material,
 } from "three";
 import palette from "../../../art/palette/palette.json";
-import { useWorldStore } from "../../state/worldStore";
 import { loadModel } from "../assets/loadModel";
 import type { InputIntent } from "../engine/inputIntent";
 import { qualityTiers } from "../engine/quality";
@@ -23,18 +22,6 @@ import { Diorama } from "./Diorama";
 import { LabCameraPan } from "./LabCameraPan";
 import { LabCharacter } from "./LabCharacter";
 import { TerrainPreview } from "./TerrainPreview";
-
-function LoadingProgress() {
-  const progress = useProgress((state) => state.progress);
-
-  useEffect(() => {
-    if (Number.isFinite(progress) && useWorldStore.getState().status === "loading") {
-      useWorldStore.setState({ progress: Math.min(99, Math.round(progress)) });
-    }
-  }, [progress]);
-
-  return null;
-}
 
 function LabGround({ atlas, atlasPreview, material, size }: {
   atlas: Atlas; atlasPreview: boolean; material: Material; size: number;
@@ -55,7 +42,6 @@ function LabGround({ atlas, atlasPreview, material, size }: {
 
   return <mesh rotation-x={-Math.PI / 2} geometry={geometry} material={material} receiveShadow />;
 }
-
 type LabSceneProps = LabOptions & { children: ReactNode; reducedMotion: () => boolean };
 
 function LabGrid({ size }: { size: number }) {
@@ -133,7 +119,7 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
   );
 }
 
-function LabStage({ children, diorama, terrain, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
+export function LabScene({ children, diorama, terrain, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
   const atlas = useAtlas();
   const preset = goldenHour;
   const terrainPreview = terrain !== undefined;
@@ -171,13 +157,5 @@ function LabStage({ children, diorama, terrain, inputPreview, perspective, view,
       <DebugOverlay inputListenerRef={inputPreview ? inputReadout : undefined} />
       {children}
     </>
-  );
-}
-
-export function LabScene(props: LabSceneProps) {
-  return (
-    <Suspense fallback={<LoadingProgress />}>
-      <LabStage {...props} />
-    </Suspense>
   );
 }
