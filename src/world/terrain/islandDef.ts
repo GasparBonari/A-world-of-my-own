@@ -9,7 +9,7 @@ export type FlattenZone = {
   blend: number;
 };
 
-type IslandPath = {
+export type IslandPath = {
   id: string;
   width: number;
   points: readonly TerrainPoint[];

@@ -22,6 +22,7 @@ import { DebugOverlay } from "./DebugOverlay";
 import { Diorama } from "./Diorama";
 import { LabCameraPan } from "./LabCameraPan";
 import { LabCharacter } from "./LabCharacter";
+import { TerrainPreview } from "./TerrainPreview";
 
 function LoadingProgress() {
   const progress = useProgress((state) => state.progress);
@@ -132,19 +133,20 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
   );
 }
 
-function LabStage({ children, diorama, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
+function LabStage({ children, diorama, terrain, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
   const atlas = useAtlas();
   const preset = goldenHour;
+  const landscape = diorama || terrain !== undefined;
   const material = useMemo(() => createWorldMaterial(atlas, {
-    swatch: diorama ? "sky_3" : preset.fogColor,
+    swatch: landscape ? "sky_3" : preset.fogColor,
     shadowTint: preset.shadowTint,
     emissiveBoost: preset.emissiveBoost,
-  }), [atlas, diorama, preset]);
+  }), [atlas, landscape, preset]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   const backdrop = useMemo(() => new Color(palette.paper[3]), []);
   const fog = useMemo(() => new Fog(palette.sky[3], 24, qualityTiers[preview.quality].exploreFogFar), [preview.quality]);
   useFrame(({ camera, scene }) => {
-    if (!diorama) return;
+    if (!landscape) return;
     const explore = camera instanceof PerspectiveCamera;
     scene.background = explore ? null : backdrop;
     scene.fog = explore ? fog : null;
@@ -157,12 +159,14 @@ function LabStage({ children, diorama, inputPreview, perspective, view, reducedM
   return (
     <>
       {/* The page's paper background keeps clear pixels out of the character's glow pass. */}
-      {!diorama && !preview.jointPose && <primitive attach="background" object={backdrop} />}
+      {!landscape && !preview.jointPose && <primitive attach="background" object={backdrop} />}
       <Sun preset={preset} focus={focus} />
       {diorama
         ? <Diorama {...shared} initialExploreYaw={perspective ? (26 + 90 * view) * Math.PI / 180 : undefined}
           onInput={inputPreview ? reportInput : undefined} />
-        : <LabPreview {...preview} {...shared} view={view} />}
+        : terrain
+          ? <TerrainPreview {...shared} overview={terrain.overview} view={view} />
+          : <LabPreview {...preview} {...shared} view={view} />}
       <DebugOverlay inputListenerRef={inputPreview ? inputReadout : undefined} />
       {children}
     </>

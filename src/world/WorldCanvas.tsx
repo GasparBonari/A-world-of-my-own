@@ -30,6 +30,8 @@ const perspectiveCamera = {
   near: 0.3,
   far: 100,
 };
+const terrainOrthographicCamera = { ...dioramaCamera, far: 800 };
+const terrainPerspectiveCamera = { ...perspectiveCamera, far: 180 };
 
 function FirstFrame() {
   const gl = useThree((state) => state.gl);
@@ -53,6 +55,8 @@ function FirstFrame() {
 
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const perspective = lab?.perspective && !lab.diorama;
+  const orthographicOptions = lab?.terrain ? terrainOrthographicCamera : dioramaCamera;
+  const perspectiveOptions = lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
   const reducedMotion = useMemo(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     return () => {
@@ -68,7 +72,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       orthographic={!perspective}
       flat
       shadows={lab ? "basic" : false}
-      camera={perspective ? perspectiveCamera : dioramaCamera}
+      camera={perspective ? perspectiveOptions : orthographicOptions}
       gl={{ antialias: false }}
       dpr={[0, Infinity]}
       frameloop={lab ? "always" : "demand"}
@@ -79,7 +83,8 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
           cameraReducedMotion={lab?.diorama ? reducedMotion : undefined}
           quality={lab?.quality}
           grade={lab?.grade}
-          labSky={lab?.diorama}
+          labSky={lab?.diorama || Boolean(lab?.terrain)}
+          orthographicFit={lab?.terrain?.overview ? [400, 225] : undefined}
         />
         {lab && LabScene ? (
           <LabScene {...lab} reducedMotion={reducedMotion}>

@@ -279,11 +279,12 @@ type PixelPipelineProps = {
   quality?: QualityTier;
   grade?: TimeOfDayPreset["lut"];
   labSky?: boolean;
+  orthographicFit?: readonly [width: number, height: number];
   preset?: TimeOfDayPreset;
 };
 
 export function PixelPipeline({
-  scaleOverride, cameraReducedMotion, quality = "medium", grade, labSky = false, preset = goldenHour,
+  scaleOverride, cameraReducedMotion, quality = "medium", grade, labSky = false, orthographicFit, preset = goldenHour,
 }: PixelPipelineProps) {
   const atlas = useAtlas();
   const tier = qualityTiers[quality];
@@ -327,7 +328,8 @@ export function PixelPipeline({
     let remainderX = 0;
     let remainderY = 0;
     if (camera instanceof OrthographicCamera) {
-      const snapped = snapOrthographicCamera(camera, width, height, pixelsPerUnit, cameraDissolve && world.rotating);
+      const ppu = orthographicFit ? Math.min(width / orthographicFit[0], height / orthographicFit[1]) : pixelsPerUnit;
+      const snapped = snapOrthographicCamera(camera, width, height, ppu, cameraDissolve && world.rotating);
       renderCamera = snapped.camera;
       remainderX = snapped.remainder.x;
       remainderY = snapped.remainder.y;

@@ -2,6 +2,9 @@ import { normalLightOutput } from "./post.glsl";
 
 export const worldVertexVaryings = /* glsl */ `
   varying vec2 vWorldTileUv;
+  #ifdef WORLD_TERRAIN
+    varying vec3 vWorldSurface;
+  #endif
   #ifdef USE_FOG
     varying float vWorldFogY;
     varying float vWorldFade;
@@ -22,6 +25,63 @@ export const worldFogVertex = /* glsl */ `
   #endif
 `;
 
+export const worldProjectVertex = /* glsl */ `
+  #include <project_vertex>
+  #ifdef WORLD_TERRAIN
+    vWorldSurface = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  #endif
+`;
+
+const worldTerrainSampling = /* glsl */ `
+  uniform vec2 worldBeachSouthness;
+  uniform vec2 worldSand;
+  uniform vec2 worldGrass;
+  uniform vec2 worldGrassShade;
+  uniform vec2 worldForest;
+  uniform vec2 worldCliff;
+  uniform vec2 worldRock;
+  uniform vec2 worldSnow;
+  uniform vec2 worldDirtPath;
+  uniform vec2 worldSandPath;
+
+  float terrainHash(vec2 point) {
+    vec3 hash = fract(vec3(point.xyx) * 0.1031);
+    hash += dot(hash, hash.yzx + 33.33);
+    return fract((hash.x + hash.y) * hash.z);
+  }
+
+  float terrainVariation(vec2 position) {
+    vec2 grid = floor(position);
+    vec2 t = smoothstep(vec2(0.0), vec2(1.0), fract(position));
+    return mix(
+      mix(terrainHash(grid), terrainHash(grid + vec2(1.0, 0.0)), t.x),
+      mix(terrainHash(grid + vec2(0.0, 1.0)), terrainHash(grid + vec2(1.0, 1.0)), t.x), t.y
+    );
+  }
+
+  vec2 terrainCell(vec3 position, float up, bool path, float variation) {
+    float height = position.y + (variation - 0.5) * 3.0;
+    float southness = position.z / max(length(position.xz), 1.0);
+    float beach = smoothstep(worldBeachSouthness.x, worldBeachSouthness.y, southness);
+    bool sand = beach > 0.55 && position.y < 3.3 + (variation - 0.5) * 1.2 && up > 0.87;
+    if (path) return sand ? worldSandPath : worldDirtPath;
+    if (sand) return worldSand;
+    if (height >= 37.5 && (up > 0.86 || position.y >= 43.0)) return worldSnow;
+    if (up < 0.84 || position.y < 0.0 || (beach < 0.7 && height < 6.3)) return worldCliff;
+    if (height >= 31.0 || (height >= 18.0 && up < 0.91)) return worldRock;
+    if (height >= 15.0) return worldForest;
+    return worldGrass;
+  }
+
+  vec2 terrainTileUv(vec3 position, vec3 normal) {
+    if (normal.y > 0.91) return position.xz;
+    // The cliff tile's ledges follow the contour and its rows run downhill.
+    vec3 u = normalize(cross(normal, vec3(0.0, 1.0, 0.0)));
+    vec3 v = cross(normal, u);
+    return vec2(dot(position, u), dot(position, v));
+  }
+`;
+
 export const worldAtlasSampling = /* glsl */ `
   #include <map_pars_fragment>
   ${normalLightOutput}
@@ -35,7 +95,6 @@ export const worldAtlasSampling = /* glsl */ `
     uniform vec2 worldFogCell;
     uniform vec2 worldDeepWaterCell;
     uniform vec2 worldFogHeights;
-    uniform sampler2D worldTileAverages;
 
     float bayer2(vec2 bits) {
       return 2.0 * abs(bits.x - bits.y) + bits.y;
@@ -47,6 +106,17 @@ export const worldAtlasSampling = /* glsl */ `
       return (4.0 * bayer2(low) + bayer2(high) + 0.5) / 16.0;
     }
   #endif
+  #if defined(USE_FOG) || defined(WORLD_TERRAIN)
+    uniform sampler2D worldTileAverages;
+
+    float tileFootprint(vec2 tileUv) {
+      vec2 footprint = fwidth(tileUv) * worldCellSize;
+      return smoothstep(0.75, 2.1, max(footprint.x, footprint.y));
+    }
+  #endif
+  #ifdef WORLD_TERRAIN
+    ${worldTerrainSampling}
+  #endif
 
   vec3 worldAtlasSample(vec2 cell, vec2 tileUv) {
     vec2 texel = floor(fract(tileUv) * worldCellSize) + 0.5;
@@ -55,15 +125,33 @@ export const worldAtlasSampling = /* glsl */ `
 `;
 
 export const worldSurfaceFragment = /* glsl */ `
-  vec2 cell = floor(vMapUv + 0.5);
-  vec3 albedo = worldAtlasSample(cell, vWorldTileUv);
-  #ifdef USE_FOG
-    vec2 footprint = fwidth(vWorldTileUv) * worldCellSize;
-    if (vWorldFade > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
+  #ifdef WORLD_TERRAIN
+    vec3 terrainNormal = transformDirectionByInverseViewMatrix(normal, viewMatrix);
+    // Sample at the atlas texel scale so irregular biome edges stay fixed in world space.
+    vec2 ground = floor(vWorldSurface.xz * worldCellSize) / worldCellSize;
+    float variation = terrainVariation(ground / 9.0);
+    vec2 cell = terrainCell(vWorldSurface, terrainNormal.y, vWorldTileUv.x > 0.5, variation);
+    vec2 tileUv = terrainTileUv(vWorldSurface, terrainNormal);
+  #else
+    vec2 cell = floor(vMapUv + 0.5);
+    vec2 tileUv = vWorldTileUv;
+  #endif
+  vec3 albedo = worldAtlasSample(cell, tileUv);
+  #if defined(USE_FOG) || defined(WORLD_TERRAIN)
+    float detailFade = tileFootprint(tileUv);
+    #ifdef USE_FOG
+      if (vWorldFade > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
+      detailFade = max(detailFade, smoothstep(18.0, 30.0, vFogDepth));
+    #endif
     if (cell.y > worldEmissiveRow) {
-      float detailFade = max(smoothstep(18.0, 30.0, vFogDepth),
-        smoothstep(0.75, 2.1, max(footprint.x, footprint.y)));
       albedo = mix(albedo, texelFetch(worldTileAverages, ivec2(cell), 0).rgb, detailFade);
+    }
+  #endif
+  #ifdef WORLD_TERRAIN
+    if (all(equal(cell, worldGrass)) && variation < 0.50) {
+      vec3 shadeTile = mix(worldAtlasSample(worldGrassShade, tileUv),
+        texelFetch(worldTileAverages, ivec2(worldGrassShade), 0).rgb, detailFade);
+      albedo = mix(albedo, shadeTile, 0.55 * (1.0 - smoothstep(0.18, 0.50, variation)));
     }
   #endif
   // Lambert accumulated light on a white surface. Undo its 1/pi to set

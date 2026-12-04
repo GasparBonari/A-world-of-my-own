@@ -93,7 +93,7 @@ src/
     page.tsx  HomePage.module.css        ✅ "/" placeholder hero and <WorldMount/>
                                         🔲 <Menu/>, panel host
     about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
-    lab/page.dev.tsx                      ✅ dev-only model, diorama and heightmap previews (404 in production)
+    lab/page.dev.tsx                      ✅ dev-only model, diorama, heightmap and terrain previews (404 in production)
     sitemap.ts  robots.ts                🔲
   content/                               🔲 typed data only, imports nothing from world/ui/games
     types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
@@ -134,7 +134,8 @@ src/
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                🔲
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
-                  Terrain.tsx  paths.ts  scatter.ts  🔲
+                  Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
+                  scatter.ts            🔲
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx              🔲
     assets/       loadModel.ts              ✅ assign the shared material to model instances
@@ -156,6 +157,7 @@ src/
                   Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
                   dioramaLayout.ts       ✅ diorama scenery placements
                   HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
+                  TerrainPreview.tsx    ✅ full-island terrain and ground-level trail preview
   games/                                 🔲 later: core/, snowboard/, surf/
   audio/                                 🔲 later
 ```
@@ -201,6 +203,12 @@ and Esc.
 `/lab?scene=heightmap` shows the baked island grid north-up. Elevation bands,
 landmark labels and trail lines use the same height and placement data as the
 terrain definition. The 2D canvas preview works without WebGL2.
+
+`/lab?scene=terrain` frames the path near the cabin plateau at the game
+scale. Add `zoom=out` for the whole island, `view=0…3` for the four dimetric
+angles or `cam=persp` for a ground-level view from the beach. The wide view
+fits a 400 × 225 m camera-space frame on every tier and snaps to its buffer
+pixels. A flat sea-level plane shows where the coast meets the water.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -524,10 +532,15 @@ Buildings the player is inside fade their `cut_*` parts.
   spacing *(tune)*. The first grid has 161 × 161 samples spanning −160 to
   +160 m in X and Z. It exposes `heightAt(x, z)` (bilinear),
   `normalAt(x, z)` (unit vector) and `slopeAt(x, z)` (radians), with queries
-  clamped to the grid edges. Physics and the mesh use the same grid.
+  clamped to the grid edges. `surfaceHeightAt(x, z)` follows the rendered
+  triangles for geometry or ground contacts that need the exact surface.
 - The terrain mesh is flat-shaded, with WorldMaterial biome colouring by height
   and slope in stepped bands (sand → grass → forest floor → rock → snow).
-  Paths are a separate strip mesh draped on the terrain and use a path tile.
+  Cliff tiles are projected along each steep face, with rows running downhill.
+  At grazing angles and in the overview, tile averages keep detail below
+  screen resolution from aliasing. Paths share the terrain material in a
+  separate draw. Their rounded strips are clipped together on a 0.5 m
+  subdivision of the terrain triangles and lifted 0.012 m above the face.
 - **Scatter** (`scatter.ts`, pure + seeded): picks positions per biome by
   noise, excludes paths, flatten zones and collider footprints, and outputs
   instances per model. Rendered with `InstancedMesh`. Density follows the
@@ -752,8 +765,14 @@ production world scripts total 249.2 KB gzipped, and generated models and
 atlas files total 250,365 bytes with tile averages.
 
 Island height field (3.1): the lab's 161 × 161 heightmap uses a 2D canvas
-with zero WebGL draw calls and triangles. The full grid would yield 51,200
-terrain triangles at two per cell when meshed in 3.2.
+with zero WebGL draw calls and triangles.
+
+Terrain preview (3.2): the island uses 51,200 terrain triangles and 8,059
+path triangles. The lab overlay reports 11 draw calls and 110,475 triangles
+on medium, including a terrain shadow draw, the sea-level plane and post
+processing. Low uses 6 draw calls and 110,465 triangles. The atlas and
+generated models total 250,948 bytes. Deferred production world scripts
+total 249.3 KB gzipped.
 
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
@@ -811,6 +830,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D40 | **Preview terrain in its own lab scene.** Terrain and trails share a WorldMaterial variant. Clip the union of the trail footprints on subdivisions of the terrain triangles. | The existing look spike stays available during island development. The trails follow the same faces at slopes and meet in one surface at junctions. |
 | D39 | **Review the baked height field in a north-up 2D lab preview.** Keep one raster pixel per terrain sample, with elevation bands and trail lines. | The map checks the coastline, clearings and paths before the terrain mesh and materials arrive. |
 | D38 | **Share the canvas and graded-frame dissolve between camera modes.** Explore keeps a damped follow point above the player, shortens the camera arm against cabin bounds and fades props within the existing merged draw. Forward movement triggers recentering after two seconds without orbit input. | Dissolves use a single world render per frame. Recentering during forward travel preserves a stable heading for backing up and moving sideways. Perspective lab links retain a reproducible cabin-facing angle for review. |
 | D37 | **Give Q/E to the orthographic camera** in 2.6. Enter, Space and touch remain interaction inputs. The lab preserves D36's opening framing with a lens offset during the orbit and offers both integer zoom steps on touch viewports when the tier allows them. | Resolves the shared E binding. Keeping the lens offset separate from the orbit preserves the cabin composition while the camera turns around the player. |

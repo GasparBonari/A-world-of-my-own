@@ -18,6 +18,7 @@ declare global {
 export type LabOptions = {
   model: string;
   diorama: boolean;
+  terrain?: { overview: boolean };
   view: number;
   grid: boolean;
   spin: boolean;
@@ -67,7 +68,7 @@ class WorldErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 export function WorldMount({ lab }: { lab?: LabOptions }) {
   const status = useWorldStore((state) => state.status);
   const progress = useWorldStore((state) => lab ? state.progress : 0);
-  const previewName = lab?.diorama ? "diorama" : lab?.model;
+  const previewName = lab?.diorama ? "diorama" : lab?.terrain ? "terrain" : lab?.model;
 
   useEffect(() => {
     window.__mwReady = false;

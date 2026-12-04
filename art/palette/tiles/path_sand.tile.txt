@@ -15,6 +15,6 @@ bbbbbbbbbbbbbbbb
 bbbbbbbbbbbbbbbb
 bbbbbbbbbbbbbbbb
 
-a=sand_1
-b=sand_2
-c=sand_3
+a=sand_0
+b=sand_1
+c=sand_2

@@ -2,7 +2,7 @@ import { DataTexture, FloatType, MeshLambertMaterial, RGBAFormat, Vector2 } from
 import type { Swatch } from "../../../art/lib/mw/swatches";
 import { atlasCell, type Atlas } from "./atlas";
 import {
-  worldAtlasSampling, worldFogVertex, worldSurfaceFragment, worldVertexUvs, worldVertexVaryings,
+  worldAtlasSampling, worldFogVertex, worldProjectVertex, worldSurfaceFragment, worldVertexUvs, worldVertexVaryings,
 } from "./worldMaterial.glsl";
 
 type WorldMaterialOptions = {
@@ -10,10 +10,26 @@ type WorldMaterialOptions = {
   heights?: readonly [fullFog: number, clear: number];
   shadowTint?: Swatch;
   emissiveBoost?: number;
+  terrain?: { southness: readonly [number, number] };
 };
 
+const terrainCells = {
+  worldSand: "tile_sand",
+  worldGrass: "tile_grass",
+  worldGrassShade: "tile_grass_shade",
+  worldForest: "tile_forest_floor",
+  worldCliff: "tile_cliff",
+  worldRock: "tile_rock",
+  worldSnow: "tile_snow_ground",
+  worldDirtPath: "tile_path_dirt",
+  worldSandPath: "tile_path_sand",
+} as const;
+
 export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions = {}) {
-  const material = new MeshLambertMaterial({ name: "world", map: atlas.texture, toneMapped: false });
+  const { terrain } = options;
+  const material = new MeshLambertMaterial({
+    name: "world", map: atlas.texture, toneMapped: false, flatShading: terrain !== undefined,
+  });
   const cellsPerRow = atlas.atlasSize / atlas.cellSize;
   const samples = new Float32Array(cellsPerRow * cellsPerRow * 4);
   for (const [name, average] of Object.entries(atlas.averages)) {
@@ -35,13 +51,22 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
     worldEmissiveBoost: { value: options.emissiveBoost ?? 1 },
     worldWarmCell: { value: new Vector2(...atlasCell(atlas, "emissive_3")) },
   };
+  const terrainUniforms = terrain && {
+    worldBeachSouthness: { value: new Vector2(...terrain.southness) },
+    ...Object.fromEntries(Object.entries(terrainCells).map(([uniform, tile]) =>
+      [uniform, { value: new Vector2(...atlasCell(atlas, tile)) }],
+    )),
+  };
+  const terrainDefine = terrain ? "#define WORLD_TERRAIN\n" : "";
 
+  material.customProgramCacheKey = () => terrain ? "world-terrain" : "world";
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = "#ifdef USE_FOG\nattribute float worldFade;\n#endif\n" + worldVertexVaryings + shader.vertexShader
+    Object.assign(shader.uniforms, uniforms, terrainUniforms);
+    shader.vertexShader = terrainDefine + "#ifdef USE_FOG\nattribute float worldFade;\n#endif\n" + worldVertexVaryings + shader.vertexShader
       .replace("#include <uv_vertex>", worldVertexUvs)
+      .replace("#include <project_vertex>", worldProjectVertex)
       .replace("#include <fog_vertex>", worldFogVertex);
-    shader.fragmentShader = worldVertexVaryings + shader.fragmentShader
+    shader.fragmentShader = terrainDefine + worldVertexVaryings + shader.fragmentShader
       .replace("#include <map_pars_fragment>", worldAtlasSampling)
       .replace("#include <map_fragment>", "")
       .replace("#include <opaque_fragment>", worldSurfaceFragment)

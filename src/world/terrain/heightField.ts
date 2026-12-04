@@ -7,6 +7,7 @@ export type HeightField = {
   /** Rows run north to south (+Z), columns west to east (+X). */
   readonly samples: Float32Array;
   heightAt(x: number, z: number): number;
+  surfaceHeightAt(x: number, z: number): number;
   normalAt(x: number, z: number): { x: number; y: number; z: number };
   slopeAt(x: number, z: number): number;
 };
@@ -136,6 +137,13 @@ export function bakeHeightField(definition: IslandDefinition): HeightField {
     heightAt(x, z) {
       const { nw, ne, sw, se, tx, tz } = cellAt(x, z);
       return mix(mix(nw, ne, tx), mix(sw, se, tx), tz);
+    },
+    surfaceHeightAt(x, z) {
+      const { nw, ne, sw, se, tx, tz } = cellAt(x, z);
+      // The mesh splits each cell along its northeast–southwest diagonal.
+      return tx + tz <= 1
+        ? nw + (ne - nw) * tx + (sw - nw) * tz
+        : se + (sw - se) * (1 - tx) + (ne - se) * (1 - tz);
     },
     normalAt(x, z) {
       const { dx, dz } = gradientAt(x, z);

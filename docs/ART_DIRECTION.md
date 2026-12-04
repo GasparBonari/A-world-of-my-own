@@ -205,8 +205,11 @@ every surface:
 |---|---|
 | `grass`, `grass_shade` | meadow, with darker patches |
 | `sand` | beaches |
+| `path_sand`, `path_dirt` | trails, with packed sand a shade darker than the open beach |
+| `forest_floor` | muted green ground beneath the forest |
 | `cliff`, `cliff_lit` | terrain cliffs: stepped ledges, dark seam over a lit lip |
-| `rock` | boulders |
+| `rock` | boulders and exposed high ground |
+| `snow_ground` | snow cap with subtle blue-white scuffs |
 | `leaf` | leaf clumps, bushes and palm fronds |
 | `pine` | conifer boughs |
 | `water_shallow` | the shallow ocean band |
@@ -217,11 +220,19 @@ every surface:
 - On smooth-shaded models, use one tile per surface. Light does the shading,
   and a per-face lighter tile would redraw the facets. Only the flat-shaded
   terrain keeps a `_lit` variant (`cliff_lit`: one shade up, `paper_2` lip).
-- Only terrain tiles (`createAtlasGeometry`) keep a fixed orientation, with rows
-  running downhill. Model tiles can appear flipped on some faces, so tiles
+- Terrain tiles keep a fixed orientation, with cliff rows running downhill.
+  Model tiles can appear flipped on some faces, so tiles
   used on models must not depend on up or down.
 - Leave deep water and other far fields plain. A 1 m repeat across the
   open sea reads as wallpaper.
+
+The full island puts sand below about 3.3 m on the gentler southern shore,
+with grass uphill and forest floor starting around 15 m. Cliffs mark steep
+faces and the rest of the coast. Bare rock starts around 31 m or on steep
+upper slopes, and snow settles above about 37.5 m where the slope allows it.
+World-space variation breaks up the height contours and shades the meadow.
+The overview blends out detail tiles as their repeat falls below screen
+resolution.
 
 ## Light
 

@@ -385,7 +385,7 @@ on top until the owner approves it (1.8).
   - Accept: tests for determinism, flatten zones, bilinear sampling, and the
     coastline being closed. A debug top-down heightmap image in `/lab?scene=heightmap`.
 
-- [ ] **3.2 Terrain mesh, biomes & paths**
+- [x] **3.2 Terrain mesh, biomes & paths**
   - Files: `src/world/terrain/Terrain.tsx`, terrain shader in `worldMaterial.glsl.ts`, `paths.ts`
   - Accept: stepped biome bands by height and slope as in ART_DIRECTION. Paths
     are draped without z-fighting. Within budget.
@@ -588,3 +588,4 @@ on top until the owner approves it (1.8).
 - 2026-12-03 — 2.6 added four eased diorama views and an integer zoom step with a dither dissolve. Keyboard, wheel, buttons and two-finger gestures share camera state, and reduced motion cuts instantly (D37).
 - 2026-12-04 — 2.7 added the playable third-person explore camera, a saved mode switch, cabin and terrain clearance, dithered prop fades, distance tile filtering and tiered fog. Reviewed desktop and touch controls and the cabin doorway in the lab (D38).
 - 2026-12-04 — 3.1 baked the seeded island height field with a northwest summit, southern beach, level clearings and connecting trails. Verified the closed coastline, sampled heights and north-up lab preview (D39).
+- 2026-12-04 — 3.2 added the flat-shaded island mesh, palette biomes by height and slope, and draped trails with merged junctions. Reviewed four wide views and the beach approach in the terrain lab and measured 11 draw calls and 110,475 triangles on medium (D40).

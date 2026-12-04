@@ -90,6 +90,20 @@ describe("island height field", () => {
     expect(countConnectedSamples(0, false)).toBe(samples.length - drySamples);
   });
 
+  it("samples both faces of the rendered mesh and agrees along their shared diagonal", () => {
+    const x = -66;
+    const z = -62;
+    const step = field.spacing;
+    const nw = field.heightAt(x, z);
+    const ne = field.heightAt(x + step, z);
+    const sw = field.heightAt(x, z + step);
+    const se = field.heightAt(x + step, z + step);
+
+    expect(field.surfaceHeightAt(x + step / 4, z + step / 4)).toBeCloseTo((2 * nw + ne + sw) / 4, 10);
+    expect(field.surfaceHeightAt(x + step / 2, z + step / 2)).toBeCloseTo((ne + sw) / 2, 10);
+    expect(field.surfaceHeightAt(x + step * 3 / 4, z + step * 3 / 4)).toBeCloseTo((2 * se + ne + sw) / 4, 10);
+  });
+
   it("keeps the arrival on the south beach and all trail centrelines above sea level", () => {
     const beachHeight = field.heightAt(...islandDef.beach.arrival);
     expect(beachHeight).toBeGreaterThan(0);

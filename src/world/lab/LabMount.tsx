@@ -27,10 +27,12 @@ function WorldLab({
 }: LabControls & { searchParams: ReturnType<typeof useSearchParams> }) {
   const [selectedQuality, setSelectedQuality] = useState<QualityTier>();
   const model = searchParams.get("model") ?? "bench";
-  const diorama = searchParams.get("scene") === "diorama";
+  const scene = searchParams.get("scene");
+  const diorama = scene === "diorama";
+  const terrain = scene === "terrain";
   const inputPreview = diorama && searchParams.get("input") === "1";
   const ready = useWorldStore((state) => state.status === "ready");
-  const characterPreview = !diorama && model === "character";
+  const characterPreview = !diorama && !terrain && model === "character";
   const [jointPose, setJointPose] = useState(() => readCharacterJointPose(searchParams));
   const [selectedPose, setSelectedPose] = useState<CharacterPoseName | "joint">();
   const requestedPose = searchParams.get("pose");
@@ -83,15 +85,16 @@ function WorldLab({
     return () => window.removeEventListener("keydown", keyDown);
   }, [characterPreview, rotate]);
 
-  if (!diorama && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
+  if (!diorama && !terrain && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
 
   return (
     <>
       <WorldMount
-        key={diorama ? "scene:diorama" : model}
+        key={diorama || terrain ? `scene:${scene}` : model}
         lab={{
           model,
           diorama,
+          terrain: terrain ? { overview: zoomFromUrl } : undefined,
           view: view ?? viewFromUrl,
           grid: searchParams.get("grid") === "1",
           spin: searchParams.get("spin") === "1",
