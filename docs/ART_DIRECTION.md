@@ -234,6 +234,11 @@ World-space variation breaks up the height contours and shades the meadow.
 The overview blends out detail tiles as their repeat falls below screen
 resolution.
 
+The island ocean steps from a turquoise shelf into deep blue. A pale foam
+edge follows the wet sand and the foot of the cliffs, with a broken breaker
+just offshore. Keep glints sparse and let them fade in deep water and at
+grazing angles. Water motion is slow and uses two-texel blocks at game scale.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,

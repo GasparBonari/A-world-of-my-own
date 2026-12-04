@@ -136,13 +136,14 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
 function LabStage({ children, diorama, terrain, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
   const atlas = useAtlas();
   const preset = goldenHour;
-  const landscape = diorama || terrain !== undefined;
-  const material = useMemo(() => createWorldMaterial(atlas, {
-    swatch: landscape ? "sky_3" : preset.fogColor,
+  const terrainPreview = terrain !== undefined;
+  const landscape = diorama || terrainPreview;
+  const material = useMemo(() => terrainPreview ? null : createWorldMaterial(atlas, {
+    swatch: diorama ? "sky_3" : preset.fogColor,
     shadowTint: preset.shadowTint,
     emissiveBoost: preset.emissiveBoost,
-  }), [atlas, landscape, preset]);
-  useLayoutEffect(() => () => material.dispose(), [material]);
+  }), [atlas, diorama, preset, terrainPreview]);
+  useLayoutEffect(() => () => material?.dispose(), [material]);
   const backdrop = useMemo(() => new Color(palette.paper[3]), []);
   const fog = useMemo(() => new Fog(palette.sky[3], 24, qualityTiers[preview.quality].exploreFogFar), [preview.quality]);
   useFrame(({ camera, scene }) => {
@@ -154,19 +155,19 @@ function LabStage({ children, diorama, terrain, inputPreview, perspective, view,
   const focus = useMemo(() => new Vector3(), []);
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
   const reportInput = useCallback((intent: InputIntent) => inputReadout.current?.(intent), []);
-  const shared = { atlas, material, focus, reducedMotion };
+  const shared = { atlas, focus, reducedMotion };
 
   return (
     <>
       {/* The page's paper background keeps clear pixels out of the character's glow pass. */}
       {!landscape && !preview.jointPose && <primitive attach="background" object={backdrop} />}
       <Sun preset={preset} focus={focus} />
-      {diorama
-        ? <Diorama {...shared} initialExploreYaw={perspective ? (26 + 90 * view) * Math.PI / 180 : undefined}
+      {terrain && <TerrainPreview {...shared} {...terrain} quality={preview.quality} view={view} />}
+      {material && (diorama
+        ? <Diorama {...shared} material={material}
+          initialExploreYaw={perspective ? (26 + 90 * view) * Math.PI / 180 : undefined}
           onInput={inputPreview ? reportInput : undefined} />
-        : terrain
-          ? <TerrainPreview {...shared} overview={terrain.overview} view={view} />
-          : <LabPreview {...preview} {...shared} view={view} />}
+        : <LabPreview {...preview} {...shared} material={material} view={view} />)}
       <DebugOverlay inputListenerRef={inputPreview ? inputReadout : undefined} />
       {children}
     </>

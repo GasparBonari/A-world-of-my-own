@@ -94,7 +94,7 @@ function WorldLab({
         lab={{
           model,
           diorama,
-          terrain: terrain ? { overview: zoomFromUrl } : undefined,
+          terrain: terrain ? { overview: zoomFromUrl, shore: searchParams.get("shore") === "1" } : undefined,
           view: view ?? viewFromUrl,
           grid: searchParams.get("grid") === "1",
           spin: searchParams.get("spin") === "1",

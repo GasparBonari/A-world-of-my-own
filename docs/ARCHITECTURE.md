@@ -130,14 +130,14 @@ src/
       post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
       bloom.glsl.ts                      ✅ emissive glow pass (extract + separable blur)
       atlasGeometry.ts  atlasGeometry.test.ts  ✅ palette geometry for the lab terrain and water, face-projected tile UVs
-      water.glsl.ts                     🔲
+      water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                🔲
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
                   scatter.ts            🔲
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
-                  Ocean.tsx              🔲
+                  Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
     assets/       loadModel.ts              ✅ assign the shared material to model instances
                   nodeNames.ts  nodeNames.test.ts  ✅ parse special model node names
                   modelColliders.ts  modelColliders.test.ts  ✅ read positioned collider nodes
@@ -208,7 +208,9 @@ terrain definition. The 2D canvas preview works without WebGL2.
 scale. Add `zoom=out` for the whole island, `view=0…3` for the four dimetric
 angles or `cam=persp` for a ground-level view from the beach. The wide view
 fits a 400 × 225 m camera-space frame on every tier and snaps to its buffer
-pixels. A flat sea-level plane shows where the coast meets the water.
+pixels. Add `shore=1` to frame the waterline in either camera. The Quality
+selector switches between static depth bands, animated foam and glints, and
+the high tier's swell.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -334,12 +336,12 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 | Tier | Target area | Pixel size | Shadows | Outlines | Glow | Scatter density | Water | Explore fog distance |
 |---|---|---|---|---|---|---|---|---|
 | low | 480×270 | full | blob decals | on | off | 40 % | stepped colour only | 60 |
-| medium | 640×360 | half | 1024 hard | on | on | 70 % | + shoreline foam | 90 |
-| high | 640×360 | half | 2048 hard | on | on | 100 % | + foam + swell | 120 |
+| medium | 640×360 | half | 1024 hard | on | on | 70 % | + foam and glints | 90 |
+| high | 640×360 | half | 2048 hard | on | on | 100 % | + swell | 120 |
 
 `auto` starts at medium and uses drei `PerformanceMonitor` to step down or up
 (at most one change per 10 s). The tier is shown and overridable in Settings.
-The lab's Quality selector switches buffer target, pixel size and glow.
+The lab's Quality selector switches buffer target, pixel size, glow and water.
 The lab uses the same sun shadow map for each tier during the look spike.
 
 ## Camera (`world/engine/CameraRig.tsx`)
@@ -545,11 +547,14 @@ Buildings the player is inside fade their `cut_*` parts.
   noise, excludes paths, flatten zones and collider footprints, and outputs
   instances per model. Rendered with `InstancedMesh`. Density follows the
   quality tier.
-- **Ocean**: one large plane at `y = 0` with a custom shader. Water depth
-  comes from a small **height texture baked from the height field**, so
-  there's no depth-texture read. It draws stepped colour bands by depth,
-  shoreline foam where depth is small, scrolling pixel noise and quantised
-  highlights. Swell displacement on high quality only.
+- **Ocean**: one large plane centred at sea level with an atlas shader that
+  writes colour and outline normals to the existing scene pass. A 161 × 161
+  RG float texture packs terrain heights and central-difference slopes. The
+  shader interpolates on the same triangles as the terrain to find water depth
+  and estimate distance to shore. Low draws four depth bands. Medium adds
+  shoreline foam, a broken outer breaker and quantised glints using scrolling
+  noise on a two-texel world grid. High also displaces the mesh by up to 0.12 m.
+  Reduced motion runs the water animation at one fifth speed.
 
 ## Asset pipeline (`art/`, `scripts/`)
 
@@ -774,6 +779,13 @@ processing. Low uses 6 draw calls and 110,465 triangles. The atlas and
 generated models total 250,948 bytes. Deferred production world scripts
 total 249.3 KB gzipped.
 
+Ocean preview (3.3): medium uses 11 draw calls and 110,475 triangles in
+the overview and shoreline views. Low uses 6 draw calls and 110,465 triangles.
+High uses 11 draw calls and 128,905 triangles, including the 18,432-triangle
+swell mesh. The ocean draws once and uses two triangles on low and medium.
+The runtime height texture is 207,368 bytes and the deferred production
+world scripts total 249.3 KB gzipped.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -830,6 +842,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D41 | **Preview the island ocean in the terrain lab.** Interpolate the height texture on the terrain's triangle split and smooth the slope channel across faces. | The same surface defines the waterline in every view. Smoothing the slope keeps the foam and outer breaker continuous across triangle edges. |
 | D40 | **Preview terrain in its own lab scene.** Terrain and trails share a WorldMaterial variant. Clip the union of the trail footprints on subdivisions of the terrain triangles. | The existing look spike stays available during island development. The trails follow the same faces at slopes and meet in one surface at junctions. |
 | D39 | **Review the baked height field in a north-up 2D lab preview.** Keep one raster pixel per terrain sample, with elevation bands and trail lines. | The map checks the coastline, clearings and paths before the terrain mesh and materials arrive. |
 | D38 | **Share the canvas and graded-frame dissolve between camera modes.** Explore keeps a damped follow point above the player, shortens the camera arm against cabin bounds and fades props within the existing merged draw. Forward movement triggers recentering after two seconds without orbit input. | Dissolves use a single world render per frame. Recentering during forward travel preserves a stable heading for backing up and moving sideways. Perspective lab links retain a reproducible cabin-facing angle for review. |

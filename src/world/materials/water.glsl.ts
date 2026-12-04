@@ -1,0 +1,139 @@
+import { normalLightOutput } from "./post.glsl";
+
+export const waterVertexShader = /* glsl */ `
+  #include <fog_pars_vertex>
+  uniform float waterTime;
+  varying vec3 vSurface;
+  varying vec3 vViewPoint;
+
+  void main() {
+    vec3 surface = (modelMatrix * vec4(position, 1.0)).xyz;
+    #ifdef OCEAN_SWELL
+      surface.y += 0.08 * sin(dot(surface.xz, vec2(0.13, 0.05)) - waterTime * 0.55)
+                 + 0.04 * sin(dot(surface.xz, vec2(-0.04, 0.09)) - waterTime * 0.39);
+    #endif
+    vSurface = surface;
+    vec4 mvPosition = viewMatrix * vec4(surface, 1.0);
+    vViewPoint = mvPosition.xyz;
+    #include <fog_vertex>
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+export const waterFragmentShader = /* glsl */ `
+  #include <fog_pars_fragment>
+  uniform sampler2D atlasTexture;
+  uniform vec2 swatchUv[7];
+  uniform highp sampler2D heightTexture;
+  uniform float gridMin;
+  uniform float gridSpacing;
+  uniform float texelsPerMetre;
+  uniform float waterTime;
+  varying vec3 vSurface;
+  varying vec3 vViewPoint;
+  layout(location = 0) out vec4 waterColor;
+  ${normalLightOutput}
+
+  const int softFoam = 4;
+  const int brightFoam = 5;
+  const int horizon = 6;
+
+  vec3 swatch(int index) {
+    return texture(atlasTexture, swatchUv[index]).rgb;
+  }
+
+  vec2 seaFloor(vec2 point) {
+    ivec2 last = textureSize(heightTexture, 0) - 1;
+    vec2 grid = clamp((point - gridMin) / gridSpacing, vec2(0.0), vec2(last));
+    ivec2 cell = min(ivec2(grid), last - 1);
+    vec2 t = grid - vec2(cell);
+    vec2 ne = texelFetch(heightTexture, cell + ivec2(1, 0), 0).rg;
+    vec2 sw = texelFetch(heightTexture, cell + ivec2(0, 1), 0).rg;
+    // Follow the terrain's northeast–southwest diagonal so the foam hugs the actual mesh.
+    if (t.x + t.y <= 1.0) {
+      vec2 nw = texelFetch(heightTexture, cell, 0).rg;
+      return nw + (ne - nw) * t.x + (sw - nw) * t.y;
+    }
+    vec2 se = texelFetch(heightTexture, cell + ivec2(1, 1), 0).rg;
+    return se + (sw - se) * (1.0 - t.x) + (ne - se) * (1.0 - t.y);
+  }
+
+  #ifdef OCEAN_FOAM
+    float hashPoint(vec2 point) {
+      vec3 hash = fract(vec3(point.xyx) * 0.1031);
+      hash += dot(hash, hash.yzx + 33.33);
+      return fract((hash.x + hash.y) * hash.z);
+    }
+
+    float waterNoise(vec2 point) {
+      vec2 cell = floor(point);
+      vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(point));
+      return mix(
+        mix(hashPoint(cell), hashPoint(cell + vec2(1.0, 0.0)), blend.x),
+        mix(hashPoint(cell + vec2(0.0, 1.0)), hashPoint(cell + vec2(1.0)), blend.x), blend.y
+      );
+    }
+
+    vec3 shadeShallows(vec3 color, vec2 point, float depth, float shoreDistance, float footprint) {
+      vec2 drift = vec2(0.31, -0.19) * waterTime;
+      float crest = waterNoise(point * 0.16);
+      float surf = waterNoise((point + drift) * vec2(0.31, 0.63));
+      float edge = 0.6 + crest * 0.85 + surf * 0.55 + 0.20 * sin(waterTime * 0.72 + crest * 6.0);
+
+      if (shoreDistance < edge) {
+        bool bright = shoreDistance < edge * (0.42 + 0.58 * surf);
+        return swatch(bright ? brightFoam : softFoam);
+      }
+
+      // The broken outer line drifts shoreward while its gaps move along the coast.
+      float wave = 0.5 + 0.5 * sin(shoreDistance * 0.93 + waterTime * 0.72 + crest * 4.8);
+      if (shoreDistance < 10.0 && wave > 0.96 - min(footprint, 0.7) * 0.07 && surf > 0.42) {
+        float fade = (1.0 - smoothstep(7.0, 10.0, shoreDistance)) * (1.0 - smoothstep(0.65, 2.5, footprint));
+        return mix(color, swatch(softFoam), 0.82 * fade);
+      }
+
+      // Sparse lengthwise glints fade below the buffer's resolution and in deep water.
+      float ripples = waterNoise((point - drift * 1.45) * vec2(0.42, 1.55));
+      float glint = ripples > 0.82 ? 0.24 : ripples > 0.72 ? 0.10 : 0.0;
+      float fade = (1.0 - smoothstep(2.0, 9.0, depth)) * (1.0 - smoothstep(0.25, 0.85, footprint));
+      return mix(color, swatch(softFoam), glint * fade);
+    }
+  #endif
+
+  void main() {
+    vec3 normal = normalize(cross(dFdx(vViewPoint), dFdy(vViewPoint)));
+    vec2 bed = seaFloor(vSurface.xz);
+    float depth = max(0.0, vSurface.y - bed.x);
+    float bandDepth = depth;
+    #ifdef OCEAN_FOAM
+      vec2 span = fwidth(vSurface.xz);
+      float footprint = max(span.x, span.y);
+      // Anchor animation to two-texel blocks at game scale. Fade the grid out once it is subpixel.
+      float blockSize = 2.0 / texelsPerMetre;
+      vec2 snapped = (floor(vSurface.xz / blockSize) + 0.5) * blockSize;
+      vec2 point = mix(snapped, vSurface.xz, smoothstep(blockSize, 2.0 * blockSize, footprint));
+      if (depth < 9.0) bandDepth += 0.7 * (waterNoise(point * 0.18) - 0.5);
+    #endif
+    vec3 color = swatch(bandDepth < 1.4 ? 3 : bandDepth < 4.2 ? 2 : bandDepth < 8.5 ? 1 : 0);
+    #ifdef OCEAN_FOAM
+      if (depth < 9.0) {
+        // A shallow beach and a steep cliff both need a readable band at the waterline.
+        float distanceFromShore = depth / max(bed.y, 0.15);
+        color = shadeShallows(color, point, depth, distanceFromShore, footprint);
+      }
+    #endif
+
+    float haze = 0.0;
+    #ifdef USE_FOG
+      #ifdef FOG_EXP2
+        haze = 1.0 - exp(-pow(fogDensity * vFogDepth, 2.0));
+      #else
+        haze = smoothstep(fogNear, fogFar, vFogDepth);
+      #endif
+      color = mix(color, swatch(horizon), haze);
+    #endif
+    waterColor = linearToOutputTexel(vec4(color, 1.0));
+    // At grazing angles a pixel can span metres of water. Suppress false depth edges in the haze.
+    worldNormalLight = haze < 0.5 ? vec4(normal * 0.5 + 0.5, 0.5) : vec4(0.0);
+  }
+`;

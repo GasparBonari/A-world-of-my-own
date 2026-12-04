@@ -18,7 +18,7 @@ declare global {
 export type LabOptions = {
   model: string;
   diorama: boolean;
-  terrain?: { overview: boolean };
+  terrain?: { overview: boolean; shore: boolean };
   view: number;
   grid: boolean;
   spin: boolean;

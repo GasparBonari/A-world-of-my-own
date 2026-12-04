@@ -390,7 +390,7 @@ on top until the owner approves it (1.8).
   - Accept: stepped biome bands by height and slope as in ART_DIRECTION. Paths
     are draped without z-fighting. Within budget.
 
-- [ ] **3.3 Ocean**
+- [x] **3.3 Ocean**
   - Files: `src/world/water/Ocean.tsx`, `src/world/materials/water.glsl.ts`
   - Do: the baked height texture, depth colour bands, shoreline foam, scrolling
     pixel noise and quantised highlights. Swell only on high quality.
@@ -589,3 +589,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 2.7 added the playable third-person explore camera, a saved mode switch, cabin and terrain clearance, dithered prop fades, distance tile filtering and tiered fog. Reviewed desktop and touch controls and the cabin doorway in the lab (D38).
 - 2026-12-04 — 3.1 baked the seeded island height field with a northwest summit, southern beach, level clearings and connecting trails. Verified the closed coastline, sampled heights and north-up lab preview (D39).
 - 2026-12-04 — 3.2 added the flat-shaded island mesh, palette biomes by height and slope, and draped trails with merged junctions. Reviewed four wide views and the beach approach in the terrain lab and measured 11 draw calls and 110,475 triangles on medium (D40).
+- 2026-12-04 — 3.3 added the height-texture ocean, with stepped depth bands, shoreline foam, glints, reduced-motion support and high-tier swell. Reviewed four wide views and the beach in both cameras and measured 11 draw calls and 110,475 triangles on medium (D41).
