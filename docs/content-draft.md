@@ -2,7 +2,8 @@
 
 Extracted on 2026-12-04 from <https://gasparbonari.netlify.app/> and the
 public READMEs / `package.json` files at <https://github.com/GasparBonari>.
-Gaspar reviews and corrects this; step 4.2 turns it into `src/content/*`.
+Step 4.2 turned this into `src/content/*`, which is now the source of truth:
+edit content there. This file stays as the record of where each fact came from.
 
 Legend: **[site]** = copied from the portfolio, **[repo]** = from the GitHub
 repo, **[check]** = an assumption to confirm, `TODO(owner)` = missing.
@@ -91,7 +92,7 @@ repos say them. Screenshots are copied to `public/content/projects/`.
 - **tech** [repo, check]: React 19, TypeScript, Three.js, React Three Fiber, drei, Rapier, Vite
 - **live**: <https://vertexalabs.vercel.app/> [site]
 - **repo** [check]: <https://github.com/GasparBonari/3D_parallax> probably this one, but its homepage field points to `nexora-sepia.vercel.app`
-- **image**: `vertexa.png` 1833×961 (1.1 MB, needs compressing in 4.2)
+- **image**: `vertexa.jpg` 1833×961 (re-encoded from a 1.1 MB PNG in 4.2)
 
 ### 4. ExoAstroverse: 3D Solar System
 - **slug**: `exoastroverse`

@@ -89,6 +89,7 @@ public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
     models/*.glb                         ✅ generated cabin, fence, planters, flowers, vegetation, rocks, bench and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
+  content/projects/*                     ✅ project screenshots (owner content, committed)
   cv.pdf                                 🔲 owner
 src/
   app/
@@ -98,10 +99,10 @@ src/
     about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
     lab/page.dev.tsx                      ✅ dev-only model, diorama, heightmap, terrain and playable island previews (404 in production)
     sitemap.ts  robots.ts                🔲
-  content/                               🔲 typed data only, imports nothing from world/ui/games
+  content/                               ✅ typed data only, imports nothing from world/ui/games
     types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
-    sections.ts                          🔲 section ids, titles, routes (shared by menu, panels, world)
-    content.test.ts                      🔲 schema + uniqueness checks
+    sections.ts                          ✅ section ids, titles, routes (shared by menu, panels, world)
+    content.test.ts                      ✅ schema, placeholder, link, image and uniqueness checks
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
@@ -278,7 +279,12 @@ Strings are plain text. Paragraphs are arrays. Order in the arrays is display
 order (no featured flag, D5). Images live in `public/content/`.
 `content.test.ts` checks slugs are unique, URLs and images resolve, and there
 are no empty required fields. Until the owner fills them in, files contain
-`TODO(owner)` placeholders.
+`TODO(owner)` placeholders: required text uses `todo("what")`, which yields
+`"TODO(owner): what"` so the UI can detect it with `isTodo()`, and missing
+optional fields are a `// TODO(owner): …` comment. Dates are `YYYY` or
+`YYYY-MM`, and a missing `end` means "present". `sections.ts` lists the
+top-level sections in menu order, and `getSection(id)` resolves any id,
+including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 
 ## State (`src/state`)
 

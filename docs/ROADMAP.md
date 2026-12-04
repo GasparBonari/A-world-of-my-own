@@ -434,7 +434,7 @@ on top until the owner approves it (1.8).
   - Provide: profile (name, role, pitch, about), projects (text + screenshots),
     experience, skills, education, contact links, `public/cv.pdf`.
 
-- [ ] **4.2 Content model & section registry**
+- [x] **4.2 Content model & section registry**
   - Files: `src/content/*` per ARCHITECTURE → Content model, `content.test.ts`
   - Accept: tests pass. Every placeholder is marked `TODO(owner)`.
 
@@ -593,3 +593,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 3.4 added five vegetation and rock variants, seeded instanced scatter with clear trails and reserved plateaus, and wind that respects reduced motion. Reviewed the four wide views and the beach in perspective, with a medium peak of 53 draw calls and 186,209 triangles (D42).
 - 2026-12-04 — 3.5 put the playable island on the home page with a beach trail spawn, surfboards and a chair, and the cabin on its plateau. Verified a 36-second keyboard run from the beach to the north cliff rim and measured 57 draw calls and 145,106 triangles in the widest medium view (D43).
 - 2026-12-04 — 3.6 added the dithered golden-hour sky, drifting low-poly cloud banks, the continuous sea horizon and scatter culling at the fog plane. Reviewed the sea, summit and cross-island views. The widest medium view used 57 draw calls and 145,106 triangles (D44).
+- 2026-12-04 — 4.2 added the typed content model and section registry, filled in from the previous portfolio and the project READMEs (`docs/content-draft.md`), with nine projects, compressed screenshots and alt text. Everything still missing is marked `TODO(owner)`, and tests check schema, placeholders, links, image sizes and section ids.
