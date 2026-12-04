@@ -23,7 +23,14 @@ export type LabOptions = {
   model: string;
   diorama: boolean;
   cabinInterior?: boolean;
-  island?: { overview: boolean; atCabin: boolean; start?: TerrainPoint; initialYaw?: number; initialPitch?: number };
+  island?: {
+    overview: boolean;
+    atCabin: boolean;
+    door?: "inside" | "outside";
+    start?: TerrainPoint;
+    initialYaw?: number;
+    initialPitch?: number;
+  };
   terrain?: { overview: boolean; shore: boolean };
   view: number;
   grid: boolean;

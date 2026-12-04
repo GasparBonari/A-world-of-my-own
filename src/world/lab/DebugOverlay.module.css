@@ -1,5 +1,6 @@
 .overlay {
   pointer-events: none;
+  padding-block-start: var(--mw-menu-block);
 }
 
 .readout {
@@ -15,7 +16,7 @@
 
 .quality {
   position: absolute;
-  inset-block-start: 0;
+  inset-block-start: var(--mw-menu-block);
   inset-inline-end: 0;
   display: inline-flex;
   align-items: center;
@@ -36,7 +37,7 @@
 
 @media (pointer: coarse) {
   .dioramaCamera {
-    inset-block: 4.5rem auto;
+    inset-block: auto 9.75rem;
   }
 
   .dioramaCamera kbd {
@@ -62,6 +63,12 @@
   }
 }
 
+@media (pointer: coarse) {
+  .inputReadout {
+    inset-block-end: 13rem;
+  }
+}
+
 .camera button {
   min-height: 2.75rem;
   padding-inline: 0.625rem;
@@ -73,14 +80,22 @@
   touch-action: manipulation;
 }
 
+@media (max-width: 700px) {
+  .overlay {
+    padding-block-start: 10rem;
+  }
+
+  .quality {
+    inset-block-start: 10rem;
+  }
+}
+
 @media (max-width: 440px) {
   .quality {
-    inset-block-start: 2.5rem;
+    inset-block-start: 12.5rem;
   }
 
   .dioramaCamera {
-    inset-block-start: 6rem;
-    inset-block-end: auto;
     inset-inline-start: 1rem;
     flex-wrap: wrap;
     justify-content: flex-end;

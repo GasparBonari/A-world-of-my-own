@@ -1,32 +1,146 @@
-import { Mesh, type Group, type Material } from "three";
+"use client";
+
+import { useFrame } from "@react-three/fiber";
+import { useLayoutEffect, useMemo } from "react";
+import { DynamicDrawUsage, Mesh, MeshDepthMaterial, Uint8BufferAttribute, Vector3, type Group, type Material, type Object3D } from "three";
+import { usePlayerStore } from "../../state/playerStore";
+import { useWorldStore } from "../../state/worldStore";
 import { cabinCameraBounds } from "../assets/cabinCameraBounds";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { readModelColliders } from "../assets/modelColliders";
-import { cabin, cabinDecorationModels } from "../layout/world";
+import { parseNodeName } from "../assets/nodeNames";
+import { cabin, cabinPropModels } from "../layout/world";
+import {
+  worldFadeAttribute, worldFadeDiscard, worldFadeThreshold, worldFadeVarying, worldFadeVertex,
+} from "../materials/worldMaterial.glsl";
+import { cameraFacingWalls } from "./cabinCutaway";
 
-export function prepareCabin(scene: Group, decorations: readonly Group[], material: Material) {
+function createCabinDepthMaterial() {
+  const depth = new MeshDepthMaterial();
+  depth.onBeforeCompile = (shader) => {
+    shader.vertexShader = worldFadeAttribute + worldFadeVarying + shader.vertexShader.replace(
+      "#include <project_vertex>", `#include <project_vertex>\n${worldFadeVertex}`,
+    );
+    shader.fragmentShader = worldFadeVarying + worldFadeThreshold + shader.fragmentShader.replace(
+      "#include <alphatest_fragment>", `#include <alphatest_fragment>\n${worldFadeDiscard}`,
+    );
+  };
+  return depth;
+}
+
+export function prepareCabin(scene: Group, props: readonly Group[], material: Material) {
   const model = scene.clone();
   model.position.set(...cabin.position);
   const colliders = readModelColliders(model);
   const buildings = cabinCameraBounds(model);
-  const parts: Mesh[] = [];
-  const scenery = cabin.decorations.map(({ model, x, z, height = 0, yaw }) => {
-    const prop = decorations[cabinDecorationModels.indexOf(model)].clone();
-    prop.position.set(x, cabin.position[1] + height, z);
-    prop.rotation.y = yaw;
-    colliders.push(...readModelColliders(prop));
-    return prop;
-  });
-  for (const root of [model, ...scenery]) {
-    root.traverse((part) => {
-      if (part instanceof Mesh) parts.push(part);
-    });
+  const parts = new Map<string, Mesh[]>([["", []]]);
+
+  function collect(node: Object3D, group: string) {
+    const name = parseNodeName(node.name);
+    if (name?.prefix === "cut") group = name.id;
+    if (node instanceof Mesh) {
+      const meshes = parts.get(group);
+      if (meshes) meshes.push(node);
+      else parts.set(group, [node]);
+    }
+    for (const child of node.children) collect(child, group);
   }
-  const exterior = new Mesh(mergeModelGeometry(parts), material);
-  exterior.castShadow = exterior.receiveShadow = true;
-  return { exterior, colliders, buildings };
+
+  function createProp(name: string, position: readonly [number, number, number], yaw = 0) {
+    const prop = props[cabinPropModels.indexOf(name)].clone();
+    prop.position.set(...position);
+    prop.rotation.y = yaw;
+    return prop;
+  }
+
+  collect(model, "");
+  const [x, y, z] = cabin.position;
+  for (const { model, x, z, height = 0, yaw } of cabin.decorations) {
+    const prop = createProp(model, [x, y + height, z], yaw);
+    colliders.push(...readModelColliders(prop));
+    collect(prop, "");
+  }
+  const furnitureColliders = cabin.furnishings.flatMap(({ model, at, yaw, wall }) => {
+    const prop = createProp(model, [x + at[0], y + at[1], z + at[2]], yaw);
+    const footprints = readModelColliders(prop);
+    collect(prop, wall ? `wall_${wall}` : "");
+    return footprints;
+  });
+
+  function marker(name: string) {
+    const node = model.getObjectByName(name);
+    if (!node) throw new Error(`The cabin model is missing ${name}.`);
+    return node.matrixWorld;
+  }
+
+  function spawn(id: "door_outside" | "door_inside") {
+    const matrix = marker(`spawn_${id}`).elements;
+    return {
+      position: { x: matrix[12], y: matrix[13], z: matrix[14] },
+      facing: Math.atan2(matrix[8], matrix[10]),
+    };
+  }
+
+  const zone = marker("zone_interior").clone().invert();
+  const doorSpawns = { outside: spawn("door_outside"), inside: spawn("door_inside") };
+  const interiorFocus = new Vector3(x, y, z).add(new Vector3(...cabin.interiorFocus));
+  const mesh = new Mesh(mergeModelGeometry([...parts.values()].flat()), material);
+  let end = 0;
+  const ranges = [...parts].flatMap(([group, meshes]) => {
+    const start = end;
+    end += meshes.reduce((count, part) => count + part.geometry.getAttribute("position").count, 0);
+    return group ? [{ group, start, end, fade: 0 }] : [];
+  });
+  const fades = new Uint8BufferAttribute(new Uint8Array(end), 1, true).setUsage(DynamicDrawUsage);
+  mesh.geometry.setAttribute("worldFade", fades);
+  const depth = createCabinDepthMaterial();
+  mesh.customDepthMaterial = depth;
+  mesh.castShadow = mesh.receiveShadow = true;
+
+  return {
+    mesh, zone, interiorFocus, doorSpawns, colliders, furnitureColliders, buildings,
+    updateCutaway(yaw: number, inside: boolean, step: number) {
+      const walls = cameraFacingWalls(yaw);
+      for (const range of ranges) {
+        const { group, start, end, fade } = range;
+        const goal = inside && (group === "roof" || walls.some((wall) => group === `wall_${wall}`)) ? 1 : 0;
+        range.fade = fade + Math.sign(goal - fade) * Math.min(step, Math.abs(goal - fade));
+        const value = Math.round(range.fade * 255);
+        if (value === Math.round(fade * 255)) continue;
+        fades.array.fill(value, start, end);
+        fades.addUpdateRange(start, end - start);
+        fades.needsUpdate = true;
+      }
+    },
+    dispose() {
+      mesh.geometry.dispose();
+      depth.dispose();
+    },
+  };
 }
 
-export function Cabin({ exterior }: { exterior: Mesh }) {
-  return <primitive object={exterior} />;
+export function Cabin({ location, reducedMotion }: {
+  location: ReturnType<typeof prepareCabin>;
+  reducedMotion: () => boolean;
+}) {
+  const point = useMemo(() => new Vector3(), []);
+  useLayoutEffect(() => () => useWorldStore.getState().setInterior(false), []);
+
+  useFrame(() => {
+    const world = useWorldStore.getState();
+    const { x, y, z } = usePlayerStore.getState().position;
+    // Sample just above the floor so quantised deck and zone heights agree.
+    point.set(x, y + 0.02, z).applyMatrix4(location.zone);
+    const inside = Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1;
+    if (inside !== Boolean(world.interior)) world.setInterior(inside);
+  }, -6);
+
+  useFrame(({ camera }, delta) => {
+    const { interior, status } = useWorldStore.getState();
+    camera.getWorldDirection(point);
+    const step = status !== "ready" || reducedMotion() ? 1 : delta / 0.18;
+    location.updateCutaway(Math.atan2(-point.x, -point.z), Boolean(interior), step);
+  }, -1);
+
+  return <primitive object={location.mesh} />;
 }

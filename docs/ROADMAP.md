@@ -473,7 +473,7 @@ on top until the owner approves it (1.8).
   - Accept: each passes validation and has an `ix_*` anchor where relevant.
     The interior matches `cabin-interior` if present.
 
-- [ ] **5.2 Cabin location**
+- [x] **5.2 Cabin location**
   - Files: `src/world/locations/Cabin.tsx`, `layout/world.ts`
   - Do: place the furniture, then add the cutaway (dither-fade `cut_roof` and
     the `cut_wall_*` walls that face the current view while inside
@@ -597,3 +597,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 4.4 added panels over the island: a modal dialog with Esc, backdrop close, Tab wrap and focus return, synced with `?s=`. The menu opens panels on `/`, links inside a panel open other panels, and the world ignores keys while one is open. Section content loads with the first panel. Verified deep links, keyboard, mouse and reduced motion in a production build (D46).
 - 2026-12-04 — 4.5 added the prerendered hero, idle island loading with progress, and saved quality, reduced motion and Lite mode settings. Verified first paint before world download, zero world requests in Lite mode, and portfolio access after WebGL context loss (D47).
 - 2026-12-04 — 5.1 added 17 cabin furniture models, eight interaction anchors and a lab cutaway to review the furnished room. Reviewed the four dimetric views, wide, low and perspective. The medium preview peaked at 9 draw calls and 8,158 triangles (D48).
+- 2026-12-04 — 5.2 made the furnished cabin walkable with doorway spawns, rotating cutaways, an integer interior zoom and temporary diorama mode. Verified keyboard, touch and reduced motion. The medium island overview peaked at 57 draw calls and 148,298 triangles (D49).

@@ -6,14 +6,13 @@ import { useLayoutEffect, useMemo } from "react";
 import { Mesh, PerspectiveCamera, type Material, type Object3D, type Vector3 } from "three";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { dimetric, yawForView } from "../engine/cameraPresets";
-import { cabinInterior } from "../layout/cabinInterior";
+import { cabin } from "../layout/world";
+import { cameraFacingWalls } from "../locations/cabinCutaway";
 import { LabCameraPan } from "./LabCameraPan";
 
-const modelNames = ["cabin", ...new Set(cabinInterior.map(({ model }) => model))];
+const modelNames = [cabin.model, ...new Set(cabin.furnishings.map(({ model }) => model))];
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
-const backWalls = [
-  ["nx", "nz"], ["nx", "pz"], ["px", "pz"], ["px", "nz"],
-] as const;
+const walls = ["nx", "nz", "px", "pz"] as const;
 
 export function CabinInteriorPreview({ view, material, focus, reducedMotion }: {
   view: number;
@@ -24,21 +23,21 @@ export function CabinInteriorPreview({ view, material, focus, reducedMotion }: {
   const sources = useGLTF(urls, false);
   const camera = useThree((state) => state.camera);
   const room = useMemo(() => {
-    const walls: readonly string[] = backWalls[view];
-    const cabin = sources[0].scene;
-    const floor = cabin.getObjectByName("foundation_and_deck");
+    const farWalls = walls.filter((wall) => !cameraFacingWalls(yawForView(view)).includes(wall));
+    const shell = sources[0].scene;
+    const floor = shell.getObjectByName("foundation_and_deck");
     if (!floor) throw new Error("The cabin model is missing its foundation and deck.");
     const parts: Mesh[] = [];
     function collect(node: Object3D) {
       if (node instanceof Mesh) parts.push(node);
     }
 
-    cabin.updateMatrixWorld(true);
+    shell.updateMatrixWorld(true);
     floor.traverse(collect);
-    for (const wall of walls) cabin.getObjectByName(`cut_wall_${wall}`)?.traverse(collect);
+    for (const wall of farWalls) shell.getObjectByName(`cut_wall_${wall}`)?.traverse(collect);
 
-    for (const { model, at, yaw, wall } of cabinInterior) {
-      if (wall && !walls.includes(wall)) continue;
+    for (const { model, at, yaw, wall } of cabin.furnishings) {
+      if (wall && !farWalls.includes(wall)) continue;
       const prop = sources[modelNames.indexOf(model)].scene.clone();
       prop.position.set(...at);
       prop.rotation.y = yaw ?? 0;
@@ -56,10 +55,9 @@ export function CabinInteriorPreview({ view, material, focus, reducedMotion }: {
     const elevation = perspective ? 0.07 : dimetric.elevationDeg * Math.PI / 180;
     const distance = perspective ? 11.5 : 14;
     const flat = distance * Math.cos(elevation);
-    const centreY = 1.63;
-    const centreZ = 0.57;
-    camera.position.set(flat * Math.sin(yaw), centreY + distance * Math.sin(elevation), centreZ + flat * Math.cos(yaw));
-    camera.lookAt(0, centreY, centreZ);
+    const [x, y, z] = cabin.interiorFocus;
+    camera.position.set(x + flat * Math.sin(yaw), y + distance * Math.sin(elevation), z + flat * Math.cos(yaw));
+    camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
   }, [camera, view]);
 

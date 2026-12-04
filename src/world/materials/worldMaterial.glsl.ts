@@ -1,5 +1,24 @@
 import { normalLightOutput } from "./post.glsl";
 
+export const worldFadeEnabled = "defined(USE_FOG) || defined(WORLD_CUTAWAY) || defined(WORLD_SCATTER)";
+export const worldFadeVarying = /* glsl */ `varying float vWorldFade;\n`;
+export const worldFadeAttribute = /* glsl */ `attribute float worldFade;\n`;
+export const worldFadeVertex = /* glsl */ `vWorldFade = worldFade;`;
+export const worldFadeThreshold = /* glsl */ `
+  float bayer2(vec2 bits) {
+    return 2.0 * abs(bits.x - bits.y) + bits.y;
+  }
+
+  float visibilityThreshold(vec2 pixel) {
+    vec2 low = mod(pixel, 2.0);
+    vec2 high = mod(floor(pixel * 0.5), 2.0);
+    return (4.0 * bayer2(low) + bayer2(high) + 0.5) / 16.0;
+  }
+`;
+export const worldFadeDiscard = /* glsl */ `
+  if (vWorldFade > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
+`;
+
 export const worldVertexVaryings = /* glsl */ `
   varying vec2 vWorldTileUv;
   #ifdef WORLD_TERRAIN
@@ -7,7 +26,9 @@ export const worldVertexVaryings = /* glsl */ `
   #endif
   #ifdef USE_FOG
     varying float vWorldFogY;
-    varying float vWorldFade;
+  #endif
+  #if ${worldFadeEnabled}
+    ${worldFadeVarying}
   #endif
 `;
 
@@ -21,7 +42,9 @@ export const worldFogVertex = /* glsl */ `
   #ifdef USE_FOG
     // Recover world height from the projected vertex, including instance and skin transforms.
     vWorldFogY = dot(mvPosition.xyz, viewMatrix[1].xyz) + cameraPosition.y;
-    vWorldFade = worldFade;
+  #endif
+  #if ${worldFadeEnabled}
+    ${worldFadeVertex}
   #endif
 `;
 
@@ -96,15 +119,9 @@ export const worldAtlasSampling = /* glsl */ `
     uniform vec2 worldDeepWaterCell;
     uniform vec2 worldFogHeights;
 
-    float bayer2(vec2 bits) {
-      return 2.0 * abs(bits.x - bits.y) + bits.y;
-    }
-
-    float visibilityThreshold(vec2 pixel) {
-      vec2 low = mod(pixel, 2.0);
-      vec2 high = mod(floor(pixel * 0.5), 2.0);
-      return (4.0 * bayer2(low) + bayer2(high) + 0.5) / 16.0;
-    }
+  #endif
+  #if ${worldFadeEnabled}
+    ${worldFadeThreshold}
   #endif
   #if defined(USE_FOG) || defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)
     uniform sampler2D worldTileAverages;
@@ -125,6 +142,9 @@ export const worldAtlasSampling = /* glsl */ `
 `;
 
 export const worldSurfaceFragment = /* glsl */ `
+  #if ${worldFadeEnabled}
+    ${worldFadeDiscard}
+  #endif
   #ifdef WORLD_TERRAIN
     vec3 terrainNormal = transformDirectionByInverseViewMatrix(normal, viewMatrix);
     // Sample at the atlas texel scale so irregular biome edges stay fixed in world space.
@@ -140,7 +160,6 @@ export const worldSurfaceFragment = /* glsl */ `
   #if defined(USE_FOG) || defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)
     float detailFade = tileFootprint(tileUv);
     #ifdef USE_FOG
-      if (vWorldFade > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
       detailFade = max(detailFade, smoothstep(18.0, 30.0, vFogDepth));
     #endif
     if (cell.y > worldEmissiveRow) {

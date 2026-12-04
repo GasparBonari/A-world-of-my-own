@@ -12,7 +12,7 @@ import { qualityTiers, type QualityTier } from "./engine/quality";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
-import { beach, cabin, cabinDecorationModels, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./layout/world";
+import { beach, cabin, cabinPropModels, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./layout/world";
 import { Beach, prepareBeach } from "./locations/Beach";
 import { Cabin, prepareCabin } from "./locations/Cabin";
 import { useAtlas } from "./materials/atlas";
@@ -25,14 +25,15 @@ import { buildScatter } from "./terrain/scatter";
 import { Terrain } from "./terrain/Terrain";
 import { Ocean } from "./water/Ocean";
 
-const urls = [cabin.model, beach.model, "character", ...cabinDecorationModels].map((name) => `/assets/gen/models/${name}.glb`);
+const urls = [cabin.model, beach.model, "character", ...cabinPropModels].map((name) => `/assets/gen/models/${name}.glb`);
 
-export function IslandScene({ quality, reducedMotion, behindHero, overview, atCabin, start, initialYaw, initialPitch, onInput }: {
+export function IslandScene({ quality, reducedMotion, behindHero, overview, atCabin, door, start, initialYaw, initialPitch, onInput }: {
   quality: QualityTier;
   reducedMotion: () => boolean;
   behindHero: boolean;
   overview?: boolean;
   atCabin?: boolean;
+  door?: "inside" | "outside";
   start?: TerrainPoint;
   initialYaw?: number;
   initialPitch?: number;
@@ -54,13 +55,15 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   const [cabinFile, beachFile, characterFile] = files;
   const field = useMemo(() => bakeHeightField(islandDef), []);
   const material = useMemo(() => createWorldMaterial(atlas, { swatch: goldenHour.sky.bands[0] }), [atlas]);
+  const cabinMaterial = useMemo(() => createWorldMaterial(atlas, { swatch: goldenHour.sky.bands[0], cutaway: true }), [atlas]);
   const locations = useMemo(() => ({
-    cabin: prepareCabin(cabinFile.scene, files.slice(3).map(({ scene }) => scene), material),
+    cabin: prepareCabin(cabinFile.scene, files.slice(3).map(({ scene }) => scene), cabinMaterial),
     beach: prepareBeach(beachFile.scene, material, field),
-  }), [cabinFile, beachFile, files, material, field]);
+  }), [cabinFile, beachFile, files, cabinMaterial, material, field]);
   useLayoutEffect(() => () => material.dispose(), [material]);
+  useLayoutEffect(() => () => cabinMaterial.dispose(), [cabinMaterial]);
   useLayoutEffect(() => () => {
-    locations.cabin.exterior.geometry.dispose();
+    locations.cabin.dispose();
     locations.beach.gear.geometry.dispose();
   }, [locations]);
 
@@ -75,12 +78,14 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       ]),
     ];
   }, [field, locations]);
-  const spawn = useMemo(() => islandSpawn(field, atCabin, start), [field, atCabin, start]);
+  const spawn = useMemo(() => door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start),
+    [door, locations, field, atCabin, start]);
   const density = qualityTiers[quality].scatterDensity;
   const world = useMemo(() => ({
     sampleGround: islandGround(field),
     nearby: createColliderIndex([
       ...locations.cabin.colliders,
+      ...locations.cabin.furnitureColliders,
       ...locations.beach.colliders,
       ...scatterFootprints(placements, density),
     ]),
@@ -91,8 +96,8 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   const framing = useMemo(() => {
     const { x, y, z } = spawn.position;
     if (overview) return new Vector3(-x, 12 - y, -z);
-    return atCabin ? new Vector3(-1, 2.8, -5.8) : new Vector3(-1.5, 1.8, -1.5);
-  }, [atCabin, overview, spawn]);
+    return atCabin && !door ? new Vector3(-1, 2.8, -5.8) : new Vector3(-1.5, 1.8, -1.5);
+  }, [atCabin, door, overview, spawn]);
   return (
     <>
       <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
@@ -100,12 +105,13 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
       <Ocean atlas={atlas} field={field} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <InstancedProps atlas={atlas} placements={placements} preset={goldenHour} quality={quality}
-        reducedMotion={reducedMotion} fadeNearPlayer />
-      <Cabin exterior={locations.cabin.exterior} />
+        reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus} />
+      <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Beach gear={locations.beach.gear} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} />
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
+        interiorFocus={locations.cabin.interiorFocus}
         distance={overview ? 350 : undefined}
         explore={{
           far: islandExploreFar,

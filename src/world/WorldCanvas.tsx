@@ -13,6 +13,7 @@ import { IslandCanvas } from "./engine/IslandCanvas";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import { islandExploreFar } from "./environment/timeOfDay";
 import { IslandScene } from "./IslandScene";
+import { cabin } from "./layout/world";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import type { LabOptions } from "./WorldMount";
 
@@ -130,6 +131,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
               grade={lab?.grade}
               labSky={lab?.diorama}
               orthographicFit={lab?.island?.overview ? [365, 205] : lab?.terrain?.overview ? [400, 225] : undefined}
+              interiorFitWidth={island ? cabin.interiorFitWidth : undefined}
             />
             {island ? (
               <>

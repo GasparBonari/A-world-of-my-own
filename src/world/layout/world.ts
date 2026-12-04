@@ -4,6 +4,7 @@ import type { HeightField } from "../terrain/heightField";
 import { islandDef, type TerrainPoint } from "../terrain/islandDef";
 import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
 import { withCabinGround } from "../locations/cabinGround";
+import { cabinInterior } from "./cabinInterior";
 
 const [cabinZone] = islandDef.flattenZones;
 const [beachX, beachZ] = islandDef.beach.arrival;
@@ -11,6 +12,9 @@ const [beachX, beachZ] = islandDef.beach.arrival;
 export const cabin = {
   model: "cabin",
   position: [cabinZone.center[0], cabinZone.height, cabinZone.center[1]],
+  interiorFocus: [0, 1.63, 0.57],
+  interiorFitWidth: 11.5,
+  furnishings: cabinInterior,
   decorations: [
     { model: "meadow_flowers", x: 17.45, z: 54.95, yaw: 0.6 },
     { model: "meadow_flowers", x: 20.25, z: 57.42, yaw: 1.8 },
@@ -23,7 +27,7 @@ export const cabin = {
   ] satisfies readonly { model: string; x: number; z: number; height?: number; yaw: number }[],
 } as const;
 
-export const cabinDecorationModels = [...new Set(cabin.decorations.map(({ model }) => model))];
+export const cabinPropModels = [...new Set([...cabin.decorations, ...cabin.furnishings].map(({ model }) => model))];
 
 export const beach = {
   model: "beach_gear",

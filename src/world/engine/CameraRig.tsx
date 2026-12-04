@@ -12,6 +12,7 @@ import { ExploreRig, type ExploreRigOptions } from "./ExploreRig";
 type CameraRigProps = {
   focus: Vector3;
   framingOffset: Vector3;
+  interiorFocus?: Vector3;
   panOffset: Vector3;
   distance?: number;
   reducedMotion: () => boolean;
@@ -42,7 +43,7 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   );
 }
 
-function DioramaRig({ camera, focus, framingOffset, panOffset, reducedMotion, distance = 33 }:
+function DioramaRig({ camera, focus, framingOffset, interiorFocus, panOffset, reducedMotion, distance = 33 }:
   Omit<CameraRigProps, "explore"> & { camera: Camera }) {
   const tracked = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => new Vector3(), []);
@@ -92,7 +93,8 @@ function DioramaRig({ camera, focus, framingOffset, panOffset, reducedMotion, di
     const { progress } = spin.current;
     if (progress === 1) panAtStart.set(0, 0, 0);
     // The lens frames the cabin independently of the camera's orbit around the player.
-    framing.copy(framingOffset).add(panOffset).addScaledVector(panAtStart, 1 - progress);
+    if (interiorFocus && useWorldStore.getState().interior) framing.copy(interiorFocus).sub(tracked);
+    else framing.copy(framingOffset).add(panOffset).addScaledVector(panAtStart, 1 - progress);
     focus.copy(tracked).add(framing);
     camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(tracked);
   }, -2);

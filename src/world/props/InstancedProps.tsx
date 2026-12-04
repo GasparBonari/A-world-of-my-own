@@ -7,6 +7,7 @@ import {
   Sphere, Vector3, type Box3, type Matrix4,
 } from "three";
 import { usePlayerStore } from "../../state/playerStore";
+import { useWorldStore } from "../../state/worldStore";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { useWorldModels } from "../assets/useWorldModels";
 import { exploreClearance, exploreFocusHeight, segmentBoundsEntry } from "../engine/exploreCamera";
@@ -53,11 +54,16 @@ type ScatterBatch = {
 };
 
 function updateBatch({ mesh, instances, fades, slots, fadesByInstance }: ScatterBatch, {
-  camera, forward, target, density, fogFar, fadeStep,
+  camera, forward, occlusion, density, fogFar, fadeStep,
 }: {
   camera: Vector3 | null;
   forward: Vector3;
-  target: { x: number; y: number; z: number };
+  occlusion: {
+    from: { x: number; y: number; z: number };
+    to: Vector3;
+    padding: number;
+    fade: number;
+  } | null;
   density: number;
   fogFar: number;
   fadeStep: number;
@@ -76,8 +82,8 @@ function updateBatch({ mesh, instances, fades, slots, fadesByInstance }: Scatter
       mesh.instanceMatrix.needsUpdate = true;
     }
     if (fades && bounds) {
-      const blocked = camera && segmentBoundsEntry(target, camera, bounds, exploreClearance) !== undefined;
-      const goal = blocked ? 0.94 : 0;
+      const blocked = occlusion && segmentBoundsEntry(occlusion.from, occlusion.to, bounds, occlusion.padding) !== undefined;
+      const goal = blocked ? occlusion.fade : 0;
       const previous = fadesByInstance[index];
       const difference = goal - previous;
       const fade = Math.fround(previous + Math.sign(difference) * Math.min(fadeStep, Math.abs(difference)));
@@ -93,17 +99,19 @@ function updateBatch({ mesh, instances, fades, slots, fadesByInstance }: Scatter
   mesh.visible = count > 0;
 }
 
-export function InstancedProps({ atlas, placements, preset, quality, reducedMotion, fadeNearPlayer = false }: {
+export function InstancedProps({ atlas, placements, preset, quality, reducedMotion, fadeNearPlayer = false, interiorFocus }: {
   atlas: Atlas;
   placements: readonly ScatterPlacement[];
   preset: TimeOfDayPreset;
   quality: QualityTier;
   reducedMotion: () => boolean;
   fadeNearPlayer?: boolean;
+  interiorFocus?: Vector3;
 }) {
   const files = useWorldModels(urls);
   const wind = useMemo(() => createWindClock(), []);
   const forward = useMemo(() => new Vector3(), []);
+  const roomSightline = useMemo(() => new Vector3(), []);
   const { scatterDensity, exploreFogFar } = qualityTiers[quality];
   const material = useMemo(() => createWorldMaterial(atlas, {
     swatch: preset.sky.bands[0],
@@ -183,13 +191,20 @@ export function InstancedProps({ atlas, placements, preset, quality, reducedMoti
     const instant = reducedMotion();
     if (!instant) wind.advance(delta);
     const explore = camera instanceof PerspectiveCamera;
-    if (explore) camera.getWorldDirection(forward);
+    const world = useWorldStore.getState();
+    const room = world.interior && interiorFocus;
+    if (explore || room) camera.getWorldDirection(forward);
     const { x, y, z } = usePlayerStore.getState().position;
-    const target = { x, y: y + exploreFocusHeight, z };
+    // The room needs a wider sightline than the character's third-person camera arm.
+    const occlusion = room ? {
+      from: room, to: roomSightline.copy(room).addScaledVector(forward, -20), padding: 2.5, fade: 1,
+    } : explore ? {
+      from: { x, y: y + exploreFocusHeight, z }, to: camera.position, padding: exploreClearance, fade: 0.94,
+    } : null;
     const frame = {
       camera: explore ? camera.position : null,
-      forward, target, density: scatterDensity, fogFar: exploreFogFar,
-      fadeStep: instant || !explore ? Infinity : Math.min(delta, 0.05) * 7,
+      forward, occlusion, density: scatterDensity, fogFar: exploreFogFar,
+      fadeStep: instant || world.status !== "ready" || !occlusion ? Infinity : (room ? delta : Math.min(delta, 0.05)) * 7,
     };
     for (const batch of batches) {
       updateBatch(batch, frame);

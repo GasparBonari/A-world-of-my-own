@@ -124,7 +124,8 @@ src/
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion and lite mode
     Prompt.tsx                           🔲
   state/
-    settingsStore.ts  worldStore.ts      ✅ saved quality, reduced motion, lite mode and camera; world loading, auto tier and camera controls
+    settingsStore.ts  worldStore.ts  worldStore.test.ts
+                                         ✅ saved settings, world loading, camera controls and temporary interior mode
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts                           ✅ hero dismissal, settings dialog, open panel and section actions
@@ -168,8 +169,9 @@ src/
                   cabinCameraBounds.ts      ✅ cabin bounds with the porch and doorway open
     props/        InstancedProps.tsx      ✅ scatter batches, quality density and explore occlusion fades
                   Prop.tsx               🔲
-    locations/    Cabin.tsx  Beach.tsx    ✅ exterior location meshes and colliders
+    locations/    Cabin.tsx  Beach.tsx    ✅ location meshes and colliders, including the playable cabin interior
                   cabinGround.ts         ✅ shared cabin deck and stair heights
+                  cabinCutaway.ts  cabinCutaway.test.ts  ✅ camera-facing wall selection
     layout/       world.ts  world.test.ts  ✅ locations, props, spawn and walkable layout verification
                   cabinInterior.ts        ✅ cabin-local furniture and wall placements
     player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
@@ -244,7 +246,8 @@ selector adjusts scatter density alongside the water detail and pixel scale.
 overlay. Use `cam=ortho` or `cam=persp`, `view=0…3`, `zoom=out`, and the
 Quality selector. `overview=1` fits the full island in a 365 × 205 m
 orthographic frame for review. `at=cabin` starts the player on the porch
-approach, and `input=1` enables the input and position readout.
+approach. `at=inside` and `at=outside` use the cabin model's doorway spawns,
+and `input=1` enables the input and position readout.
 Use `cam=persp&look=sea` from the beach, `cam=persp&at=peak-trail&look=peak`
 from the west trail, and `cam=persp&look=across` from the beach to reproduce
 the atmosphere review angles.
@@ -439,8 +442,10 @@ dissolve, or an instant cut with reduced motion.
   so some views are backlit (ART_DIRECTION → Light).
 - **Zoom only by integer scale.** Scale offset = `zoom + scaleBoost`:
   outdoors the visitor can step out one level (`zoom: -1`, mouse wheel, − / +,
-  pinch or a button) to see more of the island. Interiors add
-  `scaleBoost: +1`. The full-size scale has a minimum of 2. On the low tier zoom-out is
+  pinch or a button) to see more of the island. The cabin centres the room
+  and adds `scaleBoost: +1` to the stored diorama zoom. A narrow viewport
+  caps this at the largest integer scale that fits the room's 11.5 m frame,
+  with the same minimum scale of 2. On the low tier zoom-out is
   disabled when the fitted buffer's drawable area would exceed the low
   tier's 480 × 270 target. A 200 ms dither dissolve uses the saved graded
   frame and the live frame's integer zoom. Reduced motion cuts instantly.
@@ -474,9 +479,10 @@ dissolve, or an instant cut with reduced motion.
   Trees, props and other small occluders
   dither-fade when they cross the camera arm. The lab tracks each placement
   in the merged prop mesh.
-- **Automatic diorama (5.2, 5.5):** entering an interior zone, starting menu travel or
-  opening a panel switches to diorama mode. Leaving the interior or closing
-  the panel restores `explore` if that was the visitor's mode.
+- **Automatic diorama:** entering the cabin switches to diorama. Leaving
+  restores the camera mode active on entry, preserving the saved preference
+  and zooms. The mode and zoom controls are available outdoors. Step 5.5
+  will extend the temporary mode switch to menu travel and panels.
 - The sky and horizon matter in this mode (Sky dome, far ocean, fog). The
   shadow camera covers ~40 units around the camera's focus and fades beyond.
 - Reduced motion: allowed, with gentler damping and instant mode switches.
@@ -532,7 +538,8 @@ uses three's light, shadow and fog-distance inputs.
   and a per-vertex fade shared by each merged placement. Fog also dithers out
   distant scatter where foliage breaks the skyline. Scatter uses the same
   atlas and light ramp, with instance-driven wind and tile footprint
-  filtering in both cameras. Cutaway fades for building parts are planned.
+  filtering in both cameras. The cabin uses the same Bayer pattern for its
+  roof and camera-facing walls, including their shadow coverage.
 - Fog uses the scene's linear or exponential distance settings and an
   optional world-height fade. The shader blends toward a palette swatch
   (`paper_2` by default) in clear, half-haze and full-haze bands. Terrain
@@ -701,16 +708,18 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   beside the trail spawn and the authored foliage around both locations. A
   short trail extension leads from the plateau junction to the porch steps.
 - `IslandScene` loads both locations, reads authored GLB colliders and
-  merges each exterior into one draw. Solid scatter footprints follow the
+  merges each location into one draw. Solid scatter footprints follow the
   visible quality tier. The deck and stairs share ground sampling with the
   lab diorama. Explore uses the cabin's doorway-aware camera bounds and
   fades the scatter instances that cross the camera arm.
 - `layout/cabinInterior.ts` places the furniture relative to the cabin
-  model origin. The lab combines the floor, the two far walls and the
-  visible furnishings into one mesh for art review. The authored collider
-  footprints leave a path from the interior spawn to every anchor radius.
-  The playable location gets its interior cutaway, door spawns and camera
-  in 5.2.
+  model origin and identifies wall-mounted objects. The playable location
+  uses the transformed `zone_interior` to switch the camera and cutaway as
+  the player walks through the open doorway. It reads both door spawns from
+  the GLB for repeatable starts. Furniture uses its authored colliders and
+  mounted items fade with their walls. Scatter fades along the wider room
+  sightline so trees clear the rear views. The art preview shares the
+  layout, room centre and wall selection.
 - Later locations add camera anchors, zones and interactable mappings by id.
 - **A new location = a model + a layout entry (+ a small component only if
   it has unique behaviour).** No engine changes.
@@ -943,6 +952,24 @@ peak at 9 draw calls and 8,158 triangles. Low wide uses 4 draw calls and
 8,148 triangles. The 17 furniture GLBs total 98,240 bytes, bringing
 generated assets and exported fonts to 656,505 bytes.
 
+Playable cabin (5.2), lab at 1280 × 720 with shadows and post processing:
+
+| View | Tier | Draw calls | Triangles |
+|---|---|---:|---:|
+| Wide island, each dimetric view | Medium | 57 | 148,298 |
+| Explore from the porch approach | Medium | 41 | 138,346 |
+| Explore across the island from the beach | Medium | 35 | 100,296 |
+| Cabin interior, peak of four views | Medium | 36 | 136,894 |
+| Cabin interior with outdoor wide zoom | Medium | 34 | 130,318 |
+| Cabin interior, default view | Low | 28 | 107,144 |
+
+The cabin and its furnishings retain one scene draw and one shadow draw,
+adding 3,192 submitted triangles in the wide island view. Generated assets
+and exported fonts total 656,505 bytes. The two deferred world scripts
+total 246,065 bytes gzipped. Chromium on Intel Iris Xe reached 60 FPS in the
+sampled island views and the 390 × 844 medium touch emulation. Physical
+phone profiling remains part of 6.2.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1000,6 +1027,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D49 | **Use one cabin mesh for the shell, exterior props and furnishings.** Tagged vertex ranges dither the roof, the two near walls and mounted art in the colour and shadow passes. Fade foreground scatter along the room sightline. Centre the interior on the room and preserve the outdoor camera and zoom. | Continuous walking uses the authored doorway and furniture footprints. The room reads from all four angles and the outdoor draw-call count stays within budget. |
 | D48 | **Review the furniture in `/lab?scene=cabin-interior`.** Use the cabin's floor and rear walls with a shared cabin-local furniture layout. The lab swaps the visible walls and mounted art on quarter turns. The room and model turntables use the page background to keep glow on emissive surfaces. | The room can be reviewed at play scale before 5.2 adds in-game placement, camera transitions and cutaways. |
 | D47 | **On home, wait for a paint and an idle callback before probing WebGL2 and importing the world.** Check saved Lite mode before scheduling and again before loading. Show asset progress until the first frame enables Explore. On context loss, return to the hero for the current page visit. Turning Lite mode on and back off also starts a fresh attempt. | The portfolio is usable while the island loads, and Lite mode skips the renderer and assets on entry. The lab remains an immediate diagnostic entry point. |
 | D46 | **Panels are a native modal `<dialog>`.** The browser makes the page inert and reports Esc. A small Tab handler wraps focus at the ends, and focus returns to the opener on close. The panel content is a lazy chunk. | Built-in inertness and Esc with no focus-trap dependency. Wrapping Tab keeps focus off the browser chrome as the roadmap asks. The lazy chunk keeps section code out of the island's initial scripts. |

@@ -3,7 +3,8 @@ import type { Swatch } from "../../../art/lib/mw/swatches";
 import { atlasCell, type Atlas } from "./atlas";
 import { addWindToVertexShader } from "./wind.glsl";
 import {
-  worldAtlasSampling, worldFogVertex, worldProjectVertex, worldSurfaceFragment, worldVertexUvs, worldVertexVaryings,
+  worldAtlasSampling, worldFadeAttribute, worldFadeEnabled, worldFogVertex, worldProjectVertex, worldSurfaceFragment,
+  worldVertexUvs, worldVertexVaryings,
 } from "./worldMaterial.glsl";
 
 type WorldMaterialOptions = {
@@ -13,6 +14,7 @@ type WorldMaterialOptions = {
   emissiveBoost?: number;
   terrain?: { southness: readonly [number, number] };
   scatterWind?: { value: number };
+  cutaway?: boolean;
 };
 
 const terrainCells = {
@@ -28,7 +30,7 @@ const terrainCells = {
 } as const;
 
 export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions = {}) {
-  const { terrain, scatterWind } = options;
+  const { terrain, scatterWind, cutaway } = options;
   const material = new MeshLambertMaterial({
     name: "world", map: atlas.texture, toneMapped: false, flatShading: terrain !== undefined,
   });
@@ -59,16 +61,18 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
       [uniform, { value: new Vector2(...atlasCell(atlas, tile)) }],
     )),
   };
-  const surfaceDefine = terrain ? "#define WORLD_TERRAIN\n" : scatterWind ? "#define WORLD_SCATTER\n" : "";
+  const surface = terrain ? "TERRAIN" : scatterWind ? "SCATTER" : cutaway ? "CUTAWAY" : "";
+  const surfaceDefine = surface ? `#define WORLD_${surface}\n` : "";
 
-  material.customProgramCacheKey = () => terrain ? "world-terrain" : scatterWind ? "world-scatter" : "world";
+  material.customProgramCacheKey = () => `world${surface}`;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, terrainUniforms);
     if (scatterWind) {
       shader.uniforms.worldWindTime = scatterWind;
       shader.vertexShader = addWindToVertexShader(shader.vertexShader);
     }
-    shader.vertexShader = surfaceDefine + "#ifdef USE_FOG\nattribute float worldFade;\n#endif\n" + worldVertexVaryings + shader.vertexShader
+    shader.vertexShader = surfaceDefine + worldVertexVaryings
+      + `#if ${worldFadeEnabled}\n${worldFadeAttribute}#endif\n` + shader.vertexShader
       .replace("#include <uv_vertex>", worldVertexUvs)
       .replace("#include <project_vertex>", worldProjectVertex)
       .replace("#include <fog_vertex>", worldFogVertex);

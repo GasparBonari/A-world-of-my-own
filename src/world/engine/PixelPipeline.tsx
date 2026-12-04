@@ -275,11 +275,13 @@ type PixelPipelineProps = {
   grade?: TimeOfDayPreset["lut"];
   labSky?: boolean;
   orthographicFit?: readonly [width: number, height: number];
+  interiorFitWidth?: number;
   preset?: TimeOfDayPreset;
 };
 
 export function PixelPipeline({
-  scaleOverride, cameraReducedMotion, quality = "medium", grade, labSky = false, orthographicFit, preset = goldenHour,
+  scaleOverride, cameraReducedMotion, quality = "medium", grade, labSky = false,
+  orthographicFit, interiorFitWidth, preset = goldenHour,
 }: PixelPipelineProps) {
   const atlas = useAtlas();
   const tier = qualityTiers[quality];
@@ -301,20 +303,22 @@ export function PixelPipeline({
 
     let scaleOffset = 0;
     const world = useWorldStore.getState();
+    const interior = camera instanceof OrthographicCamera && world.interior;
     if (cameraReducedMotion) {
       const explore = camera instanceof PerspectiveCamera;
       const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, scaleOverride);
       if (available !== world.zoomAvailable) useWorldStore.setState({ zoomAvailable: available });
       const zoomedOut = !explore && available && world.zoom === -1;
       pass.updateView(
-        explore ? "explore" : zoomedOut ? "wide" : "close",
+        explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close",
         deviceWidth, deviceHeight, clock.elapsedTime, world.status === "ready" && !cameraReducedMotion(),
       );
-      scaleOffset = zoomedOut ? 0 : 1;
+      scaleOffset = (zoomedOut ? 0 : 1) + Number(Boolean(interior));
     }
 
     const { scale, width, height, pixelsPerUnit } = selectWorldBuffer(
-      deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, scaleOverride, scaleOffset,
+      deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, scaleOverride,
+      scaleOffset, interior ? interiorFitWidth : undefined,
     );
     pass.target.setSize(width, height);
     pass.bloom?.setSize(Math.ceil(width * scale / glowDownsample), Math.ceil(height * scale / glowDownsample));
@@ -323,7 +327,8 @@ export function PixelPipeline({
     let remainderX = 0;
     let remainderY = 0;
     if (camera instanceof OrthographicCamera) {
-      const ppu = orthographicFit ? Math.min(width / orthographicFit[0], height / orthographicFit[1]) : pixelsPerUnit;
+      const ppu = orthographicFit && !interior
+        ? Math.min(width / orthographicFit[0], height / orthographicFit[1]) : pixelsPerUnit;
       const snapped = snapOrthographicCamera(camera, width, height, ppu, cameraDissolve && world.rotating);
       renderCamera = snapped.camera;
       remainderX = snapped.remainder.x;

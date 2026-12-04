@@ -40,6 +40,13 @@ describe("selectPixelBuffer", () => {
   it("clamps a negative zoom offset at the minimum full-size scale", () => {
     expect(selectPixelBuffer(390, 844, qualityTiers.medium.targetArea, undefined, -1).scale).toBe(2);
   });
+
+  it("fits a room at an integer scale on a narrow screen and keeps the boost where it fits", () => {
+    const { targetArea } = qualityTiers.medium;
+    expect(selectPixelBuffer(390, 844, targetArea, undefined, 2, 11.5).scale).toBe(2);
+    expect(selectPixelBuffer(1280, 720, targetArea, undefined, 2, 11.5).scale).toBe(4);
+    expect(selectPixelBuffer(390, 844, targetArea, 3, 2, 11.5).scale).toBe(3);
+  });
 });
 
 describe("diorama zoom", () => {

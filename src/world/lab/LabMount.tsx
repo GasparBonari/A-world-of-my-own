@@ -112,6 +112,7 @@ function WorldLab({
           island: island ? {
             overview: searchParams.get("overview") === "1",
             atCabin: at === "cabin",
+            door: at === "inside" || at === "outside" ? at : undefined,
             start: at === "peak-trail" ? peakTrailStart : undefined,
             ...islandOutlook,
           } : undefined,

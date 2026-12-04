@@ -1,8 +1,10 @@
+export type CabinWall = "nx" | "px" | "nz" | "pz";
+
 type CabinFurnishing = {
   model: string;
   at: readonly [number, number, number];
   yaw?: number;
-  wall?: "nx" | "px" | "nz" | "pz";
+  wall?: CabinWall;
 };
 
 const floor = 0.5;
