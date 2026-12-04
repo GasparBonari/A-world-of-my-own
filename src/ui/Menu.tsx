@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
 import { sectionForPath, sections, type SectionId } from "../content/sections";
 import { useUiStore } from "../state/uiStore";
+import { useWorldStore } from "../state/worldStore";
 import styles from "./Menu.module.css";
 
 // Plain links, so the menu works before (and without) JavaScript. On the
@@ -19,6 +20,7 @@ export function Menu({ name }: { name: string }) {
     if (!onIsland || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     useUiStore.getState().open(id);
+    useWorldStore.getState().travelTo(id);
   }
 
   return (

@@ -1,4 +1,5 @@
 import type { SectionId } from "../../content/sections";
+import type { DioramaView } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { PlayerSpawn } from "../player/controller";
 import type { HeightField } from "../terrain/heightField";
@@ -7,11 +8,22 @@ import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
 import { withCabinGround } from "../locations/cabinGround";
 import { cabinInterior } from "./cabinInterior";
 
+type CabinTravel = { stand: TerrainPoint; view?: DioramaView };
+
 const [cabinZone] = islandDef.flattenZones;
 const [beachX, beachZ] = islandDef.beach.arrival;
 
 // The cabin sits behind the plateau centre so its porch and steps meet the trail.
 const cabinSetback = 1.2;
+
+const cabinInteractions = {
+  computer: "projects",
+  bookshelf: "skills",
+  notebook: "experience",
+  documents: "cv",
+  phone: "contact",
+  photo_frames: "about",
+} satisfies Record<string, SectionId>;
 
 export const cabin = {
   model: "cabin",
@@ -20,14 +32,16 @@ export const cabin = {
   interiorFitWidth: 16.5,
   interiorExploreDistances: [3.4, 4.7],
   furnishings: cabinInterior,
-  interactions: {
-    computer: "projects",
-    bookshelf: "skills",
-    notebook: "experience",
-    documents: "cv",
-    phone: "contact",
-    photo_frames: "about",
-  } satisfies Record<string, SectionId>,
+  interactions: cabinInteractions,
+  // Clear floor positions next to each object's ix_* camera anchor, in cabin-local XZ.
+  travel: {
+    computer: { stand: [-3.05, 0.85], view: 0 },
+    bookshelf: { stand: [-3.6, -2.55], view: 0 },
+    notebook: { stand: [-0.5, 0.5] },
+    documents: { stand: [-3.45, -0.5], view: 0 },
+    phone: { stand: [2.6, -0.52] },
+    photo_frames: { stand: [-3.8, 2.45], view: 0 },
+  } satisfies Record<keyof typeof cabinInteractions, CabinTravel>,
   // Interactables used from a seat: the player sits on that furnishing's `spawn_seat` and types.
   seats: { computer: "chair" } satisfies Partial<Record<string, string>>,
   decorations: [

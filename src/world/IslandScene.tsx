@@ -13,6 +13,7 @@ import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
 import { useCabinInteractions } from "./interaction/useCabinInteractions";
+import { useMenuTravel } from "./interaction/useMenuTravel";
 import { beach, cabin, cabinPropModels, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./layout/world";
 import { Beach, prepareBeach } from "./locations/Beach";
 import { Cabin, prepareCabin } from "./locations/Cabin";
@@ -92,6 +93,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       ...scatterFootprints(placements, density),
     ]),
   }), [field, locations, placements, density]);
+  const travel = useMenuTravel(locations.cabin.interactables, world, reducedMotion, interactions.resetForTravel);
 
   const focus = useMemo(() => new Vector3(), []);
   const panOffset = useMemo(() => new Vector3(), []);
@@ -112,9 +114,10 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <Beach gear={locations.beach.gear} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}
-        perform={interactions.perform} />
+        perform={(player, delta, reduce) => travel.perform(player, delta, reduce) ?? interactions.perform(player, delta, reduce)} />
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
+        travelFocus={travel.focus}
         distance={overview ? 350 : undefined}
         explore={{
           far: islandExploreFar,

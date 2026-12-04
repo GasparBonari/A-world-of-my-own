@@ -111,6 +111,30 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
   }, [home, lite]);
 
   useEffect(() => {
+    if (!home || !active) return;
+    let restoreExplore = false;
+    function setPanelCamera(panelOpen: boolean) {
+      const { cameraMode, setCameraMode } = useWorldStore.getState();
+      if (panelOpen && cameraMode === "explore") {
+        restoreExplore = true;
+        setCameraMode("diorama");
+      } else if (!panelOpen && restoreExplore) {
+        restoreExplore = false;
+        setCameraMode("explore");
+      }
+    }
+
+    setPanelCamera(Boolean(useUiStore.getState().panel));
+    const unsubscribe = useUiStore.subscribe(({ panel }, previous) => {
+      if (Boolean(panel) !== Boolean(previous.panel)) setPanelCamera(Boolean(panel));
+    });
+    return () => {
+      unsubscribe();
+      setPanelCamera(false);
+    };
+  }, [home, active]);
+
+  useEffect(() => {
     const container = viewport.current;
     if (!active || !container) return;
 

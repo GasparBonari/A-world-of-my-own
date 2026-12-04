@@ -512,7 +512,7 @@ on top until the owner approves it (1.8).
     play `interact`.
   - Accept: transitions have no pops and read clearly at 29 px.
 
-- [ ] **5.5 Menu travel**
+- [x] **5.5 Menu travel**
   - Files: `CameraRig.tsx`, `src/state/worldStore.ts`, `layout/world.ts`
   - Do: the menu opens the panel immediately while the camera travels to the
     matching object behind it, switching to diorama mode first if needed
@@ -618,3 +618,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 5.2b kept the bottom log course of cut walls and turned the porch boards along the front wall, so the threshold between porch and interior stays readable while walls are faded (D52).
 - 2026-12-04 — 5.3 connected the six cabin objects to portfolio panels, with a nearby prompt, Tab selection and collision-aware click or tap to walk. Verified keyboard, mouse and touch, and checked that a panel blocks world input. The widest Medium island view measured 57 draws and 149,026 triangles (D53).
 - 2026-12-04 — 5.4 added the interact, sit and type poses with a two-frame blend between clips. The computer walks to the chair, hops on and types before Projects opens, and moving stands the player up. Other objects turn and reach, opening on the touch. Reduced motion cuts to each result. Reviewed frame-stepped captures in the cabin (D54).
+- 2026-12-04 — 5.5 connected the menu to all six cabin objects. Panels open immediately while the camera travels in diorama, and closing restores Explore when it was active. Verified the beach jump, a walk up the porch steps, keyboard, mouse, touch and instant arrivals with reduced motion (D55).

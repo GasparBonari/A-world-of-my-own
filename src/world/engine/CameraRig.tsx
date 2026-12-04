@@ -1,7 +1,8 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { damp3 } from "maath/easing";
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { OrthographicCamera, PerspectiveCamera, Vector3, type Camera } from "three";
 import { usePlayerStore } from "../../state/playerStore";
 import { useWorldStore } from "../../state/worldStore";
@@ -13,6 +14,7 @@ type CameraRigProps = {
   focus: Vector3;
   framingOffset: Vector3;
   interiorFocus?: Vector3;
+  travelFocus?: RefObject<Vector3 | null>;
   panOffset: Vector3;
   distance?: number;
   reducedMotion: () => boolean;
@@ -45,7 +47,7 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   );
 }
 
-function DioramaRig({ camera, focus, framingOffset, interiorFocus, panOffset, reducedMotion, distance = 33 }:
+function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, panOffset, reducedMotion, distance = 33 }:
   Omit<CameraRigProps, "explore"> & { camera: Camera }) {
   const tracked = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => new Vector3(), []);
@@ -53,6 +55,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, panOffset, re
   const right = useMemo(() => new Vector3(), []);
   const up = useMemo(() => new Vector3(), []);
   const initialized = useRef(false);
+  const settlingTravel = useRef(false);
   const spin = useRef({ view: 0, yaw: yawForView(0), start: yawForView(0), arc: 0, progress: 1 });
 
   useLayoutEffect(() => {
@@ -87,13 +90,17 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, panOffset, re
   // Follow the resolved position before the sun updates and the render camera snaps.
   useFrame(({ camera: active }, delta) => {
     const player = usePlayerStore.getState();
+    const reduceMotion = reducedMotion();
     if (initialized.current) {
-      dampPlayerFocus(tracked, player, delta, reducedMotion());
+      dampPlayerFocus(tracked, player, delta, reduceMotion);
     } else {
       tracked.copy(player.position);
       initialized.current = true;
     }
-    if (active !== camera) return;
+    if (active !== camera) {
+      settlingTravel.current = false;
+      return;
+    }
     const { progress } = spin.current;
     if (progress === 1) panAtStart.set(0, 0, 0);
     // The lens frames the cabin independently of the camera's orbit around the player.
@@ -108,8 +115,18 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, panOffset, re
         );
       }
     } else framing.copy(framingOffset).add(panOffset).addScaledVector(panAtStart, 1 - progress);
-    focus.copy(tracked).add(framing);
-    camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(tracked);
+    const destination = travelFocus?.current;
+    let centre = tracked;
+    if (destination || settlingTravel.current) {
+      // Move the camera itself so a teleported player can't push the flight outside its clip planes.
+      const target = destination ?? framing.add(tracked);
+      settlingTravel.current = !reduceMotion && damp3(focus, target, 0.35, Math.min(delta, 0.1));
+      if (reduceMotion) focus.copy(target);
+      if (destination) settlingTravel.current = true;
+      framing.set(0, 0, 0);
+      centre = focus;
+    } else focus.copy(tracked).add(framing);
+    camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(centre);
   }, -2);
 
   return null;

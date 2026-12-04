@@ -193,7 +193,18 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     };
   }
 
-  return { cycle, tap, resolveIntent, perform };
+  function resetForTravel() {
+    const stand = action?.seat?.stand;
+    action = null;
+    acting = undefined;
+    queued = undefined;
+    destination = undefined;
+    cycled = undefined;
+    useInteractionStore.setState(useInteractionStore.getInitialState());
+    return stand;
+  }
+
+  return { cycle, tap, resolveIntent, perform, resetForTravel };
 }
 
 export function useCabinInteractions(location: CabinLocation) {

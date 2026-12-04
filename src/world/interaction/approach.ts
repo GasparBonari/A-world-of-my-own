@@ -7,7 +7,8 @@ const clearance = playerRadius + 0.06;
 const directions = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 
 export function findApproach(
-  start: PointXZ, target: PointXZ, radius: number, nearby: ColliderIndex, inside: (point: PointXZ) => boolean,
+  start: PointXZ, target: PointXZ, radius: number, nearby: ColliderIndex,
+  allowsStep: (point: PointXZ, from: PointXZ) => boolean,
 ): PointXZ[] {
   const closeEnough = radius - 0.05;
 
@@ -15,9 +16,11 @@ export function findApproach(
     const dx = to.x - from.x;
     const dz = to.z - from.z;
     const steps = Math.ceil(Math.hypot(dx, dz) / (playerRadius / 2));
+    let previous = from;
     for (let step = 1; step <= steps; step++) {
       const point = { x: from.x + dx * step / steps, z: from.z + dz * step / steps };
-      if (!inside(point)) return false;
+      if (!allowsStep(point, previous)) return false;
+      previous = point;
       // Use the ordinary footprint on the first step so a player alongside a wall can leave it.
       const footprint = step === 1 ? playerRadius : clearance;
       for (const collider of nearby(point, footprint)) {

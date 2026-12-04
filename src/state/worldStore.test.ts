@@ -37,3 +37,13 @@ it("keeps the exterior diorama view and zoom through a doorway crossing", () => 
   setInterior(false);
   expect(useWorldStore.getState()).toMatchObject({ cameraMode: "diorama", view: 3, zoom: -1 });
 });
+
+it("accepts menu travel requests only once the world renders", () => {
+  const { travelTo } = useWorldStore.getState();
+  useWorldStore.setState({ status: "loading" });
+  travelTo("skills");
+  expect(useWorldStore.getState().travelTarget).toBeNull();
+  useWorldStore.setState({ status: "ready" });
+  travelTo("contact");
+  expect(useWorldStore.getState().travelTarget).toBe("contact");
+});

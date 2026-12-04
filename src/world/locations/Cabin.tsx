@@ -161,7 +161,7 @@ export function Cabin({ location, reducedMotion }: {
     point.set(x, y + 0.02, z).applyMatrix4(location.zone);
     const inside = Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1;
     if (inside !== world.interior) world.setInterior(inside);
-  }, -6);
+  }, -2.5);
 
   useFrame(({ camera }, delta) => {
     const { interior, status } = useWorldStore.getState();

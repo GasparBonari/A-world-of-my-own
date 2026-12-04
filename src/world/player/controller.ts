@@ -21,6 +21,11 @@ export function createPlayerState(spawn: PlayerSpawn): PlayerState {
   return { ...spawn, velocity: { x: 0, z: 0 }, state: "idle" };
 }
 
+export function canStepTo(ground: Ground | undefined, fromHeight: number): ground is Ground {
+  return Boolean(ground && ground.height >= -maxWaterDepth && ground.slope <= maxSlope &&
+    ground.height - fromHeight <= maxStepHeight);
+}
+
 export function stepPlayer(
   player: PlayerState,
   { move, run }: MoveIntent,
@@ -46,8 +51,7 @@ export function stepPlayer(
   let height = player.position.y;
   const position = resolveMovement(player.position, distance, playerRadius, nearby, (to) => {
     const ground = sampleGround(to.x, to.z);
-    if (!ground || ground.height < -maxWaterDepth || ground.slope > maxSlope ||
-      ground.height - height > maxStepHeight) return false;
+    if (!canStepTo(ground, height)) return false;
     height = ground.height;
     return true;
   });

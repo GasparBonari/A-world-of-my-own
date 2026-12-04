@@ -89,14 +89,23 @@ function decreaseQuality() {
 }
 
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
-  const island = !lab || Boolean(lab.island);
+  // Keep the preview's camera and render settings out of the deferred production bundle.
+  const development = process.env.NODE_ENV === "development";
+  const island = !development || !lab || Boolean(lab.island);
   const preference = useSettingsStore((state) => state.quality);
   const autoQuality = useWorldStore((state) => state.autoQuality);
   const playing = useUiStore((state) => state.heroDismissed && !state.panel && !state.settingsOpen);
-  const quality = lab?.quality ?? (preference === "auto" ? autoQuality : preference);
-  const perspective = lab?.perspective && !lab.diorama && !island;
-  const orthographicOptions = lab?.terrain || lab?.island?.overview ? terrainOrthographicCamera : dioramaCamera;
-  const perspectiveOptions = lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
+  const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
+  const perspective = development && lab?.perspective && !lab.diorama && !island;
+  const orthographicOptions = development && (lab?.terrain || lab?.island?.overview)
+    ? terrainOrthographicCamera : dioramaCamera;
+  const perspectiveOptions = development && lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
+  const previewPipeline = development && lab ? {
+    scaleOverride: lab.scaleOverride,
+    grade: lab.grade,
+    labSky: lab.diorama,
+    orthographicFit: lab.island?.overview ? [365, 205] as const : lab.terrain?.overview ? [400, 225] as const : undefined,
+  } : undefined;
   const reducedMotion = useMemo(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     return () => {
@@ -107,7 +116,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
   const reportInput = useCallback((intent: InputIntent) => inputReadout.current?.(intent), []);
 
-  const SceneCanvas = process.env.NODE_ENV === "development" && lab ? Canvas : IslandCanvas;
+  const SceneCanvas = development && lab ? Canvas : IslandCanvas;
 
   return (
     <>
@@ -125,19 +134,17 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
         <WorldErrorBoundary>
           <Suspense fallback={null}>
             <PixelPipeline
-              scaleOverride={lab?.scaleOverride}
+              {...previewPipeline}
               cameraReducedMotion={island || lab?.diorama ? reducedMotion : undefined}
               quality={quality}
-              grade={lab?.grade}
-              labSky={lab?.diorama}
-              orthographicFit={lab?.island?.overview ? [365, 205] : lab?.terrain?.overview ? [400, 225] : undefined}
               interiorFitWidth={island ? cabin.interiorFitWidth : undefined}
             />
             {island ? (
               <>
-                <IslandScene quality={quality} reducedMotion={reducedMotion} behindHero={!lab}
-                  {...lab?.island} onInput={lab?.inputPreview ? reportInput : undefined} />
-                {!lab && preference === "auto" && playing &&
+                <IslandScene quality={quality} reducedMotion={reducedMotion} behindHero={!development || !lab}
+                  {...(development ? lab?.island : undefined)}
+                  onInput={development && lab?.inputPreview ? reportInput : undefined} />
+                {(!development || !lab) && preference === "auto" && playing &&
                   <PerformanceMonitor iterations={40} onIncline={increaseQuality} onDecline={decreaseQuality} />}
                 {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
                 <FirstFrame />

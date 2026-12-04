@@ -125,7 +125,7 @@ src/
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
-                                         ✅ saved settings, world loading, camera controls and interior state
+                                         ✅ saved settings, world loading, camera controls, menu travel and interior state
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts                           ✅ hero dismissal, settings dialog, open panel and section actions
@@ -140,7 +140,7 @@ src/
                                          ✅ low-res target, snapping, post effects, nearest upscale
       cameraPresets.ts  cameraPresets.test.ts  ✅ dimetric preset and four view angles
       CameraRig.tsx  cameraFollow.ts  cameraFollow.test.ts
-                                         ✅ camera selection, damped diorama follow and rotation
+                                         ✅ camera selection, damped diorama follow, rotation and menu flights
       ExploreRig.tsx                      ✅ third-person follow and obstruction response
       exploreCamera.ts  exploreCamera.test.ts        ✅ pure orbit, recentre and obstruction maths
       quality.ts                         ✅ tiers: buffer target, pixel size, glow
@@ -181,6 +181,7 @@ src/
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
     interaction/  modelInteractions.ts  useCabinInteractions.ts  ✅ positioned GLB anchors, object picking and interaction input
                   selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and cabin-floor routing
+                  useMenuTravel.ts  menuTravel.ts  menuTravel.test.ts  ✅ menu flights and collision-aware approach planning
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   CabinInteriorPreview.tsx ✅ furnished cabin cutaway for art review
                   LabCameraPan.tsx       ✅ lab-only camera panning
@@ -277,9 +278,10 @@ background so empty pixels stay out of the glow pass.
   Explore is enabled after the first rendered frame. It dismisses the hero
   and enables world input. Settings uses the modal without a section URL.
 - On `/` the menu opens panels instead of navigating (modified clicks still
-  open the page). Inside a panel, links to another section's route open that
-  panel. While a panel is open the world ignores the keyboard, so arrows and
-  Space scroll the panel.
+  open the page). With a rendered world, the same click requests camera and
+  player travel to the matching object. Inside a panel, links to another
+  section's route open that panel. While a panel is open the world ignores
+  the keyboard, so arrows and Space scroll the panel.
 - Section ids: `about`, `experience`, `skills`, `projects`,
   `projects/<slug>`, `contact`, `cv` (later `travel`). Defined once in
   `content/sections.ts` with title and route.
@@ -329,7 +331,7 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
 | `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`. Audio is planned. | localStorage |
-| `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, explore `exploreFar` and orbit button intent. `travelTo(locationId)` is planned. | no |
+| `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()` | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
@@ -455,13 +457,17 @@ dissolve, or an instant cut with reduced motion.
   tier's 480 × 270 target. A 200 ms dither dissolve uses the saved graded
   frame and the live frame's integer zoom. Reduced motion cuts instantly.
   The view and zoom persist while walking in and out of buildings.
-- `travelTo(locationId)`: damped flight to the location's camera anchor.
-  It's an instant cut with reduced motion. The player teleports to the
-  location spawn when farther than ~20 units, otherwise auto-walks.
+- `travelTo(sectionId)` requests a damped flight to the matching object's
+  `ix_*` anchor while its panel opens. The player auto-walks from within
+  20 m using collision and ground checks, including the porch steps and
+  doorway. Longer or blocked trips use the object's authored stand point.
+  Reduced motion cuts both directly to the destination. Closing early ends
+  the auto-walk and returns control.
 - No free rotation in this mode (D20). Other presets (mini-game cams, vista
   points) can be added later without engine changes.
-- `travelTo` keeps the current view unless the location's `cameraAnchor`
-  names a preferred `view` (e.g. the cabin desk is best seen from view 0).
+- Menu travel keeps the current view unless the destination names a preferred
+  `view`. The workstation, bookshelf and photo frames use view 0 to keep
+  their wall visible.
 
 ### Explore mode (third-person)
 
@@ -489,7 +495,8 @@ dissolve, or an instant cut with reduced motion.
   or far selection. Its orbit avoids the open door, porch and solid
   furniture. Cutaway walls and roof give the camera clearance, and the rig
   can raise the orbit when an obstacle brings it close to the character.
-  Step 5.5 will add a temporary diorama switch for menu travel and panels.
+  Section panels temporarily switch to diorama and restore Explore on close
+  when it was active. This leaves the saved preference intact.
 - The sky and horizon matter in this mode (Sky dome, far ocean, fog). The
   shadow camera covers ~40 units around the camera's focus and fades beyond.
 - Reduced motion: allowed, with gentler damping and instant mode switches.
@@ -727,8 +734,9 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   mounted items fade with their walls. Scatter fades along the wider room
   sightline so trees clear the rear views. The art preview shares the
   layout, room centre and wall selection.
-- Cabin interaction mappings live in `layout/world.ts`. Later locations can
-  supply their own mappings, zones and camera anchors.
+- Cabin interaction mappings, local menu arrival positions and optional
+  camera views live in `layout/world.ts`. Travel resolves those points
+  against the same floor sampler and `ix_*` anchors used during play.
 - **A new location = a model + a layout entry (+ a small component only if
   it has unique behaviour).** No engine changes.
 
@@ -1028,6 +1036,13 @@ prompt and object picking add zero render passes. The generated cabin
 measures 3,732 of its 4,000 triangles after D52. The deferred production
 world scripts measure 248,312 bytes gzipped.
 
+Menu travel (5.5), 1280 × 720 Medium: the wide island lab reports 57 draw
+calls and 149,026 triangles. The Explore view across the island reports 35
+draws and 101,024 triangles. The six menu arrival frames peak at 34 draws
+and 132,022 triangles. The two deferred production world scripts total
+249,852 bytes with gzip level 9. The generated atlas, models and exported
+fonts total 672,037 bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1059,6 +1074,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D55 | **Use object anchors for menu travel.** A home menu click opens the panel immediately. When the island is ready, the camera flies to the matching `ix_*` anchor and the player travels to the authored stand point. Section panels temporarily use diorama and restore the active camera on close. The development preview's camera and render settings are stripped from the production canvas. | The menu stays usable during loading and in Lite mode. Existing anchors, floor data and collision checks guide the trip. The preview code stays out of the deferred world budget. |
 | D54 | **Play the interaction pose before opening its panel.** The panel opens on the reach's touch frame, or three typing frames after sitting, about 0.4–0.9 s after arrival. The seated player stays at the desk after the panel closes. Seats are `spawn_seat` and `spawn_seat_stand` anchors on the furnishing, bound to interactables by the layout's `seats` map. The chibi hops onto the 0.78 m chair, and the sit pose is tuned to that seat height. | The panel is a near-fullscreen modal, so a pose played behind it would never be seen. Reusing the `spawn_` prefix needs no validator or parser change. |
 | D53 | **Pick cabin furniture in the merged mesh and search the cabin floor only when a straight approach is blocked.** Use the transformed anchors for proximity and the furniture bounds for the HTML prompt. | The open door and lounge furniture can block direct approaches. Reusing the cabin geometry and colliders keeps the walk predictable with zero extra render passes. |
 | D1 | **Default camera: orthographic dimetric (yaw 45°, elevation 30°)**, preset-driven, with **four 90° views** (D20) and an optional third-person explore mode (D21) | Exact 2:1 pixel lines and visible depth in every view. |
