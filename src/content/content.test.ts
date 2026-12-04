@@ -6,7 +6,7 @@ import { education } from "./education";
 import { experience } from "./experience";
 import { profile } from "./profile";
 import { getProject, projects } from "./projects";
-import { getSection, isSectionId, projectSectionId, sectionForPath, sections } from "./sections";
+import { getSection, isSectionId, projectSectionId, sectionForPath, sectionIdForPath, sections } from "./sections";
 import { skillGroups } from "./skills";
 import { filled, isTodo, shown, todo, type Image, type Link } from "./types";
 
@@ -130,6 +130,10 @@ describe("sections", () => {
     expect(sectionForPath("/cv/")?.id).toBe("cv");
     expect(sectionForPath("/")).toBeUndefined();
     expect(sectionForPath("/lab")).toBeUndefined();
+    expect(sectionIdForPath("/projects/surfbit/")).toBe("projects/surfbit");
+    expect(sectionIdForPath("/cv")).toBe("cv");
+    expect(sectionIdForPath("/")).toBeUndefined();
+    expect(sectionIdForPath("/projects/missing")).toBeUndefined();
   });
 
   it("resolves every project and rejects unknown ids", () => {

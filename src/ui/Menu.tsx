@@ -2,18 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { sectionForPath, sections } from "../content/sections";
+import type { MouseEvent } from "react";
+import { sectionForPath, sections, type SectionId } from "../content/sections";
+import { useUiStore } from "../state/uiStore";
 import styles from "./Menu.module.css";
 
-// Plain links, so the menu works before (and without) JavaScript. The client
-// hook only marks the current section.
+// Plain links, so the menu works before (and without) JavaScript. On the
+// island they open panels instead of leaving the world.
 export function Menu({ name }: { name: string }) {
   const pathname = usePathname();
-  const current = sectionForPath(pathname);
+  const panel = useUiStore((state) => state.panel);
+  const onIsland = pathname === "/";
+  const current = sectionForPath(onIsland && panel ? `/${panel}` : pathname);
+
+  function openPanel(event: MouseEvent, id: SectionId) {
+    if (!onIsland || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    useUiStore.getState().open(id);
+  }
 
   return (
     <header className={styles.menu}>
-      <Link href="/" className={styles.home} aria-current={pathname === "/" ? "page" : undefined}>
+      <Link href="/" className={styles.home} aria-current={onIsland && !panel ? "page" : undefined}>
         {name}
         <span className={styles.hint}>Island</span>
       </Link>
@@ -23,6 +33,7 @@ export function Menu({ name }: { name: string }) {
             <li key={section.id}>
               <Link
                 href={section.route}
+                onClick={(event) => openPanel(event, section.id)}
                 aria-current={current?.id !== section.id ? undefined : pathname === section.route ? "page" : "true"}
               >
                 {section.title}

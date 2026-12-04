@@ -1,0 +1,86 @@
+.panel {
+  inline-size: min(60rem, 100% - 2rem);
+  max-inline-size: none;
+  block-size: calc(100dvh - 2rem);
+  max-block-size: none;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--mw-ink);
+  background: var(--mw-paper);
+  border: 0;
+  box-shadow: var(--mw-frame);
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.panel::backdrop {
+  background: color-mix(in srgb, var(--mw-ink) 50%, transparent);
+}
+
+.bar {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.75rem;
+  background: var(--mw-paper);
+}
+
+.close {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 0.875rem;
+  color: var(--mw-paper);
+  background: var(--mw-wood);
+  border: 0;
+  font: inherit;
+  font-family: var(--mw-font-pixel), monospace;
+  cursor: pointer;
+}
+
+.close kbd {
+  padding-inline: 0.25rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  border: 1px solid currentcolor;
+}
+
+.content {
+  padding: 0 clamp(1rem, 5vw, 3rem) 3rem;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+.panel[data-motion="full"] {
+  animation: enter 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-motion="system"] {
+    animation: enter 200ms ease-out;
+  }
+}
+
+@media (max-width: 700px) {
+  .panel {
+    inline-size: 100%;
+    block-size: 100dvh;
+    box-shadow: none;
+  }
+
+  .close kbd {
+    display: none;
+  }
+}

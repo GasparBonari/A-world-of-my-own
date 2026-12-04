@@ -1,4 +1,5 @@
 import { useInputStore } from "../../state/inputStore";
+import { useUiStore } from "../../state/uiStore";
 import { useWorldStore } from "../../state/worldStore";
 import { measureTouchPair, readCameraGesture, readExplorePinch } from "./cameraGesture";
 import { mergeInput, movementKeys, type CameraForward } from "./inputIntent";
@@ -17,9 +18,14 @@ export function bindInput(canvas: HTMLCanvasElement) {
     keys.delete("q");
     keys.delete("e");
   });
+  // An open panel owns the keyboard: arrows and Space scroll it, Esc closes it.
+  const unsubscribePanel = useUiStore.subscribe((state, previous) => {
+    if (state.panel && !previous.panel) clear();
+  });
 
   function keyDown(event: KeyboardEvent) {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (useUiStore.getState().panel) return;
     const key = event.key.toLowerCase();
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;
@@ -93,6 +99,7 @@ export function bindInput(canvas: HTMLCanvasElement) {
     },
     dispose() {
       unsubscribe();
+      unsubscribePanel();
       gestures.dispose();
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);

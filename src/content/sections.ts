@@ -50,3 +50,9 @@ export function sectionForPath(pathname: string): Section | undefined {
   const [first] = pathname.split("/").filter(Boolean);
   return sections.find((section) => section.id === first);
 }
+
+/** The section a page path shows: `/projects/surfbit/` → `projects/surfbit`. */
+export function sectionIdForPath(pathname: string): SectionId | undefined {
+  const id = pathname.split("/").filter(Boolean).join("/");
+  return isSectionId(id) ? id : undefined;
+}

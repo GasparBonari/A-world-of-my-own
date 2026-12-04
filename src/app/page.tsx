@@ -1,4 +1,5 @@
 import { CameraControls } from "../ui/CameraControls";
+import { PanelHost } from "../ui/PanelHost";
 import { TouchControls } from "../ui/TouchControls";
 import { WorldMount } from "../world/WorldMount";
 import styles from "./HomePage.module.css";
@@ -14,6 +15,7 @@ export default function HomePage() {
         <h1>{displayName}</h1>
         <p>An explorable island and personal portfolio are in development.</p>
       </main>
+      <PanelHost />
     </>
   );
 }

@@ -447,7 +447,7 @@ on top until the owner approves it (1.8).
     navigation works. Lighthouse accessibility ≥ 95 and content JS within
     budget.
 
-- [ ] **4.4 Panels on the island**
+- [x] **4.4 Panels on the island**
   - Files: `src/state/uiStore.ts`, `src/ui/{Panel,PanelHost}.tsx`
   - Do: `open(id)` / `close()`, `?s=` sync, focus trap and return, Esc. The
     menu opens panels on `/` and navigates elsewhere.
@@ -595,3 +595,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 3.6 added the dithered golden-hour sky, drifting low-poly cloud banks, the continuous sea horizon and scatter culling at the fog plane. Reviewed the sea, summit and cross-island views. The widest medium view used 57 draw calls and 145,106 triangles (D44).
 - 2026-12-04 — 4.2 added the typed content model and section registry, filled in from the previous portfolio and the project READMEs (`docs/content-draft.md`), with nine projects, compressed screenshots and alt text. Everything still missing is marked `TODO(owner)`, and tests check schema, placeholders, links, image sizes and section ids.
 - 2026-12-04 — 4.3 added the always-visible menu, the shared section components and static pages for About, Experience, Skills, Projects (list and nine details), Contact and CV, with canonical and Open Graph metadata, a sitemap, robots.txt and a 404 page. Content pages ship no JavaScript (D45). Verified without JS, the keyboard order and skip link, AA text contrast and heading structure at desktop and phone sizes.
+- 2026-12-04 — 4.4 added panels over the island: a modal dialog with Esc, backdrop close, Tab wrap and focus return, synced with `?s=`. The menu opens panels on `/`, links inside a panel open other panels, and the world ignores keys while one is open. Section content loads with the first panel. Verified deep links, keyboard, mouse and reduced motion in a production build (D46).

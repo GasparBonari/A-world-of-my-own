@@ -95,8 +95,7 @@ public/
 src/
   app/
     layout.tsx  globals.css              ✅ fonts, tokens, metadata, skip link and <Menu/> on every page
-    page.tsx  HomePage.module.css        ✅ "/" placeholder hero, island input controls and <WorldMount/>
-                                        🔲 panel host
+    page.tsx  HomePage.module.css        ✅ "/" placeholder hero, island input controls, <WorldMount/> and <PanelHost/>
     site.ts  site.test.ts                ✅ NEXT_PUBLIC_SITE_URL origin and shared page metadata (canonical, Open Graph)
     not-found.tsx                        ✅ 404 page
     (content)/layout.tsx  ContentLayout.module.css  ✅ route group (no URL segment): <main> and footer back to the island
@@ -113,12 +112,16 @@ src/
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
     sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact, Cv sections (used by pages AND panels)
       parts.tsx  format.ts  format.test.ts  sections.module.css  ✅ shared header, tags, notes, dates and styles
-    Panel  PanelHost  Hero  Prompt  Settings  Loader   🔲
+    Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
+    PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
+    panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
+    Hero  Prompt  Settings  Loader       🔲
   state/
     settingsStore.ts  worldStore.ts      ✅ reduced motion, preferred camera, world loading and camera controls
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     playerStore.ts                       ✅ player position, velocity, facing and pose
-    uiStore.ts  interactionStore.ts      🔲
+    uiStore.ts                           ✅ open panel, open(id), close()
+    interactionStore.ts                  🔲
   world/
     WorldMount.tsx  WorldMount.module.css  WorldErrorBoundary.tsx
                                          ✅ WebGL2 detection, dynamic import, loading and fallback
@@ -253,8 +256,13 @@ first frame during playback. The character preview uses the page's paper
 background so empty pixels stay out of the glow pass.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
-  writes `?s=<sectionId>` with `history.replaceState`. Esc or close clears it.
-  Panels and pages render the same `ui/sections/*` component.
+  writes `?s=<sectionId>` with `history.replaceState`. Esc, the Close button
+  or a backdrop click clears it. Panels and pages render the same
+  `ui/sections/*` component (D46).
+- On `/` the menu opens panels instead of navigating (modified clicks still
+  open the page). Inside a panel, links to another section's route open that
+  panel. While a panel is open the world ignores the keyboard, so arrows and
+  Space scroll the panel.
 - Section ids: `about`, `experience`, `skills`, `projects`,
   `projects/<slug>`, `contact`, `cv` (later `travel`). Defined once in
   `content/sections.ts` with title and route.
@@ -302,7 +310,7 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 
 | Store | Holds | Persisted |
 |---|---|---|
-| `uiStore` | `panel: SectionId \| null`, `heroDismissed`, `menuOpen`, `open(id)`, `close()` | no |
+| `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`. `heroDismissed` arrives in 4.5. | no |
 | `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `audio: boolean`, `preferredCamera: "diorama" \| "explore"` | localStorage |
 | `worldStore` | World loading, active `cameraMode` with `setCameraMode()`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, explore `exploreFar` and orbit button intent. `travelTo(locationId)` is planned. | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
@@ -758,6 +766,10 @@ Content pages (4.3): the Next.js runtime alone is about 138 KB gzipped, so the
 100 KB budget is met by shipping none (D45). Exported content pages contain
 0 KB of JavaScript, and a page is 2–7 KB of HTML.
 
+Panels (4.4): the initial modern scripts on `/` total 149 KB gzipped, 2.5 KB
+more than in 4.3. The section components and content (about 8 KB gzipped)
+load as a separate chunk with the first panel.
+
 World mount baseline (1.1): the deferred scripts on the production home
 page total 243 KB gzipped, including Three.js and R3F. The initial scripts
 contain no Three.js. The dev lab bench uses 4 draw calls (5 with its grid)
@@ -956,6 +968,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D46 | **Panels are a native modal `<dialog>`.** The browser makes the page inert and reports Esc. A small Tab handler wraps focus at the ends, and focus returns to the opener on close. The panel content is a lazy chunk. | Built-in inertness and Esc with no focus-trap dependency. Wrapping Tab keeps focus off the browser chrome as the roadmap asks. The lazy chunk keeps section code out of the island's initial scripts. |
 | D45 | **Content pages ship no JavaScript.** A postbuild step (`scripts/strip-content-js.ts`) removes scripts and script preloads from every exported page except `index.html`, keeping JSON-LD. Chosen by the owner on 2026-12-04. | React and the Next.js runtime are about 138 KB gzipped on every App Router page, more than the 100 KB budget. The pages are complete static HTML (the menu is plain links, images use native lazy loading), so nothing is lost but client-side navigation. |
 | D44 | **Draw the island explore sky and sea horizon with a shared atlas blend.** Keep the cloud belt camera-centred, extend the island frustum to 480 m and compact scatter instance draws at the fog plane. Terrain haze thins toward the summit. | The horizon stays continuous as the camera orbits, the snow cap reads from the trails, and hidden scatter drops out of both draws and triangle totals. |
 | D43 | **Run the island behind the home hero and share it with the lab.** Register the home scene's Three.js objects explicitly in an R3F root, load meshopt GLBs with the Three.js loader, and merge each static location before rendering. Omit submerged terrain below the deepest swell. | The world stays in the deferred bundle and within the geometry budget. The lab can measure the same scene from either camera, including a full-island frame. |
