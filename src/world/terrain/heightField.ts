@@ -21,14 +21,14 @@ function smoothstep(min: number, max: number, value: number) {
   return t * t * (3 - 2 * t);
 }
 
-function latticeValue(seed: number, x: number, z: number) {
+export function latticeValue(seed: number, x: number, z: number) {
   let hash = seed ^ Math.imul(x, 0x9e3779b1) ^ Math.imul(z, 0x85ebca77);
   hash = Math.imul(hash ^ (hash >>> 16), 0x7feb352d);
   hash = Math.imul(hash ^ (hash >>> 15), 0x846ca68b);
   return ((hash ^ (hash >>> 16)) >>> 0) / 0x80000000 - 1;
 }
 
-function valueNoise(seed: number, x: number, z: number) {
+export function valueNoise(seed: number, x: number, z: number) {
   const left = Math.floor(x);
   const top = Math.floor(z);
   const tx = smoothstep(left, left + 1, x);

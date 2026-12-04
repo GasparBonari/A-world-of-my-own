@@ -397,7 +397,7 @@ on top until the owner approves it (1.8).
   - Accept: the shoreline reads clearly all around the island. The animation is
     calm and pixel-stable. Reduced motion slows it.
 
-- [ ] **3.4 Vegetation, scatter & wind**
+- [x] **3.4 Vegetation, scatter & wind**
   - Files: vegetation model scripts (palm, broadleaf ×2, pine ×2, bush, rock ×3,
     grass tuft), `src/world/terrain/scatter.ts` (+ test), `src/world/props/InstancedProps.tsx`
   - Accept: biome-correct density with paths and flatten zones clear.
@@ -590,3 +590,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 3.1 baked the seeded island height field with a northwest summit, southern beach, level clearings and connecting trails. Verified the closed coastline, sampled heights and north-up lab preview (D39).
 - 2026-12-04 — 3.2 added the flat-shaded island mesh, palette biomes by height and slope, and draped trails with merged junctions. Reviewed four wide views and the beach approach in the terrain lab and measured 11 draw calls and 110,475 triangles on medium (D40).
 - 2026-12-04 — 3.3 added the height-texture ocean, with stepped depth bands, shoreline foam, glints, reduced-motion support and high-tier swell. Reviewed four wide views and the beach in both cameras and measured 11 draw calls and 110,475 triangles on medium (D41).
+- 2026-12-04 — 3.4 added five vegetation and rock variants, seeded instanced scatter with clear trails and reserved plateaus, and wind that respects reduced motion. Reviewed the four wide views and the beach in perspective, with a medium peak of 53 draw calls and 186,209 triangles (D42).

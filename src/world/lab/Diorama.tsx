@@ -4,12 +4,12 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
-  Box3, DynamicDrawUsage, Float32BufferAttribute, Mesh, PerspectiveCamera, Uint8BufferAttribute,
+  Box3, DynamicDrawUsage, Mesh, PerspectiveCamera, Uint8BufferAttribute,
   Vector3, type BufferGeometry, type Material,
 } from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { usePlayerStore } from "../../state/playerStore";
 import { loadModel } from "../assets/loadModel";
+import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { readModelColliders } from "../assets/modelColliders";
 import { createColliderIndex, type Collider } from "../collision/colliders";
 import { exploreClearance, exploreFocusHeight, segmentBoundsEntry } from "../engine/exploreCamera";
@@ -24,25 +24,6 @@ import { cabinPosition, placements, playerSpawn, sampleDioramaPlayerGround, soli
 import { dioramaHeight, shore, terrainFaces } from "./dioramaTerrain";
 
 const models = ["cabin", "character", ...new Set(placements.map(([name]) => name))];
-
-function mergeStaticModels(meshes: readonly Mesh[]) {
-  const sources = meshes.map((mesh) => {
-    const geometry = mesh.geometry.clone();
-    // Decode the normalized GLB attributes before baking metre-scale transforms.
-    for (const name of ["position", "normal"]) {
-      const attribute = geometry.getAttribute(name);
-      const values = Array.from({ length: attribute.count }, (_, index) =>
-        [attribute.getX(index), attribute.getY(index), attribute.getZ(index)],
-      ).flat();
-      geometry.setAttribute(name, new Float32BufferAttribute(values, 3));
-    }
-    return geometry.applyMatrix4(mesh.matrixWorld);
-  });
-  const result = mergeGeometries(sources);
-  sources.forEach((source) => source.dispose());
-  if (!result) throw new Error("Diorama meshes have incompatible geometry.");
-  return result;
-}
 
 function meadowDetails() {
   const faces: AtlasFace[] = [];
@@ -122,7 +103,7 @@ export function Diorama({ atlas, material, focus, initialExploreYaw, onInput, re
       occluders.push({ bounds: new Box3().setFromObject(instance, true), start, end: vertexCount, fade: 0 });
     }
     // Per-placement fades share the merged prop draw and its WorldMaterial.
-    const props = mergeStaticModels(meshes);
+    const props = mergeModelGeometry(meshes);
     const fades = new Uint8BufferAttribute(new Uint8Array(vertexCount), 1, true).setUsage(DynamicDrawUsage);
     props.setAttribute("worldFade", fades);
     return {

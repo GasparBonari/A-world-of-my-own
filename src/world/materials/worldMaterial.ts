@@ -1,6 +1,7 @@
 import { DataTexture, FloatType, MeshLambertMaterial, RGBAFormat, Vector2 } from "three";
 import type { Swatch } from "../../../art/lib/mw/swatches";
 import { atlasCell, type Atlas } from "./atlas";
+import { addWindToVertexShader } from "./wind.glsl";
 import {
   worldAtlasSampling, worldFogVertex, worldProjectVertex, worldSurfaceFragment, worldVertexUvs, worldVertexVaryings,
 } from "./worldMaterial.glsl";
@@ -11,6 +12,7 @@ type WorldMaterialOptions = {
   shadowTint?: Swatch;
   emissiveBoost?: number;
   terrain?: { southness: readonly [number, number] };
+  scatterWind?: { value: number };
 };
 
 const terrainCells = {
@@ -26,7 +28,7 @@ const terrainCells = {
 } as const;
 
 export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions = {}) {
-  const { terrain } = options;
+  const { terrain, scatterWind } = options;
   const material = new MeshLambertMaterial({
     name: "world", map: atlas.texture, toneMapped: false, flatShading: terrain !== undefined,
   });
@@ -57,16 +59,20 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
       [uniform, { value: new Vector2(...atlasCell(atlas, tile)) }],
     )),
   };
-  const terrainDefine = terrain ? "#define WORLD_TERRAIN\n" : "";
+  const surfaceDefine = terrain ? "#define WORLD_TERRAIN\n" : scatterWind ? "#define WORLD_SCATTER\n" : "";
 
-  material.customProgramCacheKey = () => terrain ? "world-terrain" : "world";
+  material.customProgramCacheKey = () => terrain ? "world-terrain" : scatterWind ? "world-scatter" : "world";
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, terrainUniforms);
-    shader.vertexShader = terrainDefine + "#ifdef USE_FOG\nattribute float worldFade;\n#endif\n" + worldVertexVaryings + shader.vertexShader
+    if (scatterWind) {
+      shader.uniforms.worldWindTime = scatterWind;
+      shader.vertexShader = addWindToVertexShader(shader.vertexShader);
+    }
+    shader.vertexShader = surfaceDefine + "#ifdef USE_FOG\nattribute float worldFade;\n#endif\n" + worldVertexVaryings + shader.vertexShader
       .replace("#include <uv_vertex>", worldVertexUvs)
       .replace("#include <project_vertex>", worldProjectVertex)
       .replace("#include <fog_vertex>", worldFogVertex);
-    shader.fragmentShader = terrainDefine + worldVertexVaryings + shader.fragmentShader
+    shader.fragmentShader = surfaceDefine + worldVertexVaryings + shader.fragmentShader
       .replace("#include <map_pars_fragment>", worldAtlasSampling)
       .replace("#include <map_fragment>", "")
       .replace("#include <opaque_fragment>", worldSurfaceFragment)

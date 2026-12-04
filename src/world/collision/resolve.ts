@@ -11,7 +11,7 @@ function radialPush(x: number, z: number, radius: number) {
   return { x: x * scale, z: z * scale };
 }
 
-function penetration(position: PointXZ, radius: number, collider: Collider): PointXZ | undefined {
+export function colliderPenetration(position: PointXZ, radius: number, collider: Collider): PointXZ | undefined {
   const dx = position.x - collider.x;
   const dz = position.z - collider.z;
   if (collider.shape === "circle") return radialPush(dx, dz, radius + collider.radius);
@@ -38,7 +38,7 @@ function pushOut(position: PointXZ, radius: number, nearby: ColliderIndex) {
   for (let pass = 0; pass <= maxPushes; pass++) {
     let overlap = false;
     for (const collider of nearby(position, radius)) {
-      const push = penetration(position, radius, collider);
+      const push = colliderPenetration(position, radius, collider);
       if (!push) continue;
       position.x += push.x;
       position.z += push.z;

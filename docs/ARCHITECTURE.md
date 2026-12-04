@@ -73,6 +73,7 @@ art/                                     ✅ asset SOURCES (not served)
   lib/mw/                                ✅ model helper library (geometry, paint, smooth shading, nodes, GLB document)
   models/*.ts                            ✅ one generator per model (or model family)
     character.ts                         ✅ segmented exploration character
+    grass_tuft.ts                        ✅ closed, folded grass blades
   models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
   vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
@@ -130,18 +131,21 @@ src/
       post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
       bloom.glsl.ts                      ✅ emissive glow pass (extract + separable blur)
       atlasGeometry.ts  atlasGeometry.test.ts  ✅ palette geometry for the lab terrain and water, face-projected tile UVs
+      wind.glsl.ts                       ✅ root-anchored scatter sway for colour and shadow passes
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                🔲
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
-                  scatter.ts            🔲
+                  scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
     assets/       loadModel.ts              ✅ assign the shared material to model instances
+                  mergeModelGeometry.ts     ✅ decode and merge static GLB geometry in model space
                   nodeNames.ts  nodeNames.test.ts  ✅ parse special model node names
                   modelColliders.ts  modelColliders.test.ts  ✅ read positioned collider nodes
-    props/        Prop.tsx  InstancedProps.tsx  🔲
+    props/        InstancedProps.tsx      ✅ scatter batches and quality density
+                  Prop.tsx               🔲
     locations/    Cabin.tsx  Beach.tsx  …  🔲
     layout/       world.ts               🔲 placement of locations, props, spawns (data)
     player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
@@ -157,7 +161,7 @@ src/
                   Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
                   dioramaLayout.ts       ✅ diorama scenery placements
                   HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
-                  TerrainPreview.tsx    ✅ full-island terrain and ground-level trail preview
+                  TerrainPreview.tsx    ✅ full-island terrain, scatter and ground-level trail preview
   games/                                 🔲 later: core/, snowboard/, surf/
   audio/                                 🔲 later
 ```
@@ -209,8 +213,7 @@ scale. Add `zoom=out` for the whole island, `view=0…3` for the four dimetric
 angles or `cam=persp` for a ground-level view from the beach. The wide view
 fits a 400 × 225 m camera-space frame on every tier and snaps to its buffer
 pixels. Add `shore=1` to frame the waterline in either camera. The Quality
-selector switches between static depth bands, animated foam and glints, and
-the high tier's swell.
+selector adjusts scatter density alongside the water detail and pixel scale.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -341,7 +344,8 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 
 `auto` starts at medium and uses drei `PerformanceMonitor` to step down or up
 (at most one change per 10 s). The tier is shown and overridable in Settings.
-The lab's Quality selector switches buffer target, pixel size, glow and water.
+The lab's Quality selector switches buffer target, pixel size, glow, water
+and scatter density.
 The lab uses the same sun shadow map for each tier during the look spike.
 
 ## Camera (`world/engine/CameraRig.tsx`)
@@ -468,8 +472,10 @@ uses three's light, shadow and fog-distance inputs.
 - Cells in atlas row 7 (the `emissive` ramp) are unlit (windows, lamps, fire)
   and use the preset's emissive multiplier (1 at golden hour).
 - The explore pass discards fading prop fragments using a 4×4 Bayer pattern
-  and a per-vertex fade shared by each merged placement. Planned options
-  include `WIND`, `INSTANCED` and cutaway fades for building parts.
+  and a per-vertex fade shared by each merged placement. Fog also dithers out
+  distant scatter where foliage breaks the skyline. Scatter uses the same
+  atlas and light ramp, with instance-driven wind and tile footprint
+  filtering in both cameras. Cutaway fades for building parts are planned.
 - Fog uses the scene's linear or exponential distance settings and an
   optional world-height fade. The shader blends toward a palette swatch
   (`paper_2` by default) in clear, half-haze and full-haze bands.
@@ -543,10 +549,18 @@ Buildings the player is inside fade their `cut_*` parts.
   screen resolution from aliasing. Paths share the terrain material in a
   separate draw. Their rounded strips are clipped together on a 0.5 m
   subdivision of the terrain triangles and lifted 0.012 m above the face.
-- **Scatter** (`scatter.ts`, pure + seeded): picks positions per biome by
-  noise, excludes paths, flatten zones and collider footprints, and outputs
-  instances per model. Rendered with `InstancedMesh`. Density follows the
-  quality tier.
+- **Scatter** (`scatter.ts`, pure + seeded): jittered cells and local noise
+  put palms along the south beach, broadleaf trees in the lower hills, pines
+  on the upper slopes, and rock clusters around the shoreline and exposed
+  slopes. Bushes and grass fill the understory. The model footprints clear
+  trails, flatten zone cores and supplied colliders. Each base samples the
+  rendered height field. Low and medium keep placements ranked below 0.4
+  and 0.7 respectively, so their transforms are shared with high.
+- **Wind**: `InstancedMesh` batches share the palette material and a
+  single wind clock. Gentle world-space gusts shear the foliage above its
+  base in the colour and shadow shaders. Reduced motion holds the current
+  phase. Trees cast shadows and use 88 m spatial batches to help the shadow
+  frustum cull distant stands.
 - **Ocean**: one large plane centred at sea level with an atlas shader that
   writes colour and outline normals to the existing scene pass. A 161 × 161
   RG float texture packs terrain heights and central-difference slopes. The
@@ -786,6 +800,14 @@ swell mesh. The ocean draws once and uses two triangles on low and medium.
 The runtime height texture is 207,368 bytes and the deferred production
 world scripts total 249.3 KB gzipped.
 
+Vegetation preview (3.4): medium uses 53 draw calls and 186,209 triangles
+in the four wide views and 43 draw calls and 177,585 triangles from the
+beach path in perspective. The default wide view uses 46 draw calls and
+152,963 triangles on low, and 55 draw calls and 239,043 triangles on high
+with full scatter and ocean swell. The low, medium and high tiers use 268,
+487 and 702 placements respectively. Generated models and atlas files total
+291,620 bytes. The deferred production world scripts total 249.3 KB gzipped.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -842,6 +864,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D42 | **Preview island vegetation in the terrain lab.** Share seeded placements across tiers and batch the tree variants by model and area. Apply the same root-anchored wind in the colour and shadow passes. | Quality changes preserve retained placements, spatial batches limit shadow submissions, and a single clock keeps visible tree sway aligned with cast shadows. |
 | D41 | **Preview the island ocean in the terrain lab.** Interpolate the height texture on the terrain's triangle split and smooth the slope channel across faces. | The same surface defines the waterline in every view. Smoothing the slope keeps the foam and outer breaker continuous across triangle edges. |
 | D40 | **Preview terrain in its own lab scene.** Terrain and trails share a WorldMaterial variant. Clip the union of the trail footprints on subdivisions of the terrain triangles. | The existing look spike stays available during island development. The trails follow the same faces at slopes and meet in one surface at junctions. |
 | D39 | **Review the baked height field in a north-up 2D lab preview.** Keep one raster pixel per terrain sample, with elevation bands and trail lines. | The map checks the coastline, clearings and paths before the terrain mesh and materials arrive. |

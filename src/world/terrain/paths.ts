@@ -7,7 +7,7 @@ type PathSample = { x: number; z: number; distance: number };
 export const pathLift = 0.012;
 const subdivisions = 4;
 
-function pathSegments(paths: readonly IslandPath[], padding: number) {
+export function pathSegments(paths: readonly IslandPath[], padding: number) {
   return paths.flatMap(({ points, width }) => points.slice(1).map(([endX, endZ], index) => {
     const [x, z] = points[index];
     const dx = endX - x;

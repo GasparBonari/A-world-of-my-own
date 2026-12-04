@@ -6,10 +6,13 @@ export function build(p: Params) {
   const root = model("tree_pine");
   const random = rng(p.seed ?? 1);
   const height = p.height ?? 6.5;
+  const spire = p.spire === 1;
 
   tile(cylinder(root, "trunk", { radius: 0.26, height: height * 0.82, sides: 7, color: "log_2" }), "bark");
-  const tiers = [[0.24, 1.82, 0.36], [0.42, 1.48, 0.33], [0.59, 1.09, 0.29], [0.75, 0.72, 0.25]];
-  const sides = 12;
+  const tiers = spire
+    ? [[0.32, 1.33, 0.35], [0.52, 1.03, 0.33], [0.71, 0.73, 0.29]]
+    : [[0.24, 1.82, 0.36], [0.42, 1.48, 0.33], [0.59, 1.09, 0.29], [0.75, 0.72, 0.25]];
+  const sides = spire ? 8 : 12;
 
   for (const [index, [base, radius, length]] of tiers.entries()) {
     const rise = length * height;

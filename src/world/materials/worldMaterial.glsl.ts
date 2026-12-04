@@ -106,7 +106,7 @@ export const worldAtlasSampling = /* glsl */ `
       return (4.0 * bayer2(low) + bayer2(high) + 0.5) / 16.0;
     }
   #endif
-  #if defined(USE_FOG) || defined(WORLD_TERRAIN)
+  #if defined(USE_FOG) || defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)
     uniform sampler2D worldTileAverages;
 
     float tileFootprint(vec2 tileUv) {
@@ -137,7 +137,7 @@ export const worldSurfaceFragment = /* glsl */ `
     vec2 tileUv = vWorldTileUv;
   #endif
   vec3 albedo = worldAtlasSample(cell, tileUv);
-  #if defined(USE_FOG) || defined(WORLD_TERRAIN)
+  #if defined(USE_FOG) || defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)
     float detailFade = tileFootprint(tileUv);
     #ifdef USE_FOG
       if (vWorldFade > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
@@ -180,6 +180,10 @@ export const worldSurfaceFragment = /* glsl */ `
     if (worldFogHeights.x < worldFogHeights.y) {
       haze *= 1.0 - smoothstep(worldFogHeights.x, worldFogHeights.y, vWorldFogY);
     }
+    #ifdef WORLD_SCATTER
+      // Distant canopies need to fade through to the sky when they rise above the terrain.
+      if (smoothstep(0.78, 1.0, haze) > visibilityThreshold(floor(gl_FragCoord.xy))) discard;
+    #endif
     float fogBand = floor(haze * 2.0 + 0.5) / 2.0;
     // Avoid a full-width stripe at the horizon where the flat ocean meets the sky.
     if (all(equal(cell, worldDeepWaterCell))) fogBand = haze;
