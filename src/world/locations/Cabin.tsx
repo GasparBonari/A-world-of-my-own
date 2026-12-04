@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
-import { DynamicDrawUsage, Mesh, MeshDepthMaterial, Uint8BufferAttribute, Vector3, type Group, type Material, type Object3D } from "three";
+import { Box3, DynamicDrawUsage, Mesh, MeshDepthMaterial, Uint8BufferAttribute, Vector3, type Group, type Material, type Object3D } from "three";
 import { usePlayerStore } from "../../state/playerStore";
 import { useWorldStore } from "../../state/worldStore";
 import { cabinCameraBounds } from "../assets/cabinCameraBounds";
@@ -54,6 +54,7 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   }
 
   collect(model, "");
+  const interiorBuildings = cabinCameraBounds(model, new Set(parts.get("")));
   const [x, y, z] = cabin.position;
   for (const { model, x, z, height = 0, yaw } of cabin.decorations) {
     const prop = createProp(model, [x, y + height, z], yaw);
@@ -63,6 +64,7 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   const furnitureColliders = cabin.furnishings.flatMap(({ model, at, yaw, wall }) => {
     const prop = createProp(model, [x + at[0], y + at[1], z + at[2]], yaw);
     const footprints = readModelColliders(prop);
+    if (!wall && footprints.length) interiorBuildings.push(new Box3().setFromObject(prop, true));
     collect(prop, wall ? `wall_${wall}` : "");
     return footprints;
   });
@@ -98,7 +100,7 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   mesh.castShadow = mesh.receiveShadow = true;
 
   return {
-    mesh, zone, interiorFocus, doorSpawns, colliders, furnitureColliders, buildings,
+    mesh, zone, interiorFocus, doorSpawns, colliders, furnitureColliders, buildings, interiorBuildings,
     updateCutaway(yaw: number, inside: boolean, step: number) {
       const walls = cameraFacingWalls(yaw);
       for (const range of ranges) {
@@ -132,14 +134,14 @@ export function Cabin({ location, reducedMotion }: {
     // Sample just above the floor so quantised deck and zone heights agree.
     point.set(x, y + 0.02, z).applyMatrix4(location.zone);
     const inside = Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1;
-    if (inside !== Boolean(world.interior)) world.setInterior(inside);
+    if (inside !== world.interior) world.setInterior(inside);
   }, -6);
 
   useFrame(({ camera }, delta) => {
     const { interior, status } = useWorldStore.getState();
     camera.getWorldDirection(point);
     const step = status !== "ready" || reducedMotion() ? 1 : delta / 0.18;
-    location.updateCutaway(Math.atan2(-point.x, -point.z), Boolean(interior), step);
+    location.updateCutaway(Math.atan2(-point.x, -point.z), interior, step);
   }, -1);
 
   return <primitive object={location.mesh} />;

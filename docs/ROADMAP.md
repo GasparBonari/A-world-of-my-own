@@ -478,11 +478,13 @@ on top until the owner approves it (1.8).
   - Do: place the furniture, then add the cutaway (dither-fade `cut_roof` and
     the `cut_wall_*` walls that face the current view while inside
     `zone_interior`, updating when the view rotates), the interior
-    `scaleBoost: +1` with a dissolve, and the door spawns. Entering from
-    explore mode switches to diorama, and leaving restores explore.
+    `scaleBoost: +1` with a dissolve, and the door spawns. Explore mode keeps
+    its perspective inside with two shorter orbit distances. Both camera
+    modes can be selected indoors.
   - Accept: walking in and out feels seamless. The interior is readable at
     the interior scale from all four views, and rotating inside swaps which
-    walls are cut. Reduced motion cuts instantly.
+    walls are cut. The interior zoom preserves the selected render resolution.
+    Reduced motion cuts instantly.
 
 - [ ] **5.3 Interaction system**
   - Files: `src/world/interaction/*`, `src/state/interactionStore.ts`, `src/ui/Prompt.tsx`
@@ -598,3 +600,5 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 4.5 added the prerendered hero, idle island loading with progress, and saved quality, reduced motion and Lite mode settings. Verified first paint before world download, zero world requests in Lite mode, and portfolio access after WebGL context loss (D47).
 - 2026-12-04 — 5.1 added 17 cabin furniture models, eight interaction anchors and a lab cutaway to review the furnished room. Reviewed the four dimetric views, wide, low and perspective. The medium preview peaked at 9 draw calls and 8,158 triangles (D48).
 - 2026-12-04 — 5.2 made the furnished cabin walkable with doorway spawns, rotating cutaways, an integer interior zoom and temporary diorama mode. Verified keyboard, touch and reduced motion. The medium island overview peaked at 57 draw calls and 148,298 triangles (D49).
+- 2026-12-04 — 5.2 fixed the cabin zoom to preserve render resolution through the doorway. The closer view uses more render pixels per metre, and quality remains controlled by Settings and Auto.
+- 2026-12-04 — 5.2 enabled Explore in the cabin with shorter orbit distances and clearance around the door and furniture. The camera mode remains selectable indoors (D50).

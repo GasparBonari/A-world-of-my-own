@@ -4,19 +4,29 @@ import { useWorldStore } from "./worldStore";
 
 afterEach(() => {
   useWorldStore.setState(useWorldStore.getInitialState(), true);
+  useSettingsStore.setState(useSettingsStore.getInitialState(), true);
 });
 
-it("temporarily selects diorama indoors and restores the active exterior camera", () => {
-  const { setCameraMode, setInterior, toggleCameraMode } = useWorldStore.getState();
+it("keeps Explore and the current orbit controls through the doorway", () => {
+  const { setCameraMode, setInterior } = useWorldStore.getState();
   const preference = useSettingsStore.getState().preferredCamera;
   setCameraMode("explore");
+  useWorldStore.setState({ exploreFar: true, orbitButton: 1 });
   setInterior(true);
-  setInterior(true);
-  toggleCameraMode();
-  expect(useWorldStore.getState().cameraMode).toBe("diorama");
+  expect(useWorldStore.getState()).toMatchObject({ interior: true, cameraMode: "explore", exploreFar: true, orbitButton: 1 });
   expect(useSettingsStore.getState().preferredCamera).toBe(preference);
   setInterior(false);
+  expect(useWorldStore.getState()).toMatchObject({ interior: false, cameraMode: "explore", exploreFar: true });
+});
+
+it("remembers a camera mode chosen inside the cabin", () => {
+  const { setInterior, toggleCameraMode } = useWorldStore.getState();
+  setInterior(true);
+  toggleCameraMode();
   expect(useWorldStore.getState().cameraMode).toBe("explore");
+  setInterior(false);
+  expect(useWorldStore.getState().cameraMode).toBe("explore");
+  expect(useSettingsStore.getState().preferredCamera).toBe("explore");
 });
 
 it("keeps the exterior diorama view and zoom through a doorway crossing", () => {

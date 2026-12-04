@@ -14,6 +14,7 @@ import type { WorldInput } from "./input";
 
 export type ExploreRigOptions = {
   buildings: readonly CameraBounds[];
+  interior?: { buildings: readonly CameraBounds[]; distances: readonly [number, number] };
   heightAt: (x: number, z: number) => number;
   input: RefObject<WorldInput | null>;
   initialYaw?: number;
@@ -21,10 +22,11 @@ export type ExploreRigOptions = {
 };
 
 const minimumArm = 0.95;
+const minimumRoomArm = 1.8;
 const escapeTurns = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI];
 const frameStep = (delta: number) => Math.max(0, Math.min(delta, 0.05));
 
-export function ExploreRig({ camera, focus, buildings, heightAt, input, initialYaw, initialPitch, reducedMotion }:
+export function ExploreRig({ camera, focus, buildings, interior, heightAt, input, initialYaw, initialPitch, reducedMotion }:
   ExploreRigOptions & { camera: PerspectiveCamera; focus: Vector3; reducedMotion: () => boolean }) {
   const aim = useMemo(() => new Vector3(), []);
   const anchor = useMemo(() => new Vector3(), []);
@@ -61,30 +63,34 @@ export function ExploreRig({ camera, focus, buildings, heightAt, input, initialY
     if (active !== camera || !angles) return;
     const { yaw, pitch } = angles;
     const { position } = usePlayerStore.getState();
-    const { exploreFar } = useWorldStore.getState();
+    const world = useWorldStore.getState();
+    const room = world.interior && interior;
     const dt = frameStep(delta);
     anchor.set(position.x, position.y + exploreFocusHeight, position.z);
     const reduceMotion = reducedMotion();
     if (dt > 0) damp3(aim, anchor, reduceMotion ? 0.22 : 0.15, dt);
     focus.copy(aim);
 
-    const distance = exploreDistances[exploreFar ? 1 : 0];
+    const distance = (room ? room.distances : exploreDistances)[world.exploreFar ? 1 : 0];
+    const obstacles = room ? room.buildings : buildings;
     const arm = smoothedArm.current ?? distance;
-    const nextArm = arm + (distance - arm) * (1 - Math.exp(-7 * dt));
+    const nextArm = reduceMotion ? distance : arm + (distance - arm) * (1 - Math.exp(-7 * dt));
     const candidate = (angle: number, tilt: number, length: number) =>
-      clearExplorePosition(anchor, explorePosition(aim, angle, tilt, length), heightAt, buildings);
+      clearExplorePosition(anchor, explorePosition(aim, angle, tilt, length), heightAt, obstacles);
     let next = candidate(yaw, pitch, nextArm);
     let length = anchor.distanceTo(next);
 
-    if (length < minimumArm) {
+    const minimumLength = room ? minimumRoomArm : minimumArm;
+    if (length < minimumLength) {
       // A doorway or a corner can close the usual arm. Look for room around the player.
+      const raisedPitch = Math.max(pitch, room ? Math.PI / 4 : Math.PI / 6);
       for (const turn of escapeTurns) {
-        const alternate = candidate(yaw + turn, Math.max(pitch, Math.PI / 6), distance);
+        const alternate = candidate(yaw + turn, raisedPitch, distance);
         const clearance = anchor.distanceTo(alternate);
         if (clearance <= length) continue;
         next = alternate;
         length = clearance;
-        if (length >= minimumArm) break;
+        if (length >= minimumLength) break;
       }
     }
     smoothedArm.current = Math.min(nextArm, length);

@@ -313,12 +313,12 @@ export function PixelPipeline({
         explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close",
         deviceWidth, deviceHeight, clock.elapsedTime, world.status === "ready" && !cameraReducedMotion(),
       );
-      scaleOffset = (zoomedOut ? 0 : 1) + Number(Boolean(interior));
+      scaleOffset = zoomedOut ? 0 : 1;
     }
 
     const { scale, width, height, pixelsPerUnit } = selectWorldBuffer(
       deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, scaleOverride,
-      scaleOffset, interior ? interiorFitWidth : undefined,
+      scaleOffset, interior ? { scaleBoost: 1, fitWidth: interiorFitWidth } : undefined,
     );
     pass.target.setSize(width, height);
     pass.bloom?.setSize(Math.ceil(width * scale / glowDownsample), Math.ceil(height * scale / glowDownsample));

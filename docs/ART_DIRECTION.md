@@ -102,7 +102,8 @@ The same world, palette, light, materials and outlines in two cameras
   look-spike diorama keeps its simpler gradient for comparison.
   From ground level visitors see **undersides** (roof overhangs, porch
   ceilings, tree canopies), which must be closed and coloured, never open or
-  blank.
+  blank. Inside the cabin, a closer third-person orbit keeps the character
+  and furnishings readable through the cutaway.
 
 ## The hybrid: what is 3D, what is pixel art
 
@@ -126,8 +127,10 @@ asset "look pixelated" by itself.
    (24–32). Geometry edges, outlines and light get finer, and a tile texel
    spans about two buffer pixels. **Low renders full-size pixels** (phones).
    The fitting target is 640×360 (480×270 on low). The lab diorama takes one
-   tighter integer step for the close-up. Zoom dissolves between the two
-   integer scales with a 4×4 pixel pattern. Reduced motion cuts between them.
+   tighter integer step for the close-up. The cabin's zoom boost increases
+   pixels per metre while keeping the exterior's screen pixel size. A narrow
+   viewport may use finer screen pixels to fit the room. Zoom dissolves
+   between frames with a 4×4 pixel pattern. Reduced motion cuts between them.
 3. **Camera dimetric 45° / 30°**, orthographic. Ground lines run at 2:1.
    The default view sees model fronts (+Z) and right sides (+X). The visitor
    can rotate in 90° steps, so **every model is finished on all four sides**

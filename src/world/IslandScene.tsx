@@ -118,6 +118,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
           initialYaw,
           initialPitch,
           buildings: locations.cabin.buildings,
+          interior: { buildings: locations.cabin.interiorBuildings, distances: cabin.interiorExploreDistances },
           heightAt: (x, z) => Math.max(0, field.surfaceHeightAt(x, z)),
           input,
         }} />

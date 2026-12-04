@@ -192,7 +192,7 @@ export function InstancedProps({ atlas, placements, preset, quality, reducedMoti
     if (!instant) wind.advance(delta);
     const explore = camera instanceof PerspectiveCamera;
     const world = useWorldStore.getState();
-    const room = world.interior && interiorFocus;
+    const room = !explore && world.interior && interiorFocus;
     if (explore || room) camera.getWorldDirection(forward);
     const { x, y, z } = usePlayerStore.getState().position;
     // The room needs a wider sightline than the character's third-person camera arm.

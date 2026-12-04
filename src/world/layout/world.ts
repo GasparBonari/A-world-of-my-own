@@ -14,6 +14,7 @@ export const cabin = {
   position: [cabinZone.center[0], cabinZone.height, cabinZone.center[1]],
   interiorFocus: [0, 1.63, 0.57],
   interiorFitWidth: 11.5,
+  interiorExploreDistances: [3.4, 4.7],
   furnishings: cabinInterior,
   decorations: [
     { model: "meadow_flowers", x: 17.45, z: 54.95, yaw: 0.6 },

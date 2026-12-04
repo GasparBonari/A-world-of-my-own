@@ -132,8 +132,9 @@ GitHub link, live link. Every project is presented the same way. There is no
     touch screen, or hold Q / E). It's the same pixel-art rendering in
     perspective, so you can see the horizon, the peak and the ocean from
     ground level.
-  - Interiors, menu travel and open panels always use diorama. The visitor's
-    mode comes back afterwards, and the last chosen mode is remembered.
+  - The cabin supports both camera modes. Explore has a closer orbit
+    indoors. Menu travel and open panels use diorama and restore the
+    visitor's camera afterwards. The last chosen mode is remembered.
 - Movement, collisions, animations and camera must feel responsive and
   polished.
 

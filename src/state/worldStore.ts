@@ -13,7 +13,7 @@ type WorldState = {
   rotating: boolean;
   zoomAvailable: boolean;
   cameraMode: CameraMode;
-  interior: { exteriorCameraMode: CameraMode } | null;
+  interior: boolean;
   exploreFar: boolean;
   orbitButton: -1 | 0 | 1;
   orbitStep: number;
@@ -33,7 +33,7 @@ export const useWorldStore = create<WorldState>((set) => ({
   rotating: false,
   zoomAvailable: false,
   cameraMode: "diorama",
-  interior: null,
+  interior: false,
   exploreFar: false,
   orbitButton: 0,
   orbitStep: 0,
@@ -41,24 +41,10 @@ export const useWorldStore = create<WorldState>((set) => ({
   setZoom: (zoom) => set((state) => state.cameraMode === "explore"
     ? { exploreFar: zoom === -1 }
     : !state.interior && state.zoomAvailable && state.zoom !== zoom ? { zoom } : state),
-  setCameraMode: (cameraMode) => set((state) => ({
-    cameraMode: state.interior ? "diorama" : cameraMode,
-    interior: state.interior ? { exteriorCameraMode: cameraMode } : null,
-    orbitButton: 0,
-    orbitStep: 0,
-  })),
-  setInterior: (inside) => set((state) => {
-    if (inside === Boolean(state.interior)) return state;
-    return {
-      interior: inside ? { exteriorCameraMode: state.cameraMode } : null,
-      cameraMode: inside ? "diorama" : state.interior?.exteriorCameraMode ?? "diorama",
-      orbitButton: 0,
-      orbitStep: 0,
-    };
-  }),
-  toggleCameraMode: () => set((state) => {
-    if (state.interior) return state;
-    const preferredCamera = state.cameraMode === "diorama" ? "explore" : "diorama";
+  setCameraMode: (cameraMode) => set({ cameraMode, orbitButton: 0, orbitStep: 0 }),
+  setInterior: (interior) => set((state) => state.interior === interior ? state : { interior }),
+  toggleCameraMode: () => set(({ cameraMode }) => {
+    const preferredCamera = cameraMode === "diorama" ? "explore" : "diorama";
     useSettingsStore.getState().setPreferredCamera(preferredCamera);
     return { cameraMode: preferredCamera, orbitButton: 0, orbitStep: 0 };
   }),

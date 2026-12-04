@@ -87,6 +87,26 @@ describe("selectWorldBuffer", () => {
     expect(half.scale * half.pixelsPerUnit).toBe(pixel.scale * 16);
     expect(half.width).toBe(Math.ceil(deviceW / scale) + 2);
   });
+
+  it.each(["low", "medium", "high"] as const)("keeps %s resolution through the cabin zoom", (quality) => {
+    const { targetArea, pixelSize } = qualityTiers[quality];
+    for (const offset of [0, 1]) {
+      const outside = selectWorldBuffer(1920, 1080, targetArea, pixelSize, undefined, offset);
+      const inside = selectWorldBuffer(1920, 1080, targetArea, pixelSize, undefined, offset, {
+        scaleBoost: 1, fitWidth: 11.5,
+      });
+      expect(inside).toEqual({ ...outside, pixelsPerUnit: outside.pixelsPerUnit + 16 / outside.scale });
+    }
+  });
+
+  it("uses an integer scale to fit the cabin on a narrow screen", () => {
+    const { targetArea, pixelSize } = qualityTiers.high;
+    const framing = { scaleBoost: 1, fitWidth: 11.5 };
+    const inside = selectWorldBuffer(390, 844, targetArea, pixelSize, undefined, 1, framing);
+    expect(inside.scale).toBe(1);
+    expect(inside.pixelsPerUnit).toBe(32);
+    expect(selectWorldBuffer(390, 844, targetArea, pixelSize, 3, 1, framing).pixelsPerUnit).toBe(24);
+  });
 });
 
 describe("diorama camera snapping", () => {

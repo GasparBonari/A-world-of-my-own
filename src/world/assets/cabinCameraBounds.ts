@@ -1,7 +1,7 @@
 import { Box3, Mesh, Vector3, type Object3D } from "three";
 import { readModelColliders } from "./modelColliders";
 
-export function cabinCameraBounds(cabin: Object3D) {
+export function cabinCameraBounds(cabin: Object3D, obstacleMeshes?: ReadonlySet<Mesh>) {
   const frontWall = cabin.getObjectByName("cut_wall_pz");
   const door = cabin.getObjectByName("door_leaf");
   const spans = frontWall?.children.filter((child) => child.name.startsWith("col_box"))
@@ -11,7 +11,8 @@ export function cabinCameraBounds(cabin: Object3D) {
   const bounds: Box3[] = [];
 
   cabin.traverse((node) => {
-    if (!(node instanceof Mesh)) return;
+    // The open door projects into the room even when its wall is behind the player.
+    if (!(node instanceof Mesh) || (obstacleMeshes && !obstacleMeshes.has(node) && node !== door)) return;
     const box = new Box3().setFromObject(node, true);
     // The merged wall and trim each span the doorway. Keep the opening in their bounds.
     if ((node.name === "wall_joinery_pz" || node.name === "entry_trim") && left && right && openingTop !== undefined) {

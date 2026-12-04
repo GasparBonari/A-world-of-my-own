@@ -33,7 +33,7 @@ export function CameraControls() {
   const zoomAvailable = useWorldStore((state) => state.zoomAvailable);
   const explore = useWorldStore((state) => state.cameraMode === "explore");
   const exploreFar = useWorldStore((state) => state.exploreFar);
-  const inside = useWorldStore((state) => state.interior !== null);
+  const inside = useWorldStore((state) => state.interior);
   const toggleCameraMode = useWorldStore((state) => state.toggleCameraMode);
   const zoomedOut = explore ? exploreFar : zoom === -1;
 
@@ -54,16 +54,14 @@ export function CameraControls() {
           </button>
         </>
       )}
-      {!inside && (explore || zoomAvailable) && (
+      {(explore || (!inside && zoomAvailable)) && (
         <button type="button" onClick={() => setZoom(zoomedOut ? 0 : -1)}>
           {zoomedOut ? "Zoom in" : "Zoom out"}<kbd aria-hidden="true">{zoomedOut ? " (+)" : " (−)"}</kbd>
         </button>
       )}
-      {!inside && (
-        <button type="button" aria-keyshortcuts="V" onClick={toggleCameraMode}>
-          {explore ? "Diorama camera" : "Explore camera"}<kbd aria-hidden="true"> (V)</kbd>
-        </button>
-      )}
+      <button type="button" aria-keyshortcuts="V" onClick={toggleCameraMode}>
+        {explore ? "Diorama camera" : "Explore camera"}<kbd aria-hidden="true"> (V)</kbd>
+      </button>
     </>
   );
 }
