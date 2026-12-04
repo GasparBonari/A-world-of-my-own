@@ -10,6 +10,8 @@ export type CharacterPose = {
 type Keyframe = CharacterPose & { frame: number };
 export type PoseClip = {
   duration: number;
+  /** Plays once and holds its last keyframe instead of looping back to the first. */
+  once?: boolean;
   frames: readonly [Keyframe & { frame: 0 }, ...Keyframe[]];
 };
 
@@ -20,14 +22,19 @@ export function poseFrameAt(seconds: number) {
 }
 
 export function samplePose(clip: PoseClip, frame: number): CharacterPose {
-  const step = frame % clip.duration;
+  const step = clip.once ? Math.max(0, Math.min(frame, clip.duration - 1)) : frame % clip.duration;
   let from: Keyframe = clip.frames[0];
   for (let index = 1; index < clip.frames.length; index++) {
     const to = clip.frames[index];
     if (step < to.frame) return interpolate(from, to, (step - from.frame) / (to.frame - from.frame));
     from = to;
   }
+  if (clip.once) return from;
   return interpolate(from, clip.frames[0], (step - from.frame) / (clip.duration - from.frame));
+}
+
+export function mixPoses(from: CharacterPose, to: CharacterPose, ratio: number): CharacterPose {
+  return ratio >= 1 ? to : interpolate(from, to, Math.max(0, ratio));
 }
 
 function interpolate(from: CharacterPose, to: CharacterPose, ratio: number): CharacterPose {

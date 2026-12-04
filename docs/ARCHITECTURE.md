@@ -76,7 +76,7 @@ art/                                     ✅ asset SOURCES (not served)
     grass_tuft.ts                        ✅ closed, folded grass blades
     beach_gear.ts                        ✅ two surfboards and a low beach chair
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
-    desk.ts  chair.ts  computer.ts       ✅ cabin workstation
+    desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
     wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, world map and framed landscapes
     rug.ts  cabin_tables.ts  cabin_lounge.ts ✅ rug, tables, armchair, stove and suitcase
@@ -175,8 +175,9 @@ src/
     layout/       world.ts  world.test.ts  ✅ locations, props, spawn and walkable layout verification
                   cabinInterior.ts        ✅ cabin-local furniture and wall placements
     player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
-                  poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk and run at 12 fps
-                  Player.tsx  controller.ts  controller.test.ts  ✅ movement and pose playback
+                  poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk, run, interact, sit and type at 12 fps
+                  action.ts  action.test.ts  ✅ scripted reach, sit, type and stand-up placements
+                  Player.tsx  controller.ts  controller.test.ts  ✅ movement, actions and blended pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
     interaction/  modelInteractions.ts  useCabinInteractions.ts  ✅ positioned GLB anchors, object picking and interaction input
                   selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and cabin-floor routing
@@ -260,7 +261,7 @@ pose restores the previous joint to rest. Use the rotation buttons, Q/E or
 the `j_` prefix and angles in degrees, for example
 `/lab?model=character&joint=arm_lower_l&x=-60&view=3`. The preview keeps the
 lowest point of the posed model at ground level when a slider is active.
-Choose Idle, Walk or Run in the pose picker or use `?model=character&pose=walk`.
+Choose Idle, Walk, Run, Interact, Sit or Type in the pose picker or use `?model=character&pose=walk`.
 Add `&frame=3` to hold a zero-based frame for repeatable screenshots. Changing
 the picker resumes playback for the selected pose. Reduced motion holds the
 first frame during playback. The character preview uses the page's paper
@@ -329,7 +330,7 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 | `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
 | `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`. Audio is planned. | localStorage |
 | `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, explore `exploreFar` and orbit button intent. `travelTo(locationId)` is planned. | no |
-| `playerStore` | `position`, `velocity`, `facing`, `state` (hot: write in `useFrame`, read with `getState()`) | no |
+| `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()` | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
 
@@ -705,7 +706,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 | `zone_<id>` | Trigger volume (Empty, cube display, scale = half-extents), e.g. `zone_interior`. |
 | `j_<joint>` | Character joint (Empty). See MODEL_BRIEF.md → Character. |
 | `fx_<id>` | Anchor for VFX sprites or lights (`fx_chimney`, `fx_lamp`). |
-| `spawn_<id>` | Player spawn point and facing. |
+| `spawn_<id>` | Player placement and facing: door spawns, and on seats `spawn_seat` (feet below the seated hips, facing the seat's front) with `spawn_seat_stand` (where the player stands before sitting and after leaving). |
 | anything else | Visual geometry (merged when static) |
 
 ## World layout & locations (`world/layout`, `world/locations`)
@@ -756,8 +757,19 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - **Poses** (`poses/*.ts`): looping keyframes are indexed by frame and carry
   local Euler angles in degrees and an optional vertical root offset.
   `poseSampler.ts` interpolates the authored keys and holds each sample for
-  a **12 fps** step. The player selects idle, walk or run from its resolved
-  speed. Reduced motion holds the idle pose and turns the player instantly.
+  a **12 fps** step. `once` clips (interact, sit) hold their last key, and
+  standing up plays sit backwards. The player selects idle, walk or run from
+  its resolved speed. A clip change blends from the displayed pose over two
+  frames. Reduced motion holds idle and typing, turns the player instantly
+  and cuts between clips.
+- **Actions** (`action.ts`, pure): a scripted pose that replaces the
+  controller and reports when the panel should open. `interact` turns toward
+  the anchor over two frames and opens on the touch (frame 5). `sit` crouches
+  in place, hops onto the seat while turning, then becomes a `type` loop that
+  opens after three frames. Moving or Esc stands up to the stand point; a
+  reach can be left only after its panel opened. Reduced motion lands each
+  action on its final frame. The sit pose assumes the cabin chair's 0.78 m
+  seat (D54).
 
 ## Interaction (`world/interaction`)
 
@@ -774,8 +786,13 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   walls are skipped when sufficiently faded. For distant objects, the
   player walks straight when clear and routes around the cabin's solid
   footprints otherwise. Manual movement or Esc cancels the walk.
+- Opening plays an action first (D54). Interactables listed in the
+  layout's `seats` walk to the seat's stand point, sit and type; the others
+  reach toward their anchor. The section opens at the action's moment.
+  Asking again while seated reopens it without standing. Picking another
+  object while seated stands up first, then walks there.
 - `uiStore.open(target)` opens the shared panel. Player movement and camera
-  input stop while it is open. Step 5.4 adds the interaction poses and
+  input stop while it is open, while a seated player keeps typing behind it.
   6.2 handles demand rendering behind a fullscreen panel.
 
 ## Mini-games (`games/`, after v1)
@@ -1042,6 +1059,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D54 | **Play the interaction pose before opening its panel.** The panel opens on the reach's touch frame, or three typing frames after sitting, about 0.4–0.9 s after arrival. The seated player stays at the desk after the panel closes. Seats are `spawn_seat` and `spawn_seat_stand` anchors on the furnishing, bound to interactables by the layout's `seats` map. The chibi hops onto the 0.78 m chair, and the sit pose is tuned to that seat height. | The panel is a near-fullscreen modal, so a pose played behind it would never be seen. Reusing the `spawn_` prefix needs no validator or parser change. |
 | D53 | **Pick cabin furniture in the merged mesh and search the cabin floor only when a straight approach is blocked.** Use the transformed anchors for proximity and the furniture bounds for the HTML prompt. | The open door and lounge furniture can block direct approaches. Reusing the cabin geometry and colliders keeps the walk predictable with zero extra render passes. |
 | D1 | **Default camera: orthographic dimetric (yaw 45°, elevation 30°)**, preset-driven, with **four 90° views** (D20) and an optional third-person explore mode (D21) | Exact 2:1 pixel lines and visible depth in every view. |
 | D2 | **Character: custom segmented (rigid-part) 3D model**, poses in TypeScript at 12 fps stepped | Each part gets one joint weight at runtime, avoiding weight painting and rig retargeting. The pixel pipeline renders the character from any angle. |

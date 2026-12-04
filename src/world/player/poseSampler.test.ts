@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { poseFps, poseFrameAt, samplePose, type PoseClip } from "./poseSampler";
+import { mixPoses, poseFps, poseFrameAt, samplePose, type PoseClip } from "./poseSampler";
 import { characterPoses, isCharacterPoseName } from "./poses";
 
 const clip: PoseClip = {
@@ -33,6 +33,32 @@ describe("pose sampling", () => {
     expect(samplePose(clip, 9)).toEqual(samplePose(clip, 3));
     expect(samplePose(clip, 12)).toBe(clip.frames[0]);
     expect(samplePose(clip, 27)).toEqual(samplePose(clip, 3));
+  });
+
+  it("holds the last keyframe of a one-shot clip", () => {
+    const once = { ...clip, once: true };
+    expect(samplePose(once, 3)).toEqual(samplePose(clip, 3));
+    expect(samplePose(once, 9)).toBe(clip.frames[1]);
+    expect(samplePose(once, 40)).toBe(clip.frames[1]);
+    expect(samplePose(once, -2)).toBe(clip.frames[0]);
+  });
+
+  it("mixes two poses for clip transitions", () => {
+    const [from, to] = clip.frames;
+    expect(mixPoses(from, to, 0.5)).toEqual(samplePose(clip, 3));
+    expect(mixPoses(from, to, 1)).toBe(to);
+    expect(mixPoses(from, to, -1)).toBe(from);
+  });
+
+  it("ends the sit clip on the first typing frame and the reach on rest", () => {
+    const { sit, type, interact, idle } = characterPoses;
+    const posture = (clip: PoseClip, frame: number) => {
+      const { joints, lift = 0 } = samplePose(clip, frame);
+      return { joints, lift };
+    };
+    expect(posture(sit, sit.duration - 1)).toEqual(posture(type, 0));
+    expect(posture(sit, 0)).toEqual(posture(idle, 0));
+    expect(posture(interact, interact.duration - 1)).toEqual(posture(idle, 0));
   });
 
   it.each(Object.entries(characterPoses))("has ordered keyframes and finite samples for %s", (_, pose) => {

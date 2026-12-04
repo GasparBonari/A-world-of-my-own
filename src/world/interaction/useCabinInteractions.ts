@@ -10,11 +10,17 @@ import { useWorldStore } from "../../state/worldStore";
 import { createColliderIndex, type PointXZ } from "../collision/colliders";
 import type { InputIntent } from "../engine/inputIntent";
 import type { prepareCabin } from "../locations/Cabin";
+import { leaveAction, startInteract, startSit, stepAction, type PlayerAction } from "../player/action";
 import { findApproach } from "./approach";
 import type { Interactable } from "./modelInteractions";
 import { rankNearby } from "./selection";
 
 type CabinLocation = ReturnType<typeof prepareCabin>;
+
+// A seated interaction starts its sit once the player is this close to the stand point.
+const seatReach = 0.3;
+// If a walk to the stand point stalls this close, the sit covers the rest.
+const seatStallReach = 1.2;
 
 function createInteractions(location: CabinLocation, get: () => RootState) {
   const ray = new Raycaster();
@@ -26,6 +32,39 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
   let waypoints: PointXZ[] = [];
   let bestDistance = Infinity;
   let stalled = 0;
+  let action: PlayerAction | null = null;
+  let acting: Interactable | undefined;
+  // Picked while seated or mid-reach: approached once the current action ends.
+  let queued: Interactable | undefined;
+
+  const distanceTo = (from: PointXZ, to: PointXZ) => Math.hypot(to.x - from.x, to.z - from.z);
+
+  function walkTo(item: Interactable, position: PlayerState["position"]) {
+    const goal = item.seat ? { point: item.seat.stand.position, radius: seatReach } : { point: item.position, radius: item.radius };
+    waypoints = findApproach(position, goal.point, goal.radius, colliders, ({ x, z }) => {
+      zonePoint.set(x, position.y + 0.02, z).applyMatrix4(location.zone);
+      return Math.abs(zonePoint.x) <= 1 && Math.abs(zonePoint.z) <= 1;
+    });
+    destination = waypoints.length || distanceTo(position, goal.point) <= goal.radius ? item : undefined;
+    bestDistance = Infinity;
+    stalled = 0;
+    return destination !== undefined;
+  }
+
+  function begin(item: Interactable, player: PlayerState) {
+    cycled = item.id;
+    destination = undefined;
+    if (!item.seat) {
+      action = startInteract(player, item.position);
+      acting = item;
+    } else if (distanceTo(player.position, item.seat.stand.position) <= seatReach) {
+      action = startSit(player, item.seat);
+      acting = item;
+    } else if (!walkTo(item, player.position)) {
+      // No route to the seat: open the section rather than ignore the request.
+      useUiStore.getState().open(item.target);
+    }
+  }
 
   function cycle() {
     const { nearby, focused } = useInteractionStore.getState();
@@ -49,15 +88,8 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
       const hit = ray.intersectObject(location.mesh, false).find(({ face }) => face && fade.getX(face.a) < 0.8);
       const item = hit?.face && location.itemAtVertex(hit.face.a);
       if (!item) continue;
-      const { position } = usePlayerStore.getState();
-      waypoints = findApproach(position, item.position, item.radius, colliders, ({ x, z }) => {
-        zonePoint.set(x, position.y + 0.02, z).applyMatrix4(location.zone);
-        return Math.abs(zonePoint.x) <= 1 && Math.abs(zonePoint.z) <= 1;
-      });
-      destination = waypoints.length || Math.hypot(position.x - item.position.x, position.z - item.position.z) <= item.radius
-        ? item : undefined;
-      bestDistance = Infinity;
-      stalled = 0;
+      if (action) queued = item;
+      else walkTo(item, usePlayerStore.getState().position);
       return;
     }
   }
@@ -67,9 +99,20 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     if (store.requested) useInteractionStore.setState({ requested: null });
 
     const inside = useWorldStore.getState().interior;
-    if (blocked || !inside || intent.cancel || intent.move.x || intent.move.z) destination = undefined;
-    if (!inside) cycled = undefined;
+    const manualMove = intent.cancel || intent.move.x || intent.move.z;
+    if (blocked || !inside || manualMove) destination = undefined;
+    if (blocked || !inside || manualMove) queued = undefined;
+    if (!inside) {
+      cycled = undefined;
+      action = null;
+    }
     if (blocked) return intent;
+    if (queued && queued === acting && action?.kind === "type") {
+      useUiStore.getState().open(queued.target);
+      queued = undefined;
+      return intent;
+    }
+    if (action && (manualMove || queued)) action = leaveAction(action);
 
     const nearby = inside ? rankNearby(player, location.interactables) : [];
     const manual = nearby.find(({ id }) => id === cycled);
@@ -80,23 +123,42 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
       useInteractionStore.setState({ nearby, focused });
     }
 
-    const requested = nearby.find((item) => item === store.requested || item === destination) ??
+    const requested = nearby.find((item) => item === store.requested || (item === destination && !item.seat)) ??
       (intent.interact ? focused : null);
+    if (action) {
+      if (!requested) return intent;
+      // Asking again while seated reopens the section without standing up.
+      if (action.kind === "type" && requested === acting) useUiStore.getState().open(requested.target);
+      else if (requested !== acting) {
+        queued = requested;
+        action = leaveAction(action);
+      }
+      return intent;
+    }
+    if (queued) {
+      const next = queued;
+      queued = undefined;
+      if (nearby.includes(next) && !next.seat) begin(next, player);
+      else walkTo(next, player.position);
+      return intent;
+    }
     if (requested) {
-      cycled = requested.id;
-      destination = undefined;
-      useUiStore.getState().open(requested.target);
+      begin(requested, player);
       return intent;
     }
 
     if (!destination) return intent;
-    if (waypoints.length > 1 && Math.hypot(waypoints[0].x - player.position.x, waypoints[0].z - player.position.z) < 0.15) {
+    if (destination.seat && distanceTo(player.position, destination.seat.stand.position) <= seatReach) {
+      begin(destination, player);
+      return intent;
+    }
+    if (waypoints.length > 1 && distanceTo(player.position, waypoints[0]) < 0.15) {
       waypoints.shift();
       bestDistance = Infinity;
     }
-    const { x: goalX, z: goalZ } = waypoints[0] ?? destination.position;
-    const x = goalX - player.position.x;
-    const z = goalZ - player.position.z;
+    const goal = waypoints[0] ?? (destination.seat ? destination.seat.stand.position : destination.position);
+    const x = goal.x - player.position.x;
+    const z = goal.z - player.position.z;
     const distance = Math.hypot(x, z);
     if (distance < bestDistance - 0.01) {
       bestDistance = distance;
@@ -104,7 +166,12 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     } else {
       stalled += Math.min(delta, 0.1);
       if (stalled > 0.4) {
+        const item = destination;
         destination = undefined;
+        if (item.seat && distanceTo(player.position, item.seat.stand.position) <= seatStallReach) {
+          action = startSit(player, item.seat);
+          acting = item;
+        }
         return intent;
       }
     }
@@ -112,7 +179,21 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     return { ...intent, move: { x: x / divisor, z: z / divisor }, run: false };
   }
 
-  return { cycle, tap, resolveIntent };
+  function perform(player: PlayerState, delta: number, reducedMotion: boolean): PlayerState | null {
+    if (!action) return null;
+    const step = stepAction(action, delta, reducedMotion);
+    action = step.action;
+    if (step.opens && acting) useUiStore.getState().open(acting.target);
+    if (!action) acting = undefined;
+    return {
+      position: step.placement.position,
+      facing: step.placement.facing,
+      velocity: { x: 0, z: 0 },
+      state: step.state,
+    };
+  }
+
+  return { cycle, tap, resolveIntent, perform };
 }
 
 export function useCabinInteractions(location: CabinLocation) {

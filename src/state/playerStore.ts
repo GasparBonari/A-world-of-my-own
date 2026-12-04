@@ -4,7 +4,7 @@ export type PlayerState = {
   position: { x: number; y: number; z: number };
   velocity: { x: number; z: number };
   facing: number;
-  state: "idle" | "walk" | "run";
+  state: "idle" | "walk" | "run" | "interact" | "sit" | "type" | "stand";
 };
 
 export const usePlayerStore = create<PlayerState>(() => ({

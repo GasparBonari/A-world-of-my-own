@@ -9,8 +9,9 @@ import { cabinCameraBounds } from "../assets/cabinCameraBounds";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { readModelColliders } from "../assets/modelColliders";
 import { parseNodeName } from "../assets/nodeNames";
-import { readInteractable, type Interactable } from "../interaction/modelInteractions";
+import { readInteractable, readSeat, type Interactable } from "../interaction/modelInteractions";
 import { cabin, cabinPropModels } from "../layout/world";
+import type { Seat } from "../player/action";
 import {
   worldFadeAttribute, worldFadeDiscard, worldFadeThreshold, worldFadeVarying, worldFadeVertex,
 } from "../materials/worldMaterial.glsl";
@@ -65,8 +66,12 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
     colliders.push(...readModelColliders(prop));
     collect(prop, "");
   }
+  const seatModels = new Set<string>(Object.values(cabin.seats));
+  const seats = new Map<string, Seat>();
   const furnitureColliders = cabin.furnishings.flatMap(({ model, at, yaw, wall }) => {
     const prop = createProp(model, [x + at[0], y + at[1], z + at[2]], yaw);
+    const seat = seatModels.has(model) ? readSeat(prop) : undefined;
+    if (seat) seats.set(model, seat);
     const footprints = readModelColliders(prop);
     if (!wall && footprints.length) interiorBuildings.push(new Box3().setFromObject(prop, true));
     const item = readInteractable(prop, cabin.interactions);
@@ -74,6 +79,12 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
     collect(prop, wall ? `wall_${wall}` : "", item);
     return footprints;
   });
+  for (const item of interactables) {
+    const seatModel = Object.hasOwn(cabin.seats, item.id) ? cabin.seats[item.id as keyof typeof cabin.seats] : undefined;
+    if (!seatModel) continue;
+    item.seat = seats.get(seatModel);
+    if (!item.seat) throw new Error(`The ${seatModel} model needs spawn_seat and spawn_seat_stand for ${item.id}.`);
+  }
 
   function marker(name: string) {
     const node = model.getObjectByName(name);

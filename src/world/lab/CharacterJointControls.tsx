@@ -22,6 +22,9 @@ export function CharacterJointControls({ pose, mode, onChange, onModeChange }: {
         <option value="idle">Idle</option>
         <option value="walk">Walk</option>
         <option value="run">Run</option>
+        <option value="interact">Interact</option>
+        <option value="sit">Sit</option>
+        <option value="type">Type</option>
       </select>
       {mode === "joint" && (
         <>

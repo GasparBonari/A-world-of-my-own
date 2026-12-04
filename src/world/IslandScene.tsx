@@ -111,7 +111,8 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Beach gear={locations.beach.gear} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
-        reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent} />
+        reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}
+        perform={interactions.perform} />
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
         distance={overview ? 350 : undefined}

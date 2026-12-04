@@ -8,8 +8,16 @@ import type { WorldInput } from "../engine/input";
 import type { InputIntent } from "../engine/inputIntent";
 import { createCharacter } from "./character";
 import { createPlayerState, stepPlayer, type PlayerSpawn, type PlayerWorld } from "./controller";
-import { poseFrameAt, samplePose } from "./poseSampler";
+import { mixPoses, poseFrameAt, samplePose, type CharacterPose } from "./poseSampler";
 import { characterPoses } from "./poses";
+
+// Clip changes ease over two 12 fps frames instead of cutting between poses.
+const blendFrames = 2;
+
+function clipFor(state: PlayerState["state"]) {
+  // Standing up plays the sit clip backwards.
+  return state === "stand" ? characterPoses.sit : characterPoses[state];
+}
 
 type PlayerProps = {
   scene: Object3D;
@@ -20,21 +28,24 @@ type PlayerProps = {
   input: RefObject<WorldInput | null>;
   onInput?: (intent: InputIntent) => void;
   resolveIntent?: (player: PlayerState, intent: InputIntent, blocked: boolean, delta: number) => InputIntent;
+  /** A scripted action (sitting, reaching) that replaces the controller while it returns a state. */
+  perform?: (player: PlayerState, delta: number, reducedMotion: boolean) => PlayerState | null;
 };
 
-export function Player({ scene, material, spawn, world, reducedMotion, input, onInput, resolveIntent }: PlayerProps) {
+export function Player({ scene, material, spawn, world, reducedMotion, input, onInput, resolveIntent, perform }: PlayerProps) {
   const character = useMemo(() => createCharacter(scene, material), [scene, material]);
   const forward = useMemo(() => new Vector3(), []);
   const group = useRef<Group>(null);
-  const playback = useRef({ elapsed: 0, frame: -1 });
+  const playback = useRef<{ elapsed: number; key: number; from: CharacterPose | null; pose: CharacterPose | null }>(
+    { elapsed: 0, key: -1, from: null, pose: null });
 
   useLayoutEffect(() => {
-    playback.current = { elapsed: 0, frame: -1 };
+    playback.current = { elapsed: 0, key: -1, from: null, pose: null };
     usePlayerStore.setState(createPlayerState(spawn), true);
   }, [spawn]);
 
   useLayoutEffect(() => {
-    playback.current.frame = -1;
+    playback.current.key = -1;
     return () => {
       character.mesh.geometry.dispose();
       character.mesh.skeleton.dispose();
@@ -48,9 +59,9 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
     const reduceMotion = reducedMotion();
     const intent = resolveIntent?.(previous, raw, input.current.blocked(), delta) ?? raw;
     const stopped = previous.state === "idle" && !previous.velocity.x && !previous.velocity.z;
-    const player = input.current.blocked()
+    const player = perform?.(previous, delta, reduceMotion) ?? (input.current.blocked()
       ? stopped ? previous : createPlayerState(previous)
-      : stepPlayer(previous, intent, world, delta, reduceMotion);
+      : stepPlayer(previous, intent, world, delta, reduceMotion));
     if (player !== previous) usePlayerStore.setState(player, true);
     group.current.position.set(player.position.x, player.position.y, player.position.z);
     group.current.rotation.y = player.facing;
@@ -59,15 +70,24 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
     const clock = playback.current;
     if (player.state !== previous.state) {
       clock.elapsed = 0;
-      clock.frame = -1;
+      clock.key = -1;
+      clock.from = reduceMotion ? null : clock.pose;
     } else {
-      clock.elapsed = reduceMotion && player.state === "idle" ? 0 : clock.elapsed + delta;
+      const held = player.state === "idle" || player.state === "type";
+      clock.elapsed = reduceMotion && held ? 0 : clock.elapsed + delta;
     }
-    const clip = characterPoses[player.state];
-    const frame = poseFrameAt(clock.elapsed) % clip.duration;
-    if (frame === clock.frame) return;
-    clock.frame = frame;
-    character.setPose(samplePose(clip, frame));
+    const clip = clipFor(player.state);
+    const tick = poseFrameAt(clock.elapsed);
+    const frame = clip.once ? Math.min(tick, clip.duration - 1) : tick % clip.duration;
+    const blending = clock.from ? Math.min(tick, blendFrames) : blendFrames;
+    const key = frame * (blendFrames + 1) + blending;
+    if (key === clock.key) return;
+    clock.key = key;
+    const target = samplePose(clip, player.state === "stand" ? clip.duration - 1 - frame : frame);
+    const pose = clock.from ? mixPoses(clock.from, target, (blending + 1) / (blendFrames + 1)) : target;
+    if (blending === blendFrames) clock.from = null;
+    clock.pose = pose;
+    character.setPose(pose);
   }, -3);
 
   return (

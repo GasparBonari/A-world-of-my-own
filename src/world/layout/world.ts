@@ -28,6 +28,8 @@ export const cabin = {
     phone: "contact",
     photo_frames: "about",
   } satisfies Record<string, SectionId>,
+  // Interactables used from a seat: the player sits on that furnishing's `spawn_seat` and types.
+  seats: { computer: "chair" } satisfies Partial<Record<string, string>>,
   decorations: [
     { model: "meadow_flowers", x: 17.45, z: 54.95, yaw: 0.6 },
     { model: "meadow_flowers", x: 20.25, z: 57.42, yaw: 1.8 },

@@ -506,7 +506,7 @@ on top until the owner approves it (1.8).
   - Accept: every section opens in-world by keyboard, mouse and touch. Tab
     cycles nearby items. Input is suspended while a panel is open.
 
-- [ ] **5.4 Interaction poses**
+- [x] **5.4 Interaction poses**
   - Files: `src/world/player/poses/{interact,sit,type}.ts`
   - Do: opening the computer walks to the chair, sits and types. Other objects
     play `interact`.
@@ -617,3 +617,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 5.2b grew the cabin to 11 × 8 m with nine log courses and twice the floor area. The furniture is grouped into workstation, lounge and stove zones, with open floor for later pieces. The porch, steps and trail stay in place. On narrow screens the interior frame keeps the player in view. Reviewed four diorama views, indoor explore and a 390 × 844 phone. The building uses 3,720 of its 4,000 triangles (D51).
 - 2026-12-04 — 5.2b kept the bottom log course of cut walls and turned the porch boards along the front wall, so the threshold between porch and interior stays readable while walls are faded (D52).
 - 2026-12-04 — 5.3 connected the six cabin objects to portfolio panels, with a nearby prompt, Tab selection and collision-aware click or tap to walk. Verified keyboard, mouse and touch, and checked that a panel blocks world input. The widest Medium island view measured 57 draws and 149,026 triangles (D53).
+- 2026-12-04 — 5.4 added the interact, sit and type poses with a two-frame blend between clips. The computer walks to the chair, hops on and types before Projects opens, and moving stands the player up. Other objects turn and reach, opening on the touch. Reduced motion cuts to each result. Reviewed frame-stepped captures in the cabin (D54).

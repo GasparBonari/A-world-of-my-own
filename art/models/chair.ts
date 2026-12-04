@@ -1,4 +1,4 @@
-import { box, colliderBox, merge, model, paint, tile } from "../lib/mw";
+import { box, colliderBox, merge, model, paint, spawn, tile } from "../lib/mw";
 
 export function build() {
   const root = model("chair");
@@ -24,5 +24,9 @@ export function build() {
   box(root, "lower_stretcher", { at: [0, 0.22, -0.31], size: [0.64, 0.14, 0.15], color: "wood_2" });
   merge(root, "chair_joinery", root.children);
   colliderBox(root, { at: [0, 0, -0.06], size: [0.84, 0.97] });
+  // The sitter's feet rest on the floor anchor; the sit pose lifts the hips onto the 0.78 m seat.
+  spawn(root, "seat", { at: [0, 0, -0.04], facingDeg: 0 });
+  // Beside the seat and slightly back, clear of the chair and a desk in front of it.
+  spawn(root, "seat_stand", { at: [-0.8, 0, -0.3], facingDeg: 0 });
   return root;
 }
