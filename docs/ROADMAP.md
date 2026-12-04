@@ -520,7 +520,7 @@ on top until the owner approves it (1.8).
     teleports or auto-walks per ARCHITECTURE → Camera.
   - Accept: works from anywhere on the island. Instant with reduced motion.
 
-- [ ] **5.6 Occlusion silhouette**
+- [x] **5.6 Occlusion silhouette**
   - Accept: the player is always visible as a dithered silhouette behind
     trees and buildings, with no artefacts.
 
@@ -619,3 +619,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 5.3 connected the six cabin objects to portfolio panels, with a nearby prompt, Tab selection and collision-aware click or tap to walk. Verified keyboard, mouse and touch, and checked that a panel blocks world input. The widest Medium island view measured 57 draws and 149,026 triangles (D53).
 - 2026-12-04 — 5.4 added the interact, sit and type poses with a two-frame blend between clips. The computer walks to the chair, hops on and types before Projects opens, and moving stands the player up. Other objects turn and reach, opening on the touch. Reduced motion cuts to each result. Reviewed frame-stepped captures in the cabin (D54).
 - 2026-12-04 — 5.5 connected the menu to all six cabin objects. Panels open immediately while the camera travels in diorama, and closing restores Explore when it was active. Verified the beach jump, a walk up the porch steps, keyboard, mouse, touch and instant arrivals with reduced motion (D55).
+- 2026-12-04 — 5.6 added a depth-tested dithered player silhouette in both cameras and on all tiers. Reviewed full roof and tree occlusion and partial doorway occlusion. Wide Medium island views measured 58 draws and 150,218 triangles (D56).

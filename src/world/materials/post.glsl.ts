@@ -1,6 +1,8 @@
 export const normalLightOutput = /* glsl */ `layout(location = 1) out vec4 worldNormalLight;`;
 export const skipOutlineOutput = /* glsl */ `worldNormalLight = vec4(0.0);`;
 
+const development = process.env.NODE_ENV === "development";
+
 export const postFragmentShader = /* glsl */ `
   precision highp sampler3D;
 
@@ -12,6 +14,9 @@ export const postFragmentShader = /* glsl */ `
   uniform vec2 outlineUv;
   uniform vec2 highlightUv;
   uniform mat4 projectionInverse;
+  #ifdef PLAYER_SILHOUETTE
+    uniform sampler2D playerDepth;
+  #endif
   #ifdef BLOOM
     uniform sampler2D bloomTexture;
     uniform float bloomStrength;
@@ -21,11 +26,11 @@ export const postFragmentShader = /* glsl */ `
     uniform float gradeWarmth;
     uniform vec2 warmUv;
   #endif
-  #ifdef LAB_SKY
+  ${development ? /* glsl */ `#ifdef LAB_SKY
     uniform bool skyEnabled;
     uniform vec3 skyUp;
     uniform vec2 skySwatches[4];
-  #endif
+  #endif` : ""}
   out vec4 postColor;
 
   const ivec2 neighbors[4] = ivec2[4](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1));
@@ -100,7 +105,7 @@ export const postFragmentShader = /* glsl */ `
   void main() {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     vec4 color = addOutlines(pixel, readSceneColor(pixel));
-    #ifdef LAB_SKY
+    ${development ? /* glsl */ `#ifdef LAB_SKY
       if (skyEnabled && color.a == 0.0) {
         ivec2 size = textureSize(sceneColor, 0);
         vec3 ray = normalize(viewPosition(pixel, 1.0, size));
@@ -110,7 +115,7 @@ export const postFragmentShader = /* glsl */ `
         vec3 upper = texture(atlas, skySwatches[band + 1]).rgb;
         color = vec4(mix(lower, upper, shade - float(band)), 1.0);
       }
-    #endif
+    #endif` : ""}
 
     #ifdef BLOOM
       vec3 glow = texture(bloomTexture, (vec2(pixel) + 0.5) / vec2(textureSize(sceneColor, 0))).rgb * bloomStrength;
@@ -118,6 +123,18 @@ export const postFragmentShader = /* glsl */ `
       vec3 premultiplied = color.rgb * color.a + glow;
       color.a = max(color.a, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0));
       color.rgb = premultiplied / max(color.a, 1.0 / 255.0);
+    #endif
+
+    #ifdef PLAYER_SILHOUETTE
+      // Stagger the checker pattern so it spans both halves of a fading cutaway's Bayer pattern.
+      if (((pixel.x ^ pixel.y ^ (pixel.y >> 1)) & 1) == 0) {
+        float player = texelFetch(playerDepth, pixel, 0).r;
+        float scene = texelFetch(sceneDepth, pixel, 0).r;
+        // Allow for depth quantisation across the two raster passes.
+        if (player < 1.0 && player > scene + 0.00000024) {
+          color.rgb = mix(color.rgb, texture(atlas, highlightUv).rgb, 0.8);
+        }
+      }
     #endif
 
     float lutSize = float(textureSize(colorLut, 0).x);

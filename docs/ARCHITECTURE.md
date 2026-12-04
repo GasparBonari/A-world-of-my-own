@@ -364,10 +364,12 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
      keep desired − snapped as the remainder in buffer pixels (−0.5 ≤ r < 0.5).
 3. Render the scene into the low-res target (colour + depth, with normals and light in a second
    attachment per D11 and D31; alpha 1 flags emissive pixels).
+3a. In playable scenes, draw the posed player alone into a second depth texture at the same
+    resolution, using the same camera (D56).
 3b. Glow (medium/high): extract emissive pixels into a half-float target at device/6, then
    blur it with two separable 9-tap passes (the second spread ×2).
-4. Post pass at low res: outlines → add glow × preset.glow on medium/high → colour grade
-   (3D LUT, then preset saturation and warmth).
+4. Post pass at low res: outlines → add glow × preset.glow on medium/high → player occlusion
+   silhouette → colour grade (3D LUT, then preset saturation and warmth).
 5. Center the scaled buffer, shift it by −remainder·s (0 for perspective),
    then round its origin to the nearest device pixel. Blit with nearest
    filtering at scale s, cropping the margin at the canvas edges.
@@ -580,9 +582,12 @@ follow the LUT.
 Scene pixels and the final blit use nearest sampling. The LUT interpolates
 between colour samples.
 
-**Occlusion.** When the player is hidden behind geometry, a dithered
-silhouette is drawn (second player draw with `depthFunc = GreaterDepth`).
-Buildings the player is inside fade their `cut_*` parts.
+**Occlusion.** The post pass compares the nearest posed player depth to the
+resolved scene depth per pixel. Where a surface is closer than the player,
+a staggered checker pattern blends `paper_3` into the scene before grading.
+The shader reads the depth left by the existing `cut_*` and foliage fades,
+so the silhouette follows actual coverage through the doorway and canopy.
+The effect runs in both camera modes and on all tiers.
 
 ## Lighting & time of day (`world/environment`)
 
@@ -1043,6 +1048,24 @@ and 132,022 triangles. The two deferred production world scripts total
 249,852 bytes with gzip level 9. The generated atlas, models and exported
 fonts total 672,037 bytes.
 
+Player occlusion (5.6), 1280 × 720 Medium, including shadows and post processing:
+
+| View | Draw calls | Triangles |
+|---|---:|---:|
+| Wide island, each dimetric view | 58 | 150,218 |
+| Explore across the island from the beach | 36 | 102,216 |
+| Explore orbit near the cabin-side tree (separate maxima) | 44 | 144,116 |
+| Cabin approach, fully occluded by the roof | 35 | 132,966 |
+| Behind the cabin-side tree | 36 | 135,942 |
+| Cabin doorway, partly occluded in Explore | 36 | 137,094 |
+| Lab diorama, all fixed views | 53 | 38,878 |
+
+The silhouette adds one draw of the existing 1,192-triangle player. The
+low-tier diorama uses 48 draws and 38,868 triangles. Deferred production
+world scripts total 249,957 bytes with gzip level 9. Generated assets and
+exported fonts total 672,037 bytes. Chromium on Intel Iris Xe sustained
+60 FPS in the sampled fixed Medium views and both Low phone-size previews.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1074,6 +1097,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D56 | **Compare scene depth with the nearest posed player depth.** Draw the live skinned mesh once into a separate low-resolution depth target and composite the silhouette in the existing post pass. Compile the diorama lab's placeholder sky shader and uniforms only in development. | The nearest player surface prevents hidden limbs from drawing through the visible character. Opaque, wind-swayed and fading geometry all use their rasterised coverage, and the extra draw and production bundle stay within budget. |
 | D55 | **Use object anchors for menu travel.** A home menu click opens the panel immediately. When the island is ready, the camera flies to the matching `ix_*` anchor and the player travels to the authored stand point. Section panels temporarily use diorama and restore the active camera on close. The development preview's camera and render settings are stripped from the production canvas. | The menu stays usable during loading and in Lite mode. Existing anchors, floor data and collision checks guide the trip. The preview code stays out of the deferred world budget. |
 | D54 | **Play the interaction pose before opening its panel.** The panel opens on the reach's touch frame, or three typing frames after sitting, about 0.4–0.9 s after arrival. The seated player stays at the desk after the panel closes. Seats are `spawn_seat` and `spawn_seat_stand` anchors on the furnishing, bound to interactables by the layout's `seats` map. The chibi hops onto the 0.78 m chair, and the sit pose is tuned to that seat height. | The panel is a near-fullscreen modal, so a pose played behind it would never be seen. Reusing the `spawn_` prefix needs no validator or parser change. |
 | D53 | **Pick cabin furniture in the merged mesh and search the cabin floor only when a straight approach is blocked.** Use the transformed anchors for proximity and the furniture bounds for the HTML prompt. | The open door and lounge furniture can block direct approaches. Reusing the cabin geometry and colliders keeps the walk predictable with zero extra render passes. |

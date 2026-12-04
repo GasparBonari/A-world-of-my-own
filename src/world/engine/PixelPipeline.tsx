@@ -3,8 +3,8 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import {
-  Camera, DepthTexture, GLSL3, HalfFloatType, LinearFilter, Matrix4, Mesh, NearestFilter, NoBlending, NoColorSpace,
-  OrthographicCamera, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3,
+  Camera, DepthTexture, GLSL3, HalfFloatType, LinearFilter, Matrix4, Mesh, MeshDepthMaterial, NearestFilter, NoBlending, NoColorSpace,
+  OrthographicCamera, PerspectiveCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3,
   WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { useWorldStore } from "../../state/worldStore";
@@ -30,12 +30,12 @@ type PassOptions = {
 };
 
 function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve }: PassOptions) {
-  const colorOptions = {
+  const pixelTexture = {
     minFilter: NearestFilter,
     magFilter: NearestFilter,
     generateMipmaps: false,
-    colorSpace: SRGBColorSpace,
   };
+  const colorOptions = { ...pixelTexture, colorSpace: SRGBColorSpace };
   const depth = new DepthTexture(1, 1);
   const target = new WebGLRenderTarget(1, 1, {
     ...colorOptions,
@@ -44,6 +44,11 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
   });
   const normalLight = target.textures[1];
   normalLight.colorSpace = NoColorSpace;
+  const playerDepth = cameraDissolve ? new DepthTexture(1, 1) : null;
+  const playerTarget = playerDepth && new WebGLRenderTarget(1, 1, {
+    ...pixelTexture, format: RedFormat, depthTexture: playerDepth,
+  });
+  const depthMaterial = playerTarget && new MeshDepthMaterial({ colorWrite: false });
 
   const postOptions = { ...colorOptions, depthBuffer: false };
   let postTarget = new WebGLRenderTarget(1, 1, postOptions);
@@ -56,21 +61,24 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
   const postUniforms = {
     sceneColor: { value: target.texture },
     sceneDepth: { value: depth },
+    playerDepth: { value: playerDepth },
     sceneNormalLight: { value: normalLight },
     atlas: { value: atlas.texture },
     colorLut: { value: lut },
     outlineUv: { value: atlasSampleUv(atlas, "outline_0") },
     highlightUv: { value: atlasSampleUv(atlas, "paper_3") },
     projectionInverse: { value: new Matrix4() },
-    skyEnabled: { value: false },
-    skyUp: { value: new Vector3() },
-    skySwatches: { value: labSky ? preset.sky.bands.map((swatch) => atlasSampleUv(atlas, swatch)) : [] },
     bloomTexture: { value: target.texture },
     bloomStrength: { value: preset.glow },
     gradeSaturation: { value: preset.saturation },
     gradeWarmth: { value: preset.warmth },
     warmUv: { value: atlasSampleUv(atlas, "emissive_3") },
   };
+  const skyUniforms = process.env.NODE_ENV === "development" && labSky ? {
+    skyEnabled: { value: false },
+    skyUp: { value: new Vector3() },
+    skySwatches: { value: preset.sky.bands.map((swatch) => atlasSampleUv(atlas, swatch)) },
+  } : undefined;
   const bloom = glow && preset.glow > 0 ? createBloom(target) : null;
   if (bloom) postUniforms.bloomTexture.value = bloom.output;
   const graded = preset.saturation !== 1 || preset.warmth !== 0;
@@ -95,11 +103,12 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
     ...fullscreenOptions,
     glslVersion: GLSL3,
     defines: {
-      ...(labSky ? { LAB_SKY: 1 } : {}),
+      ...(skyUniforms ? { LAB_SKY: 1 } : {}),
       ...(bloom ? { BLOOM: 1 } : {}),
       ...(graded ? { GRADE_ADJUST: 1 } : {}),
+      ...(playerDepth ? { PLAYER_SILHOUETTE: 1 } : {}),
     },
-    uniforms: postUniforms,
+    uniforms: { ...postUniforms, ...skyUniforms },
     fragmentShader: postFragmentShader,
   });
   const blitMaterial = new ShaderMaterial({
@@ -144,9 +153,26 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
       postUniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);
       gl.setRenderTarget(target);
       gl.render(world, camera);
-      if (labSky) {
-        postUniforms.skyEnabled.value = camera instanceof PerspectiveCamera;
-        if (postUniforms.skyEnabled.value) postUniforms.skyUp.value.setFromMatrixColumn(camera.matrixWorldInverse, 1);
+      if (playerTarget && depthMaterial) {
+        const player = world.getObjectByName("player")?.getObjectByName("character");
+        playerTarget.setSize(target.width, target.height);
+        gl.setRenderTarget(playerTarget);
+        if (player instanceof Mesh) {
+          // Use the nearest posed surface so overlapping limbs never occlude themselves.
+          const material = player.material;
+          player.material = depthMaterial;
+          try {
+            gl.render(player, camera);
+          } finally {
+            player.material = material;
+          }
+        } else {
+          gl.clearDepth();
+        }
+      }
+      if (skyUniforms) {
+        skyUniforms.skyEnabled.value = camera instanceof PerspectiveCamera;
+        if (skyUniforms.skyEnabled.value) skyUniforms.skyUp.value.setFromMatrixColumn(camera.matrixWorldInverse, 1);
       }
       bloom?.render(gl, quad, scene, fullscreenCamera);
       postTarget.setSize(target.width, target.height);
@@ -166,6 +192,8 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
       spareTarget?.dispose();
       postTarget.dispose();
       target.dispose();
+      playerTarget?.dispose();
+      depthMaterial?.dispose();
     },
   };
 }

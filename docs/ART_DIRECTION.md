@@ -290,6 +290,9 @@ flower patches and terracotta planters mark the cabin approach on the plateau.
 - Inner creases (roof ridges, table edges) get a 1 px **lighter** highlight
   on the lit side, shifted 14% toward `paper_3`.
 - The character always has a full outer outline so it reads on any background.
+- Behind scenery, the hidden part of the character shows through in a
+  staggered, one-buffer-pixel `paper_3` dither. The visible parts keep their
+  ordinary shading and outlines.
 
 ## Shape language
 
