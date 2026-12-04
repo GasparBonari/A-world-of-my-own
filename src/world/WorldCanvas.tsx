@@ -1,15 +1,22 @@
 "use client";
 
 import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
-import { lazy, Suspense, useLayoutEffect, useMemo } from "react";
+import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useSettingsStore } from "../state/settingsStore";
 import { useWorldStore } from "../state/worldStore";
 import { dimetric, yawForView } from "./engine/cameraPresets";
+import type { InputIntent } from "./engine/inputIntent";
+import { IslandCanvas } from "./engine/IslandCanvas";
 import { PixelPipeline } from "./engine/PixelPipeline";
+import { IslandScene } from "./IslandScene";
+import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import type { LabOptions } from "./WorldMount";
 
 const LabScene = process.env.NODE_ENV === "development"
   ? lazy(() => import("./lab/LabScene").then((module) => ({ default: module.LabScene })))
+  : null;
+const DebugOverlay = process.env.NODE_ENV === "development"
+  ? lazy(() => import("./lab/DebugOverlay").then((module) => ({ default: module.DebugOverlay })))
   : null;
 
 const yaw = yawForView(0);
@@ -45,7 +52,6 @@ function FirstFrame() {
       window.__mwReady = true;
       useWorldStore.setState({ status: "ready", progress: 100 });
     });
-    // The demand-rendered home has no scene objects to invalidate after the atlas loads.
     invalidate();
     return unsubscribe;
   }, [gl, invalidate]);
@@ -54,8 +60,9 @@ function FirstFrame() {
 }
 
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
-  const perspective = lab?.perspective && !lab.diorama;
-  const orthographicOptions = lab?.terrain ? terrainOrthographicCamera : dioramaCamera;
+  const island = !lab || Boolean(lab.island);
+  const perspective = lab?.perspective && !lab.diorama && !island;
+  const orthographicOptions = lab?.terrain || lab?.island?.overview ? terrainOrthographicCamera : dioramaCamera;
   const perspectiveOptions = lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
   const reducedMotion = useMemo(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -64,36 +71,46 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
     };
   }, []);
+  const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
+  const reportInput = useCallback((intent: InputIntent) => inputReadout.current?.(intent), []);
+
+  const SceneCanvas = process.env.NODE_ENV === "development" && lab ? Canvas : IslandCanvas;
 
   return (
-    <Canvas
+    <SceneCanvas
       key={perspective ? "perspective" : "orthographic"}
       aria-hidden="true"
       orthographic={!perspective}
       flat
-      shadows={lab ? "basic" : false}
+      shadows="basic"
       camera={perspective ? perspectiveOptions : orthographicOptions}
       gl={{ antialias: false }}
       dpr={[0, Infinity]}
-      frameloop={lab ? "always" : "demand"}
     >
-      <Suspense fallback={null}>
-        <PixelPipeline
-          scaleOverride={lab?.scaleOverride}
-          cameraReducedMotion={lab?.diorama ? reducedMotion : undefined}
-          quality={lab?.quality}
-          grade={lab?.grade}
-          labSky={lab?.diorama || Boolean(lab?.terrain)}
-          orthographicFit={lab?.terrain?.overview ? [400, 225] : undefined}
-        />
-        {lab && LabScene ? (
-          <LabScene {...lab} reducedMotion={reducedMotion}>
-            <FirstFrame />
-          </LabScene>
-        ) : (
-          <FirstFrame />
-        )}
-      </Suspense>
-    </Canvas>
+      <WorldErrorBoundary>
+        <Suspense fallback={null}>
+          <PixelPipeline
+            scaleOverride={lab?.scaleOverride}
+            cameraReducedMotion={island || lab?.diorama ? reducedMotion : undefined}
+            quality={lab?.quality}
+            grade={lab?.grade}
+            labSky={island || lab?.diorama || Boolean(lab?.terrain)}
+            orthographicFit={lab?.island?.overview ? [365, 205] : lab?.terrain?.overview ? [400, 225] : undefined}
+          />
+          {island ? (
+            <>
+              <IslandScene quality={lab?.quality ?? "medium"} reducedMotion={reducedMotion}
+                {...lab?.island} onInput={lab?.inputPreview ? reportInput : undefined} />
+              {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
+              <FirstFrame />
+            </>
+          ) : lab && LabScene && (
+            <LabScene {...lab} reducedMotion={reducedMotion}>
+              <FirstFrame />
+            </LabScene>
+          )}
+        </Suspense>
+      </WorldErrorBoundary>
+    </SceneCanvas>
   );
 }

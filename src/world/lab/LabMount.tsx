@@ -29,10 +29,12 @@ function WorldLab({
   const model = searchParams.get("model") ?? "bench";
   const scene = searchParams.get("scene");
   const diorama = scene === "diorama";
+  const island = scene === "island";
+  const playable = diorama || island;
   const terrain = scene === "terrain";
-  const inputPreview = diorama && searchParams.get("input") === "1";
+  const inputPreview = playable && searchParams.get("input") === "1";
   const ready = useWorldStore((state) => state.status === "ready");
-  const characterPreview = !diorama && !terrain && model === "character";
+  const characterPreview = !playable && !terrain && model === "character";
   const [jointPose, setJointPose] = useState(() => readCharacterJointPose(searchParams));
   const [selectedPose, setSelectedPose] = useState<CharacterPoseName | "joint">();
   const requestedPose = searchParams.get("pose");
@@ -56,7 +58,7 @@ function WorldLab({
   }, [viewFromUrl]);
 
   useLayoutEffect(() => {
-    if (!diorama) return;
+    if (!playable) return;
     const preference = useSettingsStore.getState().preferredCamera;
     useWorldStore.setState({
       view: viewFromUrl,
@@ -68,7 +70,7 @@ function WorldLab({
       useWorldStore.getState().setCameraMode("diorama");
       useWorldStore.setState({ zoomAvailable: false });
     };
-  }, [camera, diorama, perspective, viewFromUrl, zoomFromUrl]);
+  }, [camera, playable, perspective, viewFromUrl, zoomFromUrl]);
 
   useEffect(() => {
     if (!characterPreview) return;
@@ -85,15 +87,16 @@ function WorldLab({
     return () => window.removeEventListener("keydown", keyDown);
   }, [characterPreview, rotate]);
 
-  if (!diorama && !terrain && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
+  if (!playable && !terrain && !/^[a-z0-9_]+$/.test(model)) return <p>Invalid model name.</p>;
 
   return (
     <>
       <WorldMount
-        key={diorama || terrain ? `scene:${scene}` : model}
+        key={playable || terrain ? `scene:${scene}` : model}
         lab={{
           model,
           diorama,
+          island: island ? { overview: searchParams.get("overview") === "1", atCabin: searchParams.get("at") === "cabin" } : undefined,
           terrain: terrain ? { overview: zoomFromUrl, shore: searchParams.get("shore") === "1" } : undefined,
           view: view ?? viewFromUrl,
           grid: searchParams.get("grid") === "1",
@@ -128,13 +131,13 @@ function WorldLab({
           onModeChange={setSelectedPose}
         />
       )}
-      {(characterPreview || (diorama && ready)) && (
+      {(characterPreview || (playable && ready)) && (
         <div
-          className={diorama ? `${styles.camera} ${styles.dioramaCamera}` : styles.camera}
+          className={playable ? `${styles.camera} ${styles.dioramaCamera}` : styles.camera}
           role="group"
           aria-label="Lab camera"
         >
-          {diorama ? cameraControls : (
+          {playable ? cameraControls : (
             <>
               <button type="button" onClick={() => rotate(-1)}>Rotate left (Q)</button>
               <button type="button" onClick={() => rotate(1)}>Rotate right (E)</button>
@@ -142,7 +145,7 @@ function WorldLab({
           )}
         </div>
       )}
-      {diorama && ready && <div className={styles.inputTouchControls}>{touchControls}</div>}
+      {playable && ready && <div className={styles.inputTouchControls}>{touchControls}</div>}
     </>
   );
 }

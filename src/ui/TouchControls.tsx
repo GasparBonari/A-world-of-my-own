@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, type PointerEvent } from "react";
 import { useInputStore } from "../state/inputStore";
 import styles from "./TouchControls.module.css";
 
-export function TouchControls() {
+export function TouchControls({ showInteract = true }: { showInteract?: boolean }) {
   const pointer = useRef<number | null>(null);
   const thumb = useRef<HTMLSpanElement>(null);
   const running = useInputStore((state) => state.touchRun);
@@ -73,9 +73,11 @@ export function TouchControls() {
         }))}>
           Run
         </button>
-        <button type="button" onClick={() => useInputStore.setState({ touchInteract: true })}>
-          Interact
-        </button>
+        {showInteract && (
+          <button type="button" onClick={() => useInputStore.setState({ touchInteract: true })}>
+            Interact
+          </button>
+        )}
       </div>
     </div>
   );

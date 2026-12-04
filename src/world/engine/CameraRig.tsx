@@ -13,12 +13,12 @@ type CameraRigProps = {
   focus: Vector3;
   framingOffset: Vector3;
   panOffset: Vector3;
+  distance?: number;
   reducedMotion: () => boolean;
   explore: ExploreRigOptions;
 };
 
 const elevation = dimetric.elevationDeg * Math.PI / 180;
-const distance = 33;
 const spinDuration = 0.35;
 
 export function CameraRig({ explore, ...diorama }: CameraRigProps) {
@@ -41,7 +41,7 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   );
 }
 
-function DioramaRig({ camera, focus, framingOffset, panOffset, reducedMotion }:
+function DioramaRig({ camera, focus, framingOffset, panOffset, reducedMotion, distance = 33 }:
   Omit<CameraRigProps, "explore"> & { camera: Camera }) {
   const tracked = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => new Vector3(), []);

@@ -74,6 +74,7 @@ art/                                     ✅ asset SOURCES (not served)
   models/*.ts                            ✅ one generator per model (or model family)
     character.ts                         ✅ segmented exploration character
     grass_tuft.ts                        ✅ closed, folded grass blades
+    beach_gear.ts                        ✅ two surfboards and a low beach chair
   models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
   vendor/<pack>/                         🔲 third-party sources (raw/ git-ignored when not redistributable)
@@ -91,17 +92,17 @@ public/
 src/
   app/
     layout.tsx  globals.css              ✅ fonts, tokens, metadata
-    page.tsx  HomePage.module.css        ✅ "/" placeholder hero and <WorldMount/>
+    page.tsx  HomePage.module.css        ✅ "/" placeholder hero, island input controls and <WorldMount/>
                                         🔲 <Menu/>, panel host
     about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
-    lab/page.dev.tsx                      ✅ dev-only model, diorama, heightmap and terrain previews (404 in production)
+    lab/page.dev.tsx                      ✅ dev-only model, diorama, heightmap, terrain and playable island previews (404 in production)
     sitemap.ts  robots.ts                🔲
   content/                               🔲 typed data only, imports nothing from world/ui/games
     types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
     sections.ts                          🔲 section ids, titles, routes (shared by menu, panels, world)
     content.test.ts                      🔲 schema + uniqueness checks
   ui/
-    TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and interact
+    TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
     sections/                            🔲 AboutSection, ProjectsSection, ProjectDetail… (used by pages AND panels)
     Menu  Panel  PanelHost  Hero  Prompt  Settings  Loader   🔲
@@ -111,11 +112,13 @@ src/
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts  interactionStore.ts      🔲
   world/
-    WorldMount.tsx  WorldMount.module.css ✅ WebGL2 detection, dynamic import, loading and fallback
+    WorldMount.tsx  WorldMount.module.css  WorldErrorBoundary.tsx
+                                         ✅ WebGL2 detection, dynamic import, loading and fallback
                                          🔲 lite mode
-    WorldCanvas.tsx                       ✅ <Canvas>, scene root
+    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root and playable island
                                          🔲 quality provider
     engine/
+      IslandCanvas.tsx                   ✅ R3F root with a small Three.js catalogue
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
                                          ✅ low-res target, snapping, post effects, nearest upscale
       cameraPresets.ts  cameraPresets.test.ts  ✅ dimetric preset and four view angles
@@ -141,13 +144,16 @@ src/
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
     assets/       loadModel.ts              ✅ assign the shared material to model instances
+                  useWorldModels.ts         ✅ load meshopt GLBs through the Three.js loader
                   mergeModelGeometry.ts     ✅ decode and merge static GLB geometry in model space
                   nodeNames.ts  nodeNames.test.ts  ✅ parse special model node names
                   modelColliders.ts  modelColliders.test.ts  ✅ read positioned collider nodes
-    props/        InstancedProps.tsx      ✅ scatter batches and quality density
+                  cabinCameraBounds.ts      ✅ cabin bounds with the porch and doorway open
+    props/        InstancedProps.tsx      ✅ scatter batches, quality density and explore occlusion fades
                   Prop.tsx               🔲
-    locations/    Cabin.tsx  Beach.tsx  …  🔲
-    layout/       world.ts               🔲 placement of locations, props, spawns (data)
+    locations/    Cabin.tsx  Beach.tsx    ✅ exterior location meshes and colliders
+                  cabinGround.ts         ✅ shared cabin deck and stair heights
+    layout/       world.ts  world.test.ts  ✅ locations, props, spawn and walkable layout verification
     player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
                   poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk and run at 12 fps
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement and pose playback
@@ -214,6 +220,12 @@ angles or `cam=persp` for a ground-level view from the beach. The wide view
 fits a 400 × 225 m camera-space frame on every tier and snaps to its buffer
 pixels. Add `shore=1` to frame the waterline in either camera. The Quality
 selector adjusts scatter density alongside the water detail and pixel scale.
+
+`/lab?scene=island` runs the same playable scene as `/` with the render
+overlay. Use `cam=ortho` or `cam=persp`, `view=0…3`, `zoom=out`, and the
+Quality selector. `overview=1` fits the full island in a 365 × 205 m
+orthographic frame for review. `at=cabin` starts the player on the porch
+approach, and `input=1` enables the input and position readout.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -546,7 +558,8 @@ Buildings the player is inside fade their `cut_*` parts.
   and slope in stepped bands (sand → grass → forest floor → rock → snow).
   Cliff tiles are projected along each steep face, with rows running downhill.
   At grazing angles and in the overview, tile averages keep detail below
-  screen resolution from aliasing. Paths share the terrain material in a
+  screen resolution from aliasing. The mesh omits triangles fully below
+  −0.15 m, under the lowest ocean swell. Paths share the terrain material in a
   separate draw. Their rounded strips are clipped together on a 0.5 m
   subdivision of the terrain triangles and lifted 0.012 m above the face.
 - **Scatter** (`scatter.ts`, pure + seeded): jittered cells and local noise
@@ -629,12 +642,17 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 
 ## World layout & locations (`world/layout`, `world/locations`)
 
-- `layout/world.ts` is data: locations `{ id, model, position, rotationY,
-  cameraAnchor, spawn, interactables: { [ixId]: SectionId | ActionId } }`,
-  plus scatter rules and free-standing props.
-- A location component loads its model(s), registers colliders, zones and
-  interactables from node names, merges static geometry and handles cutaway.
-  Cutaway parts stay separate meshes (not merged) so they can fade per view.
+- `layout/world.ts` places the cabin on its level plateau, the beach gear
+  beside the trail spawn and the authored foliage around both locations. A
+  short trail extension leads from the plateau junction to the porch steps.
+- `IslandScene` loads both locations, reads authored GLB colliders and
+  merges each exterior into one draw. Solid scatter footprints follow the
+  visible quality tier. The deck and stairs share ground sampling with the
+  lab diorama. Explore uses the cabin's doorway-aware camera bounds and
+  fades the scatter instances that cross the camera arm.
+- Later locations add camera anchors, zones and interactable mappings by id.
+  The cabin's cutaway parts get separate meshes when the interior is built
+  in 5.2 so they can fade per view.
 - **A new location = a model + a layout entry (+ a small component only if
   it has unique behaviour).** No engine changes.
 
@@ -808,6 +826,26 @@ with full scatter and ocean swell. The low, medium and high tiers use 268,
 487 and 702 placements respectively. Generated models and atlas files total
 291,620 bytes. The deferred production world scripts total 249.3 KB gzipped.
 
+Playable island (3.5), 1280 × 720, with shadows and post processing:
+
+| View | Tier | Draw calls | Triangles |
+|---|---|---:|---:|
+| Wide island, each of the four dimetric views | Medium | 57 | 145,106 |
+| Explore from the beach, looking inland | Medium | 43 | 124,574 |
+| Explore from the cabin approach, near and far camera | Medium | 45 | 139,722 |
+| Wide island | Low | 50 | 111,860 |
+| Explore from the beach | Low | 37 | 99,968 |
+| Wide island | High | 59 | 197,940 |
+| Explore from the beach | High | 45 | 169,916 |
+
+The terrain submits 24,447 triangles above the ocean cutoff, and the paths
+submit 8,194. The new beach gear uses 208 of its 1,500-triangle allowance.
+The generated assets and exported fonts total 545,996 bytes. The deferred
+production world scripts total about 241 KB gzipped. Chromium on Intel
+Iris Xe measured 60 fps in all sampled medium views and both low-tier phone
+viewport samples. A keyboard run from the beach trail to the north cliff rim
+took 36 seconds. Physical phone profiling is part of 6.2.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -864,6 +902,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D43 | **Run the island behind the home hero and share it with the lab.** Register the home scene's Three.js objects explicitly in an R3F root, load meshopt GLBs with the Three.js loader, and merge each static location before rendering. Omit submerged terrain below the deepest swell. | The world stays in the deferred bundle and within the geometry budget. The lab can measure the same scene from either camera, including a full-island frame. |
 | D42 | **Preview island vegetation in the terrain lab.** Share seeded placements across tiers and batch the tree variants by model and area. Apply the same root-anchored wind in the colour and shadow passes. | Quality changes preserve retained placements, spatial batches limit shadow submissions, and a single clock keeps visible tree sway aligned with cast shadows. |
 | D41 | **Preview the island ocean in the terrain lab.** Interpolate the height texture on the terrain's triangle split and smooth the slope channel across faces. | The same surface defines the waterline in every view. Smoothing the slope keeps the foam and outer breaker continuous across triangle edges. |
 | D40 | **Preview terrain in its own lab scene.** Terrain and trails share a WorldMaterial variant. Clip the union of the trail footprints on subdivisions of the terrain triangles. | The existing look spike stays available during island development. The trails follow the same faces at slopes and meet in one surface at junctions. |

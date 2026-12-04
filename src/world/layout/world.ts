@@ -1,0 +1,87 @@
+import type { Collider } from "../collision/colliders";
+import type { PlayerSpawn } from "../player/controller";
+import type { HeightField } from "../terrain/heightField";
+import { islandDef } from "../terrain/islandDef";
+import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
+import { withCabinGround } from "../locations/cabinGround";
+
+const [cabinZone] = islandDef.flattenZones;
+const [beachX, beachZ] = islandDef.beach.arrival;
+
+export const cabin = {
+  model: "cabin",
+  position: [cabinZone.center[0], cabinZone.height, cabinZone.center[1]],
+  decorations: [
+    { model: "meadow_flowers", x: 17.45, z: 54.95, yaw: 0.6 },
+    { model: "meadow_flowers", x: 20.25, z: 57.42, yaw: 1.8 },
+    { model: "meadow_flowers", x: 26.4, z: 56.9, yaw: 1.4 },
+    { model: "meadow_flowers", x: 28.95, z: 53.55, yaw: 0.25 },
+    { model: "porch_planter", x: 19.2, z: 53.83, height: 0.5, yaw: 0.35 },
+    { model: "porch_planter", x: 21.65, z: 54.15, height: 0.5, yaw: 2 },
+    { model: "rope_fence", x: 19.93, z: 57.9, yaw: 0.17 },
+    { model: "rope_fence", x: 27.1, z: 57.6, yaw: -0.22 },
+  ] satisfies readonly { model: string; x: number; z: number; height?: number; yaw: number }[],
+} as const;
+
+export const cabinDecorationModels = [...new Set(cabin.decorations.map(({ model }) => model))];
+
+export const beach = {
+  model: "beach_gear",
+  position: [beachX - 4.1, beachZ - 1.8],
+  yaw: 0.3,
+} as const;
+
+const landmarkPlants = [
+  ["palm", beachX - 7.1, beachZ - 3.8, 1.03, -0.75],
+  ["palm", beachX + 5.3, beachZ + 0.4, 0.81, 0.9],
+  ["palm", beachX - 10.1, beachZ - 4.5, 0.76, 0.45],
+  ["rock_round", beachX - 8.6, beachZ + 3.8, 1.05, 0.5],
+  ["rock_round", beachX + 6.5, beachZ + 2.4, 0.78, 0.75],
+  ["rock", beachX + 7, beachZ + 1.5, 0.9, 0.9],
+  ["tree_broadleaf", 13.5, 45.3, 1.45, 0.8],
+  ["tree_broadleaf_tall", 28.5, 42, 1.42, 1.2],
+  ["tree_pine", 18.5, 40.4, 1.2, 0.5],
+  ["bush", 16.5, 54.45, 1.18, 1.6],
+  ["bush", 28.3, 52.3, 1.15, 2.4],
+  ["bush", 29.8, 55.8, 0.9, 0.7],
+  ["bush", 14.55, 53.8, 1.05, 1.1],
+  ["grass_tuft", 16.4, 56.75, 1.25, 2.1],
+  ["grass_tuft", 28.1, 54.45, 1.3, 0.4],
+  ["rock_round", 15.3, 56.9, 0.89, 0.5],
+  ["rock", 30.2, 47.8, 1.1, 0.9],
+] as const satisfies readonly (readonly [ScatterModel, number, number, number, number])[];
+
+export function placeLandmarkPlants(field: HeightField): ScatterPlacement[] {
+  return landmarkPlants.map(([model, x, z, scale, yaw]) => ({
+    model, x, y: field.surfaceHeightAt(x, z) - 0.08, z, scale, yaw, rank: 0,
+  }));
+}
+
+const solidRadii: Partial<Record<ScatterModel, number>> = {
+  palm: 0.3,
+  tree_broadleaf: 0.32,
+  tree_broadleaf_tall: 0.33,
+  tree_pine: 0.26,
+  tree_pine_spire: 0.25,
+  rock: 0.88,
+  rock_round: 0.71,
+  rock_slab: 1.04,
+};
+
+export function scatterFootprints(placements: readonly ScatterPlacement[], density: number): Collider[] {
+  return placements.flatMap(({ model, x, z, scale, rank }) => {
+    const radius = solidRadii[model];
+    return radius && rank < density ? [{ shape: "circle", x, z, radius: radius * scale }] : [];
+  });
+}
+
+export function islandSpawn(field: HeightField, atCabin = false): PlayerSpawn {
+  const [x, z] = atCabin ? [23.65, 58.2] : islandDef.beach.arrival;
+  return { position: { x, y: field.surfaceHeightAt(x, z), z }, facing: Math.PI };
+}
+
+export function islandGround(field: HeightField) {
+  return withCabinGround(cabin.position, (x, z) => ({
+    height: field.surfaceHeightAt(x, z), slope: field.slopeAt(x, z),
+  }));
+}

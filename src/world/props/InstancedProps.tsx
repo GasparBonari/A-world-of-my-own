@@ -1,10 +1,14 @@
 "use client";
 
-import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
-import { InstancedBufferAttribute, InstancedMesh, Mesh, MeshDepthMaterial, Object3D } from "three";
+import {
+  DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Mesh, MeshDepthMaterial, Object3D, PerspectiveCamera,
+} from "three";
+import { usePlayerStore } from "../../state/playerStore";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
+import { useWorldModels } from "../assets/useWorldModels";
+import { exploreClearance, exploreFocusHeight, segmentBoundsEntry } from "../engine/exploreCamera";
 import { qualityTiers, type QualityTier } from "../engine/quality";
 import type { TimeOfDayPreset } from "../environment/timeOfDay";
 import type { Atlas } from "../materials/atlas";
@@ -39,14 +43,21 @@ function createWindClock() {
   };
 }
 
-export function InstancedProps({ atlas, placements, preset, quality, reducedMotion }: {
+function writeFade(attribute: InstancedBufferAttribute, index: number, value: number) {
+  attribute.setX(index, value);
+  attribute.addUpdateRange(index, 1);
+  attribute.needsUpdate = true;
+}
+
+export function InstancedProps({ atlas, placements, preset, quality, reducedMotion, fadeNearPlayer = false }: {
   atlas: Atlas;
   placements: readonly ScatterPlacement[];
   preset: TimeOfDayPreset;
   quality: QualityTier;
   reducedMotion: () => boolean;
+  fadeNearPlayer?: boolean;
 }) {
-  const files = useGLTF(urls, false);
+  const files = useWorldModels(urls);
   const wind = useMemo(() => createWindClock(), []);
   const material = useMemo(() => createWorldMaterial(atlas, {
     swatch: "sky_3",
@@ -76,29 +87,35 @@ export function InstancedProps({ atlas, placements, preset, quality, reducedMoti
       });
       const geometry = mergeModelGeometry(meshes);
       const { wind: weight, shadows } = scatterModels[name];
+      geometry.computeBoundingBox();
       geometry.setAttribute("worldWindWeight", new InstancedBufferAttribute(new Float32Array(instances.length).fill(weight), 1));
+      const groups = groupInstances(instances, shadows);
       // Smaller tree batches let the sun cull distant stands from the shadow map.
-      return Array.from(groupInstances(instances, shadows), ([key, group]) => {
-        const mesh = new InstancedMesh(geometry, material, group.length);
+      return Array.from(groups, ([key, group], batchIndex) => {
+        const batchGeometry = fadeNearPlayer && batchIndex > 0 ? geometry.clone() : geometry;
+        const fades = fadeNearPlayer ? new InstancedBufferAttribute(new Float32Array(group.length), 1).setUsage(DynamicDrawUsage) : null;
+        if (fades) batchGeometry.setAttribute("worldFade", fades);
+        const mesh = new InstancedMesh(batchGeometry, material, group.length);
         mesh.name = `${name}:${key}`;
         mesh.castShadow = shadows;
         mesh.receiveShadow = true;
         mesh.customDepthMaterial = depth;
-        group.forEach(({ x, y, z, scale, yaw }, index) => {
+        const bounds = group.map(({ x, y, z, scale, yaw }, index) => {
           transform.position.set(x, y, z);
           transform.scale.setScalar(scale);
           transform.rotation.y = yaw;
           transform.updateMatrix();
           mesh.setMatrixAt(index, transform.matrix);
+          return fadeNearPlayer ? geometry.boundingBox?.clone().applyMatrix4(transform.matrix) : undefined;
         });
         mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();
         // Frustum and shadow culling must include the vertex shader's sway.
         if (weight && mesh.boundingSphere) mesh.boundingSphere.radius += 0.38;
-        return { mesh, group };
+        return { mesh, group, fades, bounds };
       });
     });
-  }, [depth, files, material, placements]);
+  }, [depth, fadeNearPlayer, files, material, placements]);
 
   useLayoutEffect(() => () => {
     for (const { mesh } of batches) mesh.dispose();
@@ -107,9 +124,29 @@ export function InstancedProps({ atlas, placements, preset, quality, reducedMoti
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => depth.dispose(), [depth]);
 
-  useFrame((_, delta) => {
-    if (!reducedMotion()) wind.advance(delta);
-  });
+  useFrame(({ camera }, delta) => {
+    const instant = reducedMotion();
+    if (!instant) wind.advance(delta);
+    if (!fadeNearPlayer) return;
+    const explore = camera instanceof PerspectiveCamera;
+    const { x, y, z } = usePlayerStore.getState().position;
+    const target = { x, y: y + exploreFocusHeight, z };
+    const step = Math.min(delta, 0.05) * 7;
+    for (const { mesh, fades, bounds } of batches) {
+      if (!fades) continue;
+      for (let index = 0; index < mesh.count; index++) {
+        const box = bounds[index];
+        const blocked = explore && box && segmentBoundsEntry(target, camera.position, box, exploreClearance) !== undefined;
+        const previous = fades.getX(index);
+        const goal = blocked ? 0.94 : 0;
+        if (previous === goal) continue;
+        const next = instant || !explore || Math.abs(goal - previous) <= step
+          ? goal : previous + Math.sign(goal - previous) * step;
+        if (Math.abs(next - previous) < 1e-6) continue;
+        writeFade(fades, index, next);
+      }
+    }
+  }, -1);
 
   const density = qualityTiers[quality].scatterDensity;
   return batches.map(({ mesh, group }) => {

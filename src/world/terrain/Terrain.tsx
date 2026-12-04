@@ -20,14 +20,22 @@ function createTerrainGeometry({ min, size, spacing, samples }: HeightField) {
       if (row === size - 1 || col === size - 1) continue;
       const ne = nw + 1;
       const sw = nw + size;
-      indices.set([nw, sw, ne, ne, sw, sw + 1], face);
-      face += 6;
+      const se = sw + 1;
+      // The ocean is opaque and its highest-quality trough only reaches -0.12 m.
+      if (Math.max(samples[nw], samples[sw], samples[ne]) >= -0.15) {
+        indices.set([nw, sw, ne], face);
+        face += 3;
+      }
+      if (Math.max(samples[ne], samples[sw], samples[se]) >= -0.15) {
+        indices.set([ne, sw, se], face);
+        face += 3;
+      }
     }
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(positions, 3));
   geometry.setAttribute("uv", new BufferAttribute(new Float32Array(samples.length * 2), 2));
-  geometry.setIndex(new BufferAttribute(indices, 1));
+  geometry.setIndex(new BufferAttribute(indices.slice(0, face), 1));
   return geometry;
 }
 

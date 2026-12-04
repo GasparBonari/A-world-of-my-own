@@ -50,6 +50,7 @@ export const islandDef = {
   ],
   paths: [
     { id: "beach", width: 3, points: [beachArrival, [7, 96], [14, 81], [23, 73], cabinTrailhead] },
+    { id: "porch", width: 1.85, points: [cabinTrailhead, [23.65, 55.65]] },
     { id: "forest", width: 2.5, points: [cabinTrailhead, [-6, 59], [-32, 54], [-52, 45], [-73, 34], [-86, 20]] },
     { id: "headland", width: 2.5, points: [cabinTrailhead, [48, 57], [69, 43], [83, 27], [94, 18], [104, 8]] },
   ],

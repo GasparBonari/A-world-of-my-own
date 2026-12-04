@@ -96,7 +96,7 @@ The same world, palette, light, materials and outlines in two cameras
   colours, detail tiles fading to flat colour in the distance, no tiny
   high-contrast details on large surfaces, and a sky that matters (pink-violet
   gradient with dithered bands and chunky clouds, as in the references).
-  Until 3.6, the lab fills the sky with a plain palette gradient.
+  Until 3.6, the island and lab fill the sky with a plain palette gradient.
   From ground level visitors see **undersides** (roof overhangs, porch
   ceilings, tree canopies), which must be closed and coloured, never open or
   blank.
@@ -238,6 +238,10 @@ The island ocean steps from a turquoise shelf into deep blue. A pale foam
 edge follows the wet sand and the foot of the cliffs, with a broken breaker
 just offshore. Keep glints sparse and let them fade in deep water and at
 grazing angles. Water motion is slow and uses two-texel blocks at game scale.
+
+At the beach trail, two planted boards with teal and terracotta bands sit
+beside a low blue chair. Palms and dark rocks frame the arrival. Rope fencing,
+flower patches and terracotta planters mark the cabin approach on the plateau.
 
 ## Light
 

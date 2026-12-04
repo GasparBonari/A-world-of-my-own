@@ -1,4 +1,5 @@
-import type { PlayerSpawn, SampleGround } from "../player/controller";
+import { withCabinGround } from "../locations/cabinGround";
+import type { PlayerSpawn } from "../player/controller";
 import { dioramaHeight, sampleDioramaGround } from "./dioramaTerrain";
 
 export const cabinPosition = [0, 1.65, -2.05] as const;
@@ -8,22 +9,7 @@ export const playerSpawn: PlayerSpawn = {
   facing: 0.62,
 };
 
-// Local deck and stair tops, highest first. Wall and prop footprints come from the GLBs.
-const cabinGroundSurfaces = [
-  { minX: -4.07, maxX: 4.07, minZ: -3.02, maxZ: 4.72, height: 0.5 },
-  { minX: 0.625, maxX: 2.675, minZ: 4.7, maxZ: 5.2, height: 2 / 6 },
-  { minX: 0.625, maxX: 2.675, minZ: 4.7, maxZ: 5.65, height: 1 / 6 },
-] as const;
-
-export const sampleDioramaPlayerGround: SampleGround = (x, z) => {
-  const [cabinX, cabinY, cabinZ] = cabinPosition;
-  const localX = x - cabinX;
-  const localZ = z - cabinZ;
-  const surface = cabinGroundSurfaces.find(({ minX, maxX, minZ, maxZ }) =>
-    localX >= minX && localX <= maxX && localZ >= minZ && localZ <= maxZ,
-  );
-  return surface ? { height: cabinY + surface.height, slope: 0 } : sampleDioramaGround(x, z);
-};
+export const sampleDioramaPlayerGround = withCabinGround(cabinPosition, sampleDioramaGround);
 
 export const solidPropRadii: Readonly<Record<string, number | undefined>> = {
   tree_pine: 0.26,

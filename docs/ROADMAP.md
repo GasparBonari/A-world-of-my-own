@@ -404,7 +404,7 @@ on top until the owner approves it (1.8).
     Instanced, with draw calls within budget. Wind sway is subtle. Scatter
     density follows the quality tier.
 
-- [ ] **3.5 World layout & walkable island**
+- [x] **3.5 World layout & walkable island**
   - Files: `src/world/layout/world.ts`, `src/world/locations/Cabin.tsx` (exterior only),
     `src/world/locations/Beach.tsx`, the island scene on `/` (behind the placeholder hero)
   - Do: the island scene replaces the diorama. Cabin on its plateau, spawn on
@@ -591,3 +591,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 3.2 added the flat-shaded island mesh, palette biomes by height and slope, and draped trails with merged junctions. Reviewed four wide views and the beach approach in the terrain lab and measured 11 draw calls and 110,475 triangles on medium (D40).
 - 2026-12-04 — 3.3 added the height-texture ocean, with stepped depth bands, shoreline foam, glints, reduced-motion support and high-tier swell. Reviewed four wide views and the beach in both cameras and measured 11 draw calls and 110,475 triangles on medium (D41).
 - 2026-12-04 — 3.4 added five vegetation and rock variants, seeded instanced scatter with clear trails and reserved plateaus, and wind that respects reduced motion. Reviewed the four wide views and the beach in perspective, with a medium peak of 53 draw calls and 186,209 triangles (D42).
+- 2026-12-04 — 3.5 put the playable island on the home page with a beach trail spawn, surfboards and a chair, and the cabin on its plateau. Verified a 36-second keyboard run from the beach to the north cliff rim and measured 57 draw calls and 145,106 triangles in the widest medium view (D43).
