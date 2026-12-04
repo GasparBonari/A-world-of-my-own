@@ -17,4 +17,5 @@ export const profile: Profile = {
     "I’m deeply committed to continuous learning, constantly refining my skills and expanding my expertise to stay current in an ever-evolving industry.",
   ],
   links: [github, linkedin],
+  // TODO(owner): add public/cv.pdf, then set cv: "/cv.pdf"
 };

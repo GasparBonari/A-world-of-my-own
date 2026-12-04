@@ -10,7 +10,7 @@
 
 .camera {
   position: absolute;
-  inset-block-start: 1rem;
+  inset-block-start: var(--mw-menu-block);
   inset-inline: 1rem;
   display: flex;
   flex-wrap: wrap;

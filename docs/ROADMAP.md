@@ -438,7 +438,7 @@ on top until the owner approves it (1.8).
   - Files: `src/content/*` per ARCHITECTURE → Content model, `content.test.ts`
   - Accept: tests pass. Every placeholder is marked `TODO(owner)`.
 
-- [ ] **4.3 Section components & pages**
+- [x] **4.3 Section components & pages**
   - Files: `src/ui/sections/*`, `src/app/{about,experience,skills,contact,cv,projects}/…`,
     `src/ui/Menu.tsx`, `src/app/layout.tsx`, `sitemap.ts`, `robots.ts`
   - Do: polished, readable pages per ART_DIRECTION → UI, with metadata and
@@ -594,3 +594,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 3.5 put the playable island on the home page with a beach trail spawn, surfboards and a chair, and the cabin on its plateau. Verified a 36-second keyboard run from the beach to the north cliff rim and measured 57 draw calls and 145,106 triangles in the widest medium view (D43).
 - 2026-12-04 — 3.6 added the dithered golden-hour sky, drifting low-poly cloud banks, the continuous sea horizon and scatter culling at the fog plane. Reviewed the sea, summit and cross-island views. The widest medium view used 57 draw calls and 145,106 triangles (D44).
 - 2026-12-04 — 4.2 added the typed content model and section registry, filled in from the previous portfolio and the project READMEs (`docs/content-draft.md`), with nine projects, compressed screenshots and alt text. Everything still missing is marked `TODO(owner)`, and tests check schema, placeholders, links, image sizes and section ids.
+- 2026-12-04 — 4.3 added the always-visible menu, the shared section components and static pages for About, Experience, Skills, Projects (list and nine details), Contact and CV, with canonical and Open Graph metadata, a sitemap, robots.txt and a 404 page. Content pages ship no JavaScript (D45). Verified without JS, the keyboard order and skip link, AA text contrast and heading structure at desktop and phone sizes.

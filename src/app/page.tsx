@@ -10,7 +10,7 @@ export default function HomePage() {
   return (
     <>
       <WorldMount cameraControls={<CameraControls />} touchControls={<TouchControls showInteract={false} />} />
-      <main className={styles.hero}>
+      <main id="main" className={styles.hero}>
         <h1>{displayName}</h1>
         <p>An explorable island and personal portfolio are in development.</p>
       </main>

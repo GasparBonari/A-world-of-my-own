@@ -12,6 +12,8 @@ export type Profile = {
   about: string[];
   photo?: Image;
   links: Link[];
+  /** Path of the PDF in `public/`, set once the file exists. */
+  cv?: string;
 };
 
 export type Project = {
@@ -56,4 +58,14 @@ export function todo(what: string): string {
 
 export function isTodo(text: string): boolean {
   return text.startsWith(TODO_PREFIX);
+}
+
+/** Text to show, or undefined while it is still a placeholder. */
+export function shown(text: string | undefined): string | undefined {
+  return text === undefined || isTodo(text) ? undefined : text;
+}
+
+/** Drops placeholders so pages never show them to visitors. */
+export function filled(texts: string[]): string[] {
+  return texts.filter((text) => !isTodo(text));
 }

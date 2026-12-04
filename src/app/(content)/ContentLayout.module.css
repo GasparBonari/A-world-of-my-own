@@ -1,0 +1,40 @@
+.page {
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  max-inline-size: 60rem;
+  margin-inline: auto;
+  padding: 1.25rem 1rem 2rem;
+  color: var(--mw-ink-soft);
+  border-block-start: 2px solid var(--mw-wood);
+  font-family: var(--mw-font-pixel), monospace;
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--mw-ink);
+}
+
+/* Pixelify Sans has no © glyph. */
+.copyright {
+  font-family: var(--mw-font-body), sans-serif;
+  font-size: 0.875rem;
+}
+
+.notFoundTitle {
+  margin: 0 0 1rem;
+  font-family: var(--mw-font-pixel), monospace;
+  font-size: clamp(2.25rem, 6vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.05;
+}

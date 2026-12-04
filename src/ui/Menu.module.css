@@ -1,0 +1,73 @@
+.menu {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--mw-menu-margin);
+  padding: 0.25rem 0.5rem;
+  background: var(--mw-paper);
+  box-shadow: var(--mw-frame);
+  font-family: var(--mw-font-pixel), monospace;
+}
+
+.menu a {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--mw-ink);
+  text-decoration: none;
+}
+
+.home {
+  padding-inline: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.hint {
+  padding: 0.125rem 0.375rem;
+  color: var(--mw-paper);
+  background: var(--mw-sea);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.links a {
+  padding-inline: 0.625rem;
+  font-size: 1rem;
+}
+
+.links a:hover {
+  text-decoration: underline 2px var(--mw-accent);
+  text-underline-offset: 0.3em;
+}
+
+.links a[aria-current] {
+  color: var(--mw-paper);
+  background: var(--mw-wood);
+}
+
+@media (max-width: 700px) {
+  .menu {
+    padding-inline: 0.25rem;
+  }
+
+  .links a {
+    padding-inline: 0.5rem;
+  }
+}

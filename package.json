@@ -11,6 +11,7 @@
     "dev": "next dev --port 3010",
     "prebuild": "npm run gen",
     "build": "next build",
+    "postbuild": "tsx scripts/strip-content-js.ts",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",

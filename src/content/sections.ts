@@ -44,3 +44,9 @@ export function getSection(id: string): Section | undefined {
 export function isSectionId(id: string): id is SectionId {
   return getSection(id) !== undefined;
 }
+
+/** The section a URL path belongs to: `/projects/<slug>` belongs to `projects`. */
+export function sectionForPath(pathname: string): Section | undefined {
+  const [first] = pathname.split("/").filter(Boolean);
+  return sections.find((section) => section.id === first);
+}

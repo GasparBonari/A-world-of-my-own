@@ -6,9 +6,9 @@ import { education } from "./education";
 import { experience } from "./experience";
 import { profile } from "./profile";
 import { getProject, projects } from "./projects";
-import { getSection, isSectionId, projectSectionId, sections } from "./sections";
+import { getSection, isSectionId, projectSectionId, sectionForPath, sections } from "./sections";
 import { skillGroups } from "./skills";
-import { isTodo, todo, type Image, type Link } from "./types";
+import { filled, isTodo, shown, todo, type Image, type Link } from "./types";
 
 const content = { profile, projects, experience, skillGroups, education, contact };
 const publicDir = join(process.cwd(), "public");
@@ -70,6 +70,18 @@ describe("content", () => {
     }
   });
 
+  it("hides placeholders from visitors", () => {
+    expect(shown(todo("pitch"))).toBeUndefined();
+    expect(shown(undefined)).toBeUndefined();
+    expect(shown("Remote")).toBe("Remote");
+    expect(filled(["React", todo("tech"), "Vite"])).toEqual(["React", "Vite"]);
+  });
+
+  it("links the CV only once public/cv.pdf exists", () => {
+    const pdf = existsSync(join(publicDir, "cv.pdf"));
+    expect(profile.cv === "/cv.pdf", "set profile.cv to /cv.pdf when the file exists").toBe(pdf);
+  });
+
   it("uses unique, URL-safe project slugs", () => {
     const slugs = projects.map((p) => p.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
@@ -110,6 +122,14 @@ describe("sections", () => {
     expect(sections.map((s) => s.id)).toEqual(["about", "experience", "skills", "projects", "contact", "cv"]);
     expect(new Set(sections.map((s) => s.route)).size).toBe(sections.length);
     for (const section of sections) expect(section.route).toBe(`/${section.id}`);
+  });
+
+  it("finds the section a page path belongs to", () => {
+    expect(sectionForPath("/about")?.id).toBe("about");
+    expect(sectionForPath("/projects/surfbit")?.id).toBe("projects");
+    expect(sectionForPath("/cv/")?.id).toBe("cv");
+    expect(sectionForPath("/")).toBeUndefined();
+    expect(sectionForPath("/lab")).toBeUndefined();
   });
 
   it("resolves every project and rejects unknown ids", () => {

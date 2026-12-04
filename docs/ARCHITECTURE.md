@@ -85,6 +85,7 @@ scripts/
   build-assets.ts                        ✅ run generators → validate → optimise → gen/models
   validateGlb.ts  validateGlb.test.ts     ✅ model validation rules and tests
   screenshot.ts                          ✅ Playwright screenshot of a dev URL
+  strip-content-js.ts  strip-content-js.test.ts  ✅ postbuild: removes JS from exported content pages (D45)
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
     models/*.glb                         ✅ generated cabin, fence, planters, flowers, vegetation, rocks, bench and character
@@ -93,12 +94,15 @@ public/
   cv.pdf                                 🔲 owner
 src/
   app/
-    layout.tsx  globals.css              ✅ fonts, tokens, metadata
+    layout.tsx  globals.css              ✅ fonts, tokens, metadata, skip link and <Menu/> on every page
     page.tsx  HomePage.module.css        ✅ "/" placeholder hero, island input controls and <WorldMount/>
-                                        🔲 <Menu/>, panel host
-    about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   🔲 content pages
+                                        🔲 panel host
+    site.ts  site.test.ts                ✅ NEXT_PUBLIC_SITE_URL origin and shared page metadata (canonical, Open Graph)
+    not-found.tsx                        ✅ 404 page
+    (content)/layout.tsx  ContentLayout.module.css  ✅ route group (no URL segment): <main> and footer back to the island
+    (content)/about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   ✅ content pages
     lab/page.dev.tsx                      ✅ dev-only model, diorama, heightmap, terrain and playable island previews (404 in production)
-    sitemap.ts  robots.ts                🔲
+    sitemap.ts  robots.ts                ✅
   content/                               ✅ typed data only, imports nothing from world/ui/games
     types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
     sections.ts                          ✅ section ids, titles, routes (shared by menu, panels, world)
@@ -106,8 +110,10 @@ src/
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
-    sections/                            🔲 AboutSection, ProjectsSection, ProjectDetail… (used by pages AND panels)
-    Menu  Panel  PanelHost  Hero  Prompt  Settings  Loader   🔲
+    Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
+    sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact, Cv sections (used by pages AND panels)
+      parts.tsx  format.ts  format.test.ts  sections.module.css  ✅ shared header, tags, notes, dates and styles
+    Panel  PanelHost  Hero  Prompt  Settings  Loader   🔲
   state/
     settingsStore.ts  worldStore.ts      ✅ reduced motion, preferred camera, world loading and camera controls
     inputStore.ts                        ✅ touch movement, run toggle and interact press
@@ -192,7 +198,7 @@ src/
 |---|---|
 | `/` | Hero (HTML, instant) + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
 | `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
-| `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`). |
+| `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`, `dynamicParams = false`). |
 | `/lab` | Dev-only viewer. `?model=<name>` renders one model on a ground plane sized to its rotating footprint (minimum 4 × 4 m). `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
 
 `/lab?scene=diorama` shows the playable 30 × 30 m look-spike island. WASD
@@ -255,6 +261,12 @@ background so empty pixels stay out of the glow pass.
 - Every content page links back to the island (`/`). Moving between pages and
   `/` unmounts the world, which is fine because returning reloads from the HTTP
   cache.
+- Content pages live in the `(content)` route group and ship **no JavaScript**
+  (D45): links between them are full page loads of small static HTML files.
+  Sections must therefore render completely on the server, with no hooks.
+- Sections never show placeholders: they drop `TODO(owner)` text with
+  `shown()` / `filled()` and show a short "coming soon" note when a whole
+  section is still empty.
 
 ## Content model (`src/content/types.ts`)
 
@@ -263,7 +275,7 @@ type Link = { label: string; href: string };
 type Image = { src: string; alt: string; width: number; height: number };
 
 type Profile = { name: string; role: string; pitch: string; location?: string;
-  about: string[]; photo?: Image; links: Link[] };            // links: GitHub, LinkedIn…
+  about: string[]; photo?: Image; links: Link[]; cv?: string }; // links: GitHub, LinkedIn…; cv: "/cv.pdf" once it exists
 type Project = { slug: string; title: string; summary: string; period: string;
   role: string; description: string[]; responsibilities: string[];
   challenges: { title: string; body: string }[]; tech: string[];
@@ -740,8 +752,11 @@ paused and kept in memory, so the player returns to the same spot.
 | Hero visible | before any world JS executes |
 
 Scaffold baseline (0.2, Next.js 16.5.0): the modern-browser scripts on `/`
-total about 137 KB gzipped. Measure the separate content routes against the
-100 KB budget when they are added in 4.3.
+total about 137 KB gzipped.
+
+Content pages (4.3): the Next.js runtime alone is about 138 KB gzipped, so the
+100 KB budget is met by shipping none (D45). Exported content pages contain
+0 KB of JavaScript, and a page is 2–7 KB of HTML.
 
 World mount baseline (1.1): the deferred scripts on the production home
 page total 243 KB gzipped, including Three.js and R3F. The initial scripts
@@ -941,6 +956,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |
 | D25 | **Anchor sun shadow texels in world space.** Shadow coverage follows the camera rig's focus, including when the lab pans. | Whole-texel movement in light space keeps hard shadow edges stable as the camera moves. |
 | D26 | **Fit the lab ground and unit grid to the model's rotating footprint**, with a 4 × 4 m minimum. | The original bench-sized plane hid beneath larger models. Fitting the plane shows the ground contact and cast shadows across the four views. |
+| D45 | **Content pages ship no JavaScript.** A postbuild step (`scripts/strip-content-js.ts`) removes scripts and script preloads from every exported page except `index.html`, keeping JSON-LD. Chosen by the owner on 2026-12-04. | React and the Next.js runtime are about 138 KB gzipped on every App Router page, more than the 100 KB budget. The pages are complete static HTML (the menu is plain links, images use native lazy loading), so nothing is lost but client-side navigation. |
 | D44 | **Draw the island explore sky and sea horizon with a shared atlas blend.** Keep the cloud belt camera-centred, extend the island frustum to 480 m and compact scatter instance draws at the fog plane. Terrain haze thins toward the summit. | The horizon stays continuous as the camera orbits, the snow cap reads from the trails, and hidden scatter drops out of both draws and triangle totals. |
 | D43 | **Run the island behind the home hero and share it with the lab.** Register the home scene's Three.js objects explicitly in an R3F root, load meshopt GLBs with the Three.js loader, and merge each static location before rendering. Omit submerged terrain below the deepest swell. | The world stays in the deferred bundle and within the geometry budget. The lab can measure the same scene from either camera, including a full-island frame. |
 | D42 | **Preview island vegetation in the terrain lab.** Share seeded placements across tiers and batch the tree variants by model and area. Apply the same root-anchored wind in the colour and shadow passes. | Quality changes preserve retained placements, spatial batches limit shadow submissions, and a single clock keeps visible tree sway aligned with cast shadows. |

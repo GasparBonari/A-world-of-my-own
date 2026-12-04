@@ -5,6 +5,13 @@
   --mw-wood: #7a4a32;
   --mw-accent: #e08d3c;
   --mw-sea: #1f6072;
+
+  /* CSS-stepped pixel frame: 2 px edges with notched corners. */
+  --mw-frame: 0 -2px 0 0 var(--mw-wood), 0 2px 0 0 var(--mw-wood), -2px 0 0 0 var(--mw-wood),
+    2px 0 0 0 var(--mw-wood);
+  --mw-menu-margin: 1rem;
+  /* Menu height plus its margins: overlays on the island start below it. */
+  --mw-menu-block: 5rem;
 }
 
 *,
@@ -24,4 +31,36 @@ body {
 :focus-visible {
   outline: 2px solid var(--mw-accent);
   outline-offset: 3px;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--mw-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.mw-skip {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--mw-paper);
+  box-shadow: var(--mw-frame);
+  transform: translateY(-200%);
+}
+
+.mw-skip:focus {
+  transform: none;
+}
+
+/* Visually hidden, still read by screen readers. */
+.mw-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
