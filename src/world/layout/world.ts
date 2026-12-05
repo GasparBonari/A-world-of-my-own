@@ -3,9 +3,10 @@ import type { DioramaView } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { PlayerSpawn } from "../player/controller";
 import type { HeightField } from "../terrain/heightField";
-import { islandDef, type TerrainPoint } from "../terrain/islandDef";
+import { forestCrossing, islandDef, type TerrainPoint } from "../terrain/islandDef";
 import { createRivers } from "../terrain/river";
 import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
+import { withBridgeGround } from "../locations/bridgeGround";
 import { withCabinGround } from "../locations/cabinGround";
 import { cabinInterior } from "./cabinInterior";
 
@@ -66,6 +67,11 @@ export const beach = {
   yaw: 0.3,
 } as const;
 
+export const bridge = {
+  model: "bridge",
+  position: [forestCrossing.center[0], 7.3, forestCrossing.center[1]],
+} as const;
+
 const landmarkPlants = [
   ["palm", beachX - 7.1, beachZ - 3.8, 1.03, -0.75],
   ["palm", beachX + 5.3, beachZ + 0.4, 0.81, 0.9],
@@ -112,13 +118,14 @@ export function scatterFootprints(placements: readonly ScatterPlacement[], densi
 
 export function islandSpawn(field: HeightField, atCabin = false, start?: TerrainPoint): PlayerSpawn {
   const [x, z] = start ?? (atCabin ? [23.65, 58.2] : islandDef.beach.arrival);
-  return { position: { x, y: field.surfaceHeightAt(x, z), z }, facing: Math.PI };
+  return { position: { x, y: islandGround(field)(x, z)?.height ?? field.surfaceHeightAt(x, z), z }, facing: Math.PI };
 }
 
 export const islandRivers = createRivers(islandDef.rivers);
 
 export function islandGround(field: HeightField) {
-  return withCabinGround(cabin.position, (x, z) => ({
+  const terrain = (x: number, z: number) => ({
     height: field.surfaceHeightAt(x, z), slope: field.slopeAt(x, z), water: islandRivers.surfaceAt(x, z),
-  }));
+  });
+  return withCabinGround(cabin.position, withBridgeGround(bridge.position, terrain));
 }

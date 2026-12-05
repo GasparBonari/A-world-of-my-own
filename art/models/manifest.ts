@@ -1,5 +1,6 @@
 import type { Params } from "../lib/mw";
 import type { ModelCategory } from "../../scripts/validateGlb";
+import { bridgeDimensions } from "../../src/world/locations/bridgeGround";
 
 type ModelEntry = {
   name: string;
@@ -8,9 +9,15 @@ type ModelEntry = {
   params: Params;
 };
 
+const { deckHeights, ...bridgeParams } = bridgeDimensions;
+
 export const manifest: readonly ModelEntry[] = [
   { name: "bench", module: "bench", category: "prop", params: {} },
   { name: "beach_gear", module: "beach_gear", category: "prop", params: {} },
+  { name: "bridge", module: "bridge", category: "building", params: {
+    ...bridgeParams, deckPoints: deckHeights.length,
+    ...Object.fromEntries(deckHeights.map((height, index) => [`height${index}`, height])),
+  } },
   { name: "cabin", module: "cabin", category: "building", params: {} },
   { name: "desk", module: "desk", category: "furniture", params: {} },
   { name: "chair", module: "chair", category: "furniture", params: {} },

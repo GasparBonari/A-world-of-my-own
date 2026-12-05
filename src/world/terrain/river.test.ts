@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canStepTo } from "../player/controller";
 import { bakeHeightField } from "./heightField";
-import { islandDef, type IslandRiver, type RiverPoint } from "./islandDef";
+import { forestCrossing, islandDef, type IslandRiver, type RiverPoint } from "./islandDef";
 import { carveRiver, createRivers, riverStations, waterfallSlope } from "./river";
 
 const straight: IslandRiver = {
@@ -94,12 +94,12 @@ describe("river carving", () => {
     expect(crests).toBeGreaterThan(100);
   });
 
-  it("blocks the deep channel and lets the trail ford it", () => {
+  it("blocks the deep channel, including the riverbed below the bridge", () => {
     const ground = (x: number, z: number) => ({
       height: field.surfaceHeightAt(x, z), slope: field.slopeAt(x, z), water: island.surfaceAt(x, z),
     });
-    const ford = islandDef.rivers[0].points.find(({ depth }) => depth < 0.4)!;
-    expect(canStepTo(ground(ford.at[0], ford.at[1]), ford.surface - 0.35)).toBe(true);
+    const crossing = ground(...forestCrossing.center);
+    expect(canStepTo(crossing, crossing.height)).toBe(false);
     const deep = islandDef.rivers[0].points[5];
     expect(canStepTo(ground(...deep.at), deep.surface - deep.depth)).toBe(false);
   });

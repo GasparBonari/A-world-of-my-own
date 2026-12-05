@@ -6,6 +6,7 @@ import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { isQualityTier, type QualityTier } from "../engine/quality";
 import { isCharacterPoseName, type CharacterPoseName } from "../player/poses";
+import { forestCrossing } from "../terrain/islandDef";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";
 import { readCharacterJointPose } from "./characterJointPreview";
@@ -16,15 +17,22 @@ type LabControls = { cameraControls: ReactNode; touchControls: ReactNode; prompt
 const radians = Math.PI / 180;
 const islandStarts = {
   "peak-trail": [-61, 40.3],
-  // The east bank below the plunge pool, and the forest trail just east of the ford.
   waterfall: [-15.5, 4],
-  ford: [-15, 57.3],
+  bridge: [-15.5, 56.4],
+  "bridge-west": [-29.5, 55.25],
+  "bridge-top": forestCrossing.center,
+  "bridge-bank": [-27, 52],
+  "bridge-under": [-22.5, 63],
 } as const;
 const islandOutlooks = {
   sea: { initialYaw: 168 * radians, initialPitch: 6 * radians },
   peak: { initialYaw: -9 * radians, initialPitch: 5 * radians },
   across: { initialYaw: -21 * radians, initialPitch: 9 * radians },
   waterfall: { initialYaw: 33 * radians, initialPitch: 10 * radians },
+  bridge: { initialYaw: 90 * radians, initialPitch: 12 * radians },
+  "bridge-west": { initialYaw: -90 * radians, initialPitch: 12 * radians },
+  "bridge-side": { initialYaw: 216 * radians, initialPitch: 5 * radians },
+  "bridge-under": { initialYaw: 180 * radians, initialPitch: 5 * radians },
 };
 
 export function LabMount(controls: LabControls) {

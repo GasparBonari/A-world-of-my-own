@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
-import { DirectionalLight, Matrix4, Vector3 } from "three";
+import { DirectionalLight, Matrix4, Vector3, type Frustum } from "three";
 import type { TimeOfDayPreset } from "./timeOfDay";
 
 const shadowHalfSpan = 20;
@@ -28,7 +28,11 @@ function createSun(preset: TimeOfDayPreset) {
   return { light, offset, right, up };
 }
 
-export function Sun({ preset, focus }: { preset: TimeOfDayPreset; focus: Vector3 }) {
+export function Sun({ preset, focus, updateShadowBatch }: {
+  preset: TimeOfDayPreset;
+  focus: Vector3;
+  updateShadowBatch?: (frustum: Frustum) => void;
+}) {
   const { light, offset, right, up } = useMemo(() => createSun(preset), [preset]);
   useLayoutEffect(() => () => light.dispose(), [light]);
 
@@ -40,6 +44,12 @@ export function Sun({ preset, focus }: { preset: TimeOfDayPreset; focus: Vector3
       .addScaledVector(right, (Math.round(x) - x) * shadowTexel)
       .addScaledVector(up, (Math.round(y) - y) * shadowTexel);
     light.position.copy(light.target.position).add(offset);
+    if (updateShadowBatch) {
+      light.updateMatrixWorld();
+      light.target.updateMatrixWorld();
+      light.shadow.updateMatrices(light);
+      updateShadowBatch(light.shadow.getFrustum());
+    }
   }, -1);
 
   return (

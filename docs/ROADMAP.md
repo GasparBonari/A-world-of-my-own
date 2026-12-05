@@ -579,7 +579,7 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   - Accept: the river reads as `island-overview`'s waterfall from the default
     view. Sprites respect reduced motion and share one draw.
 
-- [ ] **7.3 Wooden bridge**
+- [x] **7.3 Wooden bridge**
   - Files: `art/models/bridge.ts`, `src/world/locations/{Bridge.tsx,bridgeGround.ts}`,
     `islandDef.ts`, `layout/world.ts`
   - Do: an arched plank bridge with railings where the forest trail crosses
@@ -720,3 +720,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-05 — Split Phase 7 into ten steps (7.1–7.10), with Life & travel content as an owner step.
 - 2026-12-05 — 7.1 carved a winding river from below the summit over a 7.6 m waterfall to the west end of the beach, with a shallow ford on the forest trail. Water is one grid-aligned mesh with depth bands, downstream ripples, waterfall streaks and plunge foam, and the player wades only the edges and the ford. Reviewed all four wide views, the waterfall in diorama and Explore, the ford and the Low tier. Medium wide views measured 59 draws and 144,738 triangles. The world chunk budget rose to 260 KB (D60, D61).
 - 2026-12-05 — 7.2 added waterfall spray and mist to the shared ambient draw, surf at the river mouth, and seeded reeds with cattails, ferns and boulders along the banks, with boulders flanking the plunge pool. Reviewed all four wide views, the waterfall in diorama and Explore, the ford and the Low tier. Medium wide views measured 60 draws and 159,780 triangles, which reaches the draw budget (D62).
+- 2026-12-05 — 7.3 replaced the forest trail ford with an arched plank bridge and restored the river's normal depth. Verified walking and running both ways in both cameras, rail collision, touch controls and Explore clearance above and below the deck. The bridge shares the beach gear draw. Medium island overviews measured 60 draws and 160,267 triangles (D63).

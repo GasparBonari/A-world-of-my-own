@@ -75,6 +75,7 @@ art/                                     ✅ asset SOURCES (not served)
     character.ts                         ✅ segmented exploration character
     grass_tuft.ts                        ✅ closed, folded grass blades
     reed_clump.ts                        ✅ riverside reeds with cattails and fern fronds
+    bridge.ts                            ✅ timber arch with railings and stone abutments
     beach_gear.ts                        ✅ two surfboards and a low beach chair
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
@@ -179,7 +180,9 @@ src/
                   cabinCameraBounds.ts  cabinCameraBounds.test.ts  ✅ cabin bounds with the porch and doorway open
     props/        InstancedProps.tsx      ✅ scatter batches, quality density and explore occlusion fades
                   Prop.tsx               🔲
-    locations/    Cabin.tsx  Beach.tsx    ✅ location meshes and colliders, including the playable cabin interior
+    locations/    Cabin.tsx  beach.ts    ✅ cabin cutaway and beach gear placement
+                  Bridge.tsx             ✅ bridge colliders and merged outdoor mesh
+                  bridgeGround.ts  bridgeGround.test.ts  ✅ shared arch profile, walkable deck and camera clearance
                   cabinGround.ts         ✅ shared cabin deck and stair heights
                   cabinCutaway.ts  cabinCutaway.test.ts  ✅ camera-facing wall selection
     layout/       world.ts  world.test.ts  ✅ locations, props, spawn and walkable layout verification
@@ -264,8 +267,12 @@ and `input=1` enables the input and position readout.
 Use `cam=persp&look=sea` from the beach, `cam=persp&at=peak-trail&look=peak`
 from the west trail, and `cam=persp&look=across` from the beach to reproduce
 the atmosphere review angles. `at=waterfall` starts on the east bank below
-the plunge pool (add `cam=persp&look=waterfall` to face it), and `at=ford`
-starts on the forest trail beside the river crossing.
+the plunge pool (add `cam=persp&look=waterfall` to face it). `at=bridge` and
+`at=bridge-west` start on the forest trail at either approach. In Explore,
+use the matching `look=` value to face across the span. `at=bridge-top`
+starts on the crown and `at=bridge-bank&look=bridge-side` frames the arch
+from the upstream bank. `at=bridge-under&look=bridge-under` puts the
+Explore camera under the deck with the player in the downstream shallows.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -721,8 +728,9 @@ The effect runs in both camera modes and on all tiers.
   tier.
 - **Walking in water**: ground samples carry an optional `water` height from
   the river. The player wades while the ground is within 0.4 m of the higher
-  of that height and sea level, so the shallow edges and fords are walkable
-  and the channel is not. Explore clearance treats the river like the sea.
+  of that height and sea level. The shallow edges are walkable, and the
+  deep channel continues under the forest bridge. Explore clearance treats
+  the river like the sea.
 
 ## Asset pipeline (`art/`, `scripts/`)
 
@@ -784,13 +792,18 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 ## World layout & locations (`world/layout`, `world/locations`)
 
 - `layout/world.ts` places the cabin on its level plateau, the beach gear
-  beside the trail spawn and the authored foliage around both locations. A
-  short trail extension leads from the plateau junction to the porch steps.
-- `IslandScene` loads both locations, reads authored GLB colliders and
-  merges each location into one draw. Solid scatter footprints follow the
-  visible quality tier. The deck and stairs share ground sampling with the
+  beside the trail spawn and the bridge across the forest trail crossing
+  from `islandDef.ts`. A short trail extension leads to the porch steps.
+- `IslandScene` loads the locations and reads their authored GLB colliders.
+  The bridge shares the static beach gear draw in the colour pass and, when
+  either location intersects the sun's shadow frustum, in the shadow pass.
+  Solid scatter footprints follow the visible quality tier. The cabin deck
+  and stairs share ground sampling with the
   lab diorama. Explore uses the cabin's doorway-aware camera bounds and
   fades the scatter instances that cross the camera arm.
+- The bridge model and walkable deck use the same height profile. Two GLB
+  footprints block the rails, and Explore tests the deck, stringers,
+  railings and abutments while leaving the space below the crown open (D63).
 - `layout/cabinInterior.ts` places the furniture relative to the cabin
   model origin and identifies wall-mounted objects. The playable location
   uses the transformed `zone_interior` to frame the camera and enable the
@@ -1197,6 +1210,15 @@ Medium Explore across the island 39 draws and 111,108 triangles. The
 `reed_clump` model has 266 triangles. The world chunk is 250,547 bytes, and
 with the scheduler the deferred world scripts total 253,338 bytes.
 
+Wooden bridge (7.3), same setup: all four Medium island overviews measure
+60 draws and 160,267 triangles. Low wide measures 53 draws and 125,697
+triangles. Medium Explore across the island measures 39 draws and 112,071
+triangles. The bridge uses 476 of its 4,000 building triangles and its
+optimised GLB is 11,096 bytes. The deferred world scripts total 253,996
+bytes at gzip level 9, and generated assets plus exported fonts total
+690,089 bytes. Chromium on Intel Iris Xe sustained 60 fps in the Medium
+overview and at the bridge in both camera modes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1240,6 +1262,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D63 | **Share the forest bridge's arch profile between the generator and runtime.** The deck replaces the ford's walkable ground. The bridge and beach gear share a static draw, with shadow culling against the two locations' individual bounds. | The landings, foot height and Explore clearance follow the same span. Individual shadow bounds prevent the empty space inside the merged mesh's bounding sphere from adding a draw in the wide island views. |
 | D62 | **Plant river banks from the river data and add spray to the existing ambient batch.** Bank reeds, ferns and boulders are seeded placements of scatter models instead of hand-placed layout entries, and spray reuses the smoke puff in foam shades. | Any river gets matching banks without new layout data. The island had one draw to spare: rocks, bushes and grass reuse their batches, the spray shares the smoke and butterfly draw, and only the new reed model adds one. |
 | D61 | **Raise the world chunk budget to 260 KB gzipped** (owner, 2026-12-05), counted in bytes at gzip level 9 over the world chunk and React's scheduler chunk. | The world reached 249,725 of 250,000 bytes at the end of Phase 6, and the river alone adds 2.2 KB. Phase 7 adds four locations and generalised interactions. Shader compaction (D58) already applies, and the extra 10 KB is still small next to three.js. |
 | D60 | **Carve rivers into the height field and draw their water on the terrain grid.** A river is a polyline of surface, width and depth. The bake cuts the bed and builds banks with a level crest at least one grid cell wide. The water mesh reuses the grid vertices and diagonal, keeps triangles with a wet corner inside the banks, and shares the ocean's height texture and noise. Waterfalls are steep reaches, not separate meshes. Ground samples carry the river surface for the wading rule. | Matching triangulation makes the terrain hide every water edge without clipping or z-fighting, which a free ribbon could not guarantee on a 2 m grid. One mesh and one draw cover the river, waterfall and plunge pool, and the course stays data in `islandDef`. |

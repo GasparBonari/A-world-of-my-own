@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createColliderIndex } from "../collision/colliders";
-import { createPlayerState, stepPlayer, type PlayerWorld } from "../player/controller";
+import { bridgeDimensions } from "../locations/bridgeGround";
+import { createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
 import { bakeHeightField } from "../terrain/heightField";
-import { islandDef } from "../terrain/islandDef";
+import { forestCrossing, islandDef } from "../terrain/islandDef";
+import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter } from "../terrain/scatter";
-import { cabin, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./world";
+import { bridge, cabin, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./world";
 
 const field = bakeHeightField(islandDef);
 const sampleGround = islandGround(field);
@@ -54,24 +56,43 @@ describe("walkable island layout", () => {
     expect(frames / 60).toBeLessThan(34);
   });
 
-  it("fords the river on the forest trail and is held back by the channel beside it", () => {
-    const world = { sampleGround, nearby: createColliderIndex([]) };
-    function walk(from: readonly [number, number], to: readonly [number, number]) {
+  it("walks and runs over the bridge both ways, with rails and deep water blocking side access", () => {
+    const [centerX, , centerZ] = bridge.position;
+    const { railOffset, railWidth } = bridgeDimensions;
+    const rails = [-1, 1].map((side) => ({
+      shape: "box" as const, x: centerX, z: centerZ + side * railOffset,
+      halfX: forestCrossing.halfSpan, halfZ: railWidth / 2, yaw: 0,
+    }));
+    const banks = plantRiverBanks(islandDef, field);
+    const scatter = scatterFootprints([...banks, ...buildScatter(islandDef, field, rails)], 1);
+    const world = { sampleGround, nearby: createColliderIndex([...rails, ...scatter]) };
+    function move(from: readonly [number, number], to: readonly [number, number], run: boolean) {
       let player = createPlayerState(islandSpawn(field, false, from));
+      let highest = player.position.y;
       for (let frame = 0; frame < 12 * 60; frame++) {
         const dx = to[0] - player.position.x;
         const dz = to[1] - player.position.z;
         const length = Math.hypot(dx, dz);
         if (length < 0.5) break;
-        player = stepPlayer(player, { move: { x: dx / length, z: dz / length }, run: false }, world, 1 / 60);
+        player = stepPlayer(player, { move: { x: dx / length, z: dz / length }, run }, world, 1 / 60);
+        highest = Math.max(highest, player.position.y);
       }
-      return player.position;
+      return { position: player.position, highest };
     }
-    // East bank to west bank along the trail, both ways.
-    expect(walk([-12, 57.7], [-32, 54]).x).toBeLessThan(-31);
-    expect(walk([-32, 54], [-12, 57.7]).x).toBeGreaterThan(-13);
-    // Upstream of the ford the deep channel stops a player walking across it.
-    expect(walk([-16, 45.5], [-32, 45.5]).x).toBeGreaterThan(-24);
+    for (const run of [false, true]) {
+      const westbound = move([-16, centerZ], [-29.5, centerZ], run);
+      const eastbound = move([-29.5, centerZ], [-16, centerZ], run);
+      expect(westbound.position.x).toBeLessThan(-29);
+      expect(eastbound.position.x).toBeGreaterThan(-16.5);
+      expect(westbound.highest).toBeCloseTo(10.45);
+      expect(eastbound.highest).toBeCloseTo(10.45);
+    }
+
+    for (const side of [-1, 1]) {
+      const { position } = move([centerX, centerZ], [centerX, centerZ + side * 4], true);
+      expect(Math.abs(position.z - centerZ)).toBeCloseTo(railOffset - railWidth / 2 - playerRadius);
+    }
+    expect(move([-16, 50], [-32, 50], false).position.x).toBeGreaterThan(-24);
   });
 
   it("stops a player running straight out from the beach at the water limit", () => {

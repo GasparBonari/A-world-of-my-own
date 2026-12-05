@@ -56,6 +56,8 @@ export type IslandDefinition = {
 
 const beachArrival = [12, 108] as const;
 const cabinTrailhead = [22, 62] as const;
+export const forestCrossing = { center: [-22.5, 56], halfSpan: 5.5 } as const;
+const [crossingX, crossingZ] = forestCrossing.center;
 
 export const islandDef = {
   seed: 2719,
@@ -76,7 +78,10 @@ export const islandDef = {
   paths: [
     { id: "beach", width: 3, points: [beachArrival, [7, 96], [14, 81], [23, 73], cabinTrailhead] },
     { id: "porch", width: 1.85, points: [cabinTrailhead, [23.65, 55.65]] },
-    { id: "forest", width: 2.5, points: [cabinTrailhead, [-6, 59], [-32, 54], [-52, 45], [-73, 34], [-86, 20]] },
+    { id: "forest", width: 2.5, points: [
+      cabinTrailhead, [-6, 59], [crossingX + forestCrossing.halfSpan, crossingZ],
+      [crossingX - forestCrossing.halfSpan, crossingZ], [-32, 54], [-52, 45], [-73, 34], [-86, 20],
+    ] },
     { id: "headland", width: 2.5, points: [cabinTrailhead, [48, 57], [69, 43], [83, 27], [94, 18], [104, 8]] },
   ],
   rivers: [
@@ -99,8 +104,7 @@ export const islandDef = {
         { at: [-21.5, 27], surface: 11.1, width: 3.4, depth: 0.9 },
         { at: [-26.5, 36], surface: 9.9, width: 3.4, depth: 0.9 },
         { at: [-24, 46], surface: 8.9, width: 3.6, depth: 0.9 },
-        // The forest trail fords here until the bridge (7.3).
-        { at: [-22.5, 56], surface: 8.4, width: 4.2, depth: 0.22 },
+        { at: forestCrossing.center, surface: 8.4, width: 4.2, depth: 0.9 },
         { at: [-26.5, 65], surface: 7.7, width: 3.6, depth: 0.9 },
         { at: [-25, 73], surface: 6.5, width: 3.6, depth: 0.9 },
         { at: [-31, 82], surface: 3.9, width: 3.8, depth: 0.9 },

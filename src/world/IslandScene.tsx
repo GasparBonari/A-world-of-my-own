@@ -16,9 +16,10 @@ import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
 import { useCabinInteractions } from "./interaction/useCabinInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
 import {
-  beach, cabin, cabinPropModels, islandGround, islandRivers, islandSpawn, placeLandmarkPlants, scatterFootprints,
+  beach, bridge, cabin, cabinPropModels, islandGround, islandRivers, islandSpawn, placeLandmarkPlants, scatterFootprints,
 } from "./layout/world";
-import { Beach, prepareBeach } from "./locations/Beach";
+import { prepareBeach } from "./locations/beach";
+import { OutdoorProps, prepareBridge, prepareOutdoorProps } from "./locations/Bridge";
 import { Cabin, prepareCabin } from "./locations/Cabin";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
@@ -32,7 +33,7 @@ import { Terrain } from "./terrain/Terrain";
 import { Ocean } from "./water/Ocean";
 import { River } from "./water/River";
 
-const urls = [cabin.model, beach.model, "character", ...cabinPropModels].map((name) => `/assets/gen/models/${name}.glb`);
+const urls = [cabin.model, beach.model, bridge.model, "character", ...cabinPropModels].map((name) => `/assets/gen/models/${name}.glb`);
 
 export function IslandScene({ quality, reducedMotion, behindHero, overview, atCabin, door, start, initialYaw, initialPitch, onInput }: {
   quality: QualityTier;
@@ -51,14 +52,21 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
 
   const atlas = useAtlas();
   const files = useWorldModels(urls);
-  const [cabinFile, beachFile, characterFile] = files;
+  const [cabinFile, beachFile, bridgeFile, characterFile] = files;
   const field = useMemo(() => bakeHeightField(islandDef), []);
   const material = useMemo(() => createWorldMaterial(atlas, { swatch: goldenHour.sky.bands[0] }), [atlas]);
   const cabinMaterial = useMemo(() => createWorldMaterial(atlas, { swatch: goldenHour.sky.bands[0], cutaway: true }), [atlas]);
-  const locations = useMemo(() => ({
-    cabin: prepareCabin(cabinFile.scene, files.slice(3).map(({ scene }) => scene), cabinMaterial),
-    beach: prepareBeach(beachFile.scene, material, field),
-  }), [cabinFile, beachFile, files, cabinMaterial, material, field]);
+  const locations = useMemo(() => {
+    const beach = prepareBeach(beachFile.scene, field);
+    const bridge = prepareBridge(bridgeFile.scene);
+    return {
+      cabin: prepareCabin(cabinFile.scene, files.slice(4).map(({ scene }) => scene), cabinMaterial),
+      outdoor: prepareOutdoorProps([beach.model, bridge.model], material),
+      outdoorColliders: [...beach.colliders, ...bridge.colliders],
+      bridgeCameraBounds: bridge.cameraBounds,
+    };
+  }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, material, field]);
+  const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.bridgeCameraBounds], [locations]);
   const interactions = useCabinInteractions(locations.cabin);
   useLayoutEffect(() => {
     const binding = bindInput(canvas, behindHero, interactions);
@@ -72,7 +80,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   useLayoutEffect(() => () => cabinMaterial.dispose(), [cabinMaterial]);
   useLayoutEffect(() => () => {
     locations.cabin.dispose();
-    locations.beach.gear.geometry.dispose();
+    locations.outdoor.mesh.geometry.dispose();
   }, [locations]);
 
   const placements = useMemo(() => {
@@ -84,7 +92,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       ...bankPlants,
       ...buildScatter(islandDef, field, [
         ...locations.cabin.colliders,
-        ...locations.beach.colliders,
+        ...locations.outdoorColliders,
         ...scatterFootprints(landmarkPlants, 1),
         ...scatterFootprints(bankPlants, 1),
       ]),
@@ -98,7 +106,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
     nearby: createColliderIndex([
       ...locations.cabin.colliders,
       ...locations.cabin.furnitureColliders,
-      ...locations.beach.colliders,
+      ...locations.outdoorColliders,
       ...scatterFootprints(placements, density),
     ]),
   }), [field, locations, placements, density]);
@@ -114,7 +122,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   return (
     <>
       <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
-      <Sun preset={goldenHour} focus={focus} />
+      <Sun preset={goldenHour} focus={focus} updateShadowBatch={locations.outdoor.updateShadow} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
       <Ocean atlas={atlas} field={field} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <River atlas={atlas} field={field} rivers={islandRivers} preset={goldenHour} quality={quality}
@@ -124,7 +132,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
         reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />
-      <Beach gear={locations.beach.gear} />
+      <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}
         perform={(player, delta, reduce) => travel.perform(player, delta, reduce) ?? interactions.perform(player, delta, reduce)} />
@@ -136,7 +144,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
           far: islandExploreFar,
           initialYaw,
           initialPitch,
-          buildings: locations.cabin.buildings,
+          buildings: cameraBounds,
           interior: { buildings: locations.cabin.interiorBuildings, distances: cabin.interiorExploreDistances },
           heightAt: (x, z) => Math.max(0, field.surfaceHeightAt(x, z), islandRivers.surfaceAt(x, z) ?? 0),
           input,

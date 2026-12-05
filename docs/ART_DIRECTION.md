@@ -252,6 +252,10 @@ At the beach trail, two planted boards with teal and terracotta bands sit
 beside a low blue chair. Palms and dark rocks frame the arrival. Rope fencing,
 flower patches and terracotta planters mark the cabin approach on the plateau.
 
+On the forest trail, the bridge uses warm planks laid across a low timber
+arch. Chunky posts and two rails frame the deck. Dark stringers and cobbled
+stone abutments define the underside against the turquoise channel.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,
