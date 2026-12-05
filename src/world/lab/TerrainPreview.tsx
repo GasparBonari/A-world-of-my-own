@@ -13,7 +13,9 @@ import { bakeHeightField } from "../terrain/heightField";
 import { islandDef } from "../terrain/islandDef";
 import { buildScatter } from "../terrain/scatter";
 import { Terrain } from "../terrain/Terrain";
+import { createRivers } from "../terrain/river";
 import { Ocean } from "../water/Ocean";
+import { River } from "../water/River";
 import { LabCameraPan } from "./LabCameraPan";
 
 export function TerrainPreview({ atlas, focus, overview, shore, quality, view, reducedMotion }: {
@@ -28,6 +30,7 @@ export function TerrainPreview({ atlas, focus, overview, shore, quality, view, r
   const camera = useThree((state) => state.camera);
   const field = useMemo(() => bakeHeightField(islandDef), []);
   const scatter = useMemo(() => buildScatter(islandDef, field), [field]);
+  const rivers = useMemo(() => createRivers(islandDef.rivers), []);
   useLayoutEffect(() => {
     if (camera instanceof PerspectiveCamera) {
       const [x, z] = shore ? [8, 115] : islandDef.beach.arrival;
@@ -55,6 +58,7 @@ export function TerrainPreview({ atlas, focus, overview, shore, quality, view, r
       <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <Ocean atlas={atlas} field={field} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
+      <River atlas={atlas} field={field} rivers={rivers} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <InstancedProps atlas={atlas} placements={scatter} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       {!overview && !(camera instanceof PerspectiveCamera) && <LabCameraPan reducedMotion={reducedMotion} />}
     </>

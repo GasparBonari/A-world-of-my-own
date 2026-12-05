@@ -11,7 +11,8 @@ const maxSlope = 50 * Math.PI / 180;
 const maxWaterDepth = 0.4;
 const maxStepHeight = 0.2;
 
-export type Ground = { height: number; slope: number };
+/** `water` is the surface height where it isn't the sea (rivers). */
+export type Ground = { height: number; slope: number; water?: number };
 export type SampleGround = (x: number, z: number) => Ground | undefined;
 export type PlayerSpawn = Pick<PlayerState, "position" | "facing">;
 export type PlayerWorld = { sampleGround: SampleGround; nearby: ColliderIndex };
@@ -22,7 +23,7 @@ export function createPlayerState(spawn: PlayerSpawn): PlayerState {
 }
 
 export function canStepTo(ground: Ground | undefined, fromHeight: number): ground is Ground {
-  return Boolean(ground && ground.height >= -maxWaterDepth && ground.slope <= maxSlope &&
+  return Boolean(ground && ground.height >= Math.max(0, ground.water ?? 0) - maxWaterDepth && ground.slope <= maxSlope &&
     ground.height - fromHeight <= maxStepHeight);
 }
 

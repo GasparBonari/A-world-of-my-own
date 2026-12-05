@@ -1,6 +1,46 @@
 import { horizonColor } from "./horizon.glsl";
 import { normalLightOutput } from "./post.glsl";
 
+/** Terrain height and slope from the baked grid, on the terrain's own triangles. */
+export const terrainFloor = /* glsl */ `
+  uniform highp sampler2D heightTexture;
+  uniform float gridMin;
+  uniform float gridSpacing;
+
+  vec2 seaFloor(vec2 point) {
+    ivec2 last = textureSize(heightTexture, 0) - 1;
+    vec2 grid = clamp((point - gridMin) / gridSpacing, vec2(0.0), vec2(last));
+    ivec2 cell = min(ivec2(grid), last - 1);
+    vec2 t = grid - vec2(cell);
+    vec2 ne = texelFetch(heightTexture, cell + ivec2(1, 0), 0).rg;
+    vec2 sw = texelFetch(heightTexture, cell + ivec2(0, 1), 0).rg;
+    // Follow the terrain's northeast–southwest diagonal so the foam hugs the actual mesh.
+    if (t.x + t.y <= 1.0) {
+      vec2 nw = texelFetch(heightTexture, cell, 0).rg;
+      return nw + (ne - nw) * t.x + (sw - nw) * t.y;
+    }
+    vec2 se = texelFetch(heightTexture, cell + ivec2(1, 1), 0).rg;
+    return se + (sw - se) * (1.0 - t.x) + (ne - se) * (1.0 - t.y);
+  }
+`;
+
+export const waterNoise = /* glsl */ `
+  float hashPoint(vec2 point) {
+    vec3 hash = fract(vec3(point.xyx) * 0.1031);
+    hash += dot(hash, hash.yzx + 33.33);
+    return fract((hash.x + hash.y) * hash.z);
+  }
+
+  float waterNoise(vec2 point) {
+    vec2 cell = floor(point);
+    vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(point));
+    return mix(
+      mix(hashPoint(cell), hashPoint(cell + vec2(1.0, 0.0)), blend.x),
+      mix(hashPoint(cell + vec2(0.0, 1.0)), hashPoint(cell + vec2(1.0)), blend.x), blend.y
+    );
+  }
+`;
+
 export const waterVertexShader = /* glsl */ `
   #include <fog_pars_vertex>
   uniform float waterTime;
@@ -26,9 +66,7 @@ export const waterFragmentShader = /* glsl */ `
   uniform sampler2D atlasTexture;
   uniform vec2 swatchUv[6];
   ${horizonColor}
-  uniform highp sampler2D heightTexture;
-  uniform float gridMin;
-  uniform float gridSpacing;
+  ${terrainFloor}
   uniform float texelsPerMetre;
   uniform float waterTime;
   varying vec3 vSurface;
@@ -43,37 +81,8 @@ export const waterFragmentShader = /* glsl */ `
     return texture(atlasTexture, swatchUv[index]).rgb;
   }
 
-  vec2 seaFloor(vec2 point) {
-    ivec2 last = textureSize(heightTexture, 0) - 1;
-    vec2 grid = clamp((point - gridMin) / gridSpacing, vec2(0.0), vec2(last));
-    ivec2 cell = min(ivec2(grid), last - 1);
-    vec2 t = grid - vec2(cell);
-    vec2 ne = texelFetch(heightTexture, cell + ivec2(1, 0), 0).rg;
-    vec2 sw = texelFetch(heightTexture, cell + ivec2(0, 1), 0).rg;
-    // Follow the terrain's northeast–southwest diagonal so the foam hugs the actual mesh.
-    if (t.x + t.y <= 1.0) {
-      vec2 nw = texelFetch(heightTexture, cell, 0).rg;
-      return nw + (ne - nw) * t.x + (sw - nw) * t.y;
-    }
-    vec2 se = texelFetch(heightTexture, cell + ivec2(1, 1), 0).rg;
-    return se + (sw - se) * (1.0 - t.x) + (ne - se) * (1.0 - t.y);
-  }
-
   #ifdef OCEAN_FOAM
-    float hashPoint(vec2 point) {
-      vec3 hash = fract(vec3(point.xyx) * 0.1031);
-      hash += dot(hash, hash.yzx + 33.33);
-      return fract((hash.x + hash.y) * hash.z);
-    }
-
-    float waterNoise(vec2 point) {
-      vec2 cell = floor(point);
-      vec2 blend = smoothstep(vec2(0.0), vec2(1.0), fract(point));
-      return mix(
-        mix(hashPoint(cell), hashPoint(cell + vec2(1.0, 0.0)), blend.x),
-        mix(hashPoint(cell + vec2(0.0, 1.0)), hashPoint(cell + vec2(1.0)), blend.x), blend.y
-      );
-    }
+    ${waterNoise}
 
     vec3 shadeShallows(vec3 color, vec2 point, float depth, float shoreDistance, float footprint) {
       vec2 drift = vec2(0.31, -0.19) * waterTime;

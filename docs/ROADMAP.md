@@ -24,8 +24,8 @@ Claude Code) and humans work **top to bottom, one step at a time**.
 
 Legend: **Files** = main files to create or edit · **Accept** = done when all true.
 
-v1 launch = end of Phase 6. Phases 7–10 are outlined and get split into steps
-when Phase 6 is done.
+v1 launch = end of Phase 6. Phase 7 is split into steps. Phases 8–10 are outlined and get split into steps
+when the phase before them is done.
 
 ---
 
@@ -544,11 +544,109 @@ on top until the owner approves it (1.8).
 
 ---
 
-## Later phases (outline; split into steps after v1)
+## Phase 7 — World expansion
 
-- **Phase 7 — World expansion:** river, waterfall and bridge; campsite with
-  campervan, tent and campfire (life outside code + travel map); lighthouse on
-  the east headland with a rotating light; peak detail and ski lift.
+Goal: the rest of the SPEC §4 layout and `island-overview`. A river with a
+waterfall and bridge, the campsite with Gaspar's life outside code, the
+lighthouse on the east headland, and a detailed peak with a ski lift. Each
+location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
+
+- [x] **7.1 River course & water**
+  - Files: `src/world/terrain/{islandDef,river,heightField,scatter}.ts` (+ tests),
+    `src/world/water/{River.tsx,riverMesh.ts}`, `src/world/materials/river.glsl.ts`,
+    `player/controller.ts`, `layout/world.ts`, `lab/HeightMapPreview.tsx`
+  - Do: a river defined as a polyline with a water surface, width and depth
+    per point. It rises below the snow on the peak's south-east flank, drops
+    over a cliff as a waterfall, crosses the forest trail between the cabin
+    and the campsite, and reaches the sea at the west end of the beach. The
+    height field carves its bed and banks. Water is a grid mesh at the river
+    surface, so the terrain hides its edges. Its shader shares the ocean's
+    depth bands, scrolls ripples along the flow, streaks the waterfall and
+    foams at the plunge pool. The player wades the shallow edges and is
+    blocked by deep water. Scatter stays out of the channel. Until 7.3 the
+    trail crosses at a shallow ford.
+  - Accept: tests for carving, surface queries, flow direction and the
+    walking rule. The heightmap lab shows the river. The waterfall reads from
+    all four diorama views and in Explore. Reduced motion slows the water.
+    Budgets hold.
+
+- [ ] **7.2 Waterfall & river detail**
+  - Files: `src/world/environment/RiverAmbience.tsx`, `layout/world.ts`
+  - Do: spray and mist sprites at the plunge pool, foam at the river mouth,
+    boulders, ferns and reeds along the banks as layout data.
+  - Accept: the river reads as `island-overview`'s waterfall from the default
+    view. Sprites respect reduced motion and share one draw.
+
+- [ ] **7.3 Wooden bridge**
+  - Files: `art/models/bridge.ts`, `src/world/locations/{Bridge.tsx,bridgeGround.ts}`,
+    `islandDef.ts`, `layout/world.ts`
+  - Do: an arched plank bridge with railings where the forest trail crosses
+    the river. The deck is walkable ground, the railings collide, and the
+    ford deepens to the river's normal depth.
+  - Accept: walking and running across works in both cameras and from both
+    sides, and Explore keeps clearance under and over the deck.
+
+- [ ] **7.4 Life & travel content (owner)**
+  - Provide: hobbies and lifestyle (short text, photos) and the places
+    travelled (place, country, year, optional photo or note). Decide whether
+    Travel moves from the cabin's world map to the campervan.
+
+- [ ] **7.5 Life & travel section**
+  - Files: `src/content/{life,travel}.ts`, `sections.ts`, `src/ui/sections/*`,
+    `src/app/(content)/…`, `Menu.tsx`, `art/LICENSES.md`
+  - Do: the content model, page, menu entry and panel. The travel map is a
+    static SVG with pins from public-domain map data. Placeholders are marked
+    `TODO(owner)` until 7.4.
+  - Accept: works without JS and without the world. Content tests pass, and
+    Lighthouse accessibility stays ≥ 95.
+
+- [ ] **7.6 Campsite**
+  - Files: `art/models/{campervan,tent,campfire,camp_gear}.ts`,
+    `src/world/locations/Campsite.tsx`, `layout/world.ts`
+  - Do: a campervan, a tent, a stone-ringed campfire, log seats and crates
+    on the campsite flat at the end of the forest trail. The campfire has a
+    flame sprite, glow and smoke.
+  - Accept: each model passes validation and is finished on all sides. The
+    campsite reads from all four views and matches `island-overview`.
+    Reduced motion holds the flames. Budgets hold.
+
+- [ ] **7.7 Campsite interactions & travel**
+  - Files: `src/world/interaction/*`, `layout/world.ts`, `CameraRig.tsx`
+  - Do: generalise the cabin interactions so any location can declare
+    `ix_*` anchors. The campervan opens Travel and the campfire opens Life.
+    Menu travel flies to the campsite.
+  - Accept: keyboard, mouse and touch work. Menu travel works from anywhere,
+    and is instant with reduced motion.
+
+- [ ] **7.8 Lighthouse**
+  - Files: `art/models/{lighthouse,keeper_house}.ts`,
+    `src/world/locations/Lighthouse.tsx`, `layout/world.ts`, `islandDef.ts`
+  - Do: a red and white banded lighthouse with a balcony and lamp room and a
+    keeper's house with a fence on the east headland, with steps up from the
+    headland trail. The lamp turns with a stepped beam and glow.
+  - Accept: models pass validation. The beam is pixel-stable and holds
+    still with reduced motion. Budgets hold.
+
+- [ ] **7.9 Peak detail**
+  - Files: `islandDef.ts`, `heightField.ts`, `scatter.ts`, rock and pine models
+  - Do: crags and cliff bands on the peak, a ragged snow line, snow-dusted
+    pines near it, and a trail from the campsite toward the ski lift base.
+  - Accept: the peak matches `island-overview` from the default view and
+    reads in Explore from the beach and the west trail.
+
+- [ ] **7.10 Ski lift**
+  - Files: `art/models/{ski_lift_station,ski_lift_pylon,ski_lift_chair}.ts`,
+    `src/world/locations/SkiLift.tsx`, `layout/world.ts`
+  - Do: base and top stations, pylons, cable and chairs from the trail end
+    to below the summit. Static until Phase 10. The base station has an
+    `ix_*` anchor reserved for the Phase 8 game.
+  - Accept: models pass validation. The cable sags evenly between pylons
+    and reads from all four views. Budgets hold.
+
+---
+
+## Later phases (outline; split into steps after Phase 7)
+
 - **Phase 8 — Game core + snowboarding:** `games/core` (states, scoring,
   records, overlay); a procedural downhill scene entered via the ski lift;
   45–90 s runs.
@@ -615,3 +713,5 @@ on top until the owner approves it (1.8).
 - 2026-12-05 — 5.2c corrected camera clearance around the cabin's open doorway so Explore keeps its heading while the player walks through at either orbit distance.
 - 2026-12-05 — 6.1 added stepped chimney smoke and three porch butterflies in one draw. Smoke fades with the cabin roof, and reduced motion holds the sprites and wind while water drifts at one fifth speed. Reviewed both cameras and the cabin's steady window glow. The widest Medium island view measured 59 draws and 150,234 triangles (D58).
 - 2026-12-05 — 6.3 improved keyboard focus and the island controls' landmark and layout. Added the island social card and Person structured data, and verified sitemap coverage. Lighthouse scored 100 for accessibility and SEO on all 16 indexable routes. Axe found zero violations across 68 desktop and phone scans.
+- 2026-12-05 — Split Phase 7 into ten steps (7.1–7.10), with Life & travel content as an owner step.
+- 2026-12-05 — 7.1 carved a winding river from below the summit over a 7.6 m waterfall to the west end of the beach, with a shallow ford on the forest trail. Water is one grid-aligned mesh with depth bands, downstream ripples, waterfall streaks and plunge foam, and the player wades only the edges and the ford. Reviewed all four wide views, the waterfall in diorama and Explore, the ford and the Low tier. Medium wide views measured 59 draws and 144,738 triangles. The world chunk budget rose to 260 KB (D60, D61).

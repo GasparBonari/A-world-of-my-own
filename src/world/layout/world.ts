@@ -4,6 +4,7 @@ import type { Collider } from "../collision/colliders";
 import type { PlayerSpawn } from "../player/controller";
 import type { HeightField } from "../terrain/heightField";
 import { islandDef, type TerrainPoint } from "../terrain/islandDef";
+import { createRivers } from "../terrain/river";
 import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
 import { withCabinGround } from "../locations/cabinGround";
 import { cabinInterior } from "./cabinInterior";
@@ -114,8 +115,10 @@ export function islandSpawn(field: HeightField, atCabin = false, start?: Terrain
   return { position: { x, y: field.surfaceHeightAt(x, z), z }, facing: Math.PI };
 }
 
+export const islandRivers = createRivers(islandDef.rivers);
+
 export function islandGround(field: HeightField) {
   return withCabinGround(cabin.position, (x, z) => ({
-    height: field.surfaceHeightAt(x, z), slope: field.slopeAt(x, z),
+    height: field.surfaceHeightAt(x, z), slope: field.slopeAt(x, z), water: islandRivers.surfaceAt(x, z),
   }));
 }

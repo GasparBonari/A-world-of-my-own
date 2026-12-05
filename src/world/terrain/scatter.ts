@@ -3,6 +3,7 @@ import { colliderPenetration } from "../collision/resolve";
 import { latticeValue, valueNoise, type HeightField } from "./heightField";
 import type { IslandDefinition } from "./islandDef";
 import { pathSegments } from "./paths";
+import { createRivers } from "./river";
 
 // Footprint includes the canopy or the full rock cluster. Support describes
 // the part of its base that needs to meet the terrain.
@@ -99,6 +100,7 @@ export function buildScatter(
 ): ScatterPlacement[] {
   const { gridRadius, seed, flattenZones } = definition;
   const trails = pathSegments(definition.paths, 0);
+  const rivers = createRivers(definition.rivers);
   const nearby = createColliderIndex(colliders);
   const placements: ScatterPlacement[] = [];
 
@@ -122,6 +124,9 @@ export function buildScatter(
         const { footprint, support, wind } = scatterModels[choice.model];
         const radius = footprint * scale + (wind ? 0.23 : 0);
         if (trails.some((trail) => trail.distanceAt(x, z) < radius + 0.18)) continue;
+        // Canopies may overhang the water, but every base stays above the bank top.
+        const river = rivers.sample(x, z);
+        if (river && river.distance < river.width / 2 + river.river.bank + Math.max(support * scale, radius / 2)) continue;
         if (flattenZones.some(({ center, radii }) =>
           Math.hypot((x - center[0]) / radii[0], (z - center[1]) / radii[1]) < 1 + radius / Math.min(...radii),
         )) continue;

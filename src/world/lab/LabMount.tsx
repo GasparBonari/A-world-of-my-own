@@ -14,11 +14,17 @@ import styles from "./DebugOverlay.module.css";
 
 type LabControls = { cameraControls: ReactNode; touchControls: ReactNode; prompt: ReactNode };
 const radians = Math.PI / 180;
-const peakTrailStart = [-61, 40.3] as const;
+const islandStarts = {
+  "peak-trail": [-61, 40.3],
+  // The east bank below the plunge pool, and the forest trail just east of the ford.
+  waterfall: [-15.5, 4],
+  ford: [-15, 57.3],
+} as const;
 const islandOutlooks = {
   sea: { initialYaw: 168 * radians, initialPitch: 6 * radians },
   peak: { initialYaw: -9 * radians, initialPitch: 5 * radians },
   across: { initialYaw: -21 * radians, initialPitch: 9 * radians },
+  waterfall: { initialYaw: 33 * radians, initialPitch: 10 * radians },
 };
 
 export function LabMount(controls: LabControls) {
@@ -41,7 +47,7 @@ function WorldLab({
   const cabinInterior = scene === "cabin-interior";
   const at = searchParams.get("at");
   const outlook = searchParams.get("look");
-  const islandOutlook = outlook === "sea" || outlook === "peak" || outlook === "across" ? islandOutlooks[outlook] : undefined;
+  const islandOutlook = outlook && outlook in islandOutlooks ? islandOutlooks[outlook as keyof typeof islandOutlooks] : undefined;
   const playable = diorama || island;
   const terrain = scene === "terrain";
   const inputPreview = playable && searchParams.get("input") === "1";
@@ -115,7 +121,7 @@ function WorldLab({
             overview: searchParams.get("overview") === "1",
             atCabin: at === "cabin",
             door: at === "inside" || at === "outside" ? at : undefined,
-            start: at === "peak-trail" ? peakTrailStart : undefined,
+            start: at && at in islandStarts ? islandStarts[at as keyof typeof islandStarts] : undefined,
             ...islandOutlook,
           } : undefined,
           terrain: terrain ? { overview: zoomFromUrl, shore: searchParams.get("shore") === "1" } : undefined,

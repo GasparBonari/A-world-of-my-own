@@ -15,6 +15,30 @@ export type IslandPath = {
   points: readonly TerrainPoint[];
 };
 
+/** A control point on a river's centreline. Values interpolate along its length. */
+export type RiverPoint = {
+  at: TerrainPoint;
+  /** Water surface height. A steep drop between two points becomes a waterfall. */
+  surface: number;
+  /** Width of the level bed. */
+  width: number;
+  /** Bed depth below the surface. */
+  depth: number;
+};
+
+export type IslandRiver = {
+  id: string;
+  /** Horizontal run from the bed edge to the bank top, which stands `freeboard` above the water. */
+  bank: number;
+  freeboard: number;
+  /** Level width of each bank top, at least a grid cell so water never spills across a cell. */
+  crest: number;
+  /** Distance beyond the crest over which the banks return to the natural terrain. */
+  blend: number;
+  /** Points from source to mouth. */
+  points: readonly RiverPoint[];
+};
+
 export type IslandDefinition = {
   seed: number;
   gridRadius: number;
@@ -27,6 +51,7 @@ export type IslandDefinition = {
   beach: { southness: TerrainPoint; width: number; arrival: TerrainPoint };
   flattenZones: readonly FlattenZone[];
   paths: readonly IslandPath[];
+  rivers: readonly IslandRiver[];
 };
 
 const beachArrival = [12, 108] as const;
@@ -53,5 +78,37 @@ export const islandDef = {
     { id: "porch", width: 1.85, points: [cabinTrailhead, [23.65, 55.65]] },
     { id: "forest", width: 2.5, points: [cabinTrailhead, [-6, 59], [-32, 54], [-52, 45], [-73, 34], [-86, 20]] },
     { id: "headland", width: 2.5, points: [cabinTrailhead, [48, 57], [69, 43], [83, 27], [94, 18], [104, 8]] },
+  ],
+  rivers: [
+    {
+      id: "river",
+      bank: 2,
+      freeboard: 0.5,
+      crest: 3,
+      blend: 7,
+      points: [
+        { at: [-33, -35], surface: 29.2, width: 3.2, depth: 0.7 },
+        { at: [-29, -27], surface: 26.4, width: 2.8, depth: 0.6 },
+        { at: [-30.5, -19], surface: 23.8, width: 2.8, depth: 0.6 },
+        // The waterfall: a 7.6 m drop over the lip of the peak's lower cliff band.
+        { at: [-27, -12], surface: 21.4, width: 2.6, depth: 0.5 },
+        { at: [-26.4, -9.6], surface: 13.8, width: 4, depth: 1.2 },
+        { at: [-22.5, -2], surface: 13.3, width: 4.2, depth: 1.1 },
+        { at: [-25, 8], surface: 12.8, width: 3.6, depth: 0.9 },
+        { at: [-20.5, 18], surface: 12, width: 3.4, depth: 0.9 },
+        { at: [-21.5, 27], surface: 11.1, width: 3.4, depth: 0.9 },
+        { at: [-26.5, 36], surface: 9.9, width: 3.4, depth: 0.9 },
+        { at: [-24, 46], surface: 8.9, width: 3.6, depth: 0.9 },
+        // The forest trail fords here until the bridge (7.3).
+        { at: [-22.5, 56], surface: 8.4, width: 4.2, depth: 0.22 },
+        { at: [-26.5, 65], surface: 7.7, width: 3.6, depth: 0.9 },
+        { at: [-25, 73], surface: 6.5, width: 3.6, depth: 0.9 },
+        { at: [-31, 82], surface: 3.9, width: 3.8, depth: 0.9 },
+        { at: [-33.5, 92], surface: 1.8, width: 4.2, depth: 0.9 },
+        { at: [-39, 102], surface: 0.6, width: 4.6, depth: 0.9 },
+        { at: [-42, 111], surface: 0.15, width: 5, depth: 0.9 },
+        { at: [-45, 120], surface: -0.4, width: 5.5, depth: 1 },
+      ],
+    },
   ],
 } as const satisfies IslandDefinition;

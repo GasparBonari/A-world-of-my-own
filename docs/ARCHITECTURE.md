@@ -154,7 +154,8 @@ src/
       bloom.glsl.ts                      ✅ emissive glow pass (extract + separable blur)
       atlasGeometry.ts  atlasGeometry.test.ts  ✅ palette geometry for the lab terrain and water, face-projected tile UVs
       wind.glsl.ts                       ✅ root-anchored scatter sway for colour and shadow passes
-      water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell
+      water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell; shared terrain floor and noise
+      river.glsl.ts                      ✅ river bands, downstream ripples, waterfall streaks and plunge foam
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
       ambientSprite.glsl.ts              ✅ palette cutouts and smoke dither for cabin billboards
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
@@ -164,8 +165,10 @@ src/
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
+                  river.ts  river.test.ts  ✅ river course queries, waterfalls and bed carving
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
+                  River.tsx  riverMesh.ts  riverMesh.test.ts  ✅ grid-aligned river water with flow and plunge attributes
     assets/       loadModel.ts              ✅ assign the shared material to model instances
                   useWorldModels.ts         ✅ load meshopt GLBs through the Three.js loader
                   mergeModelGeometry.ts     ✅ decode and merge static GLB geometry in model space
@@ -240,8 +243,8 @@ and pose, and the counts for Interact (Enter, Space or the touch button)
 and Esc.
 
 `/lab?scene=heightmap` shows the baked island grid north-up. Elevation bands,
-landmark labels and trail lines use the same height and placement data as the
-terrain definition. The 2D canvas preview works without WebGL2.
+landmark labels, the river and trail lines use the same height and placement
+data as the terrain definition. The 2D canvas preview works without WebGL2.
 
 `/lab?scene=terrain` frames the path near the cabin plateau at the game
 scale. Add `zoom=out` for the whole island, `view=0…3` for the four dimetric
@@ -258,7 +261,9 @@ approach. `at=inside` and `at=outside` use the cabin model's doorway spawns,
 and `input=1` enables the input and position readout.
 Use `cam=persp&look=sea` from the beach, `cam=persp&at=peak-trail&look=peak`
 from the west trail, and `cam=persp&look=across` from the beach to reproduce
-the atmosphere review angles.
+the atmosphere review angles. `at=waterfall` starts on the east bank below
+the plunge pool (add `cam=persp&look=waterfall` to face it), and `at=ford`
+starts on the forest trail beside the river crossing.
 
 For `/lab?model=character`, the joint picker and X/Y/Z sliders inspect one
 joint at a time from −60° to +60°. Selecting another joint or resetting the
@@ -682,6 +687,28 @@ The effect runs in both camera modes and on all tiers.
   Deep water and the dome below the horizon sample the same angular blend
   from distant blue to peach. Fully hazed water hands off to the dome at the
   far plane. Reduced motion runs the water animation at one fifth speed.
+- **Rivers** (`river.ts`, pure): a polyline per river in `islandDef.rivers`,
+  each point with a water surface, bed width and depth. Queries use the
+  nearest centreline point and interpolate along it. Reaches steeper than 1
+  m per metre are waterfalls. The bake cuts a level bed, then banks that rise
+  `freeboard` above the water across a level `crest` at least one grid cell
+  wide, then blends back to the natural terrain. Below 2 m the banks only
+  partly fill, and below sea level the river only cuts, so the mouth leaves
+  no bar. Scatter bases stay outside the bank tops.
+- **River water** (`riverMesh.ts`, `River.tsx`): grid vertices raised to the
+  river surface, triangulated on the terrain's own diagonal. A triangle is
+  kept when a corner inside the bank tops is under water, so every outer
+  edge lies on a bank crest that hides it, and the sea covers anything at or
+  below sea level. Each vertex carries downstream velocity and plunge churn.
+  The shader reads depth from the ocean's height texture for three bands.
+  Faces steeper than about 63° draw vertical waterfall streaks. Medium and
+  high add ripples that drift downstream, a broken foam line at the banks
+  and white water below each fall. The clock follows the ocean's
+  reduced-motion rule on every tier.
+- **Walking in water**: ground samples carry an optional `water` height from
+  the river. The player wades while the ground is within 0.4 m of the higher
+  of that height and sea level, so the shallow edges and fords are walkable
+  and the channel is not. Explore clearance treats the river like the sea.
 
 ## Asset pipeline (`art/`, `scripts/`)
 
@@ -840,7 +867,7 @@ paused and kept in memory, so the player returns to the same spot.
 | Budget | Limit |
 |---|---|
 | JS on content pages | ≤ 100 KB gz |
-| World chunk (three + R3F + world code) | ≤ 250 KB gz |
+| World chunk (three + R3F + world code) | ≤ 260 KB gz (260,000 bytes at gzip level 9, D61) |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
 | Draw calls (island, medium) | ≤ 60, measured in the worst case: zoomed-out diorama or explore looking across the island |
 | Triangles in view | ≤ 200k, same worst case (explore relies on fog distance and distance culling of scatter) |
@@ -1138,6 +1165,16 @@ losses left portfolio navigation usable and the same canvas rendered again
 after each restoration. On-device Low frame rate still needs verification on
 a mid-range phone in both camera modes.
 
+River (7.1), 1280 × 720 in headless Chromium (SwiftShader, so frame rates
+are not meaningful): the river mesh has 668 triangles and 425 vertices and
+builds in about 27 ms beside the 22 ms bake. Medium wide island views measure
+59 draws and 144,738 triangles in all four views, because scatter leaves the
+channel. Low wide measures 52 draws and 114,144 triangles, High wide 61 draws
+and 197,856 triangles, and Medium Explore across the island 38 draws and
+99,360 triangles. The production world chunk grew from 246,934 to 249,184
+bytes at gzip level 9. With the 2,791-byte scheduler chunk, the deferred
+world scripts total 251,975 bytes, within the 260 KB budget (D61).
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1181,6 +1218,8 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D61 | **Raise the world chunk budget to 260 KB gzipped** (owner, 2026-12-05), counted in bytes at gzip level 9 over the world chunk and React's scheduler chunk. | The world reached 249,725 of 250,000 bytes at the end of Phase 6, and the river alone adds 2.2 KB. Phase 7 adds four locations and generalised interactions. Shader compaction (D58) already applies, and the extra 10 KB is still small next to three.js. |
+| D60 | **Carve rivers into the height field and draw their water on the terrain grid.** A river is a polyline of surface, width and depth. The bake cuts the bed and builds banks with a level crest at least one grid cell wide. The water mesh reuses the grid vertices and diagonal, keeps triangles with a wet corner inside the banks, and shares the ocean's height texture and noise. Waterfalls are steep reaches, not separate meshes. Ground samples carry the river surface for the wading rule. | Matching triangulation makes the terrain hide every water edge without clipping or z-fighting, which a free ribbon could not guarantee on a 2 m grid. One mesh and one draw cover the river, waterfall and plunge pool, and the course stays data in `islandDef`. |
 | D59 | **Render on demand behind the hero, behind dialogs and while hidden.** Visible menu travel and dissolves request frames until they finish. After context loss keep the canvas and release the scene, then rebuild it when WebGL is restored. Auto starts from the primary pointer type and uses sustained frame rate to change tiers. | This cuts idle GPU work, preserves the menu flight and avoids retrying a tier that missed its frame-rate threshold. Recreating the scene lets its GPU resources be released while the context is lost, and keeps portfolio access independent of recovery. |
 | D58 | **Batch procedural 2D cabin sprites and compact world shader source in production.** The sprite shapes sample the existing atlas, and the production loader strips standalone comments and leading whitespace while preserving GLSL line breaks. | Smoke and butterflies share one draw and require no new texture or model. The shader sources stay readable in the repository while the exported world stays within its JavaScript budget. |
 | D57 | **Build doorway headers only from meshes that reach above the opening.** Give the open door leaf tighter camera padding. | A header on the low wall base produced an inverted box, and the padded angled leaf extended into the walking path. Correcting both lets Explore shorten its arm through the doorway while keeping its heading. |

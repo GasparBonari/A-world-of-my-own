@@ -54,6 +54,26 @@ describe("walkable island layout", () => {
     expect(frames / 60).toBeLessThan(34);
   });
 
+  it("fords the river on the forest trail and is held back by the channel beside it", () => {
+    const world = { sampleGround, nearby: createColliderIndex([]) };
+    function walk(from: readonly [number, number], to: readonly [number, number]) {
+      let player = createPlayerState(islandSpawn(field, false, from));
+      for (let frame = 0; frame < 12 * 60; frame++) {
+        const dx = to[0] - player.position.x;
+        const dz = to[1] - player.position.z;
+        const length = Math.hypot(dx, dz);
+        if (length < 0.5) break;
+        player = stepPlayer(player, { move: { x: dx / length, z: dz / length }, run: false }, world, 1 / 60);
+      }
+      return player.position;
+    }
+    // East bank to west bank along the trail, both ways.
+    expect(walk([-12, 57.7], [-32, 54]).x).toBeLessThan(-31);
+    expect(walk([-32, 54], [-12, 57.7]).x).toBeGreaterThan(-13);
+    // Upstream of the ford the deep channel stops a player walking across it.
+    expect(walk([-16, 45.5], [-32, 45.5]).x).toBeGreaterThan(-24);
+  });
+
   it("stops a player running straight out from the beach at the water limit", () => {
     const world = { sampleGround, nearby: createColliderIndex([]) };
     let player = createPlayerState(islandSpawn(field));

@@ -15,7 +15,9 @@ import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
 import { useCabinInteractions } from "./interaction/useCabinInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
-import { beach, cabin, cabinPropModels, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./layout/world";
+import {
+  beach, cabin, cabinPropModels, islandGround, islandRivers, islandSpawn, placeLandmarkPlants, scatterFootprints,
+} from "./layout/world";
 import { Beach, prepareBeach } from "./locations/Beach";
 import { Cabin, prepareCabin } from "./locations/Cabin";
 import { useAtlas } from "./materials/atlas";
@@ -27,6 +29,7 @@ import { islandDef, type TerrainPoint } from "./terrain/islandDef";
 import { buildScatter } from "./terrain/scatter";
 import { Terrain } from "./terrain/Terrain";
 import { Ocean } from "./water/Ocean";
+import { River } from "./water/River";
 
 const urls = [cabin.model, beach.model, "character", ...cabinPropModels].map((name) => `/assets/gen/models/${name}.glb`);
 
@@ -109,6 +112,8 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <Sun preset={goldenHour} focus={focus} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
       <Ocean atlas={atlas} field={field} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
+      <River atlas={atlas} field={field} rivers={islandRivers} preset={goldenHour} quality={quality}
+        reducedMotion={reducedMotion} />
       <InstancedProps atlas={atlas} placements={placements} preset={goldenHour} quality={quality}
         reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
@@ -128,7 +133,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
           initialPitch,
           buildings: locations.cabin.buildings,
           interior: { buildings: locations.cabin.interiorBuildings, distances: cabin.interiorExploreDistances },
-          heightAt: (x, z) => Math.max(0, field.surfaceHeightAt(x, z)),
+          heightAt: (x, z) => Math.max(0, field.surfaceHeightAt(x, z), islandRivers.surfaceAt(x, z) ?? 0),
           input,
         }} />
     </>

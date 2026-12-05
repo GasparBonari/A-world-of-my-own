@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Collider } from "../collision/colliders";
 import { bakeHeightField } from "./heightField";
 import { islandDef } from "./islandDef";
+import { createRivers } from "./river";
 import { beyondScatterFog, buildScatter, scatterModels } from "./scatter";
 
 const field = bakeHeightField(islandDef);
@@ -66,6 +67,15 @@ describe("island scatter", () => {
           expect(Math.hypot(x - startX - t * dx, z - startZ - t * dz)).toBeGreaterThanOrEqual(width / 2 + radius);
         }
       }
+    }
+  });
+
+  it("keeps every base out of the river channel", () => {
+    const rivers = createRivers(islandDef.rivers);
+    for (const { x, z } of placements) {
+      const river = rivers.sample(x, z)!;
+      expect(river.distance).toBeGreaterThan(river.width / 2 + river.river.bank);
+      expect(rivers.surfaceAt(x, z)).toBeUndefined();
     }
   });
 

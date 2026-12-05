@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import palette from "../../../art/palette/palette.json";
 import { bakeHeightField, type HeightField } from "../terrain/heightField";
 import { islandDef } from "../terrain/islandDef";
+import { waterfallSlope } from "../terrain/river";
 import styles from "./HeightMapPreview.module.css";
 
 const bands = [
@@ -20,10 +21,17 @@ const bands = [
 ].map((band) => ({ ...band, rgb: Number.parseInt(band.color.slice(1), 16) }));
 
 const trailColor = palette.mustard[3];
+const riverColor = palette.water[2];
 const landmarks = [
   { label: "Summit", center: islandDef.peak.center },
   ...islandDef.flattenZones,
   { label: "Beach arrival", center: islandDef.beach.arrival },
+  ...islandDef.rivers.flatMap(({ points }) => points.flatMap(({ at: [x, z], surface }, index) => {
+    const next = points[index + 1];
+    const fall = next && (surface - next.surface) / Math.hypot(next.at[0] - x, next.at[1] - z);
+    // Label the foot of each waterfall.
+    return fall && fall > waterfallSlope ? [{ label: "Waterfall", center: next.at }] : [];
+  })),
 ];
 
 function drawMap(context: CanvasRenderingContext2D, { min, size, spacing, samples }: HeightField) {
@@ -40,6 +48,18 @@ function drawMap(context: CanvasRenderingContext2D, { min, size, spacing, sample
 
   context.lineCap = "round";
   context.lineJoin = "round";
+  context.strokeStyle = riverColor;
+  for (const river of islandDef.rivers) {
+    // Draw each reach at its own bed width, from source to mouth.
+    for (const [index, { at: [x, z], width }] of river.points.slice(1).entries()) {
+      const [startX, startZ] = river.points[index].at;
+      context.beginPath();
+      context.moveTo((startX - min) / spacing + 0.5, (startZ - min) / spacing + 0.5);
+      context.lineTo((x - min) / spacing + 0.5, (z - min) / spacing + 0.5);
+      context.lineWidth = width / spacing;
+      context.stroke();
+    }
+  }
   context.strokeStyle = trailColor;
   for (const path of islandDef.paths) {
     context.beginPath();
@@ -78,7 +98,7 @@ export function HeightMapPreview() {
           width={size}
           height={size}
           role="img"
-          aria-label="North-up island elevation map with a northwest summit, steep shores and a southern beach. Paths connect the beach, cabin, campsite and east headland."
+          aria-label="North-up island elevation map with a northwest summit, steep shores and a southern beach. A river runs from below the summit over a waterfall to the west end of the beach. Paths connect the beach, cabin, campsite and east headland."
         />
         <span className={styles.north} aria-label="North is up">N ↑</span>
         {landmarks.map(({ label, center: [x, z] }) => (
@@ -96,6 +116,7 @@ export function HeightMapPreview() {
           {bands.map(({ label, color }) => (
             <li key={label}><span style={{ backgroundColor: color }} />{label}</li>
           ))}
+          <li><span style={{ backgroundColor: riverColor }} />River</li>
           <li><span style={{ backgroundColor: trailColor }} />Trail</li>
         </ul>
       </div>

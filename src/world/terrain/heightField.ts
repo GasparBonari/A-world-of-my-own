@@ -1,4 +1,5 @@
 import type { IslandDefinition, TerrainPoint } from "./islandDef";
+import { carveRiver, createRivers, type Rivers } from "./river";
 
 export type HeightField = {
   readonly min: number;
@@ -76,7 +77,7 @@ function ellipseOffset(x: number, z: number, center: TerrainPoint, radii: Terrai
   return [(x - center[0]) / radii[0], (z - center[1]) / radii[1]] as const;
 }
 
-function bakeHeight(definition: IslandDefinition, x: number, z: number) {
+function bakeHeight(definition: IslandDefinition, rivers: Rivers, x: number, z: number) {
   const { peak, flattenZones, spacing } = definition;
   const { height: coastHeight, inland } = coastalHeight(definition, x, z);
   if (inland <= 0) return coastHeight;
@@ -96,7 +97,8 @@ function bakeHeight(definition: IslandDefinition, x: number, z: number) {
     height = mix(height, zone.height, weight);
   }
 
-  return height;
+  const nearest = rivers.sample(x, z);
+  return nearest ? carveRiver(height, nearest) : height;
 }
 
 export function bakeHeightField(definition: IslandDefinition): HeightField {
@@ -104,10 +106,11 @@ export function bakeHeightField(definition: IslandDefinition): HeightField {
   const min = -gridRadius;
   const size = Math.ceil(2 * gridRadius / spacing) + 1;
   const samples = new Float32Array(size * size);
+  const rivers = createRivers(definition.rivers);
 
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
-      samples[row * size + col] = bakeHeight(definition, min + col * spacing, min + row * spacing);
+      samples[row * size + col] = bakeHeight(definition, rivers, min + col * spacing, min + row * spacing);
     }
   }
 

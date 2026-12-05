@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createColliderIndex } from "../collision/colliders";
-import { createPlayerState, stepPlayer, type PlayerWorld } from "./controller";
+import { canStepTo, createPlayerState, stepPlayer, type PlayerWorld } from "./controller";
 
 const flat: PlayerWorld = {
   nearby: createColliderIndex([]),
@@ -63,6 +63,17 @@ describe("stepPlayer", () => {
     expect(player.position.y).toBe(-0.4);
     expect(stepPlayer(player, east, { ...flat, sampleGround: () => undefined }, 0.1).position)
       .toEqual(player.position);
+  });
+
+  it("wades a river's edge and stops at its deep channel", () => {
+    const bank = { ...spawn, position: { ...spawn.position, y: 7.7 } };
+    const river = (x: number) => ({ height: x < 0.15 ? 7.7 : 7.5, slope: 0, water: 8 });
+    const player = stepPlayer(bank, east, { ...flat, sampleGround: river }, 0.1);
+    expect(player.position.x).toBeGreaterThan(0);
+    expect(player.position.x).toBeLessThan(0.15);
+    // Below sea level the sea sets the water line.
+    expect(canStepTo({ height: -0.3, slope: 0, water: -0.4 }, -0.3)).toBe(true);
+    expect(canStepTo({ height: -0.5, slope: 0, water: -0.4 }, -0.3)).toBe(false);
   });
 
   it("climbs a stair tread and blocks a jump onto a raised deck", () => {
