@@ -22,7 +22,9 @@ describe("island scatter", () => {
   it("generates stable quality ranks and transforms from the seed", () => {
     expect(buildScatter(islandDef, field)).toEqual(placements);
     expect(buildScatter({ ...islandDef, seed: islandDef.seed + 1 }, field)).not.toEqual(placements);
-    expect(new Set(placements.map(({ model }) => model))).toEqual(new Set(Object.keys(scatterModels)));
+    const bankOnly = new Set(["reed_clump"]);
+    expect(new Set(placements.map(({ model }) => model)))
+      .toEqual(new Set(Object.keys(scatterModels).filter((model) => !bankOnly.has(model))));
     expect(placements.map(({ rank }) => rank)).toEqual(placements.map(({ rank }) => rank).sort((a, b) => a - b));
   });
 

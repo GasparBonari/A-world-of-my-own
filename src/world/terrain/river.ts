@@ -15,13 +15,25 @@ export type RiverSample = {
   river: IslandRiver;
 };
 
+export type RiverFall = {
+  river: IslandRiver;
+  /** Distance along the river where the fall ends. */
+  along: number;
+  x: number;
+  z: number;
+  surface: number;
+  /** Fall height. */
+  drop: number;
+  flow: readonly [x: number, z: number];
+};
+
 export type Rivers = {
   /** The nearest centreline sample, or undefined when there are no rivers. */
   sample(x: number, z: number): RiverSample | undefined;
   /** The river surface where water can stand, including the wet slope of each bank. */
   surfaceAt(x: number, z: number): number | undefined;
-  /** Distances along each river where a waterfall ends, for plunge-pool foam. */
-  falls: readonly { river: IslandRiver; along: number }[];
+  /** The foot of each waterfall, for plunge-pool foam and spray. */
+  falls: readonly RiverFall[];
 };
 
 /** Slopes steeper than this between two control points are drawn as falling water. */
@@ -53,10 +65,35 @@ function riverSegments(river: IslandRiver) {
   });
 }
 
+export type RiverStation = Omit<RiverSample, "distance"> & { x: number; z: number };
+
+/** Evenly spaced centreline points from source to mouth, `step` metres apart. */
+export function riverStations(river: IslandRiver, step: number): RiverStation[] {
+  const stations: RiverStation[] = [];
+  for (const segment of riverSegments(river)) {
+    const { start, end, dx, dz, length, along } = segment;
+    for (let at = Math.ceil(along / step) * step; at < along + length; at += step) {
+      const t = (at - along) / length;
+      stations.push({
+        ...lerpPoint(start, end, t),
+        x: start.at[0] + dx * t,
+        z: start.at[1] + dz * t,
+        flow: [dx / length, dz / length],
+        along: at,
+        fall: segment.fall,
+        river,
+      });
+    }
+  }
+  return stations;
+}
+
 export function createRivers(rivers: readonly IslandRiver[]): Rivers {
   const segments = rivers.flatMap(riverSegments);
-  const falls = segments.filter(({ fall }) => fall > waterfallSlope)
-    .map(({ river, along, length }) => ({ river, along: along + length }));
+  const falls = segments.filter(({ fall }) => fall > waterfallSlope).map(({ river, start, end, dx, dz, along, length }) => ({
+    river, along: along + length, x: end.at[0], z: end.at[1], surface: end.surface,
+    drop: start.surface - end.surface, flow: [dx / length, dz / length] as const,
+  }));
 
   function sample(x: number, z: number): RiverSample | undefined {
     let best: RiverSample | undefined;

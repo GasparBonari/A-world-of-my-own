@@ -4,12 +4,14 @@ import type { Rivers } from "../terrain/river";
 export type RiverMesh = {
   /** Grid vertices raised to the river surface. */
   positions: Float32Array;
-  /** Per vertex: downstream velocity on XZ in m/s, then plunge-pool churn from 0 to 1. */
+  /** Per vertex: downstream velocity on XZ in m/s, then white-water churn from 0 to 1 (plunge pools and the mouth). */
   flow: Float32Array;
   indices: Uint32Array;
 };
 
 const plungeLength = 9;
+const mouthReach = 1;
+const mouthChurn = 0.6;
 
 function speedFor(fall: number) {
   return 0.7 + 4 * Math.min(fall, 0.25);
@@ -48,10 +50,14 @@ export function buildRiverMesh({ min, size, spacing, samples }: Pick<HeightField
     const z = min + Math.floor(index / size) * spacing;
     const nearest = rivers.sample(x, z)!;
     const speed = speedFor(nearest.fall);
-    const churn = Math.max(0, ...rivers.falls.map(({ river, along }) => {
+    const plunge = Math.max(0, ...rivers.falls.map(({ river, along }) => {
       const after = nearest.along - along;
       return river === nearest.river && after > -spacing && after < plungeLength ? 1 - Math.max(0, after) / plungeLength : 0;
     }));
+    // Rivers that reach the sea break into surf over their last metre above sea level.
+    const reachesSea = (nearest.river.points.at(-1)?.surface ?? 1) <= 0;
+    const mouth = reachesSea ? mouthChurn * Math.max(0, Math.min(1, (mouthReach - nearest.surface) / mouthReach)) : 0;
+    const churn = Math.max(plunge, mouth);
     vertexOf[index] = positions.length / 3;
     positions.push(x, surfaces[index], z);
     flow.push(nearest.flow[0] * speed, nearest.flow[1] * speed, churn);

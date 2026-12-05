@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { advanceAmbience, ambientFrame, sampleButterfly, sampleSmoke, smokePuffs } from "./ambientMotion";
+import {
+  advanceAmbience, ambientFrame, mistVeils, sampleButterfly, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
+} from "./ambientMotion";
 
 describe("cabin ambience", () => {
   it("holds the current pose with reduced motion and caps long frame gaps", () => {
@@ -26,5 +28,23 @@ describe("cabin ambience", () => {
       expect(Math.abs(y)).toBeLessThanOrEqual(0.21);
       expect(Math.abs(z)).toBeLessThanOrEqual(0.42);
     }
+  });
+
+  it("throws spray up from the plunge pool and drifts it downstream", () => {
+    for (let frame = 0; frame < 200; frame++) {
+      for (let index = 0; index < sprayPuffs + mistVeils; index++) {
+        const { along, across, y, size, opacity } = sampleSpray(frame, index, 7.6);
+        expect(y).toBeGreaterThan(0);
+        expect(y).toBeLessThan(7.6 * 0.5);
+        expect(Math.abs(across)).toBeLessThan(1.5);
+        expect(along).toBeGreaterThan(-0.5);
+        expect(size).toBeGreaterThan(0.4);
+        expect(opacity).toBeGreaterThanOrEqual(0);
+        expect(opacity).toBeLessThanOrEqual(1);
+      }
+    }
+    const young = sampleSpray(0, 0, 7.6);
+    const older = sampleSpray(8, 0, 7.6);
+    expect(older.along).toBeGreaterThan(young.along);
   });
 });

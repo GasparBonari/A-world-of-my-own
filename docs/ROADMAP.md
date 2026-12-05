@@ -570,10 +570,12 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
     all four diorama views and in Explore. Reduced motion slows the water.
     Budgets hold.
 
-- [ ] **7.2 Waterfall & river detail**
-  - Files: `src/world/environment/RiverAmbience.tsx`, `layout/world.ts`
-  - Do: spray and mist sprites at the plunge pool, foam at the river mouth,
-    boulders, ferns and reeds along the banks as layout data.
+- [x] **7.2 Waterfall & river detail**
+  - Files: `src/world/environment/{Ambience.tsx,ambientMotion.ts}`, `src/world/terrain/riverBanks.ts`,
+    `art/models/reed_clump.ts`, `src/world/water/riverMesh.ts`
+  - Do: spray and mist sprites at the plunge pool in the shared ambient
+    batch, white water at the river mouth, and reeds, ferns and boulders
+    planted along the banks from each river's data (D62).
   - Accept: the river reads as `island-overview`'s waterfall from the default
     view. Sprites respect reduced motion and share one draw.
 
@@ -582,7 +584,9 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
     `islandDef.ts`, `layout/world.ts`
   - Do: an arched plank bridge with railings where the forest trail crosses
     the river. The deck is walkable ground, the railings collide, and the
-    ford deepens to the river's normal depth.
+    ford deepens to the river's normal depth. The island is at its 60-draw
+    budget after 7.2, so the bridge must join an existing draw (for example
+    a merged mesh with other static river props) or free one.
   - Accept: walking and running across works in both cameras and from both
     sides, and Explore keeps clearance under and over the deck.
 
@@ -715,3 +719,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-05 — 6.3 improved keyboard focus and the island controls' landmark and layout. Added the island social card and Person structured data, and verified sitemap coverage. Lighthouse scored 100 for accessibility and SEO on all 16 indexable routes. Axe found zero violations across 68 desktop and phone scans.
 - 2026-12-05 — Split Phase 7 into ten steps (7.1–7.10), with Life & travel content as an owner step.
 - 2026-12-05 — 7.1 carved a winding river from below the summit over a 7.6 m waterfall to the west end of the beach, with a shallow ford on the forest trail. Water is one grid-aligned mesh with depth bands, downstream ripples, waterfall streaks and plunge foam, and the player wades only the edges and the ford. Reviewed all four wide views, the waterfall in diorama and Explore, the ford and the Low tier. Medium wide views measured 59 draws and 144,738 triangles. The world chunk budget rose to 260 KB (D60, D61).
+- 2026-12-05 — 7.2 added waterfall spray and mist to the shared ambient draw, surf at the river mouth, and seeded reeds with cattails, ferns and boulders along the banks, with boulders flanking the plunge pool. Reviewed all four wide views, the waterfall in diorama and Explore, the ford and the Low tier. Medium wide views measured 60 draws and 159,780 triangles, which reaches the draw budget (D62).

@@ -11,6 +11,7 @@ import type { Atlas } from "../materials/atlas";
 import { InstancedProps } from "../props/InstancedProps";
 import { bakeHeightField } from "../terrain/heightField";
 import { islandDef } from "../terrain/islandDef";
+import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter } from "../terrain/scatter";
 import { Terrain } from "../terrain/Terrain";
 import { createRivers } from "../terrain/river";
@@ -29,7 +30,10 @@ export function TerrainPreview({ atlas, focus, overview, shore, quality, view, r
 }) {
   const camera = useThree((state) => state.camera);
   const field = useMemo(() => bakeHeightField(islandDef), []);
-  const scatter = useMemo(() => buildScatter(islandDef, field), [field]);
+  const scatter = useMemo(() => {
+    const banks = plantRiverBanks(islandDef, field);
+    return [...banks, ...buildScatter(islandDef, field)].sort((a, b) => a.rank - b.rank);
+  }, [field]);
   const rivers = useMemo(() => createRivers(islandDef.rivers), []);
   useLayoutEffect(() => {
     if (camera instanceof PerspectiveCamera) {

@@ -15,6 +15,8 @@ export const scatterModels = {
   tree_pine_spire: { footprint: 1.5, support: 0.24, wind: 0.65, shadows: true },
   bush: { footprint: 1.1, support: 0.46, wind: 1.2, shadows: false },
   grass_tuft: { footprint: 0.6, support: 0.13, wind: 2.4, shadows: false },
+  // Planted only along river banks (riverBanks.ts).
+  reed_clump: { footprint: 0.75, support: 0.18, wind: 1.8, shadows: false },
   rock: { footprint: 1.55, support: 0.63, wind: 0, shadows: false },
   rock_round: { footprint: 1.15, support: 0.63, wind: 0, shadows: false },
   rock_slab: { footprint: 1.65, support: 0.70, wind: 0, shadows: false },

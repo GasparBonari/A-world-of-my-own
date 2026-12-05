@@ -9,7 +9,7 @@ import { CameraRig } from "./engine/CameraRig";
 import { bindInput, type WorldInput } from "./engine/input";
 import type { InputIntent } from "./engine/inputIntent";
 import { qualityTiers, type QualityTier } from "./engine/quality";
-import { CabinAmbience } from "./environment/CabinAmbience";
+import { Ambience } from "./environment/Ambience";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
@@ -26,6 +26,7 @@ import { Player } from "./player/Player";
 import { InstancedProps } from "./props/InstancedProps";
 import { bakeHeightField } from "./terrain/heightField";
 import { islandDef, type TerrainPoint } from "./terrain/islandDef";
+import { plantRiverBanks } from "./terrain/riverBanks";
 import { buildScatter } from "./terrain/scatter";
 import { Terrain } from "./terrain/Terrain";
 import { Ocean } from "./water/Ocean";
@@ -76,14 +77,18 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
 
   const placements = useMemo(() => {
     const landmarkPlants = placeLandmarkPlants(field);
+    const bankPlants = plantRiverBanks(islandDef, field);
+    // Each batch draws a prefix by rank on the lower tiers, so keep one sorted order.
     return [
       ...landmarkPlants,
+      ...bankPlants,
       ...buildScatter(islandDef, field, [
         ...locations.cabin.colliders,
         ...locations.beach.colliders,
         ...scatterFootprints(landmarkPlants, 1),
+        ...scatterFootprints(bankPlants, 1),
       ]),
-    ];
+    ].sort((a, b) => a.rank - b.rank);
   }, [field, locations]);
   const spawn = useMemo(() => door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start),
     [door, locations, field, atCabin, start]);
@@ -117,7 +122,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <InstancedProps atlas={atlas} placements={placements} preset={goldenHour} quality={quality}
         reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
-      <CabinAmbience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position}
+      <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
         reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />
       <Beach gear={locations.beach.gear} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}

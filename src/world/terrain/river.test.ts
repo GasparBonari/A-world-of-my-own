@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canStepTo } from "../player/controller";
 import { bakeHeightField } from "./heightField";
 import { islandDef, type IslandRiver, type RiverPoint } from "./islandDef";
-import { carveRiver, createRivers, waterfallSlope } from "./river";
+import { carveRiver, createRivers, riverStations, waterfallSlope } from "./river";
 
 const straight: IslandRiver = {
   id: "test",
@@ -33,8 +33,15 @@ describe("river course", () => {
 
   it("marks steep drops as waterfalls ending at the plunge pool", () => {
     expect(rivers.sample(0, 21)!.fall).toBeGreaterThan(waterfallSlope);
-    expect(rivers.falls).toEqual([{ river: straight, along: 22 }]);
+    expect(rivers.falls).toEqual([{ river: straight, along: 22, x: 0, z: 22, surface: 2, drop: 6, flow: [0, 1] }]);
     expect(island.falls).toHaveLength(1);
+  });
+
+  it("spaces stations evenly along the centreline", () => {
+    const stations = riverStations(straight, 5);
+    expect(stations.map(({ along }) => along)).toEqual([0, 5, 10, 15, 20]);
+    expect(stations[2]).toMatchObject({ x: 0, z: 10, surface: 9, width: 5 });
+    expect(stations[4].fall).toBeGreaterThan(waterfallSlope);
   });
 
   it("reports water only between the bank tops", () => {

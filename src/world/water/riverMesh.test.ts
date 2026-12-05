@@ -42,7 +42,7 @@ describe("river mesh", () => {
     }
   });
 
-  it("flows downstream, faster on steeper reaches, and churns below the waterfall", () => {
+  it("flows downstream, faster on steeper reaches, and churns below the waterfall and at the mouth", () => {
     const [fall] = rivers.falls;
     let churned = 0;
     for (let vertex = 0; vertex < mesh.positions.length / 3; vertex++) {
@@ -52,10 +52,12 @@ describe("river mesh", () => {
       const [vx, vz, churn] = mesh.flow.subarray(vertex * 3, vertex * 3 + 3);
       expect(vx * sample.flow[0] + vz * sample.flow[1]).toBeGreaterThan(0);
       if (sample.fall > waterfallSlope) expect(Math.hypot(vx, vz)).toBeGreaterThan(1.5);
-      if (churn > 0.5) {
+      if (churn > 0.65) {
         churned++;
         expect(Math.abs(sample.along - fall.along)).toBeLessThan(5);
       }
+      // Surf where the river meets the sea.
+      if (sample.surface < 0.4 && sample.along > fall.along + 20) expect(churn).toBeGreaterThan(0.3);
     }
     expect(churned).toBeGreaterThan(0);
   });

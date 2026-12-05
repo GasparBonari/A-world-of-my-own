@@ -38,6 +38,7 @@ export const manifest: readonly ModelEntry[] = [
   { name: "rock_round", module: "rock", category: "vegetation", params: { form: 1, seed: 12 } },
   { name: "rock_slab", module: "rock", category: "vegetation", params: { form: 2, seed: 19 } },
   { name: "grass_tuft", module: "grass_tuft", category: "vegetation", params: {} },
+  { name: "reed_clump", module: "reed_clump", category: "vegetation", params: {} },
   { name: "rope_fence", module: "rope_fence", category: "prop", params: {} },
   { name: "porch_planter", module: "porch_planter", category: "small", params: {} },
   { name: "meadow_flowers", module: "meadow_flowers", category: "small", params: {} },

@@ -74,6 +74,7 @@ art/                                     ✅ asset SOURCES (not served)
   models/*.ts                            ✅ one generator per model (or model family)
     character.ts                         ✅ segmented exploration character
     grass_tuft.ts                        ✅ closed, folded grass blades
+    reed_clump.ts                        ✅ riverside reeds with cattails and fern fronds
     beach_gear.ts                        ✅ two surfboards and a low beach chair
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
@@ -160,12 +161,13 @@ src/
       ambientSprite.glsl.ts              ✅ palette cutouts and smoke dither for cabin billboards
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  CabinAmbience.tsx      ✅ batched chimney smoke and porch butterflies
+                  Ambience.tsx           ✅ one batch for chimney smoke, porch butterflies and waterfall spray
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
-                  river.ts  river.test.ts  ✅ river course queries, waterfalls and bed carving
+                  river.ts  river.test.ts  ✅ river course queries, stations, waterfalls and bed carving
+                  riverBanks.ts  riverBanks.test.ts  ✅ seeded reeds, ferns and boulders from each river's data
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
                   River.tsx  riverMesh.ts  riverMesh.test.ts  ✅ grid-aligned river water with flow and plunge attributes
@@ -630,11 +632,14 @@ The effect runs in both camera modes and on all tiers.
   local clock or a toggle selects morning, day, golden hour or night.
   At night: emissive cells, additive light-pool decals, and ≤ 4 real point
   lights chosen by proximity.
-- `CabinAmbience` batches five smoke puffs and three butterflies into one
-  depth-tested, palette-sampled draw. The puffs rise from the model's
-  `fx_chimney` anchor and share the roof's cutaway fade. The butterfly
-  paths orbit cabin-local points in the layout. Their 10 fps clock holds
-  its current frame with reduced motion. Window panes use the existing
+- `Ambience` batches five smoke puffs, three butterflies and eight spray
+  billboards per waterfall into one depth-tested, palette-sampled draw.
+  The puffs rise from the model's `fx_chimney` anchor and share the roof's
+  cutaway fade. The butterfly paths orbit cabin-local points in the layout.
+  Spray uses the smoke shape in foam shades: six puffs rise from each
+  fall's foot and drift downstream, and two slow mist veils hang over the
+  lower fall. Their 10 fps clock holds its current frame with reduced
+  motion. Window panes use the existing
   emissive pass, with bloom on medium and high.
 
 ## Terrain & water (`world/terrain`, `world/water`)
@@ -695,6 +700,14 @@ The effect runs in both camera modes and on all tiers.
   wide, then blends back to the natural terrain. Below 2 m the banks only
   partly fill, and below sea level the river only cuts, so the mouth leaves
   no bar. Scatter bases stay outside the bank tops.
+- **River banks** (`riverBanks.ts`, pure + seeded): stations every 2.4 m
+  plant `reed_clump` where each bank rises out of the local surface, ferns
+  (grass tufts and bushes) on the crests and small boulders in the
+  shallows. Boulders flank each plunge pool a few metres below its fall,
+  seated on the lowest ground under their base. Falls, banks below 0.8 m and
+  the trails stay bare. The placements join the scatter batches, so only the
+  reed model adds a draw, and boulders keep rank 0 so their colliders match
+  on every tier.
 - **River water** (`riverMesh.ts`, `River.tsx`): grid vertices raised to the
   river surface, triangulated on the terrain's own diagonal. A triangle is
   kept when a corner inside the bank tops is under water, so every outer
@@ -703,8 +716,9 @@ The effect runs in both camera modes and on all tiers.
   The shader reads depth from the ocean's height texture for three bands.
   Faces steeper than about 63° draw vertical waterfall streaks. Medium and
   high add ripples that drift downstream, a broken foam line at the banks
-  and white water below each fall. The clock follows the ocean's
-  reduced-motion rule on every tier.
+  and white water below each fall and over the last metre above sea level
+  at the mouth. The clock follows the ocean's reduced-motion rule on every
+  tier.
 - **Walking in water**: ground samples carry an optional `water` height from
   the river. The player wades while the ground is within 0.4 m of the higher
   of that height and sea level, so the shallow edges and fords are walkable
@@ -1175,6 +1189,14 @@ and 197,856 triangles, and Medium Explore across the island 38 draws and
 bytes at gzip level 9. With the 2,791-byte scheduler chunk, the deferred
 world scripts total 251,975 bytes, within the 260 KB budget (D61).
 
+River detail (7.2), same setup: the four Medium wide views measure 60 draws
+and 159,780 triangles. The reed model is the one extra draw, so the island
+is now at its draw budget and later locations must merge into existing
+draws or free one. Low wide measures 53 draws and 125,210 triangles, and
+Medium Explore across the island 39 draws and 111,108 triangles. The
+`reed_clump` model has 266 triangles. The world chunk is 250,547 bytes, and
+with the scheduler the deferred world scripts total 253,338 bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1218,6 +1240,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D62 | **Plant river banks from the river data and add spray to the existing ambient batch.** Bank reeds, ferns and boulders are seeded placements of scatter models instead of hand-placed layout entries, and spray reuses the smoke puff in foam shades. | Any river gets matching banks without new layout data. The island had one draw to spare: rocks, bushes and grass reuse their batches, the spray shares the smoke and butterfly draw, and only the new reed model adds one. |
 | D61 | **Raise the world chunk budget to 260 KB gzipped** (owner, 2026-12-05), counted in bytes at gzip level 9 over the world chunk and React's scheduler chunk. | The world reached 249,725 of 250,000 bytes at the end of Phase 6, and the river alone adds 2.2 KB. Phase 7 adds four locations and generalised interactions. Shader compaction (D58) already applies, and the extra 10 KB is still small next to three.js. |
 | D60 | **Carve rivers into the height field and draw their water on the terrain grid.** A river is a polyline of surface, width and depth. The bake cuts the bed and builds banks with a level crest at least one grid cell wide. The water mesh reuses the grid vertices and diagonal, keeps triangles with a wet corner inside the banks, and shares the ocean's height texture and noise. Waterfalls are steep reaches, not separate meshes. Ground samples carry the river surface for the wading rule. | Matching triangulation makes the terrain hide every water edge without clipping or z-fighting, which a free ribbon could not guarantee on a 2 m grid. One mesh and one draw cover the river, waterfall and plunge pool, and the course stays data in `islandDef`. |
 | D59 | **Render on demand behind the hero, behind dialogs and while hidden.** Visible menu travel and dissolves request frames until they finish. After context loss keep the canvas and release the scene, then rebuild it when WebGL is restored. Auto starts from the primary pointer type and uses sustained frame rate to change tiers. | This cuts idle GPU work, preserves the menu flight and avoids retrying a tier that missed its frame-rate threshold. Recreating the scene lets its GPU resources be released while the context is lost, and keeps portfolio access independent of recovery. |

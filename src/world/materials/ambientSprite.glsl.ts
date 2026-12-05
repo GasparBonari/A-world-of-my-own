@@ -20,7 +20,7 @@ export const ambientSpriteVertex = /* glsl */ `
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
-  uniform vec2 spriteSwatches[5];
+  uniform vec2 spriteSwatches[7];
   varying vec2 spriteUv;
   varying vec2 sprite;
   varying float distanceFade;
@@ -33,12 +33,13 @@ export const ambientSpriteFragment = /* glsl */ `
     vec2 p = (floor(spriteUv * 16.0) + 0.5) / 8.0 - 1.0;
     int shade;
     float opacity = distanceFade;
-    if (sprite.x == 0.0) {
+    // Kind 0 is smoke and kind 2 is spray: the same puff in foam shades.
+    if (sprite.x != 1.0) {
       float lobe = min(length((p + vec2(0.3, 0.13)) * vec2(1.05, 1.35)),
         length((p - vec2(0.29, 0.16)) * vec2(1.0, 1.17)));
       if (lobe > 0.69 || length(p) > 0.97) discard;
       opacity *= sprite.y * (1.0 - 0.27 * smoothstep(0.42, 0.69, lobe));
-      shade = int(p.y + 0.24 * p.x > -0.28);
+      shade = int(p.y + 0.24 * p.x > -0.28) + (sprite.x == 2.0 ? 5 : 0);
     } else {
       float wingX = abs(p.x) / sprite.y;
       float upper = abs(p.y - 0.34 * wingX - 0.15) + 0.61 * abs(wingX - 0.52);

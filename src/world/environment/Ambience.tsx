@@ -6,14 +6,21 @@ import { DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedMesh, Matri
 import { cabin } from "../layout/world";
 import { ambientSpriteFragment, ambientSpriteVertex } from "../materials/ambientSprite.glsl";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
-import { advanceAmbience, ambientFrame, sampleButterfly, sampleSmoke, smokePuffs } from "./ambientMotion";
+import type { RiverFall } from "../terrain/river";
+import {
+  advanceAmbience, ambientFrame, mistVeils, sampleButterfly, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
+} from "./ambientMotion";
 
-const swatches = ["stone_2", "paper_2", "mustard_3", "roof_2", "log_0"];
-const count = smokePuffs + cabin.butterflies.length;
+// Smoke uses 0–1, butterflies 2–4 and waterfall spray 5–6.
+const swatches = ["stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3"];
+const perFall = sprayPuffs + mistVeils;
+const noFalls: readonly RiverFall[] = [];
 
 type Position = readonly [number, number, number];
 
-function createSprites(atlas: Atlas, chimney: Vector3, origin: Position) {
+function createSprites(atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[]) {
+  const sprayStart = smokePuffs + cabin.butterflies.length;
+  const count = sprayStart + falls.length * perFall;
   const geometry = new PlaneGeometry();
   const data = new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage);
   geometry.setAttribute("spriteData", data);
@@ -26,8 +33,10 @@ function createSprites(atlas: Atlas, chimney: Vector3, origin: Position) {
   });
   const mesh = new InstancedMesh(geometry, material, count);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  // The billboards rotate in the shader. Bound their complete paths around the cabin.
-  mesh.boundingSphere = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
+  // The billboards rotate in the shader. Bound their complete paths around the cabin and each fall.
+  const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
+  for (const { x, z, surface, drop } of falls) bounds.union(new Sphere(new Vector3(x, surface + drop / 2, z), drop / 2 + 3));
+  mesh.boundingSphere = bounds;
   mesh.renderOrder = 1;
   const matrix = new Matrix4();
   let time = 0;
@@ -57,6 +66,19 @@ function createSprites(atlas: Atlas, chimney: Vector3, origin: Position) {
         mesh.setMatrixAt(smokePuffs + index, matrix);
         data.setXY(smokePuffs + index, 1, flight.wings);
       }
+      for (const [fallIndex, { x, z, surface, drop, flow: [flowX, flowZ] }] of falls.entries()) {
+        for (let index = 0; index < perFall; index++) {
+          const spray = sampleSpray(frame, index, drop);
+          matrix.makeScale(spray.size, spray.size, 1).setPosition(
+            x + flowX * spray.along - flowZ * spray.across,
+            surface + spray.y,
+            z + flowZ * spray.along + flowX * spray.across,
+          );
+          const slot = sprayStart + fallIndex * perFall + index;
+          mesh.setMatrixAt(slot, matrix);
+          data.setXY(slot, 2, spray.opacity);
+        }
+      }
       mesh.instanceMatrix.needsUpdate = data.needsUpdate = true;
     },
     dispose() {
@@ -67,14 +89,16 @@ function createSprites(atlas: Atlas, chimney: Vector3, origin: Position) {
   };
 }
 
-export function CabinAmbience({ atlas, chimney, origin, reducedMotion, roofFade }: {
+/** Every ambient billboard on the island in one batch: chimney smoke, porch butterflies and waterfall spray. */
+export function Ambience({ atlas, chimney, origin, falls = noFalls, reducedMotion, roofFade }: {
   atlas: Atlas;
   chimney: Vector3;
   origin: Position;
+  falls?: readonly RiverFall[];
   reducedMotion: () => boolean;
   roofFade?: () => number;
 }) {
-  const sprites = useMemo(() => createSprites(atlas, chimney, origin), [atlas, chimney, origin]);
+  const sprites = useMemo(() => createSprites(atlas, chimney, origin, falls), [atlas, chimney, origin, falls]);
   useLayoutEffect(() => sprites.dispose, [sprites]);
 
   useFrame((_, delta) => {

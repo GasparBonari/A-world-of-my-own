@@ -15,7 +15,7 @@ import { createColliderIndex, type Collider } from "../collision/colliders";
 import { exploreClearance, exploreFocusHeight, segmentBoundsEntry } from "../engine/exploreCamera";
 import { bindInput, type WorldInput } from "../engine/input";
 import type { InputIntent } from "../engine/inputIntent";
-import { CabinAmbience } from "../environment/CabinAmbience";
+import { Ambience } from "../environment/Ambience";
 import type { Atlas } from "../materials/atlas";
 import { createAtlasGeometry, type AtlasFace, type Point3 } from "../materials/atlasGeometry";
 import { Player } from "../player/Player";
@@ -148,7 +148,7 @@ export function Diorama({ atlas, material, focus, initialExploreYaw, onInput, re
   return (
     <>
       <primitive object={cabin} />
-      <CabinAmbience atlas={atlas} chimney={chimney} origin={cabinPosition} reducedMotion={reducedMotion} />
+      <Ambience atlas={atlas} chimney={chimney} origin={cabinPosition} reducedMotion={reducedMotion} />
       <mesh geometry={geometry.props} material={material} castShadow receiveShadow />
       <mesh geometry={geometry.ground} material={material} castShadow receiveShadow />
       <mesh geometry={geometry.water} material={material} receiveShadow />
