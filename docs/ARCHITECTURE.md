@@ -166,7 +166,7 @@ src/
                   mergeModelGeometry.ts     ✅ decode and merge static GLB geometry in model space
                   nodeNames.ts  nodeNames.test.ts  ✅ parse special model node names
                   modelColliders.ts  modelColliders.test.ts  ✅ read positioned collider nodes
-                  cabinCameraBounds.ts      ✅ cabin bounds with the porch and doorway open
+                  cabinCameraBounds.ts  cabinCameraBounds.test.ts  ✅ cabin bounds with the porch and doorway open
     props/        InstancedProps.tsx      ✅ scatter batches, quality density and explore occlusion fades
                   Prop.tsx               🔲
     locations/    Cabin.tsx  Beach.tsx    ✅ location meshes and colliders, including the playable cabin interior
@@ -489,6 +489,8 @@ dissolve, or an instant cut with reduced motion.
   pushes in toward the player when a building's bounding box (from location
   models) blocks the line of sight. The lab combines cabin mesh bounds with
   authored wall and porch colliders to preserve the doorway and open porch.
+  The wall base contributes the two side spans. The angled door leaf has 0.15 m of
+  padding because its axis-aligned box already extends into the opening.
   Trees, props and other small occluders
   dither-fade when they cross the camera arm. The lab tracks each placement
   in the merged prop mesh.
@@ -1066,6 +1068,11 @@ world scripts total 249,957 bytes with gzip level 9. Generated assets and
 exported fonts total 672,037 bytes. Chromium on Intel Iris Xe sustained
 60 FPS in the sampled fixed Medium views and both Low phone-size previews.
 
+Explore doorway clearance (5.2c): the widest Medium island view measured
+58 draws and 150,218 triangles. Sampled Medium Explore doorway views used
+up to 44 draws and 141,948 triangles. The production world scripts total
+249,993 bytes with gzip level 9.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1097,6 +1104,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D57 | **Build doorway headers only from meshes that reach above the opening.** Give the open door leaf tighter camera padding. | A header on the low wall base produced an inverted box, and the padded angled leaf extended into the walking path. Correcting both lets Explore shorten its arm through the doorway while keeping its heading. |
 | D56 | **Compare scene depth with the nearest posed player depth.** Draw the live skinned mesh once into a separate low-resolution depth target and composite the silhouette in the existing post pass. Compile the diorama lab's placeholder sky shader and uniforms only in development. | The nearest player surface prevents hidden limbs from drawing through the visible character. Opaque, wind-swayed and fading geometry all use their rasterised coverage, and the extra draw and production bundle stay within budget. |
 | D55 | **Use object anchors for menu travel.** A home menu click opens the panel immediately. When the island is ready, the camera flies to the matching `ix_*` anchor and the player travels to the authored stand point. Section panels temporarily use diorama and restore the active camera on close. The development preview's camera and render settings are stripped from the production canvas. | The menu stays usable during loading and in Lite mode. Existing anchors, floor data and collision checks guide the trip. The preview code stays out of the deferred world budget. |
 | D54 | **Play the interaction pose before opening its panel.** The panel opens on the reach's touch frame, or three typing frames after sitting, about 0.4–0.9 s after arrival. The seated player stays at the desk after the panel closes. Seats are `spawn_seat` and `spawn_seat_stand` anchors on the furnishing, bound to interactables by the layout's `seats` map. The chibi hops onto the 0.78 m chair, and the sit pose is tuned to that seat height. | The panel is a near-fullscreen modal, so a pose played behind it would never be seen. Reusing the `spawn_` prefix needs no validator or parser change. |

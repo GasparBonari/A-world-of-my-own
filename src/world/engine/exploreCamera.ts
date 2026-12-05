@@ -1,7 +1,7 @@
 import { shortestYawDelta } from "./cameraPresets";
 
 type Point = { x: number; y: number; z: number };
-export type CameraBounds = { min: Point; max: Point };
+export type CameraBounds = { min: Point; max: Point; padding?: number };
 type HeightAt = (x: number, z: number) => number;
 
 const radians = Math.PI / 180;
@@ -85,11 +85,12 @@ function terrainClamp(position: Point, heightAt: HeightAt): Point {
 function buildingLimit(target: Point, camera: Point, buildings: readonly CameraBounds[]) {
   let limit = 1;
   for (const bounds of buildings) {
-    const entry = segmentBoundsEntry(target, camera, bounds, exploreClearance);
+    const padding = bounds.padding ?? exploreClearance;
+    const entry = segmentBoundsEntry(target, camera, bounds, padding);
     if (entry === undefined) continue;
     // At doorways the padded bounds can already cover the player. Allow an arm that exits them
     // without crossing a new face of the unpadded box.
-    if (entry === 0 && segmentBoundsEntry(camera, camera, bounds, exploreClearance) === undefined) {
+    if (entry === 0 && segmentBoundsEntry(camera, camera, bounds, padding) === undefined) {
       const actual = segmentBoundsEntry(target, camera, bounds);
       if (actual === undefined || actual === 0) continue;
     }
