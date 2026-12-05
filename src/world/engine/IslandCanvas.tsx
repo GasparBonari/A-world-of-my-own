@@ -4,7 +4,7 @@ import { createRoot, extend, type ReconcilerRoot, type RenderProps } from "@reac
 import { useInsertionEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Group, HemisphereLight, Mesh } from "three";
 
-type CanvasProps = Pick<RenderProps<HTMLCanvasElement>, "camera" | "dpr" | "flat" | "gl" | "orthographic" | "shadows">;
+type CanvasProps = Pick<RenderProps<HTMLCanvasElement>, "camera" | "dpr" | "flat" | "frameloop" | "gl" | "orthographic" | "shadows">;
 
 // Register the primitives the island uses so the default Canvas catalogue
 // does not retain every geometry, texture and material in Three.js.

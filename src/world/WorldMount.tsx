@@ -70,7 +70,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
   const dismissed = useUiStore((state) => state.heroDismissed);
   const home = !lab;
   const lite = useSettingsStore((state) => home && state.lite);
-  const active = !lite && (status === "loading" || status === "ready");
+  const active = !lite && (status === "loading" || status === "ready" || status === "lost");
   const interactive = !home || (dismissed && status === "ready");
   const previewName = lab?.island ? "island" : lab?.diorama ? "diorama" : lab?.terrain ? "terrain" : lab?.model;
 
@@ -83,7 +83,8 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
       if (home) {
         const settings = useSettingsStore.getState();
         if (settings.lite) return;
-        useWorldStore.setState({ view: 0, zoom: 0, exploreFar: false, autoQuality: "medium" });
+        const autoQuality = window.matchMedia("(pointer: coarse)").matches ? "low" : "medium";
+        useWorldStore.setState({ view: 0, zoom: 0, exploreFar: false, autoQuality });
         useWorldStore.getState().setCameraMode(settings.preferredCamera);
       }
       useWorldStore.setState({ status: supportsWebGL2() ? "loading" : "unsupported", progress: 0 });
@@ -138,14 +139,23 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
     const container = viewport.current;
     if (!active || !container) return;
 
-    function contextLost() {
+    function contextLost(event: Event) {
+      event.preventDefault();
       window.__mwReady = false;
-      useWorldStore.setState({ status: "failed", progress: 0 });
+      useWorldStore.setState({ status: "lost", progress: 0 });
     }
 
-    // The canvas dispatches this event without bubbling.
+    function contextRestored() {
+      if (useWorldStore.getState().status === "lost") useWorldStore.setState({ status: "loading" });
+    }
+
+    // Keep the canvas mounted so Three can rebuild its resources on restoration.
     container.addEventListener("webglcontextlost", contextLost, true);
-    return () => container.removeEventListener("webglcontextlost", contextLost, true);
+    container.addEventListener("webglcontextrestored", contextRestored, true);
+    return () => {
+      container.removeEventListener("webglcontextlost", contextLost, true);
+      container.removeEventListener("webglcontextrestored", contextRestored, true);
+    };
   }, [active]);
 
   if (lab && status === "unsupported") return <p className={styles.notice}>WebGL2 is unavailable.</p>;
@@ -162,8 +172,10 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
         <div className={styles.camera} role="group" aria-label="Island camera">{cameraControls}</div>
       )}
       {interactive && status === "ready" && touchControls}
-      {lab && status === "loading" && (
-        <p className={styles.loading} role="status">Loading {previewName}… {progress}%</p>
+      {lab && (status === "loading" || status === "lost") && (
+        <p className={styles.loading} role="status">
+          {status === "lost" ? "Waiting for WebGL to recover…" : `Loading ${previewName}… ${progress}%`}
+        </p>
       )}
     </div>
   );

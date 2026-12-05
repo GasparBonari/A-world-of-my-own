@@ -67,7 +67,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
   }, [camera, framing]);
 
   // Movement uses this frame's heading, including the first frame after a cut.
-  useFrame(({ camera: active }, delta) => {
+  useFrame(({ camera: active, frameloop, invalidate }, delta) => {
     if (active !== camera) return;
     const { view, rotating } = useWorldStore.getState();
     const turn = spin.current;
@@ -79,16 +79,17 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
       panOffset.set(0, 0, 0);
     }
     turn.view = view;
-    turn.progress = reducedMotion() ? 1 : Math.min(1, turn.progress + delta / spinDuration);
+    turn.progress = reducedMotion() ? 1 : Math.min(1, turn.progress + Math.min(delta, 0.1) / spinDuration);
     const t = turn.progress;
     const eased = t * t * (3 - 2 * t);
     turn.yaw = t === 1 ? yawForView(view) : turn.start + turn.arc * eased;
     camera.rotation.set(-elevation, turn.yaw, 0, "YXZ");
     if (rotating !== (t < 1)) useWorldStore.setState({ rotating: t < 1 });
+    if (t < 1 && frameloop === "demand" && !document.hidden) invalidate();
   }, -4);
 
   // Follow the resolved position before the sun updates and the render camera snaps.
-  useFrame(({ camera: active }, delta) => {
+  useFrame(({ camera: active, frameloop, invalidate }, delta) => {
     const player = usePlayerStore.getState();
     const reduceMotion = reducedMotion();
     if (initialized.current) {
@@ -121,6 +122,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
       // Move the camera itself so a teleported player can't push the flight outside its clip planes.
       const target = destination ?? framing.add(tracked);
       settlingTravel.current = !reduceMotion && damp3(focus, target, 0.35, Math.min(delta, 0.1));
+      if (settlingTravel.current && frameloop === "demand" && !document.hidden) invalidate();
       if (reduceMotion) focus.copy(target);
       if (destination) settlingTravel.current = true;
       framing.set(0, 0, 0);

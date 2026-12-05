@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { Vector3 } from "three";
 import { usePlayerStore, type PlayerState } from "../../state/playerStore";
@@ -25,6 +25,7 @@ export function useMenuTravel(
   reducedMotion: () => boolean,
   resetInteractions: () => PlayerSpawn | undefined,
 ) {
+  const invalidate = useThree((state) => state.invalidate);
   const focus = useRef<Vector3 | null>(null);
   const travel = useRef<Travel | null>(null);
 
@@ -34,14 +35,18 @@ export function useMenuTravel(
       useWorldStore.setState({ travelTarget: null });
     }
 
-    const unsubscribe = useUiStore.subscribe(({ panel }, previous) => {
+    const unsubscribePanel = useUiStore.subscribe(({ panel }, previous) => {
       if (!panel && previous.panel) cancel();
     });
+    const unsubscribeWorld = useWorldStore.subscribe(({ travelTarget, cameraMode }, previous) => {
+      if ((travelTarget && travelTarget !== previous.travelTarget) || cameraMode !== previous.cameraMode) invalidate();
+    });
     return () => {
-      unsubscribe();
+      unsubscribeWorld();
+      unsubscribePanel();
       cancel();
     };
-  }, []);
+  }, [invalidate]);
 
   useFrame(() => {
     const { travelTarget, view } = useWorldStore.getState();
@@ -77,6 +82,7 @@ export function useMenuTravel(
       return createPlayerState(trip.spawn);
     }
 
+    if (!document.hidden) invalidate();
     const x = point.x - player.position.x;
     const z = point.z - player.position.z;
     const distance = Math.hypot(x, z);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import {
   Camera, DepthTexture, GLSL3, HalfFloatType, LinearFilter, Matrix4, Mesh, MeshDepthMaterial, NearestFilter, NoBlending, NoColorSpace,
@@ -322,10 +322,19 @@ export function PixelPipeline({
   );
   const snapOrthographicCamera = useMemo(() => createCameraSnap(), []);
   const deviceSize = useMemo(() => new Vector2(), []);
+  const invalidate = useThree((state) => state.invalidate);
 
   useLayoutEffect(() => () => pass.dispose(), [pass]);
+  useLayoutEffect(() => {
+    function redraw() {
+      if (!document.hidden) invalidate();
+    }
+    document.addEventListener("visibilitychange", redraw);
+    return () => document.removeEventListener("visibilitychange", redraw);
+  }, [invalidate]);
 
-  useFrame(({ gl, scene, camera, clock }) => {
+  useFrame(({ gl, scene, camera, frameloop }) => {
+    if (document.hidden || gl.getContext().isContextLost()) return;
     const { x: deviceWidth, y: deviceHeight } = gl.getDrawingBufferSize(deviceSize);
     if (deviceWidth < 1 || deviceHeight < 1) return;
 
@@ -339,8 +348,9 @@ export function PixelPipeline({
       const zoomedOut = !explore && available && world.zoom === -1;
       pass.updateView(
         explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close",
-        deviceWidth, deviceHeight, clock.elapsedTime, world.status === "ready" && !cameraReducedMotion(),
+        deviceWidth, deviceHeight, performance.now() / 1000, world.status === "ready" && !cameraReducedMotion(),
       );
+      if (pass.uniforms.dissolve.value < 1 && frameloop === "demand") invalidate();
       scaleOffset = zoomedOut ? 0 : 1;
     }
 

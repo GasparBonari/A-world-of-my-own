@@ -27,11 +27,11 @@ export function Hero({ name, role, pitch, children }: {
   const playing = status === "ready" && dismissed && !lite;
   const note = lite ? "Lite mode is on."
     : status === "unsupported" ? "This browser does not support WebGL2."
-    : status === "failed" ? "The island is unavailable. You can still browse the portfolio."
+    : status === "failed" || status === "lost" ? "The island is unavailable. You can still browse the portfolio."
     : null;
 
   useEffect(() => {
-    if (status !== "failed" || !dismissed) return;
+    if ((status !== "failed" && status !== "lost") || !dismissed) return;
     useUiStore.setState({ heroDismissed: false });
     if (document.activeElement === document.body) main.current?.focus();
   }, [status, dismissed]);

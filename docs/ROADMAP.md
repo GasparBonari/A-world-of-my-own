@@ -530,12 +530,12 @@ on top until the owner approves it (1.8).
 
 ---
 
-## Phase 6 — Launch (v1)
+## Phase 6 — Checks
 
 - [x] **6.1 Ambient life (MVP set)**: chimney smoke sprite, window glow,
   wind, water motion, a few birds or butterflies near the cabin. All respect
   reduced motion.
-- [ ] **6.2 Performance pass**: measure every budget on desktop and phone in
+- [x] **6.2 Performance pass**: measure every budget on desktop and phone in
   both camera modes,
   tune auto quality, `frameloop="demand"` when covered or hidden, context-loss
   recovery. Record the measurements in ARCHITECTURE.

@@ -1,9 +1,8 @@
 "use client";
 
-import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei/core/PerformanceMonitor";
+import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei/core/Progress";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
@@ -11,6 +10,7 @@ import { dimetric, yawForView } from "./engine/cameraPresets";
 import type { InputIntent } from "./engine/inputIntent";
 import { IslandCanvas } from "./engine/IslandCanvas";
 import { PixelPipeline } from "./engine/PixelPipeline";
+import { nextAutoQuality, type QualityTier } from "./engine/quality";
 import { islandExploreFar } from "./environment/timeOfDay";
 import { IslandScene } from "./IslandScene";
 import { cabin } from "./layout/world";
@@ -76,16 +76,37 @@ function LoadingProgress() {
   return null;
 }
 
-function increaseQuality() {
-  if (!document.hidden) {
-    useWorldStore.setState(({ autoQuality }) => ({ autoQuality: autoQuality === "low" ? "medium" : "high" }));
-  }
+function subscribeToVisibility(callback: () => void) {
+  document.addEventListener("visibilitychange", callback);
+  return () => document.removeEventListener("visibilitychange", callback);
 }
 
-function decreaseQuality() {
-  if (!document.hidden) {
-    useWorldStore.setState(({ autoQuality }) => ({ autoQuality: autoQuality === "high" ? "medium" : "low" }));
-  }
+function AutoQuality({ active }: { active: boolean }) {
+  const sample = useRef({ seconds: 0, frames: 0 });
+  const ceiling = useRef<QualityTier>("high");
+
+  useLayoutEffect(() => {
+    sample.current.seconds = sample.current.frames = 0;
+  }, [active]);
+
+  useFrame((_, delta) => {
+    if (!active || document.hidden) return;
+    const measurements = sample.current;
+    measurements.seconds += delta;
+    measurements.frames++;
+    if (measurements.seconds < 10) return;
+
+    const { autoQuality } = useWorldStore.getState();
+    const fps = measurements.frames / measurements.seconds;
+    measurements.seconds = measurements.frames = 0;
+    const tier = nextAutoQuality(autoQuality, fps, ceiling.current);
+    if (tier === autoQuality) return;
+    // Sustained misses cap this session to avoid repeatedly retrying a heavier tier.
+    if (tier === "low" || autoQuality === "high") ceiling.current = tier;
+    useWorldStore.setState({ autoQuality: tier });
+  });
+
+  return null;
 }
 
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
@@ -94,7 +115,10 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const island = !development || !lab || Boolean(lab.island);
   const preference = useSettingsStore((state) => state.quality);
   const autoQuality = useWorldStore((state) => state.autoQuality);
+  const status = useWorldStore((state) => state.status);
   const playing = useUiStore((state) => state.heroDismissed && !state.panel && !state.settingsOpen);
+  const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
+  const live = !hidden && (Boolean(lab) || playing);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
   const perspective = development && lab?.perspective && !lab.diorama && !island;
   const orthographicOptions = development && (lab?.terrain || lab?.island?.overview)
@@ -130,31 +154,36 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
         camera={perspective ? perspectiveOptions : orthographicOptions}
         gl={{ antialias: false }}
         dpr={[0, Infinity]}
+        frameloop={status === "lost" ? "never" : live ? "always" : "demand"}
       >
         <WorldErrorBoundary>
-          <Suspense fallback={null}>
-            <PixelPipeline
-              {...previewPipeline}
-              cameraReducedMotion={island || lab?.diorama ? reducedMotion : undefined}
-              quality={quality}
-              interiorFitWidth={island ? cabin.interiorFitWidth : undefined}
-            />
-            {island ? (
-              <>
-                <IslandScene quality={quality} reducedMotion={reducedMotion} behindHero={!development || !lab}
-                  {...(development ? lab?.island : undefined)}
-                  onInput={development && lab?.inputPreview ? reportInput : undefined} />
-                {(!development || !lab) && preference === "auto" && playing &&
-                  <PerformanceMonitor iterations={40} onIncline={increaseQuality} onDecline={decreaseQuality} />}
-                {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
-                <FirstFrame />
-              </>
-            ) : lab && LabScene && (
-              <LabScene {...lab} reducedMotion={reducedMotion}>
-                <FirstFrame />
-              </LabScene>
-            )}
-          </Suspense>
+          {/* Release scene-owned GPU objects while the context is still lost. */}
+          {status !== "lost" && (
+            <Suspense fallback={null}>
+              <PixelPipeline
+                {...previewPipeline}
+                cameraReducedMotion={island || lab?.diorama ? reducedMotion : undefined}
+                quality={quality}
+                interiorFitWidth={island ? cabin.interiorFitWidth : undefined}
+              />
+              {island ? (
+                <>
+                  <IslandScene quality={quality} reducedMotion={reducedMotion} behindHero={!development || !lab}
+                    {...(development ? lab?.island : undefined)}
+                    onInput={development && lab?.inputPreview ? reportInput : undefined} />
+                  {(!development || !lab) && (
+                    <AutoQuality active={preference === "auto" && live && status === "ready"} />
+                  )}
+                  {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
+                  {status === "loading" && <FirstFrame />}
+                </>
+              ) : lab && LabScene && (
+                <LabScene {...lab} reducedMotion={reducedMotion}>
+                  {status === "loading" && <FirstFrame />}
+                </LabScene>
+              )}
+            </Suspense>
+          )}
         </WorldErrorBoundary>
       </SceneCanvas>
     </>

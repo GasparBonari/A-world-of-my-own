@@ -6,7 +6,7 @@ export type DioramaView = 0 | 1 | 2 | 3;
 type Zoom = -1 | 0;
 
 type WorldState = {
-  status: "idle" | "loading" | "ready" | "failed" | "unsupported";
+  status: "idle" | "loading" | "ready" | "lost" | "failed" | "unsupported";
   progress: number;
   autoQuality: Exclude<QualityPreference, "auto">;
   view: DioramaView;

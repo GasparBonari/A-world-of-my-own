@@ -43,7 +43,7 @@ change.
 |---|---|
 | Framework | Next.js 16 (App Router), `output: "export"`, `images.unoptimized` |
 | UI | React 19, TypeScript strict, CSS Modules + tokens in `globals.css` |
-| 3D | three.js (WebGL2), @react-three/fiber 9, @react-three/drei 10 (only `useGLTF`, `PerformanceMonitor` and helpers that earn their place) |
+| 3D | three.js (WebGL2), @react-three/fiber 9, @react-three/drei 10 (asset progress and lab helpers) |
 | State | zustand 5 |
 | Motion | `maath/easing` damping (comes with drei), CSS transitions |
 | Shaders | GLSL via `onBeforeCompile` and `ShaderMaterial` |
@@ -133,8 +133,8 @@ src/
     interactionStore.ts                  ✅ nearby targets, selected target and prompt activation
   world/
     WorldMount.tsx  WorldMount.module.css  WorldErrorBoundary.tsx
-                                         ✅ saved lite gate, idle import, WebGL2 detection and fallback
-    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root, asset progress, quality selection and playable island
+                                         ✅ saved lite gate, idle import, WebGL2 detection and recovery
+    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root, asset progress, Auto quality, demand rendering and playable island
     engine/
       IslandCanvas.tsx                   ✅ R3F root with a small Three.js catalogue
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
@@ -144,7 +144,7 @@ src/
                                          ✅ camera selection, damped diorama follow, rotation and menu flights
       ExploreRig.tsx                      ✅ third-person follow and obstruction response
       exploreCamera.ts  exploreCamera.test.ts        ✅ pure orbit, recentre and obstruction maths
-      quality.ts                         ✅ tiers: buffer target, pixel size, glow
+      quality.ts  quality.test.ts         ✅ tier settings and Auto thresholds
       input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
       cameraGesture.ts  cameraGesture.test.ts         ✅ two-finger twist and pinch
     materials/
@@ -406,17 +406,19 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 
 | Tier | Target area | Pixel size | Shadows | Outlines | Glow | Scatter density | Water | Explore fog distance |
 |---|---|---|---|---|---|---|---|---|
-| low | 480×270 | full | blob decals | on | off | 40 % | stepped colour only | 60 |
+| low | 480×270 | full | 1024 hard | on | off | 40 % | stepped colour only | 60 |
 | medium | 640×360 | half | 1024 hard | on | on | 70 % | + foam and glints | 90 |
-| high | 640×360 | half | 2048 hard | on | on | 100 % | + swell | 120 |
+| high | 640×360 | half | 1024 hard | on | on | 100 % | + swell | 120 |
 
-`auto` starts at medium and uses drei `PerformanceMonitor` while playing to
-step down or up (at most one change per 10 s). The current Auto tier is
-shown and overridable in Settings. Device profiling and threshold tuning
-are part of 6.2.
+`auto` starts at Low on coarse pointers and Medium elsewhere. It averages
+10 seconds of visible, uncovered play per decision (D59). Low can step up
+at 57 FPS and Medium at 75 FPS. Medium steps down below 52 FPS and High
+below 55 FPS. A downshift caps further Auto upgrades until a fresh scene is
+loaded. Opening a dialog or hiding the tab discards the partial sample.
+The current Auto tier is shown and overridable in Settings.
 The lab's Quality selector switches buffer target, pixel size, glow, water
 and scatter density.
-The lab uses the same sun shadow map for each tier during the look spike.
+The island and lab use the same sun shadow map on all tiers.
 
 ## Camera (`world/engine/CameraRig.tsx`)
 
@@ -816,9 +818,9 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   reach toward their anchor. The section opens at the action's moment.
   Asking again while seated reopens it without standing. Picking another
   object while seated stands up first, then walks there.
-- `uiStore.open(target)` opens the shared panel. Player movement and camera
-  input stop while it is open, while a seated player keeps typing behind it.
-  6.2 handles demand rendering behind a fullscreen panel.
+- `uiStore.open(target)` opens the shared panel. Manual player and camera input
+  stop, and the canvas holds its last frame once any menu travel settles.
+  Ambient and seated typing animation resume when the panel closes.
 
 ## Mini-games (`games/`, after v1)
 
@@ -1102,6 +1104,35 @@ Intel Iris Xe reached 60 FPS in the sampled Medium views and the emulated
 bytes with gzip level 9. Generated assets and exported fonts total 672,037
 bytes.
 
+Performance pass (6.2) used Chromium with ANGLE on Intel Iris Xe
+(Raptor Lake-P). Desktop was 1280 × 720 at DPR 1. The phone viewport was
+390 × 844 at DPR 3 with touch and a coarse pointer on the same GPU. Frame
+rates came from the lab overlay after warm-up. Orbit counts are independently
+sampled peaks, including shadows and post processing.
+
+| Device profile | Tier | View | FPS | Draw calls | Triangles |
+|---|---|---|---:|---:|---:|
+| Desktop | Medium | Wide island, each dimetric view | 60 | 59 | 150,234 |
+| Desktop | Medium | Explore across the island from the beach | 60 | 37 | 102,232 |
+| Desktop | Medium | Explore orbit at the cabin approach | 60 | 47 | 142,246 |
+| Desktop | Medium | Cabin cutaway | 60 | 35 | 131,990 |
+| Phone emulation | Medium | Wide island | 60 | 59 | 150,234 |
+| Phone emulation | Medium | Explore orbit at the cabin approach | 60 | 44 | 138,102 |
+| Phone emulation | Low | Wide island | 60 | 52 | 116,988 |
+| Phone emulation | Low | Explore across the island from the beach | 60 | 24 | 85,854 |
+| Phone emulation | Low | Explore orbit at the cabin approach | 60 | 35 | 115,160 |
+
+The static export has 0 bytes of JavaScript on its 17 content HTML pages.
+The two deferred world scripts total 249,531 bytes at gzip level 9.
+Generated GLBs, atlas and exported fonts total 672,037 bytes. In a cold
+local export load, the first contentful paint was at 180 ms and the first
+deferred world request started at 229 ms. Production browser checks measured
+zero steady-state WebGL draws behind the hero, behind dialogs after menu
+travel, and with simulated tab visibility set to hidden. Two forced context
+losses left portfolio navigation usable and the same canvas rendered again
+after each restoration. On-device Low frame rate still needs verification on
+a mid-range phone in both camera modes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1114,9 +1145,11 @@ and pausing when the tab is hidden.
 - The canvas is `aria-hidden`. Every interactable is mirrored by the menu.
 - Reduced motion: no camera flights or look-ahead, instant cuts, slower
   ambient motion, no screen dissolves.
-- Missing WebGL2 skips the import. Context loss or a world error unmounts
-  the canvas and brings back the hero. All three show a short note in place
-  of Explore, with the portfolio still available.
+- Missing WebGL2 skips the import. Context loss or a world error brings back
+  the hero and shows a short note in place of Explore, with the portfolio
+  still available. A world error unmounts the canvas. On context loss the
+  canvas waits for the browser to restore WebGL, then rebuilds the scene
+  from its spawn and re-enables Explore after the first frame.
 
 ## Testing & screenshots
 
@@ -1133,6 +1166,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D59 | **Render on demand behind the hero, behind dialogs and while hidden.** Visible menu travel and dissolves request frames until they finish. After context loss keep the canvas and release the scene, then rebuild it when WebGL is restored. Auto starts from the primary pointer type and uses sustained frame rate to change tiers. | This cuts idle GPU work, preserves the menu flight and avoids retrying a tier that missed its frame-rate threshold. Recreating the scene lets its GPU resources be released while the context is lost, and keeps portfolio access independent of recovery. |
 | D58 | **Batch procedural 2D cabin sprites and compact world shader source in production.** The sprite shapes sample the existing atlas, and the production loader strips standalone comments and leading whitespace while preserving GLSL line breaks. | Smoke and butterflies share one draw and require no new texture or model. The shader sources stay readable in the repository while the exported world stays within its JavaScript budget. |
 | D57 | **Build doorway headers only from meshes that reach above the opening.** Give the open door leaf tighter camera padding. | A header on the low wall base produced an inverted box, and the padded angled leaf extended into the walking path. Correcting both lets Explore shorten its arm through the doorway while keeping its heading. |
 | D56 | **Compare scene depth with the nearest posed player depth.** Draw the live skinned mesh once into a separate low-resolution depth target and composite the silhouette in the existing post pass. Compile the diorama lab's placeholder sky shader and uniforms only in development. | The nearest player surface prevents hidden limbs from drawing through the visible character. Opaque, wind-swayed and fading geometry all use their rasterised coverage, and the extra draw and production bundle stay within budget. |
@@ -1170,7 +1204,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D50 | **Support both camera modes inside the cabin** (owner, 2026-12-04). Explore uses shorter camera arms indoors, with the same cutaway and clearance from the open door and solid furniture. | The player can enter and leave at ground level with the same controls and camera choice. |
 | D49 | **Use one cabin mesh for the shell, exterior props and furnishings.** Tagged vertex ranges dither the roof, the two near walls and mounted art in the colour and shadow passes. Fade foreground scatter along the room sightline in diorama. Centre the interior diorama on the room and apply the zoom boost at the exterior render resolution. | Continuous walking uses the authored doorway and furniture footprints. The room reads from all four angles, receives finer detail as the camera steps closer, and stays within the render budgets. |
 | D48 | **Review the furniture in `/lab?scene=cabin-interior`.** Use the cabin's floor and rear walls with a shared cabin-local furniture layout. The lab swaps the visible walls and mounted art on quarter turns. The room and model turntables use the page background to keep glow on emissive surfaces. | The room can be reviewed at play scale before 5.2 adds in-game placement, camera transitions and cutaways. |
-| D47 | **On home, wait for a paint and an idle callback before probing WebGL2 and importing the world.** Check saved Lite mode before scheduling and again before loading. Show asset progress until the first frame enables Explore. On context loss, return to the hero for the current page visit. Turning Lite mode on and back off also starts a fresh attempt. | The portfolio is usable while the island loads, and Lite mode skips the renderer and assets on entry. The lab remains an immediate diagnostic entry point. |
+| D47 | **On home, wait for a paint and an idle callback before probing WebGL2 and importing the world.** Check saved Lite mode before scheduling and again before loading. Show asset progress until the first frame enables Explore. Context loss returns to the hero while the browser restores WebGL (D59). Turning Lite mode on and back off also starts a fresh attempt. | The portfolio is usable while the island loads, and Lite mode skips the renderer and assets on entry. The lab remains an immediate diagnostic entry point. |
 | D46 | **Panels are a native modal `<dialog>`.** The browser makes the page inert and reports Esc. A small Tab handler wraps focus at the ends, and focus returns to the opener on close. The panel content is a lazy chunk. | Built-in inertness and Esc with no focus-trap dependency. Wrapping Tab keeps focus off the browser chrome as the roadmap asks. The lazy chunk keeps section code out of the island's initial scripts. |
 | D45 | **Content pages ship no JavaScript.** A postbuild step (`scripts/strip-content-js.ts`) removes scripts and script preloads from every exported page except `index.html`, keeping JSON-LD. Chosen by the owner on 2026-12-04. | React and the Next.js runtime are about 138 KB gzipped on every App Router page, more than the 100 KB budget. The pages are complete static HTML (the menu is plain links, images use native lazy loading), so nothing is lost but client-side navigation. |
 | D44 | **Draw the island explore sky and sea horizon with a shared atlas blend.** Keep the cloud belt camera-centred, extend the island frustum to 480 m and compact scatter instance draws at the fog plane. Terrain haze thins toward the summit. | The horizon stays continuous as the camera orbits, the snow cap reads from the trails, and hidden scatter drops out of both draws and triangle totals. |

@@ -19,6 +19,14 @@ export const qualityTiers = {
 
 export type QualityTier = keyof typeof qualityTiers;
 
+export function nextAutoQuality(tier: QualityTier, fps: number, ceiling: QualityTier): QualityTier {
+  if (tier === "high" && fps < 55) return "medium";
+  if (tier === "medium" && fps < 52) return "low";
+  if (tier === "low" && ceiling !== "low" && fps >= 57) return "medium";
+  if (tier === "medium" && ceiling === "high" && fps >= 75) return "high";
+  return tier;
+}
+
 export function isQualityTier(value: string | null): value is QualityTier {
   return value !== null && Object.hasOwn(qualityTiers, value);
 }
