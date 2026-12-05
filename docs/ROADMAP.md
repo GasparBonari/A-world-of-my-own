@@ -541,18 +541,6 @@ on top until the owner approves it (1.8).
   recovery. Record the measurements in ARCHITECTURE.
 - [ ] **6.3 Accessibility & SEO pass**: axe and Lighthouse on all routes, an
   OG image (island screenshot), sitemap, structured data (Person).
-- [ ] **6.4 Deploy setup**
-  - Files: `README.md` (Deploy section)
-  - Do: document Cloudflare Pages via Git integration: build command
-    `npm run build`, output dir `out`, `NODE_VERSION` env, and
-    `NEXT_PUBLIC_SITE_URL` set to the public site URL. Include optional free
-    subdomain choices (D4).
-  - Accept: the instructions cover setup and publishing the finished v1 site.
-- [ ] **6.5 Connect hosting & launch (owner)**
-  - Complete the final review with real content. Connect the GitHub repo to
-    Cloudflare Pages, set `NEXT_PUBLIC_SITE_URL`, and publish. Point an optional
-    free subdomain at the site.
-  - Accept: v1 is live at its public URL and redeploys on push to `main`.
 
 ---
 
