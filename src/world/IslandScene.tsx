@@ -9,6 +9,7 @@ import { CameraRig } from "./engine/CameraRig";
 import { bindInput, type WorldInput } from "./engine/input";
 import type { InputIntent } from "./engine/inputIntent";
 import { qualityTiers, type QualityTier } from "./engine/quality";
+import { CabinAmbience } from "./environment/CabinAmbience";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
@@ -111,6 +112,8 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <InstancedProps atlas={atlas} placements={placements} preset={goldenHour} quality={quality}
         reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
+      <CabinAmbience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position}
+        reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />
       <Beach gear={locations.beach.gear} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}

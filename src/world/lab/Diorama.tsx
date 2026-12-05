@@ -15,6 +15,7 @@ import { createColliderIndex, type Collider } from "../collision/colliders";
 import { exploreClearance, exploreFocusHeight, segmentBoundsEntry } from "../engine/exploreCamera";
 import { bindInput, type WorldInput } from "../engine/input";
 import type { InputIntent } from "../engine/inputIntent";
+import { CabinAmbience } from "../environment/CabinAmbience";
 import type { Atlas } from "../materials/atlas";
 import { createAtlasGeometry, type AtlasFace, type Point3 } from "../materials/atlasGeometry";
 import { Player } from "../player/Player";
@@ -80,6 +81,11 @@ export function Diorama({ atlas, material, focus, initialExploreYaw, onInput, re
     model.updateMatrixWorld(true);
     return model;
   }, [files, material]);
+  const chimney = useMemo(() => {
+    const anchor = cabin.getObjectByName("fx_chimney");
+    if (!anchor) throw new Error("The cabin model is missing fx_chimney.");
+    return anchor.getWorldPosition(new Vector3());
+  }, [cabin]);
   const { geometry, world, updatePropFades } = useMemo(() => {
     const meshes: Mesh[] = [];
     const colliders: Collider[] = readModelColliders(cabin);
@@ -142,6 +148,7 @@ export function Diorama({ atlas, material, focus, initialExploreYaw, onInput, re
   return (
     <>
       <primitive object={cabin} />
+      <CabinAmbience atlas={atlas} chimney={chimney} origin={cabinPosition} reducedMotion={reducedMotion} />
       <mesh geometry={geometry.props} material={material} castShadow receiveShadow />
       <mesh geometry={geometry.ground} material={material} castShadow receiveShadow />
       <mesh geometry={geometry.water} material={material} receiveShadow />

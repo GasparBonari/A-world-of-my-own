@@ -373,6 +373,13 @@ Billboards render inside the low-res buffer so they pixelate like everything
 else. Use alpha cutout, not alpha blending, except for smoke and foam fades
 (dithered alpha preferred).
 
+The cabin's 16 × 16 procedural sprites use `stone_2` and `paper_2` for
+warm, expanding smoke puffs, with Bayer dithering as the plume thins.
+Three butterflies orbit the porch flower patches using `mustard_3`,
+`roof_2` and `log_0`. Both effects step at 10 fps and hold their current
+pose with reduced motion. The smoke fades with the cabin roof during a
+cutaway. The window panes retain their steady full-bright colour and glow.
+
 ## UI
 
 The UI is HTML at native resolution, a warm "field journal / wooden cabin"

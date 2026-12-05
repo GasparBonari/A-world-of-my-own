@@ -101,6 +101,7 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   }
 
   const zone = marker("zone_interior").clone().invert();
+  const chimney = new Vector3().setFromMatrixPosition(marker("fx_chimney"));
   const doorSpawns = { outside: spawn("door_outside"), inside: spawn("door_inside") };
   const interiorFocus = new Vector3(x, y, z).add(new Vector3(...cabin.interiorFocus));
   const mesh = new Mesh(mergeModelGeometry([...parts.values()].flat()), material);
@@ -117,13 +118,15 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
     return group ? [{ group, start, end, fade: 0 }] : [];
   });
   const fades = new Uint8BufferAttribute(new Uint8Array(end), 1, true).setUsage(DynamicDrawUsage);
+  const roof = ranges.find(({ group }) => group === "roof");
   mesh.geometry.setAttribute("worldFade", fades);
   const depth = createCabinDepthMaterial();
   mesh.customDepthMaterial = depth;
   mesh.castShadow = mesh.receiveShadow = true;
 
   return {
-    mesh, zone, interiorFocus, doorSpawns, colliders, furnitureColliders, buildings, interiorBuildings, interactables,
+    mesh, zone, chimney, interiorFocus, doorSpawns, colliders, furnitureColliders, buildings, interiorBuildings, interactables,
+    roofFade: () => roof?.fade ?? 0,
     itemAtVertex(vertex: number) {
       return hitRanges.find(({ start, end }) => vertex >= start && vertex < end)?.item;
     },

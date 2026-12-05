@@ -89,6 +89,7 @@ scripts/
   build-assets.ts                        ✅ run generators → validate → optimise → gen/models
   validateGlb.ts  validateGlb.test.ts     ✅ model validation rules and tests
   screenshot.ts                          ✅ Playwright screenshot of a dev URL
+  compact-shader.cjs                      ✅ compact production world shaders while preserving line breaks
   strip-content-js.ts  strip-content-js.test.ts  ✅ postbuild: removes JS from exported content pages (D45)
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
@@ -154,8 +155,11 @@ src/
       wind.glsl.ts                       ✅ root-anchored scatter sway for colour and shadow passes
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
+      ambientSprite.glsl.ts              ✅ palette cutouts and smoke dither for cabin billboards
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
+                  CabinAmbience.tsx      ✅ batched chimney smoke and porch butterflies
+                  ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
@@ -614,6 +618,12 @@ The effect runs in both camera modes and on all tiers.
   local clock or a toggle selects morning, day, golden hour or night.
   At night: emissive cells, additive light-pool decals, and ≤ 4 real point
   lights chosen by proximity.
+- `CabinAmbience` batches five smoke puffs and three butterflies into one
+  depth-tested, palette-sampled draw. The puffs rise from the model's
+  `fx_chimney` anchor and share the roof's cutaway fade. The butterfly
+  paths orbit cabin-local points in the layout. Their 10 fps clock holds
+  its current frame with reduced motion. Window panes use the existing
+  emissive pass, with bloom on medium and high.
 
 ## Terrain & water (`world/terrain`, `world/water`)
 
@@ -1073,6 +1083,25 @@ Explore doorway clearance (5.2c): the widest Medium island view measured
 up to 44 draws and 141,948 triangles. The production world scripts total
 249,993 bytes with gzip level 9.
 
+Ambient life (6.1), lab at 1280 × 720, with shadows and post processing:
+
+| View | Tier | Draw calls | Triangles |
+|---|---|---:|---:|
+| Wide island, each dimetric view | Medium | 59 | 150,234 |
+| Explore across the island from the beach | Medium | 37 | 102,232 |
+| Explore at the cabin approach | Medium | 43 | 138,914 |
+| Explore orbit at the cabin approach (separate maxima) | Medium | 47 | 142,246 |
+| Cabin approach, wide diorama | Medium | 37 | 133,974 |
+| Cabin cutaway | Medium | 35 | 131,990 |
+| Look-spike diorama, peak | Medium | 54 | 38,894 |
+| Look-spike diorama | Low | 49 | 38,884 |
+
+The sprite batch adds one draw and 16 triangles when in view. Chromium on
+Intel Iris Xe reached 60 FPS in the sampled Medium views and the emulated
+390 × 844 Low cabin view. Deferred production world scripts total 249,568
+bytes with gzip level 9. Generated assets and exported fonts total 672,037
+bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1104,6 +1133,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D58 | **Batch procedural 2D cabin sprites and compact world shader source in production.** The sprite shapes sample the existing atlas, and the production loader strips standalone comments and leading whitespace while preserving GLSL line breaks. | Smoke and butterflies share one draw and require no new texture or model. The shader sources stay readable in the repository while the exported world stays within its JavaScript budget. |
 | D57 | **Build doorway headers only from meshes that reach above the opening.** Give the open door leaf tighter camera padding. | A header on the low wall base produced an inverted box, and the padded angled leaf extended into the walking path. Correcting both lets Explore shorten its arm through the doorway while keeping its heading. |
 | D56 | **Compare scene depth with the nearest posed player depth.** Draw the live skinned mesh once into a separate low-resolution depth target and composite the silhouette in the existing post pass. Compile the diorama lab's placeholder sky shader and uniforms only in development. | The nearest player surface prevents hidden limbs from drawing through the visible character. Opaque, wind-swayed and fading geometry all use their rasterised coverage, and the extra draw and production bundle stay within budget. |
 | D55 | **Use object anchors for menu travel.** A home menu click opens the panel immediately. When the island is ready, the camera flies to the matching `ix_*` anchor and the player travels to the authored stand point. Section panels temporarily use diorama and restore the active camera on close. The development preview's camera and render settings are stripped from the production canvas. | The menu stays usable during loading and in Lite mode. Existing anchors, floor data and collision checks guide the trip. The preview code stays out of the deferred world budget. |

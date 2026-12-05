@@ -532,7 +532,7 @@ on top until the owner approves it (1.8).
 
 ## Phase 6 — Launch (v1)
 
-- [ ] **6.1 Ambient life (MVP set)**: chimney smoke sprite, window glow,
+- [x] **6.1 Ambient life (MVP set)**: chimney smoke sprite, window glow,
   wind, water motion, a few birds or butterflies near the cabin. All respect
   reduced motion.
 - [ ] **6.2 Performance pass**: measure every budget on desktop and phone in
@@ -625,3 +625,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 5.5 connected the menu to all six cabin objects. Panels open immediately while the camera travels in diorama, and closing restores Explore when it was active. Verified the beach jump, a walk up the porch steps, keyboard, mouse, touch and instant arrivals with reduced motion (D55).
 - 2026-12-04 — 5.6 added a depth-tested dithered player silhouette in both cameras and on all tiers. Reviewed full roof and tree occlusion and partial doorway occlusion. Wide Medium island views measured 58 draws and 150,218 triangles (D56).
 - 2026-12-05 — 5.2c corrected camera clearance around the cabin's open doorway so Explore keeps its heading while the player walks through at either orbit distance.
+- 2026-12-05 — 6.1 added stepped chimney smoke and three porch butterflies in one draw. Smoke fades with the cabin roof, and reduced motion holds the sprites and wind while water drifts at one fifth speed. Reviewed both cameras and the cabin's steady window glow. The widest Medium island view measured 59 draws and 150,234 triangles (D58).

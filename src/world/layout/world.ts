@@ -32,6 +32,7 @@ export const cabin = {
   interiorFitWidth: 16.5,
   interiorExploreDistances: [3.4, 4.7],
   furnishings: cabinInterior,
+  butterflies: [[-3.6, 1.05, 6.15], [2.4, 0.95, 6.6], [5.05, 1.2, 5.55]],
   interactions: cabinInteractions,
   // Clear floor positions next to each object's ix_* camera anchor, in cabin-local XZ.
   travel: {

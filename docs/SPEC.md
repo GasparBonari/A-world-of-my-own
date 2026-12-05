@@ -170,8 +170,8 @@ states, input, scoring, local records and overlays. Snowboarding comes first.
 ## 9. Atmosphere
 
 Water, foam, wind in vegetation and drifting clouds make the island feel
-alive even when idle. Chimney smoke, glowing windows and birds are part of
-the MVP. Later: time of day from the visitor's
+alive even when idle. Chimney smoke, glowing windows and butterflies near
+the cabin are part of the MVP. Later: time of day from the visitor's
 local clock (golden hour, night with lit windows, campfire and lighthouse),
 weather (snow on the peak, occasional rain), boats, ski lift motion, easter
 eggs. Audio (waves, wind, birds, fire) is optional and **muted by default**.
