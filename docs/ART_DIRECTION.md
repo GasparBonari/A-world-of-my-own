@@ -412,6 +412,8 @@ portfolio.
   is only 2.4:1, so the accent is never used for text.
 - Frames are the CSS-stepped `--mw-frame` (2 px wood edges with notched
   corners). The current menu item and buttons are paper on wood (6.7:1).
+- The Travel map uses `sand_2` land, `wood_2` coastlines and a `water_1` sea.
+  Wood pins carry paper numbers that match the trip list below the map.
 - Motion: short (150–250 ms) eased fades and slides. None with reduced motion.
 
 ## Review checklist (visual steps)

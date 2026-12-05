@@ -144,12 +144,13 @@ GitHub link, live link. Every project is presented the same way. There is no
   actions: **Explore the island** and **View portfolio**. The world loads
   behind it.
 - A compact **menu** is always visible: About, Experience, Skills, Projects,
-  Contact, CV. Choosing a section opens its panel immediately. If the world
-  is running, the camera travels to the matching object behind the panel.
+  Contact, CV, Life, Travel. Choosing a section opens its panel immediately.
+  If the world is running and the section has an island object, the camera
+  travels to it behind the panel.
 - Every section has a route (`/about`, `/experience`, `/skills`,
-  `/projects`, `/projects/<slug>`, `/contact`, `/cv`) that renders as a
-  normal, fast page. It's server-rendered, shareable and works without
-  WebGL or JS.
+  `/projects`, `/projects/<slug>`, `/contact`, `/cv`, `/life`, `/travel`)
+  that renders as a normal, fast page. It's server-rendered, shareable and
+  works without WebGL or JS.
 - **Lite mode** (setting, and automatic without WebGL2) turns the world off
   and keeps everything else.
 

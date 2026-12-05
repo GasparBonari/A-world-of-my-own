@@ -4,6 +4,8 @@ import { panelHref, readPanelParam } from "./panelUrl";
 describe("readPanelParam", () => {
   it("accepts known sections and projects only", () => {
     expect(readPanelParam("?s=about")).toBe("about");
+    expect(readPanelParam("?s=life")).toBe("life");
+    expect(readPanelParam("?s=travel")).toBe("travel");
     expect(readPanelParam("?s=projects/surfbit")).toBe("projects/surfbit");
     expect(readPanelParam("?s=projects%2Fsurfbit&x=1")).toBe("projects/surfbit");
     expect(readPanelParam("?s=projects/missing")).toBeNull();

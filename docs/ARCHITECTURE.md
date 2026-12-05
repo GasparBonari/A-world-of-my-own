@@ -98,6 +98,7 @@ public/
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   content/projects/*                     ✅ project screenshots (owner content, committed)
+  content/travel/world.svg               ✅ Natural Earth land outlines for the Travel map
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards
   cv.pdf                                 🔲 owner
 src/
@@ -107,19 +108,20 @@ src/
     site.ts  site.test.ts                ✅ NEXT_PUBLIC_SITE_URL origin and shared page metadata (canonical, Open Graph)
     not-found.tsx                        ✅ 404 page
     (content)/layout.tsx  ContentLayout.module.css  ✅ route group (no URL segment): <main> and footer back to the island
-    (content)/about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   ✅ content pages
+    (content)/about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/ life/ travel/   ✅ content pages
     lab/page.dev.tsx                      ✅ dev-only model, cabin interior, diorama, heightmap, terrain and playable island previews (404 in production)
     sitemap.ts  robots.ts                ✅
   content/                               ✅ typed data only, imports nothing from world/ui/games
-    types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
+    types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts  life.ts  travel.ts
     sections.ts                          ✅ section ids, titles, routes (shared by menu, panels, world)
     content.test.ts                      ✅ schema, placeholder, link, image and uniqueness checks
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
-    sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact, Cv sections (used by pages AND panels)
+    sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact, Cv, Life and Travel (pages and panels)
       parts.tsx  format.ts  format.test.ts  sections.module.css  ✅ shared header, tags, notes, dates and styles
+      TravelSection.module.css  travelMap.ts  travelMap.test.ts  ✅ static map styles and coordinate projection
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
@@ -225,7 +227,7 @@ src/
 | Route | Renders |
 |---|---|
 | `/` | Hero (prerendered HTML) + Settings + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
-| `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
+| `/about` `/experience` `/skills` `/contact` `/cv` `/life` `/travel` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`, `dynamicParams = false`). |
 | `/lab` | Dev-only viewer. `?model=<name>` renders one model on a ground plane sized to its rotating footprint (minimum 4 × 4 m). `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
 
@@ -298,11 +300,11 @@ background so empty pixels stay out of the glow pass.
   and enables world input. Settings uses the modal without a section URL.
 - On `/` the menu opens panels instead of navigating (modified clicks still
   open the page). With a rendered world, the same click requests camera and
-  player travel to the matching object. Inside a panel, links to another
-  section's route open that panel. While a panel is open the world ignores
-  the keyboard, so arrows and Space scroll the panel.
+  player travel when the section has a matching object. Inside a panel, links
+  to another section's route open that panel. While a panel is open the world
+  ignores the keyboard, so arrows and Space scroll the panel.
 - Section ids: `about`, `experience`, `skills`, `projects`,
-  `projects/<slug>`, `contact`, `cv` (later `travel`). Defined once in
+  `projects/<slug>`, `contact`, `cv`, `life`, `travel`. Defined once in
   `content/sections.ts` with title and route.
 - Every content page links back to the island (`/`). Moving between pages and
   `/` unmounts the world, which is fine because returning reloads from the HTTP
@@ -335,6 +337,9 @@ type Experience = { company: string; role: string; start: string; end?: string;
 type SkillGroup = { name: string; skills: { name: string; level?: 1 | 2 | 3 }[] };
 type Education = { institution: string; title: string; start: string; end?: string };
 type Contact = { email?: string; links: Link[]; availability?: string };
+type Life = { paragraphs: string[]; photos?: Image[] };
+type TravelEntry = { id: string; place: string; country: string; year: string;
+  coordinates: { latitude: number; longitude: number }; photo?: Image; note?: string };
 ```
 
 Strings are plain text. Paragraphs are arrays. Order in the arrays is display
@@ -347,6 +352,11 @@ optional fields are a `// TODO(owner): …` comment. Dates are `YYYY` or
 `YYYY-MM`, and a missing `end` means "present". `sections.ts` lists the
 top-level sections in menu order, and `getSection(id)` resolves any id,
 including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
+
+Travel entries supply decimal-degree coordinates. The section projects them
+onto the local Natural Earth SVG at one unit per degree and numbers pins in
+the same order as the HTML trip list. Before the owner supplies trip data,
+the section shows the basemap and a short empty state.
 
 ## State (`src/state`)
 
@@ -1219,6 +1229,13 @@ bytes at gzip level 9, and generated assets plus exported fonts total
 690,089 bytes. Chromium on Intel Iris Xe sustained 60 fps in the Medium
 overview and at the bridge in both camera modes.
 
+Life and Travel (7.5): both exported pages ship zero JavaScript. The
+Travel basemap is 25,131 bytes as SVG (9,468 bytes gzipped) and loads
+locally. All four Medium island overviews still measure 60 draws and
+160,267 triangles. Medium Explore across the island measures 39 draws
+and 112,071 triangles. The deferred world scripts total 253,996 bytes
+at gzip level 9.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1244,8 +1261,8 @@ accessibility and carries `noindex`. Axe found zero violations across 68
 desktop and phone scans, including Explore, Settings and all section panels.
 The mobile dialog text flagged for review measured at least 5.76:1. Keyboard
 checks covered skip-to-main focus, camera controls, dialog focus wrapping and
-focus return. The camera controls use the compact layout through 800 px to
-clear the wrapped menu.
+focus return. The camera controls use the compact layout through 900 px to
+clear the menu after the Life and Travel links were added.
 
 ## Testing & screenshots
 

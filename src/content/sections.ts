@@ -2,7 +2,7 @@ import { getProject } from "./projects";
 
 // One registry for the menu, panels (`?s=`), pages and world interactables.
 
-export const topSectionIds = ["about", "experience", "skills", "projects", "contact", "cv"] as const;
+export const topSectionIds = ["about", "experience", "skills", "projects", "contact", "cv", "life", "travel"] as const;
 
 export type TopSectionId = (typeof topSectionIds)[number];
 export type SectionId = TopSectionId | `projects/${string}`;
@@ -15,6 +15,8 @@ const titles: Record<TopSectionId, string> = {
   projects: "Projects",
   contact: "Contact",
   cv: "CV",
+  life: "Life",
+  travel: "Travel",
 };
 
 /** Top-level sections in menu order. */

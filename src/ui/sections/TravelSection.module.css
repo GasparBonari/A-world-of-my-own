@@ -1,0 +1,44 @@
+.map {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: var(--text);
+  block-size: auto;
+  background: var(--mw-sea);
+  box-shadow: var(--mw-frame);
+}
+
+.grid {
+  fill: none;
+  stroke: var(--mw-paper);
+  stroke-opacity: 0.22;
+  stroke-width: 0.35;
+}
+
+.pin path {
+  fill: var(--mw-wood);
+  stroke: var(--mw-paper);
+  stroke-width: 0.6;
+}
+
+.pin text {
+  fill: var(--mw-paper);
+  font-family: var(--mw-font-body), sans-serif;
+  font-size: 5px;
+  font-weight: 600;
+}
+
+.entries {
+  display: grid;
+  gap: 1.5rem;
+  max-inline-size: var(--text);
+  padding-inline-start: 1.5rem;
+}
+
+.entries li > * {
+  margin-block: 0 0.5rem;
+}
+
+.entries li::marker {
+  color: var(--mw-sea);
+  font-weight: 600;
+}

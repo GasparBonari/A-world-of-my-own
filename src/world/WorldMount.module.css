@@ -40,7 +40,7 @@
   font: inherit;
 }
 
-@media (pointer: coarse), (max-width: 800px) {
+@media (pointer: coarse), (max-width: 900px) {
   .camera {
     inset-block-start: auto;
     inset-block-end: 8rem;

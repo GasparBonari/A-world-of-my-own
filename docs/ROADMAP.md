@@ -595,12 +595,13 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
     travelled (place, country, year, optional photo or note). Decide whether
     Travel moves from the cabin's world map to the campervan.
 
-- [ ] **7.5 Life & travel section**
+- [x] **7.5 Life & travel section**
   - Files: `src/content/{life,travel}.ts`, `sections.ts`, `src/ui/sections/*`,
     `src/app/(content)/…`, `Menu.tsx`, `art/LICENSES.md`
-  - Do: the content model, page, menu entry and panel. The travel map is a
-    static SVG with pins from public-domain map data. Placeholders are marked
-    `TODO(owner)` until 7.4.
+  - Do: add the content models, static pages, menu entries and panels for Life
+    and Travel. The travel map is an SVG based on public-domain map data with
+    pins for the authored destinations. This step can ship with
+    `TODO(owner)` placeholders before 7.4.
   - Accept: works without JS and without the world. Content tests pass, and
     Lighthouse accessibility stays ≥ 95.
 
@@ -721,3 +722,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-05 — 7.1 carved a winding river from below the summit over a 7.6 m waterfall to the west end of the beach, with a shallow ford on the forest trail. Water is one grid-aligned mesh with depth bands, downstream ripples, waterfall streaks and plunge foam, and the player wades only the edges and the ford. Reviewed all four wide views, the waterfall in diorama and Explore, the ford and the Low tier. Medium wide views measured 59 draws and 144,738 triangles. The world chunk budget rose to 260 KB (D60, D61).
 - 2026-12-05 — 7.2 added waterfall spray and mist to the shared ambient draw, surf at the river mouth, and seeded reeds with cattails, ferns and boulders along the banks, with boulders flanking the plunge pool. Reviewed all four wide views, the waterfall in diorama and Explore, the ford and the Low tier. Medium wide views measured 60 draws and 159,780 triangles, which reaches the draw budget (D62).
 - 2026-12-05 — 7.3 replaced the forest trail ford with an arched plank bridge and restored the river's normal depth. Verified walking and running both ways in both cameras, rail collision, touch controls and Explore clearance above and below the deck. The bridge shares the beach gear draw. Medium island overviews measured 60 draws and 160,267 triangles (D63).
+- 2026-12-05 — 7.5 added Life and Travel pages and panels, a public-domain Natural Earth basemap, and numbered pins for future trip entries. Verified navigation without JavaScript and in Lite mode. Both new pages scored 100 for Lighthouse accessibility.
