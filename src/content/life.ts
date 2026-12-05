@@ -1,6 +1,5 @@
-import { todo, type Life } from "./types";
+import type { Life } from "./types";
 
 export const life: Life = {
-  paragraphs: [todo("Add short text about hobbies and life outside work.")],
-  // TODO(owner): Add photos with alt text.
+  paragraphs: ["Away from the keyboard, I surf and snowboard."],
 };

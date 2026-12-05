@@ -98,7 +98,7 @@ public/
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   content/projects/*                     ✅ project screenshots (owner content, committed)
-  content/travel/world.svg               ✅ Natural Earth land outlines for the Travel map
+  content/travel/world.svg               ✅ Natural Earth country outlines for the Travel map
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards
   cv.pdf                                 🔲 owner
 src/
@@ -121,7 +121,7 @@ src/
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
     sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact, Cv, Life and Travel (pages and panels)
       parts.tsx  format.ts  format.test.ts  sections.module.css  ✅ shared header, tags, notes, dates and styles
-      TravelSection.module.css  travelMap.ts  travelMap.test.ts  ✅ static map styles and coordinate projection
+      TravelSection.module.css  travelMap.ts  travelMap.test.ts  ✅ map styles, country names and map ids
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
@@ -338,8 +338,8 @@ type SkillGroup = { name: string; skills: { name: string; level?: 1 | 2 | 3 }[] 
 type Education = { institution: string; title: string; start: string; end?: string };
 type Contact = { email?: string; links: Link[]; availability?: string };
 type Life = { paragraphs: string[]; photos?: Image[] };
-type TravelEntry = { id: string; place: string; country: string; year: string;
-  coordinates: { latitude: number; longitude: number }; photo?: Image; note?: string };
+// travel.ts: ISO 3166-1 alpha-2 codes of the countries visited.
+const visitedCountries: readonly string[];
 ```
 
 Strings are plain text. Paragraphs are arrays. Order in the arrays is display
@@ -353,10 +353,14 @@ optional fields are a `// TODO(owner): …` comment. Dates are `YYYY` or
 top-level sections in menu order, and `getSection(id)` resolves any id,
 including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 
-Travel entries supply decimal-degree coordinates. The section projects them
-onto the local Natural Earth SVG at one unit per degree and numbers pins in
-the same order as the HTML trip list. Before the owner supplies trip data,
-the section shows the basemap and a short empty state.
+Travel lists countries only, never places or dates (D64). The local Natural
+Earth SVG gives every country an element with its ISO code as the id. Very
+small countries are hidden dots in its `<defs>`. The section draws the file
+as an `<image>` and paints each visited country with a `<use>` that points
+into the same file. The outlines are not added to the page's HTML or the
+panel's JavaScript. Under the map, an English list of the same countries
+(`Intl.DisplayNames`) carries the information for screen readers. With no
+countries, the section shows the bare map and a short empty state.
 
 ## State (`src/state`)
 
@@ -871,7 +875,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 
 - The cabin combines transformed `ix_*` anchors and their authored radii with
   section ids from the layout. The photo frames open About. The world map
-  is reserved for Travel.
+  is decoration: Travel opens from the campervan (D64).
 - Inside the cabin, distance is measured on the floor plane. Focus favours
   reachable objects in front of the player, then falls back to the closest
   reachable object. Tab cycles while playing, and Shift+Tab uses native
@@ -1279,6 +1283,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D64 | **Travel paints visited countries; it lists no places or dates, and it opens from the campervan** (owner, 2026-12-05). The cabin's world map stays decoration. | The owner prefers not to publish where and when he travelled. The campsite stands for life outside work (SPEC) and the cabin for the professional portfolio. The menu and `/travel` reach the section before the campsite exists. |
 | D63 | **Share the forest bridge's arch profile between the generator and runtime.** The deck replaces the ford's walkable ground. The bridge and beach gear share a static draw, with shadow culling against the two locations' individual bounds. | The landings, foot height and Explore clearance follow the same span. Individual shadow bounds prevent the empty space inside the merged mesh's bounding sphere from adding a draw in the wide island views. |
 | D62 | **Plant river banks from the river data and add spray to the existing ambient batch.** Bank reeds, ferns and boulders are seeded placements of scatter models instead of hand-placed layout entries, and spray reuses the smoke puff in foam shades. | Any river gets matching banks without new layout data. The island had one draw to spare: rocks, bushes and grass reuse their batches, the spray shares the smoke and butterfly draw, and only the new reed model adds one. |
 | D61 | **Raise the world chunk budget to 260 KB gzipped** (owner, 2026-12-05), counted in bytes at gzip level 9 over the world chunk and React's scheduler chunk. | The world reached 249,725 of 250,000 bytes at the end of Phase 6, and the river alone adds 2.2 KB. Phase 7 adds four locations and generalised interactions. Shader compaction (D58) already applies, and the extra 10 KB is still small next to three.js. |

@@ -5,6 +5,8 @@
   --mw-wood: #7a4a32;
   --mw-accent: #e08d3c;
   --mw-sea: #1f6072;
+  --mw-map-visited: #b04f3f;
+  --mw-map-border: #a8683f;
 
   /* CSS-stepped pixel frame: 2 px edges with notched corners. */
   --mw-frame: 0 -2px 0 0 var(--mw-wood), 0 2px 0 0 var(--mw-wood), -2px 0 0 0 var(--mw-wood),

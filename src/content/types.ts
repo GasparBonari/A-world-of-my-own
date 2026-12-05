@@ -51,16 +51,6 @@ export type Contact = { email?: string; links: Link[]; availability?: string };
 
 export type Life = { paragraphs: string[]; photos?: Image[] };
 
-export type TravelEntry = {
-  id: string;
-  place: string;
-  country: string;
-  year: string;
-  coordinates: { latitude: number; longitude: number };
-  photo?: Image;
-  note?: string;
-};
-
 const TODO_PREFIX = "TODO(owner): ";
 
 /** Marks text the owner still has to provide. UI can detect it with `isTodo`. */

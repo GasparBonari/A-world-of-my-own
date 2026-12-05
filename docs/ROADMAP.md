@@ -591,9 +591,12 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
     sides, and Explore keeps clearance under and over the deck.
 
 - [ ] **7.4 Life & travel content (owner)**
-  - Provide: hobbies and lifestyle (short text, photos) and the places
-    travelled (place, country, year, optional photo or note). Decide whether
-    Travel moves from the cabin's world map to the campervan.
+  - Provide: hobbies and lifestyle (short text, photos) and the countries
+    visited (countries only, no places or dates, D64).
+  - Done: Life text (surf and snowboard). Travel opens from the campervan, and
+    the cabin's world map stays decoration (D64).
+  - Remaining: the real list of countries visited. `src/content/travel.ts`
+    holds a preview list of every country in Europe, Asia and South America.
 
 - [x] **7.5 Life & travel section**
   - Files: `src/content/{life,travel}.ts`, `sections.ts`, `src/ui/sections/*`,
@@ -619,7 +622,8 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   - Files: `src/world/interaction/*`, `layout/world.ts`, `CameraRig.tsx`
   - Do: generalise the cabin interactions so any location can declare
     `ix_*` anchors. The campervan opens Travel and the campfire opens Life.
-    Menu travel flies to the campsite.
+    Menu travel flies to the campsite. Remove the cabin world map's unused
+    `world_map` anchor (D64).
   - Accept: keyboard, mouse and touch work. Menu travel works from anywhere,
     and is instant with reduced motion.
 
@@ -723,3 +727,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-05 — 7.2 added waterfall spray and mist to the shared ambient draw, surf at the river mouth, and seeded reeds with cattails, ferns and boulders along the banks, with boulders flanking the plunge pool. Reviewed all four wide views, the waterfall in diorama and Explore, the ford and the Low tier. Medium wide views measured 60 draws and 159,780 triangles, which reaches the draw budget (D62).
 - 2026-12-05 — 7.3 replaced the forest trail ford with an arched plank bridge and restored the river's normal depth. Verified walking and running both ways in both cameras, rail collision, touch controls and Explore clearance above and below the deck. The bridge shares the beach gear draw. Medium island overviews measured 60 draws and 160,267 triangles (D63).
 - 2026-12-05 — 7.5 added Life and Travel pages and panels, a public-domain Natural Earth basemap, and numbered pins for future trip entries. Verified navigation without JavaScript and in Lite mode. Both new pages scored 100 for Lighthouse accessibility.
+- 2026-12-05 — 7.4 (partial): added the owner's Life text. Travel now paints visited countries on a Natural Earth country map instead of pinning dated places, and lists their names below. It uses a preview country list until the owner provides the real one. Travel will open from the campervan (D64).

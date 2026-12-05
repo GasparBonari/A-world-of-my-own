@@ -398,6 +398,8 @@ portfolio.
 | `--mw-wood` | `#7a4a32` | frames, buttons |
 | `--mw-accent` | `#e08d3c` | links, focus ring, highlights |
 | `--mw-sea` | `#1f6072` | secondary accent, tags |
+| `--mw-map-visited` | `#b04f3f` | visited countries on the Travel map (`roof` 3) |
+| `--mw-map-border` | `#a8683f` | Travel map borders (`wood` 3) |
 
 - **Fonts:** *Pixelify Sans* for short labels, prompts, menu items and
   headings ≤ 4 words. *Inter* for all body text, lists and long content.

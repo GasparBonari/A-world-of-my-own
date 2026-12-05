@@ -9,7 +9,7 @@ import { profile } from "./profile";
 import { getProject, projects } from "./projects";
 import { getSection, isSectionId, projectSectionId, sectionForPath, sectionIdForPath, sections } from "./sections";
 import { skillGroups } from "./skills";
-import { trips } from "./travel";
+import { visitedCountries } from "./travel";
 import { filled, isTodo, shown, todo, type Image, type Link } from "./types";
 
 const content = { profile, projects, experience, skillGroups, education, contact, life };
@@ -53,7 +53,6 @@ const images: Image[] = [
   ...projects.flatMap((p) => p.images),
   ...(profile.photo ? [profile.photo] : []),
   ...(life.photos ?? []),
-  ...trips.flatMap(({ photo }) => photo ? [photo] : []),
 ];
 const links: Link[] = [...profile.links, ...contact.links];
 const urls = [...links.map((link) => link.href), ...projects.flatMap((p) => [p.repo, p.live])].filter(
@@ -62,7 +61,7 @@ const urls = [...links.map((link) => link.href), ...projects.flatMap((p) => [p.r
 
 describe("content", () => {
   it("has no empty required text or lists", () => {
-    for (const [path, text] of strings({ ...content, trips }, "content")) {
+    for (const [path, text] of strings(content, "content")) {
       expect(text.trim(), path).not.toBe("");
     }
     for (const [path, list] of arrays(content, "content")) {
@@ -72,7 +71,7 @@ describe("content", () => {
 
   it("marks every placeholder as TODO(owner) with a description", () => {
     expect(isTodo(todo("pitch"))).toBe(true);
-    for (const [path, text] of strings({ ...content, trips }, "content")) {
+    for (const [path, text] of strings(content, "content")) {
       if (/TODO/i.test(text)) expect(text, path).toMatch(/^TODO\(owner\): \S/);
     }
   });
@@ -123,16 +122,9 @@ describe("content", () => {
     }
   });
 
-  it("uses complete, uniquely identified trips with a year and valid map coordinates", () => {
-    expect(new Set(trips.map(({ id }) => id)).size).toBe(trips.length);
-    for (const { id, place, country, year, coordinates } of trips) {
-      expect(id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-      expect(shown(place), id).toBeDefined();
-      expect(shown(country), id).toBeDefined();
-      expect(year, id).toMatch(/^\d{4}$/);
-      expect(Math.abs(coordinates.latitude), id).toBeLessThanOrEqual(90);
-      expect(Math.abs(coordinates.longitude), id).toBeLessThanOrEqual(180);
-    }
+  it("lists each visited country once by ISO 3166-1 alpha-2 code", () => {
+    expect(new Set(visitedCountries).size).toBe(visitedCountries.length);
+    for (const code of visitedCountries) expect(code).toMatch(/^[A-Z]{2}$/);
   });
 });
 

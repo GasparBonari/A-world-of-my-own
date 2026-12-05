@@ -8,7 +8,7 @@ import { linkedin, profile } from "../content/profile";
 import { projects } from "../content/projects";
 import type { SectionId } from "../content/sections";
 import { skillGroups } from "../content/skills";
-import { trips } from "../content/travel";
+import { visitedCountries } from "../content/travel";
 import { AboutSection } from "./sections/AboutSection";
 import { ContactSection } from "./sections/ContactSection";
 import { CvSection } from "./sections/CvSection";
@@ -37,7 +37,7 @@ export function PanelContent({ id }: { id: SectionId }) {
     case "life":
       return <LifeSection life={life} />;
     case "travel":
-      return <TravelSection trips={trips} />;
+      return <TravelSection countries={visitedCountries} />;
     default: {
       const index = projects.findIndex((project) => `projects/${project.slug}` === id);
       return <ProjectDetail project={projects[index]} previous={projects[index - 1]} next={projects[index + 1]} />;

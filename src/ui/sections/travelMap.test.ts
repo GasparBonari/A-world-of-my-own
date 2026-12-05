@@ -1,9 +1,20 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, it } from "vitest";
-import { projectTravelPin } from "./travelMap";
+import { visitedCountries } from "../../content/travel";
+import { countryName, countryNames, worldMapSrc } from "./travelMap";
 
-it("projects coordinates to the Natural Earth map, north up", () => {
-  expect(projectTravelPin({ latitude: 0, longitude: 0 })).toEqual({ x: 180, y: 90 });
-  expect(projectTravelPin({ latitude: 90, longitude: -180 })).toEqual({ x: 0, y: 0 });
-  expect(projectTravelPin({ latitude: -90, longitude: 180 })).toEqual({ x: 360, y: 180 });
-  expect(projectTravelPin({ latitude: -33.5, longitude: 151.25 })).toEqual({ x: 331.25, y: 123.5 });
+const mapIds = new Set(
+  [...readFileSync(join(process.cwd(), "public", worldMapSrc), "utf8").matchAll(/ id="([A-Z]{2})"/g)].map(([, id]) => id),
+);
+
+it("draws every visited country on the map", () => {
+  expect(mapIds.size).toBeGreaterThan(200);
+  for (const code of visitedCountries) expect(mapIds.has(code), code).toBe(true);
+});
+
+it("names countries in English, sorted for the list", () => {
+  expect(countryName("XK")).toBe("Kosovo");
+  expect(countryName("HK")).toBe("Hong Kong");
+  expect(countryNames(["PT", "AR", "JP"])).toEqual(["Argentina", "Japan", "Portugal"]);
 });
