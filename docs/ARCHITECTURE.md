@@ -96,11 +96,12 @@ public/
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   content/projects/*                     ✅ project screenshots (owner content, committed)
+  content/island-share.png               ✅ 1200 × 630 island screenshot for social cards
   cv.pdf                                 🔲 owner
 src/
   app/
     layout.tsx  globals.css              ✅ fonts, tokens, metadata, skip link and <Menu/> on every page
-    page.tsx                             ✅ "/" hero, settings, island input controls, <WorldMount/> and <PanelHost/>
+    page.tsx                             ✅ "/" hero, island controls, panels, and Person JSON-LD
     site.ts  site.test.ts                ✅ NEXT_PUBLIC_SITE_URL origin and shared page metadata (canonical, Open Graph)
     not-found.tsx                        ✅ 404 page
     (content)/layout.tsx  ContentLayout.module.css  ✅ route group (no URL segment): <main> and footer back to the island
@@ -295,6 +296,10 @@ background so empty pixels stay out of the glow pass.
 - Content pages live in the `(content)` route group and ship **no JavaScript**
   (D45): links between them are full page loads of small static HTML files.
   Sections must therefore render completely on the server, with no hooks.
+- Canonical URLs and the sitemap share the configured site origin. Home
+  publishes Person JSON-LD from the profile. Home and section pages use a
+  1200 × 630 island overview screenshot for social cards. Project details
+  use their own first screenshot when available.
 - Sections never show placeholders: they drop `TODO(owner)` text with
   `shown()` / `filled()` and show a short "coming soon" note when a whole
   section is still empty.
@@ -1142,7 +1147,8 @@ and pausing when the tab is hidden.
 
 - Content pages and panels: semantic HTML, headings, landmarks, focus trap
   and return focus in panels, visible focus, contrast AA, alt text.
-- The canvas is `aria-hidden`. Every interactable is mirrored by the menu.
+- The island controls are inside the home page's main landmark. The canvas
+  is `aria-hidden`. Every interactable is mirrored by the menu.
 - Reduced motion: no camera flights or look-ahead, instant cuts, slower
   ambient motion, no screen dissolves.
 - Missing WebGL2 skips the import. Context loss or a world error brings back
@@ -1150,6 +1156,15 @@ and pausing when the tab is hidden.
   still available. A world error unmounts the canvas. On context loss the
   canvas waits for the browser to restore WebGL, then rebuilds the scene
   from its spawn and re-enables Explore after the first frame.
+
+The 6.3 static-export audit scored 100 for accessibility and SEO in
+Lighthouse on all 16 indexable routes. The 404 document scored 100 for
+accessibility and carries `noindex`. Axe found zero violations across 68
+desktop and phone scans, including Explore, Settings and all section panels.
+The mobile dialog text flagged for review measured at least 5.76:1. Keyboard
+checks covered skip-to-main focus, camera controls, dialog focus wrapping and
+focus return. The camera controls use the compact layout through 800 px to
+clear the wrapped menu.
 
 ## Testing & screenshots
 

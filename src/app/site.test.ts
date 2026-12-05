@@ -23,8 +23,22 @@ describe("pageMetadata", () => {
       image: { src: "/content/projects/surfbit.png", alt: "Town square" },
     });
     expect(meta.alternates?.canonical).toBe("/projects/surfbit");
-    expect(meta.openGraph).toMatchObject({ url: "/projects/surfbit", title: "SURFBIT" });
+    expect(meta.openGraph).toMatchObject({
+      url: "/projects/surfbit",
+      title: "SURFBIT",
+      images: [{ url: "/content/projects/surfbit.png", alt: "Town square" }],
+    });
     expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
-    expect(pageMetadata({ title: "About", description: "d", path: "/about" }).twitter).toMatchObject({ card: "summary" });
+  });
+
+  it("uses the island screenshot when a page has no image", () => {
+    const meta = pageMetadata({ title: "About", description: "About Gaspar", path: "/about" });
+    expect(meta.openGraph).toMatchObject({
+      images: [{ url: "/content/island-share.png", width: 1200, height: 630 }],
+    });
+    expect(meta.twitter).toMatchObject({
+      card: "summary_large_image",
+      images: [{ url: "/content/island-share.png" }],
+    });
   });
 });

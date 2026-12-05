@@ -15,16 +15,24 @@ export function resolveSiteUrl(value: string | undefined): URL {
 export const siteUrl = resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
 export const siteName = profile.name;
 
+const islandImage = {
+  url: "/content/island-share.png",
+  alt: "Pixel-art island with a sandy beach, a log cabin and a snow-capped peak",
+  width: 1200,
+  height: 630,
+  type: "image/png",
+};
+
 type PageMeta = { title: string; description: string; path: string; image?: { src: string; alt: string } };
 
-/** Full page metadata. Child openGraph replaces the parent's, so each page sets all of it. */
+/** Keeps canonical and social card metadata in sync for each page. */
 export function pageMetadata({ title, description, path, image }: PageMeta): Metadata {
-  const images = image ? [{ url: image.src, alt: image.alt }] : undefined;
+  const images = [image ? { url: image.src, alt: image.alt } : islandImage];
   return {
     title,
     description,
     alternates: { canonical: path },
     openGraph: { type: "website", siteName, locale: "en", url: path, title, description, images },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }

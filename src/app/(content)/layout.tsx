@@ -7,7 +7,7 @@ import styles from "./ContentLayout.module.css";
 export default function ContentLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <main id="main" className={styles.page}>
+      <main id="main" tabIndex={-1} className={styles.page}>
         {children}
       </main>
       <footer className={styles.footer}>

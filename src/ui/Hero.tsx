@@ -14,10 +14,11 @@ function openPortfolio(event: MouseEvent<HTMLAnchorElement>) {
   useUiStore.getState().open("projects");
 }
 
-export function Hero({ name, role, pitch, children }: {
+export function Hero({ name, role, pitch, world, children }: {
   name: string;
   role: string;
   pitch: string;
+  world: ReactNode;
   children: ReactNode;
 }) {
   const main = useRef<HTMLElement>(null);
@@ -38,27 +39,30 @@ export function Hero({ name, role, pitch, children }: {
 
   return (
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
-      {playing ? <h1 className="mw-sr">{name}&apos;s island</h1> : (
-        <section className={styles.hero} aria-labelledby="hero-title">
-          <h1 id="hero-title">{name}</h1>
-          <p className={styles.role}>{role}</p>
-          <p className={styles.pitch}>{pitch}</p>
-          <div className={styles.actions}>
-            {!note && (
-              <button type="button" className={styles.explore} disabled={status !== "ready"} onClick={() => {
-                main.current?.focus();
-                useUiStore.setState({ heroDismissed: true });
-              }}>
-                Explore the island
-              </button>
-            )}
-            <Link href="/projects" prefetch={false} onClick={openPortfolio}>View portfolio</Link>
-          </div>
-          {note && <p className={styles.note} role="status">{note}</p>}
-          {status === "loading" && !lite && <Loader />}
-        </section>
-      )}
-      {children}
+      <div className={styles.foreground}>
+        {playing ? <h1 className="mw-sr">{name}&apos;s island</h1> : (
+          <section className={styles.hero} aria-labelledby="hero-title">
+            <h1 id="hero-title">{name}</h1>
+            <p className={styles.role}>{role}</p>
+            <p className={styles.pitch}>{pitch}</p>
+            <div className={styles.actions}>
+              {!note && (
+                <button type="button" className={styles.explore} disabled={status !== "ready"} onClick={() => {
+                  main.current?.focus();
+                  useUiStore.setState({ heroDismissed: true });
+                }}>
+                  Explore the island
+                </button>
+              )}
+              <Link href="/projects" prefetch={false} onClick={openPortfolio}>View portfolio</Link>
+            </div>
+            {note && <p className={styles.note} role="status">{note}</p>}
+            {status === "loading" && !lite && <Loader />}
+          </section>
+        )}
+        {children}
+      </div>
+      {world}
     </main>
   );
 }

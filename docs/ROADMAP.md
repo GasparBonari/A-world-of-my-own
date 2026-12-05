@@ -539,7 +539,7 @@ on top until the owner approves it (1.8).
   both camera modes,
   tune auto quality, `frameloop="demand"` when covered or hidden, context-loss
   recovery. Record the measurements in ARCHITECTURE.
-- [ ] **6.3 Accessibility & SEO pass**: axe and Lighthouse on all routes, an
+- [x] **6.3 Accessibility & SEO pass**: axe and Lighthouse on all routes, an
   OG image (island screenshot), sitemap, structured data (Person).
 
 ---
@@ -614,3 +614,4 @@ on top until the owner approves it (1.8).
 - 2026-12-04 — 5.6 added a depth-tested dithered player silhouette in both cameras and on all tiers. Reviewed full roof and tree occlusion and partial doorway occlusion. Wide Medium island views measured 58 draws and 150,218 triangles (D56).
 - 2026-12-05 — 5.2c corrected camera clearance around the cabin's open doorway so Explore keeps its heading while the player walks through at either orbit distance.
 - 2026-12-05 — 6.1 added stepped chimney smoke and three porch butterflies in one draw. Smoke fades with the cabin roof, and reduced motion holds the sprites and wind while water drifts at one fifth speed. Reviewed both cameras and the cabin's steady window glow. The widest Medium island view measured 59 draws and 150,234 triangles (D58).
+- 2026-12-05 — 6.3 improved keyboard focus and the island controls' landmark and layout. Added the island social card and Person structured data, and verified sitemap coverage. Lighthouse scored 100 for accessibility and SEO on all 16 indexable routes. Axe found zero violations across 68 desktop and phone scans.

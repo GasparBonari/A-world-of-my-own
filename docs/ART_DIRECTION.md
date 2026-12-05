@@ -402,7 +402,8 @@ portfolio.
   CSS-stepped border) and nothing heavier.
 - **Prompts:** a small pixel label above the focused object ("Enter · Projects").
   On touch, a big interact button.
-- Contrast AA everywhere. A visible focus ring (`--mw-accent`, 2 px).
+- Contrast AA everywhere. A visible focus ring with a 2 px `--mw-accent`
+  outline and a 2 px `--mw-ink` inner stroke on controls.
 - Links are ink text with a 2 px `--mw-accent` underline. Accent text on paper
   is only 2.4:1, so the accent is never used for text.
 - Frames are the CSS-stepped `--mw-frame` (2 px wood edges with notched
