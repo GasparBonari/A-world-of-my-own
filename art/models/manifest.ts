@@ -1,6 +1,9 @@
 import type { Params } from "../lib/mw";
 import type { ModelCategory } from "../../scripts/validateGlb";
 import { bridgeDimensions } from "../../src/world/locations/bridgeGround";
+import { headlandStepProfile, headlandSteps } from "../../src/world/locations/headlandSteps";
+import { bakeHeightField } from "../../src/world/terrain/heightField";
+import { islandDef } from "../../src/world/terrain/islandDef";
 
 type ModelEntry = {
   name: string;
@@ -10,6 +13,12 @@ type ModelEntry = {
 };
 
 const { deckHeights, ...bridgeParams } = bridgeDimensions;
+// The steps follow the baked terrain, so the runtime derives the same profile from the same field.
+const field = bakeHeightField(islandDef);
+const { treads } = headlandStepProfile((x, z) => field.surfaceHeightAt(x, z));
+const stepParams = Object.fromEntries(treads.flatMap(({ start, end, height, bottom }, index) => [
+  [`start${index}`, start], [`end${index}`, end], [`height${index}`, height], [`bottom${index}`, bottom],
+]));
 
 export const manifest: readonly ModelEntry[] = [
   { name: "bench", module: "bench", category: "prop", params: {} },
@@ -19,6 +28,12 @@ export const manifest: readonly ModelEntry[] = [
     ...Object.fromEntries(deckHeights.map((height, index) => [`height${index}`, height])),
   } },
   { name: "cabin", module: "cabin", category: "building", params: {} },
+  { name: "lighthouse", module: "lighthouse", category: "building", params: {} },
+  { name: "keeper_house", module: "keeper_house", category: "building", params: {} },
+  { name: "rail_fence", module: "keeper_house", category: "prop", params: { kind: 1 } },
+  { name: "headland_steps", module: "headland_steps", category: "building", params: {
+    width: headlandSteps.width, treads: treads.length, ...stepParams,
+  } },
   { name: "campervan", module: "campervan", category: "vehicle", params: {} },
   { name: "tent", module: "tent", category: "prop", params: {} },
   { name: "campfire", module: "campfire", category: "prop", params: {} },

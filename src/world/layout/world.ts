@@ -8,6 +8,7 @@ import { createRivers } from "../terrain/river";
 import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
 import { withBridgeGround } from "../locations/bridgeGround";
 import { withCabinGround } from "../locations/cabinGround";
+import { headlandStepProfile, withHeadlandSteps } from "../locations/headlandSteps";
 import { cabinInterior } from "./cabinInterior";
 
 type CabinTravel = { stand: TerrainPoint; view?: DioramaView };
@@ -74,7 +75,7 @@ export const bridge = {
   position: [forestCrossing.center[0], 7.3, forestCrossing.center[1]],
 } as const;
 
-type CampsiteProp = { model: string; x: number; z: number; yaw: number };
+export type SiteProp = { model: string; x: number; z: number; yaw: number };
 
 /**
  * The campsite flat at the end of the forest trail. Seen from the default view the van stands behind the fire on
@@ -95,9 +96,69 @@ export const campsite = {
     { model: "meadow_flowers", x: -83.2, z: 15.3, yaw: 1.3 },
     { model: "meadow_flowers", x: -93.4, z: 12.7, yaw: 0.2 },
   ],
-} as const satisfies { props: readonly CampsiteProp[] };
+} as const satisfies { props: readonly SiteProp[] };
 
 export const campsiteModels = [...new Set(campsite.props.map(({ model }) => model))];
+
+/** 3 m rail fence segments end to end along a line, as `rail_fence` props. */
+function fenceRun(points: readonly TerrainPoint[]): SiteProp[] {
+  const segment = 3;
+  return points.slice(1).flatMap(([x, z], index) => {
+    const [fromX, fromZ] = points[index];
+    const length = Math.hypot(x - fromX, z - fromZ);
+    const count = Math.max(1, Math.round(length / segment));
+    // The model runs along X; this turns X toward the next point.
+    const yaw = Math.atan2(-(z - fromZ), x - fromX);
+    return Array.from({ length: count }, (_, step) => {
+      const t = (step + 0.5) / count;
+      return { model: "rail_fence", x: fromX + (x - fromX) * t, z: fromZ + (z - fromZ) * t, yaw };
+    });
+  });
+}
+
+const knoll = (() => {
+  const zone = islandDef.flattenZones.find(({ id }) => id === "lighthouse");
+  if (!zone) throw new Error("The island needs the lighthouse flatten zone.");
+  return zone;
+})();
+
+/**
+ * Points 3 m apart (one fence segment) on the knoll's level top just inside its edge, between two bearings in
+ * degrees (0 = east, 90 = south).
+ */
+function knollRim(from: number, to: number): TerrainPoint[] {
+  const [cx, cz] = knoll.center;
+  const [rx, rz] = knoll.radii;
+  const at = (degrees: number): TerrainPoint => {
+    const angle = degrees * Math.PI / 180;
+    return [cx + rx * 0.97 * Math.cos(angle), cz + rz * 0.97 * Math.sin(angle)];
+  };
+  const points = [at(from)];
+  for (let degrees = from; degrees <= to; degrees += 0.25) {
+    const [lastX, lastZ] = points[points.length - 1];
+    const [x, z] = at(degrees);
+    if (Math.hypot(x - lastX, z - lastZ) >= 3) points.push([x, z]);
+  }
+  return points;
+}
+
+/**
+ * The east headland knoll, reached by the steps from the headland trail. The lighthouse stands near the sea cliff
+ * with its door turned to the path, the keeper's cottage faces the path to its west, and a fence runs along the
+ * seaward rim.
+ */
+export const headland = {
+  props: [
+    { model: "lighthouse", x: 119.5, z: 1.2, yaw: -0.69 },
+    { model: "keeper_house", x: 110.5, z: -0.8, yaw: 0.08 },
+    { model: "meadow_flowers", x: 106.6, z: 2.6, yaw: 0.6 },
+    { model: "meadow_flowers", x: 114.4, z: 2.2, yaw: 2.1 },
+    { model: "meadow_flowers", x: 121.6, z: 7.6, yaw: 1.2 },
+    ...fenceRun(knollRim(-70, 100)),
+  ],
+};
+
+export const headlandModels = [...new Set([...headland.props.map(({ model }) => model), "headland_steps"])];
 
 const landmarkPlants = [
   ["palm", beachX - 7.1, beachZ - 3.8, 1.03, -0.75],
@@ -167,5 +228,6 @@ export function islandGround(field: HeightField) {
   const terrain = (x: number, z: number) => ({
     height: field.surfaceHeightAt(x, z), slope: field.slopeAt(x, z), water: islandRivers.surfaceAt(x, z),
   });
-  return withCabinGround(cabin.position, withBridgeGround(bridge.position, terrain));
+  const steps = headlandStepProfile((x, z) => field.surfaceHeightAt(x, z));
+  return withCabinGround(cabin.position, withBridgeGround(bridge.position, withHeadlandSteps(steps, terrain)));
 }

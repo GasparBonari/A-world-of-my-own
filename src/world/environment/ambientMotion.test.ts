@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  advanceAmbience, ambientFrame, campfirePuffs, flameTongues, mistVeils, sampleButterfly, sampleCampfireSmoke,
-  sampleFlame, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
+  advanceAmbience, ambientFrame, beamQuads, campfirePuffs, flameTongues, mistVeils, sampleBeam, sampleButterfly,
+  sampleCampfireSmoke, sampleFlame, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
 } from "./ambientMotion";
 
 describe("cabin ambience", () => {
@@ -72,5 +72,24 @@ describe("cabin ambience", () => {
         expect(size).toBeLessThan(1.4);
       }
     }
+  });
+
+  it("turns the lighthouse beam in 15° steps with two opposite beams", () => {
+    const step = Math.PI / 12;
+    const headings = new Set<number>();
+    for (let frame = 0; frame < 200; frame++) {
+      const [first, , second] = Array.from({ length: beamQuads }, (_, index) => sampleBeam(frame, index));
+      expect(first.yaw / step).toBeCloseTo(Math.round(first.yaw / step), 9);
+      expect(second.yaw - first.yaw).toBeCloseTo(Math.PI, 9);
+      headings.add(first.yaw);
+    }
+    expect(headings.size).toBe(24);
+    expect(sampleBeam(0, 0).yaw).toBe(sampleBeam(4, 0).yaw);
+    expect([0, 1, 2, 3].map((index) => sampleBeam(0, index).upright)).toEqual([false, true, false, true]);
+  });
+
+  it("holds the beam still with reduced motion", () => {
+    const time = advanceAmbience(3.2, 0.5, true);
+    expect(sampleBeam(ambientFrame(time), 0)).toEqual(sampleBeam(ambientFrame(3.2), 0));
   });
 });

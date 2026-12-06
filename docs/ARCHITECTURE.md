@@ -79,6 +79,8 @@ art/                                     ✅ asset SOURCES (not served)
     beach_gear.ts                        ✅ two surfboards and a low beach chair
     campervan.ts  tent.ts                ✅ two-tone van with a loaded roof rack; ridge tent with a lantern
     campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
+    lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
+    headland_steps.ts                    ✅ stone flight with handrails, shaped by the terrain-derived tread profile
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
@@ -165,10 +167,10 @@ src/
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell; shared terrain floor and noise
       river.glsl.ts                      ✅ river bands, downstream ripples, waterfall streaks and plunge foam
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
-      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither and glowing flames for ambient billboards
+      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray and the campfire
+                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire and the lighthouse beam
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
@@ -188,7 +190,9 @@ src/
                   Prop.tsx               🔲
     locations/    Cabin.tsx  beach.ts    ✅ cabin cutaway and beach gear placement
                   Bridge.tsx             ✅ bridge colliders and merged outdoor mesh
-                  campsite.ts            ✅ campsite placement, colliders, fire anchor and camera bounds
+                  site.ts                ✅ layout props on the terrain: colliders, `fx_*` anchors and camera bounds
+                  headland.ts            ✅ headland props, steps, lamp anchor and scatter keep-clear
+                  headlandSteps.ts  headlandSteps.test.ts  ✅ terrain-derived tread profile and walkable flight
                   bridgeGround.ts  bridgeGround.test.ts  ✅ shared arch profile, walkable deck and camera clearance
                   cabinGround.ts         ✅ shared cabin deck and stair heights
                   cabinCutaway.ts  cabinCutaway.test.ts  ✅ camera-facing wall selection
@@ -673,6 +677,14 @@ The effect runs in both camera modes and on all tiers.
   clock holds its current frame with reduced motion, which also holds the
   flames. Window panes use the existing emissive pass, with bloom on medium
   and high.
+- The lighthouse beam is sprite kind 4, the only one fixed in the world
+  rather than billboarded: two opposite beams, each a flat and an upright
+  15 × 3.6 m quad from the lamp glass outward, read the full instance
+  matrix. A wedge on a 48 × 12 grid fades along its length through the
+  dither in `emissive_3` and `emissive_2`. It turns in 15° steps every half
+  second (a turn every 12 s) on the shared 10 fps clock, so it stays
+  pixel-stable between steps and holds with reduced motion. It skips the
+  Explore distance fade and is not flagged for glow; the lamp glass glows.
 
 ## Terrain & water (`world/terrain`, `world/water`)
 
@@ -824,10 +836,27 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   treads a dirt clearing around the fire where the forest trail ends, and
   landmark trees, bushes and tufts frame the flat that scatter leaves
   empty.
+- The headland raises a 17 m knoll 5 m above the end of the headland trail
+  (D67). Stone steps climb from the trail to its top. A `lighthouse` path
+  runs from the steps to the lighthouse door, and a `keeper` branch leads
+  to the cottage. The layout places the lighthouse near the sea cliff with
+  its door turned to the path, the cottage facing the path and flowers on
+  the top. Rail fence segments follow the seaward rim at one 3 m chord each,
+  derived from the knoll's flatten zone. `locations/site.ts` places both the
+  campsite and the headland props. `locations/headland.ts` adds the steps
+  at their profile's base and the lamp anchor, and gives scatter a
+  keep-clear box over the flight.
+- `headlandSteps.ts` derives the flight from the baked terrain: it splits
+  the climb into risers of at most 0.18 m. Each tread starts where the
+  ground across the flight's width has risen one riser, and its block
+  reaches 0.3 m into the lowest ground beneath it. The model generator reads
+  the same profile through manifest params, and `withHeadlandSteps` stands
+  the player on the treads inside the flight.
 - `IslandScene` loads the locations and reads their authored GLB colliders.
-  The bridge and the campsite share the static beach gear draw in the colour
+  The bridge, the campsite and the headland share the static beach gear draw in the colour
   pass and, when any placed model intersects the sun's shadow frustum, in
-  the shadow pass (D65). The van and tent bound the Explore camera.
+  the shadow pass (D65). The van, tent, lighthouse and cottage bound the
+  Explore camera.
   Solid scatter footprints follow the visible quality tier. The cabin deck
   and stairs share ground sampling with the
   lab diorama. Explore uses the cabin's doorway-aware camera bounds and
@@ -1267,6 +1296,16 @@ of 1,500 prop triangles, and add 59,056 bytes of GLB. The deferred world
 scripts total 255,388 bytes at gzip level 9. Generated assets plus
 exported fonts total 749,145 bytes.
 
+Lighthouse (7.8), same setup: all four Medium island overviews measure 60
+draws and up to 169,505 triangles. Low wide measures 54 draws and 135,147
+triangles. On the knoll the default view measures 31 draws, and Explore at
+the foot of the steps measures 35 draws and 128,052 triangles. The new
+models use 1,324 (lighthouse), 428 (keeper's cottage) and 696 (steps) of
+4,000 building triangles and 60 (fence segment) of 1,500 prop triangles,
+and add 62,100 bytes of GLB. The deferred world scripts total 257,046
+bytes at gzip level 9. Generated assets plus exported fonts total 809,689
+bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1310,6 +1349,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D67 | **The east headland is a raised knoll with terrain-derived steps, and the lighthouse beam joins the ambient batch.** The flatten zone rises 5 m above the end of the headland trail. The steps' tread profile is computed from the baked terrain and shared by the model generator (through manifest params) and the ground sampler. The lighthouse, cottage, fences and steps join the outdoor merged draw. The beam is a world-fixed sprite kind turned in 15° steps. Campsite placement is generalised into `locations/site.ts`. | The reference shows the lighthouse on a cliff top reached by stairs. Deriving the treads from the terrain keeps every riser under the player's 0.2 m step-up and the blocks flush with the slope, with no hand-tuned heights to drift when the terrain changes. The island is at its 60-draw budget, so the headland adds about 3,000 triangles and no draws. |
 | D66 | **Remove the Life and Travel sections; the cabin world map shows the countries visited** (owner, 2026-12-06). The wall map is painted from `content/travel.ts` at build time, and interacting with it opens a close-up panel with the detailed map and a country list. The close-up has no route or menu entry, but `?s=world-map` opens it. The `world_map` generator reads the country SVG and the content list, an exception to generators importing only `art/lib/mw`. The campsite opens no panel. Supersedes D64. | The owner prefers the countries as a detail of the cabin rather than a portfolio section. At 1/32 m per cell the wall shows large countries, so the close-up carries the detail, and its list keeps it readable without the map. |
 | D65 | **Campsite props join the outdoor merged draw, and the campfire's flames are ambient sprites.** The van, tent, fire, seats, crates and flowers merge with the beach gear and bridge into one static mesh. Flames and smoke join the chimney, butterfly and spray billboards. Shadow casting tests each placed model's bounds. | The island was at its 60-draw budget after 7.2. The campsite adds about 6,500 triangles and no draws. Embers and flames use the existing emissive glow, so the fire needs no light or extra pass. |
 | D64 | *(Superseded by D66.)* **Travel paints visited countries; it lists no places or dates, and it opens from the campervan** (owner, 2026-12-05). The cabin's world map stays decoration. | The owner prefers not to publish where and when he travelled. The campsite stands for life outside work (SPEC) and the cabin for the professional portfolio. The menu and `/travel` reach the section before the campsite exists. |

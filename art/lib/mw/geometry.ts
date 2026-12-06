@@ -40,9 +40,10 @@ export function box(parent: ModelNode, name: string, options: Sized) {
   return fromGeometry(parent, name, new BoxGeometry(width, height, depth).translate(0, Math.fround(height / 2), 0), options);
 }
 
-export function cylinder(parent: ModelNode, name: string, options: Round) {
-  const { radius, height, sides } = options;
-  return fromGeometry(parent, name, new CylinderGeometry(radius, radius, height, sides).translate(0, Math.fround(height / 2), 0), options);
+// `radiusTop` tapers it into a frustum, e.g. a lighthouse tower.
+export function cylinder(parent: ModelNode, name: string, options: Round & { radiusTop?: number }) {
+  const { radius, radiusTop = radius, height, sides } = options;
+  return fromGeometry(parent, name, new CylinderGeometry(radiusTop, radius, height, sides).translate(0, Math.fround(height / 2), 0), options);
 }
 
 export function cone(parent: ModelNode, name: string, options: Round) {

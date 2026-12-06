@@ -259,6 +259,16 @@ a dark doorway, a red hem and a lantern by the door. Log seats ring the fire
 with the trail side left open, and crates, bushes and meadow flowers fill
 the flat.
 
+On the east headland, cobbled stone steps with timber handrails climb from
+the trail to a level grassy knoll above the sea cliff. A lighthouse tapers
+from a cobbled plinth in cream (`paper_3`) and terracotta (`roof_2`)
+bands, with a plank door, small dark windows, a dark red gallery with a
+thin iron railing, and a lamp room of glowing `emissive_2` glazing under a
+red cap and finial. West of it, the keeper's cottage is whitewashed on a
+stone base under a red shingled roof, with a stone chimney, a plank door
+with a lamp, and warm lit windows on all sides. A two-rail timber fence
+follows the seaward rim.
+
 On the forest trail, the bridge uses warm planks laid across a low timber
 arch. Chunky posts and two rails frame the deck. Dark stringers and cobbled
 stone abutments define the underside against the turquoise channel.
@@ -393,6 +403,10 @@ them. Three butterflies orbit the porch flower patches using `mustard_3`,
 `roof_2` and `log_0`. Both effects step at 10 fps and hold their current
 pose with reduced motion. The smoke fades with the cabin roof during a
 cutaway. The window panes retain their steady full-bright colour and glow.
+The lighthouse beam is two opposite dithered wedges fixed in the world, a
+flat and an upright quad each, with an `emissive_3` core and an `emissive_2`
+edge that fade into the dither away from the lamp. It turns in 15° steps
+every half second, never smoothly, and holds with reduced motion.
 
 ## UI
 

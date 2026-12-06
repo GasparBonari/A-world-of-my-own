@@ -84,3 +84,17 @@ export function sampleCampfireSmoke(frame: number, index: number) {
   const puff = sampleSmoke(frame + 23, index * smokePuffs / campfirePuffs);
   return { ...puff, y: 0.85 + puff.y * 0.8, size: puff.size * 0.75, opacity: puff.opacity * 0.85 };
 }
+
+/** Quads in the lighthouse beam: two opposite beams, each a flat and an upright quad so it reads from any angle. */
+export const beamQuads = 4;
+export const beamLength = 15;
+const beamSteps = 24;
+// Half a second per 15° step: a full turn every 12 seconds.
+const framesPerBeamStep = 5;
+
+/** The beam's heading as stepped yaw about the lamp, so it stays pixel-stable between steps. */
+export function sampleBeam(frame: number, index: number) {
+  const step = Math.floor(frame / framesPerBeamStep) % beamSteps;
+  const yaw = (step / beamSteps + Math.floor(index / 2) / 2) * Math.PI * 2;
+  return { yaw, upright: index % 2 === 1 };
+}

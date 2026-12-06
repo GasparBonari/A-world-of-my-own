@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createColliderIndex } from "../collision/colliders";
 import { bridgeDimensions } from "../locations/bridgeGround";
+import { headlandStepProfile, headlandSteps } from "../locations/headlandSteps";
 import { createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
 import { bakeHeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef } from "../terrain/islandDef";
 import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter } from "../terrain/scatter";
-import { bridge, cabin, campsite, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./world";
+import {
+  bridge, cabin, campsite, headland, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints,
+} from "./world";
 
 const field = bakeHeightField(islandDef);
 const sampleGround = islandGround(field);
@@ -33,6 +36,55 @@ describe("campsite layout", () => {
     const trail = islandDef.paths.find(({ id }) => id === "forest")!;
     const [endX, endZ] = trail.points.at(-1)!;
     expect(Math.hypot(fire.x - endX, fire.z - endZ)).toBeLessThan(clearing.width);
+  });
+});
+
+describe("headland layout", () => {
+  const knoll = islandDef.flattenZones.find(({ id }) => id === "lighthouse")!;
+
+  it("stands the lighthouse, cottage and fence on the level knoll top", () => {
+    for (const { model, x, z } of headland.props) {
+      expect(field.surfaceHeightAt(x, z), `${model} at ${x}, ${z}`).toBeCloseTo(knoll.height, 1);
+    }
+    expect(headland.props.filter(({ model }) => model === "rail_fence").length).toBeGreaterThan(5);
+  });
+
+  it("turns the lighthouse door to the end of its path", () => {
+    const lighthouse = headland.props.find(({ model }) => model === "lighthouse")!;
+    const [endX, endZ] = islandDef.paths.find(({ id }) => id === "lighthouse")!.points.at(-1)!;
+    const door = [lighthouse.x + Math.sin(lighthouse.yaw) * 2.3, lighthouse.z + Math.cos(lighthouse.yaw) * 2.3];
+    expect(Math.hypot(door[0] - endX, door[1] - endZ)).toBeLessThan(1);
+  });
+
+  it("walks and runs up the steps to the knoll top and back down to the trail", () => {
+    const world = { sampleGround, nearby: createColliderIndex([]) };
+    const { length } = headlandStepProfile((x, z) => field.surfaceHeightAt(x, z));
+    const [footX, footZ] = headlandSteps.foot;
+    const up = [-Math.sin(headlandSteps.yaw), -Math.cos(headlandSteps.yaw)];
+    const below = [footX - up[0] * 1.5, footZ - up[1] * 1.5] as const;
+    const above = [footX + up[0] * (length + 1.5), footZ + up[1] * (length + 1.5)] as const;
+    function move(from: readonly [number, number], to: readonly [number, number], run: boolean) {
+      let player = createPlayerState(islandSpawn(field, false, from));
+      let steepest = 0;
+      for (let frame = 0; frame < 10 * 60; frame++) {
+        const dx = to[0] - player.position.x;
+        const dz = to[1] - player.position.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < 0.3) break;
+        const before = player.position.y;
+        player = stepPlayer(player, { move: { x: dx / distance, z: dz / distance }, run }, world, 1 / 60);
+        steepest = Math.max(steepest, player.position.y - before);
+      }
+      return { position: player.position, steepest };
+    }
+    for (const run of [false, true]) {
+      const climb = move(below, above, run);
+      expect(Math.hypot(climb.position.x - above[0], climb.position.z - above[1])).toBeLessThan(0.5);
+      expect(climb.position.y).toBeCloseTo(knoll.height, 1);
+      expect(climb.steepest).toBeLessThanOrEqual(0.2);
+      const descent = move(above, below, run);
+      expect(Math.hypot(descent.position.x - below[0], descent.position.z - below[1])).toBeLessThan(0.5);
+    }
   });
 });
 

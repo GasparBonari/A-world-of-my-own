@@ -608,7 +608,7 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 
 - [x] **7.6 Campsite**
   - Files: `art/models/{campervan,tent,campfire,camp_gear}.ts`, `art/lib/mw` (`strut`),
-    `src/world/locations/campsite.ts`, `layout/world.ts`, `islandDef.ts`,
+    `src/world/locations/campsite.ts` (now `site.ts`, 7.8), `layout/world.ts`, `islandDef.ts`,
     `environment/{Ambience.tsx,ambientMotion.ts}`, `materials/ambientSprite.glsl.ts`
   - Do: a campervan, a tent, a stone-ringed campfire, log seats and crates
     on the campsite flat at the end of the forest trail. The campfire has a
@@ -621,9 +621,12 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   no panel and the world map lives in the cabin, D66. Generalising `ix_*`
   anchors to any location moves to Phase 8, for the ski lift base.)*
 
-- [ ] **7.8 Lighthouse**
-  - Files: `art/models/{lighthouse,keeper_house}.ts`,
-    `src/world/locations/Lighthouse.tsx`, `layout/world.ts`, `islandDef.ts`
+- [x] **7.8 Lighthouse**
+  - Files: `art/models/{lighthouse,keeper_house,headland_steps}.ts`,
+    `art/lib/mw` (tapered `cylinder`),
+    `src/world/locations/{headland,headlandSteps,site}.ts`, `layout/world.ts`,
+    `islandDef.ts`, `environment/{Ambience.tsx,ambientMotion.ts}`,
+    `materials/ambientSprite.glsl.ts`
   - Do: a red and white banded lighthouse with a balcony and lamp room and a
     keeper's house with a fence on the east headland, with steps up from the
     headland trail. The lamp turns with a stepped beam and glow.
@@ -725,3 +728,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-05 — 7.4 (partial): added the owner's Life text. Travel now paints visited countries on a Natural Earth country map instead of pinning dated places, and lists their names below. It uses a preview country list until the owner provides the real one. Travel will open from the campervan (D64).
 - 2026-12-06 — 7.6 added the campsite: a two-tone campervan with a loaded roof rack, a ridge tent with a lantern, a stone-ringed campfire with glowing embers, log seats, crates and a trodden clearing at the end of the forest trail. Flickering flames and smoke join the ambient sprite batch, and the props join the outdoor merged draw, so all four Medium overviews stay at 60 draws (D65). Reviewed all four views, the overview, Explore and the Low tier.
 - 2026-12-06 — Removed the Life and Travel sections (D66). The cabin's world map is now painted with the visited countries at build time, and interacting with it opens a close-up panel with the detailed map and country list. 7.7 was dropped, and location `ix_*` anchors move to Phase 8.
+- 2026-12-06 — 7.8 added the lighthouse on a raised east headland knoll: a banded tower with a gallery and a glowing lamp room, a keeper's cottage, a rail fence along the seaward rim, and stone steps with handrails whose treads are derived from the terrain. The beam is a world-fixed sprite in the ambient batch that turns in 15° steps and holds with reduced motion. Everything static joins the outdoor merged draw, so all four Medium overviews stay at 60 draws (D67). Reviewed all four views, the overview, Explore on the steps and the Low tier.

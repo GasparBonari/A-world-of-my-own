@@ -25,6 +25,8 @@ const islandStarts = {
   "bridge-under": [-22.5, 63],
   campsite: [-86.2, 21.6],
   "world-map": [25.35, 46.2],
+  headland: [96, 16],
+  lighthouse: [113, 6],
 } as const;
 const islandOutlooks = {
   sea: { initialYaw: 168 * radians, initialPitch: 6 * radians },

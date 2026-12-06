@@ -8,13 +8,20 @@ export const ambientSpriteVertex = /* glsl */ `
   varying float distanceFade;
 
   void main() {
-    vec4 center = modelViewMatrix * instanceMatrix[3];
-    center.xy += position.xy * vec2(instanceMatrix[0].x, instanceMatrix[1].y);
+    vec4 center;
+    // Kind 4, the lighthouse beam, is a quad fixed in the world; everything else is a billboard.
+    if (spriteData.x == 4.0) {
+      center = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    } else {
+      center = modelViewMatrix * instanceMatrix[3];
+      center.xy += position.xy * vec2(instanceMatrix[0].x, instanceMatrix[1].y);
+    }
     gl_Position = projectionMatrix * center;
     spriteUv = uv;
     sprite = spriteData;
     distanceFade = 1.0 - smoothstep(25.0, 55.0, -center.z);
-    if (projectionMatrix[3][3] == 1.0) distanceFade = 1.0;
+    // The beam is a landmark seen from across the island.
+    if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0) distanceFade = 1.0;
   }
 `;
 
@@ -34,6 +41,7 @@ export const ambientSpriteFragment = /* glsl */ `
     int shade;
     float opacity = distanceFade;
     bool flame = sprite.x == 3.0;
+    bool beam = sprite.x == 4.0;
     // Kind 0 is smoke and kind 2 is spray: the same puff in foam shades.
     if (sprite.x == 0.0 || sprite.x == 2.0) {
       float lobe = min(length((p + vec2(0.3, 0.13)) * vec2(1.05, 1.35)),
@@ -41,6 +49,14 @@ export const ambientSpriteFragment = /* glsl */ `
       if (lobe > 0.69 || length(p) > 0.97) discard;
       opacity *= sprite.y * (1.0 - 0.27 * smoothstep(0.42, 0.69, lobe));
       shade = int(p.y + 0.24 * p.x > -0.28) + (sprite.x == 2.0 ? 5 : 0);
+    } else if (beam) {
+      // A wedge widening away from the lamp at the quad's left edge, on a finer grid along its length.
+      vec2 q = (floor(spriteUv * vec2(48.0, 12.0)) + 0.5) / vec2(24.0, 6.0) - 1.0;
+      float along = q.x * 0.5 + 0.5;
+      float across = abs(q.y) / (0.2 + 0.8 * along);
+      if (across > 1.0) discard;
+      opacity = sprite.y * (1.0 - along) * (1.0 - 0.45 * across);
+      shade = across < 0.4 && along < 0.55 ? 11 : 10;
     } else if (flame) {
       // A tongue that narrows to a swaying tip; sprite.y picks one of six stepped shapes.
       float h = p.y * 0.5 + 0.5;

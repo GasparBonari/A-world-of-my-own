@@ -16,13 +16,14 @@ import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
 import { useCabinInteractions } from "./interaction/useCabinInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
 import {
-  beach, bridge, cabin, cabinPropModels, campsiteModels, islandGround, islandRivers, islandSpawn, placeLandmarkPlants,
-  scatterFootprints,
+  beach, bridge, cabin, cabinPropModels, campsite as campsiteLayout, campsiteModels, headlandModels, islandGround,
+  islandRivers, islandSpawn, placeLandmarkPlants, scatterFootprints,
 } from "./layout/world";
 import { prepareBeach } from "./locations/beach";
 import { OutdoorProps, prepareBridge, prepareOutdoorProps } from "./locations/Bridge";
 import { Cabin, prepareCabin } from "./locations/Cabin";
-import { prepareCampsite } from "./locations/campsite";
+import { prepareHeadland } from "./locations/headland";
+import { prepareSite } from "./locations/site";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
 import { Player } from "./player/Player";
@@ -37,7 +38,9 @@ import { River } from "./water/River";
 
 const fixedModels = [cabin.model, beach.model, bridge.model, "character"];
 // The cabin takes the trailing files in `cabinPropModels` order.
-const modelNames = [...fixedModels, ...campsiteModels, ...cabinPropModels];
+const siteModels = [...new Set([...campsiteModels, ...headlandModels])];
+const modelNames = [...fixedModels, ...siteModels, ...cabinPropModels];
+const campsiteSolid = new Set(["campervan", "tent"]);
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
 
 export function IslandScene({ quality, reducedMotion, behindHero, overview, atCabin, door, start, initialYaw, initialPitch, onInput }: {
@@ -65,14 +68,17 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
     const beach = prepareBeach(beachFile.scene, field);
     const bridge = prepareBridge(bridgeFile.scene);
     const scenes = new Map(modelNames.map((name, index) => [name, files[index].scene]));
-    const campsite = prepareCampsite(scenes, field);
-    const cabinProps = files.slice(fixedModels.length + campsiteModels.length).map(({ scene }) => scene);
+    const campsite = prepareSite(campsiteLayout.props, scenes, field, campsiteSolid);
+    const headland = prepareHeadland(scenes, field);
+    const cabinProps = files.slice(fixedModels.length + siteModels.length).map(({ scene }) => scene);
     return {
       cabin: prepareCabin(cabinFile.scene, cabinProps, cabinMaterial),
-      outdoor: prepareOutdoorProps([beach.model, bridge.model, ...campsite.models], material),
-      outdoorColliders: [...beach.colliders, ...bridge.colliders, ...campsite.colliders],
-      outdoorCameraBounds: [...bridge.cameraBounds, ...campsite.cameraBounds],
-      campfire: campsite.fire,
+      outdoor: prepareOutdoorProps([beach.model, bridge.model, ...campsite.models, ...headland.models], material),
+      outdoorColliders: [...beach.colliders, ...bridge.colliders, ...campsite.colliders, ...headland.colliders],
+      outdoorCameraBounds: [...bridge.cameraBounds, ...campsite.cameraBounds, ...headland.cameraBounds],
+      scatterFootprints: headland.scatterFootprints,
+      campfire: campsite.anchor("campfire", "fx_campfire"),
+      lamp: headland.lamp,
     };
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, material, field]);
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
@@ -102,6 +108,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       ...buildScatter(islandDef, field, [
         ...locations.cabin.colliders,
         ...locations.outdoorColliders,
+        ...locations.scatterFootprints,
         ...scatterFootprints(landmarkPlants, 1),
         ...scatterFootprints(bankPlants, 1),
       ]),
@@ -140,7 +147,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
         reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
-        campfire={locations.campfire} reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />
+        campfire={locations.campfire} lamp={locations.lamp} reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />
       <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}

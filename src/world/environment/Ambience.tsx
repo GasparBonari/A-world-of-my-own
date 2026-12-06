@@ -2,17 +2,21 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
-import { DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial, Sphere, Vector3 } from "three";
+import {
+  DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial,
+  Sphere, Vector3,
+} from "three";
 import { cabin } from "../layout/world";
 import { ambientSpriteFragment, ambientSpriteVertex } from "../materials/ambientSprite.glsl";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import type { RiverFall } from "../terrain/river";
 import {
-  advanceAmbience, ambientFrame, campfirePuffs, flameTongues, mistVeils, sampleButterfly, sampleCampfireSmoke,
-  sampleFlame, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
+  advanceAmbience, ambientFrame, beamLength, beamQuads, campfirePuffs, flameTongues, mistVeils, sampleBeam,
+  sampleButterfly, sampleCampfireSmoke, sampleFlame, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
 } from "./ambientMotion";
 
-// Smoke uses 0–1, butterflies 2–4, waterfall spray 5–6 and flames 7–11 from the outer edge to the core.
+// Smoke uses 0–1, butterflies 2–4, waterfall spray 5–6 and flames 7–11 from the outer edge to the core. The
+// lighthouse beam reuses the two brightest.
 const swatches = [
   "stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3",
   "mustard_2", "emissive_0", "emissive_1", "emissive_2", "emissive_3",
@@ -22,16 +26,26 @@ const noFalls: readonly RiverFall[] = [];
 
 type Position = readonly [number, number, number];
 
+// The beam starts at the lamp glass and is widest at its far end.
+const beamStart = 0.9;
+const beamWidth = 3.6;
+const beamOpacity = 0.55;
+const up = new Vector3(0, 1, 0);
+
 function createSprites(
   atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[], campfire: Vector3 | undefined,
+  lamp: Vector3 | undefined,
 ) {
   const sprayStart = smokePuffs + cabin.butterflies.length;
   const fireStart = sprayStart + falls.length * perFall;
-  const count = fireStart + (campfire ? flameTongues + campfirePuffs : 0);
+  const beamSlot = fireStart + (campfire ? flameTongues + campfirePuffs : 0);
+  const count = beamSlot + (lamp ? beamQuads : 0);
   const geometry = new PlaneGeometry();
   const data = new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage);
   geometry.setAttribute("spriteData", data);
   const material = new ShaderMaterial({
+    // The beam quads are seen from both sides.
+    side: DoubleSide,
     glslVersion: GLSL3, vertexShader: ambientSpriteVertex, fragmentShader: ambientSpriteFragment,
     uniforms: {
       atlasTexture: { value: atlas.texture },
@@ -44,9 +58,13 @@ function createSprites(
   const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
   for (const { x, z, surface, drop } of falls) bounds.union(new Sphere(new Vector3(x, surface + drop / 2, z), drop / 2 + 3));
   if (campfire) bounds.union(new Sphere(campfire.clone().add(new Vector3(0, 2, 0)), 4));
+  if (lamp) bounds.union(new Sphere(lamp, beamStart + beamLength + 1));
   mesh.boundingSphere = bounds;
   mesh.renderOrder = 1;
   const matrix = new Matrix4();
+  const along = new Vector3();
+  const across = new Vector3();
+  const normal = new Vector3();
   let time = 0;
   let frame = -1;
   let smokeFade = 0;
@@ -104,6 +122,20 @@ function createSprites(
           data.setXY(slot, 0, opacity);
         }
       }
+      if (lamp) {
+        for (let index = 0; index < beamQuads; index++) {
+          const { yaw, upright } = sampleBeam(frame, index);
+          along.set(Math.cos(yaw), 0, -Math.sin(yaw));
+          if (upright) across.copy(up);
+          else across.set(Math.sin(yaw), 0, Math.cos(yaw));
+          normal.crossVectors(along, across);
+          matrix.makeBasis(along, across, normal).scale(normal.set(beamLength, beamWidth, 1)).setPosition(
+            lamp.x + along.x * (beamStart + beamLength / 2), lamp.y, lamp.z + along.z * (beamStart + beamLength / 2),
+          );
+          mesh.setMatrixAt(beamSlot + index, matrix);
+          data.setXY(beamSlot + index, 4, beamOpacity);
+        }
+      }
       mesh.instanceMatrix.needsUpdate = data.needsUpdate = true;
     },
     dispose() {
@@ -114,18 +146,22 @@ function createSprites(
   };
 }
 
-/** Every ambient billboard on the island in one batch: chimney smoke, butterflies, waterfall spray and the campfire. */
-export function Ambience({ atlas, chimney, origin, falls = noFalls, campfire, reducedMotion, roofFade }: {
+/**
+ * Every ambient sprite on the island in one batch: chimney smoke, butterflies, waterfall spray, the campfire and the
+ * lighthouse beam.
+ */
+export function Ambience({ atlas, chimney, origin, falls = noFalls, campfire, lamp, reducedMotion, roofFade }: {
   atlas: Atlas;
   chimney: Vector3;
   origin: Position;
   falls?: readonly RiverFall[];
   campfire?: Vector3;
+  lamp?: Vector3;
   reducedMotion: () => boolean;
   roofFade?: () => number;
 }) {
   const sprites = useMemo(
-    () => createSprites(atlas, chimney, origin, falls, campfire), [atlas, chimney, origin, falls, campfire],
+    () => createSprites(atlas, chimney, origin, falls, campfire, lamp), [atlas, chimney, origin, falls, campfire, lamp],
   );
   useLayoutEffect(() => sprites.dispose, [sprites]);
 

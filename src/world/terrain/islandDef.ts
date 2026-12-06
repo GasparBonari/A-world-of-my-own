@@ -57,6 +57,8 @@ export type IslandDefinition = {
 const beachArrival = [12, 108] as const;
 const cabinTrailhead = [22, 62] as const;
 export const forestCrossing = { center: [-22.5, 56], halfSpan: 5.5 } as const;
+/** Where the headland trail meets the foot of the lighthouse steps. */
+export const headlandStepsFoot = [95.4, 17.05] as const;
 const [crossingX, crossingZ] = forestCrossing.center;
 
 export const islandDef = {
@@ -73,7 +75,8 @@ export const islandDef = {
   flattenZones: [
     { id: "cabin", label: "Cabin plateau", center: [22, 50], radii: [15, 13], height: 7, blend: 14 },
     { id: "campsite", label: "Campsite flat", center: [-86, 20], radii: [16, 13], height: 10, blend: 14 },
-    { id: "lighthouse", label: "East headland", center: [104, 8], radii: [13, 11], height: 12, blend: 12 },
+    // A knoll 5 m above the headland trail, dropping into the east sea cliff; steps climb its south-west side.
+    { id: "lighthouse", label: "East headland", center: [114, 4], radii: [11, 9], height: 17, blend: 8 },
   ],
   paths: [
     { id: "beach", width: 3, points: [beachArrival, [7, 96], [14, 81], [23, 73], cabinTrailhead] },
@@ -84,7 +87,10 @@ export const islandDef = {
     ] },
     // A trodden clearing around the campfire, where the forest trail ends.
     { id: "campfire", width: 6.5, points: [[-85.4, 21.6], [-89.6, 16.6]] },
-    { id: "headland", width: 2.5, points: [cabinTrailhead, [48, 57], [69, 43], [83, 27], [94, 18], [104, 8]] },
+    { id: "headland", width: 2.5, points: [cabinTrailhead, [48, 57], [69, 43], [83, 27], [94, 18], headlandStepsFoot] },
+    // From the top of the steps to the lighthouse door, with a branch to the keeper's cottage.
+    { id: "lighthouse", width: 1.8, points: [[103.6, 11.3], [110, 7.2], [115.6, 4.8], [118, 3]] },
+    { id: "keeper", width: 1.4, points: [[109.6, 7.6], [109.7, 2.1]] },
   ],
   rivers: [
     {

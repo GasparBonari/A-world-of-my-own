@@ -85,7 +85,7 @@ const g = group(root, "porch", { at: [0, 0, 3], rotY: 0 });   // empty node for 
 
 // Primitives → return a mesh node
 box(parent, "walls", { size: [6, 2.8, 4], at: [0, 0, 0], rotY: 0, color: "log_2" });
-cylinder(parent, "post", { radius: 0.12, height: 2.4, sides: 6, at, color });
+cylinder(parent, "post", { radius: 0.12, height: 2.4, sides: 6, at, color });   // radiusTop: tapers it
 cone(parent, "pine_top", { radius: 1.4, height: 3, sides: 7, at, color });
 strut(parent, "log", { from: [x, y, z], to: [x, y, z], radius: 0.2, sides: 6, roll: 0, color });   // bar between two points
 sphere(parent, "clump", { radius: 1.1, squash: 0.86, at, color });   // 32-triangle ball, base at `at`
