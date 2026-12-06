@@ -1,5 +1,5 @@
 // art/models/campfire.ts: stone-ringed campfire with a log teepee, embers and spare firewood.
-import { colliderCircle, cylinder, fx, interact, merge, model, paint, rng, smooth, sphere, strut, type Params } from "../lib/mw";
+import { colliderCircle, cylinder, fx, merge, model, paint, rng, smooth, sphere, strut, type Params } from "../lib/mw";
 
 export function build(p: Params) {
   const r = rng(p.seed ?? 7);
@@ -54,6 +54,5 @@ export function build(p: Params) {
   fx(root, "campfire", { at: [0, 0.12, 0] });
   colliderCircle(root, { at: [0, 0, 0], radius: 1.05 });
   colliderCircle(root, { at: [1.4, 0, -0.42], radius: 0.45 });
-  interact(root, "campfire", { at: [0, 0.6, 1.3], radius: 1.5 });
   return root;
 }

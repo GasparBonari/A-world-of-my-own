@@ -77,7 +77,7 @@ Rough layout (north is up; the camera looks from the south-east):
 | Forest & path | Connects locations; vegetation, rocks, density. | MVP (around the cabin) |
 | Snowy peak | Visible landmark. Later ski lift → snowboard game. | MVP as backdrop, later playable |
 | River, waterfall, bridge | Natural paths and life. | Later |
-| Campsite (campervan, tent, campfire) | Life outside code: hobbies, lifestyle, travel map. | Later |
+| Campsite (campervan, tent, campfire) | Life outside code: a lived-in camp scene, no panel. | Later |
 | Lighthouse | Scenic landmark and night beacon. | Later |
 
 **One home per section.** Each content section has exactly one place in the
@@ -99,7 +99,7 @@ phone, surfboards, travel decorations and personal objects.
 | Documents | **CV & education** (with PDF download) |
 | Phone | **Contact** |
 | Photos, surfboards, decorations | **About** |
-| World map | **Travel** (later, may move to the campervan) |
+| World map | A close-up of the countries visited (no page or menu entry, D66) |
 
 Interacting opens a **polished, readable panel** (proper typography, layout,
 images), not a small retro dialogue box. The panel shows the same component as
@@ -144,11 +144,11 @@ GitHub link, live link. Every project is presented the same way. There is no
   actions: **Explore the island** and **View portfolio**. The world loads
   behind it.
 - A compact **menu** is always visible: About, Experience, Skills, Projects,
-  Contact, CV, Life, Travel. Choosing a section opens its panel immediately.
+  Contact, CV. Choosing a section opens its panel immediately.
   If the world is running and the section has an island object, the camera
   travels to it behind the panel.
 - Every section has a route (`/about`, `/experience`, `/skills`,
-  `/projects`, `/projects/<slug>`, `/contact`, `/cv`, `/life`, `/travel`)
+  `/projects`, `/projects/<slug>`, `/contact`, `/cv`)
   that renders as a normal, fast page. It's server-rendered, shareable and
   works without WebGL or JS.
 - **Lite mode** (setting, and automatic without WebGL2) turns the world off
@@ -202,7 +202,7 @@ eggs. Audio (waves, wind, birds, fire) is optional and **muted by default**.
 
 ## 12. Later (not before v1)
 
-Mini-games, campsite, lighthouse, travel map, river and waterfall, time of
+Mini-games, campsite, lighthouse, river and waterfall, time of
 day, weather, audio, birds, boats, ski lift, vista points (wider framed views
 from the peak or the lighthouse), emotes, easter eggs, i18n.
 

@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import type { SectionId } from "../content/sections";
+import type { PanelId } from "./uiStore";
 
-export type InteractionFocus = { id: string; target: SectionId };
+export type InteractionFocus = { id: string; target: PanelId };
 
 type InteractionState = {
   nearby: readonly InteractionFocus[];

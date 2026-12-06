@@ -49,8 +49,6 @@ export type Education = { institution: string; title: string; start: string; end
 
 export type Contact = { email?: string; links: Link[]; availability?: string };
 
-export type Life = { paragraphs: string[]; photos?: Image[] };
-
 const TODO_PREFIX = "TODO(owner): ";
 
 /** Marks text the owner still has to provide. UI can detect it with `isTodo`. */

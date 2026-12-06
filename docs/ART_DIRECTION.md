@@ -73,7 +73,7 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
 - **`cabin-interior.webp`**: the target for the cutaway and furniture
   (5.1–5.2). The desk with computer, lamp and mug sits under the window on
   the back-left wall, and the bookshelf sits in the corner. Surfboards,
-  snowboard, the world map with pinned photos, a lantern, the armchair with
+  snowboard, the world map, a lantern, the armchair with
   blanket, the wood stove with logs and the backpack on a hook are on the
   back-right wall. A coffee table on a patterned rug sits in the centre, with
   a suitcase covered in travel stickers. **Change:** the notebook, documents
@@ -408,8 +408,8 @@ portfolio.
 | `--mw-wood` | `#7a4a32` | frames, buttons |
 | `--mw-accent` | `#e08d3c` | links, focus ring, highlights |
 | `--mw-sea` | `#1f6072` | secondary accent, tags |
-| `--mw-map-visited` | `#b04f3f` | visited countries on the Travel map (`roof_2`) |
-| `--mw-map-border` | `#a8683f` | Travel map borders (`wood_2`) |
+| `--mw-map-visited` | `#b04f3f` | visited countries on the world map close-up (`roof_2`) |
+| `--mw-map-border` | `#a8683f` | world map close-up borders (`wood_2`) |
 
 - **Fonts:** *Pixelify Sans* for short labels, prompts, menu items and
   headings ≤ 4 words. *Inter* for all body text, lists and long content.
@@ -424,8 +424,10 @@ portfolio.
   is only 2.4:1, so the accent is never used for text.
 - Frames are the CSS-stepped `--mw-frame` (2 px wood edges with notched
   corners). The current menu item and buttons are paper on wood (6.7:1).
-- The Travel map uses `sand_2` land, `wood_2` borders and a `water_1` sea.
+- The world map close-up uses `sand_2` land, `wood_2` borders and a `water_1` sea.
   Visited countries are painted `roof_2`, with their names listed below the map.
+  The cabin's wall map matches it in cells of 1/32 m: `sand_2` land,
+  `paper_3` Greenland and `roof_2` visited countries on a `water_2` sea.
 - Motion: short (150–250 ms) eased fades and slides. None with reduced motion.
 
 ## Review checklist (visual steps)

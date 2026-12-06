@@ -590,15 +590,13 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   - Accept: walking and running across works in both cameras and from both
     sides, and Explore keeps clearance under and over the deck.
 
-- [ ] **7.4 Life & travel content (owner)**
-  - Provide: hobbies and lifestyle (short text, photos) and the countries
-    visited (countries only, no places or dates, D64).
-  - Done: Life text (surf and snowboard). Travel opens from the campervan, and
-    the cabin's world map stays decoration (D64).
-  - Remaining: the real list of countries visited. `src/content/travel.ts`
-    holds a preview list of every country in Europe, Asia and South America.
+- [ ] **7.4 Countries visited (owner)**
+  - Provide: the real list of countries visited for the cabin world map
+    (countries only, no places or dates). The Life and Travel sections were
+    removed (D66). `src/content/travel.ts` holds a preview list of every
+    country in Europe, Asia and South America.
 
-- [x] **7.5 Life & travel section**
+- [x] **7.5 Life & travel section** *(removed in favour of the cabin world map, D66)*
   - Files: `src/content/{life,travel}.ts`, `sections.ts`, `src/ui/sections/*`,
     `src/app/(content)/…`, `Menu.tsx`, `art/LICENSES.md`
   - Do: add the content models, static pages, menu entries and panels for Life
@@ -619,15 +617,9 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
     campsite reads from all four views and matches `island-overview`.
     Reduced motion holds the flames. Budgets hold.
 
-- [ ] **7.7 Campsite interactions & travel**
-  - Files: `src/world/interaction/*`, `layout/world.ts`, `CameraRig.tsx`
-  - Do: generalise the cabin interactions so any location can declare
-    `ix_*` anchors. The campervan opens Travel and the campfire opens Life
-    (their models already carry `ix_campervan` and `ix_campfire`).
-    Menu travel flies to the campsite. Remove the cabin world map's unused
-    `world_map` anchor (D64).
-  - Accept: keyboard, mouse and touch work. Menu travel works from anywhere,
-    and is instant with reduced motion.
+- [x] **7.7 Campsite interactions & travel** *(dropped: the campsite opens
+  no panel and the world map lives in the cabin, D66. Generalising `ix_*`
+  anchors to any location moves to Phase 8, for the ski lift base.)*
 
 - [ ] **7.8 Lighthouse**
   - Files: `art/models/{lighthouse,keeper_house}.ts`,
@@ -658,7 +650,8 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 
 ## Later phases (outline; split into steps after Phase 7)
 
-- **Phase 8 — Game core + snowboarding:** `games/core` (states, scoring,
+- **Phase 8 — Game core + snowboarding:** generalise the cabin interactions
+  so any location can declare `ix_*` anchors; `games/core` (states, scoring,
   records, overlay); a procedural downhill scene entered via the ski lift;
   45–90 s runs.
 - **Phase 9 — Surfing:** a wave scene entered from the beach board; reuses
@@ -731,3 +724,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-05 — 7.5 added Life and Travel pages and panels, a public-domain Natural Earth basemap, and numbered pins for future trip entries. Verified navigation without JavaScript and in Lite mode. Both new pages scored 100 for Lighthouse accessibility.
 - 2026-12-05 — 7.4 (partial): added the owner's Life text. Travel now paints visited countries on a Natural Earth country map instead of pinning dated places, and lists their names below. It uses a preview country list until the owner provides the real one. Travel will open from the campervan (D64).
 - 2026-12-06 — 7.6 added the campsite: a two-tone campervan with a loaded roof rack, a ridge tent with a lantern, a stone-ringed campfire with glowing embers, log seats, crates and a trodden clearing at the end of the forest trail. Flickering flames and smoke join the ambient sprite batch, and the props join the outdoor merged draw, so all four Medium overviews stay at 60 draws (D65). Reviewed all four views, the overview, Explore and the Low tier.
+- 2026-12-06 — Removed the Life and Travel sections (D66). The cabin's world map is now painted with the visited countries at build time, and interacting with it opens a close-up panel with the detailed map and country list. 7.7 was dropped, and location `ix_*` anchors move to Phase 8.

@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { getSection } from "../content/sections";
 import { useInteractionStore } from "../state/interactionStore";
+import { panelTitle } from "./panelTitle";
 import styles from "./Prompt.module.css";
 
 export function Prompt() {
@@ -25,7 +25,7 @@ export function Prompt() {
     });
   }, []);
 
-  const title = focused && getSection(focused.target)?.title;
+  const title = focused && panelTitle(focused.target);
   return (
     <div ref={ref} className={styles.anchor}>
       {title && (

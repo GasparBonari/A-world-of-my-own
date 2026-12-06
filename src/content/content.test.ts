@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { contact } from "./contact";
 import { education } from "./education";
 import { experience } from "./experience";
-import { life } from "./life";
 import { profile } from "./profile";
 import { getProject, projects } from "./projects";
 import { getSection, isSectionId, projectSectionId, sectionForPath, sectionIdForPath, sections } from "./sections";
@@ -12,7 +11,7 @@ import { skillGroups } from "./skills";
 import { visitedCountries } from "./travel";
 import { filled, isTodo, shown, todo, type Image, type Link } from "./types";
 
-const content = { profile, projects, experience, skillGroups, education, contact, life };
+const content = { profile, projects, experience, skillGroups, education, contact };
 const publicDir = join(process.cwd(), "public");
 
 function strings(value: unknown, path: string): [string, string][] {
@@ -52,7 +51,6 @@ function imageSize(bytes: Buffer): { width: number; height: number } {
 const images: Image[] = [
   ...projects.flatMap((p) => p.images),
   ...(profile.photo ? [profile.photo] : []),
-  ...(life.photos ?? []),
 ];
 const links: Link[] = [...profile.links, ...contact.links];
 const urls = [...links.map((link) => link.href), ...projects.flatMap((p) => [p.repo, p.live])].filter(
@@ -130,7 +128,7 @@ describe("content", () => {
 
 describe("sections", () => {
   it("lists each top-level section once with its own route", () => {
-    expect(sections.map((s) => s.id)).toEqual(["about", "experience", "skills", "projects", "contact", "cv", "life", "travel"]);
+    expect(sections.map((s) => s.id)).toEqual(["about", "experience", "skills", "projects", "contact", "cv"]);
     expect(new Set(sections.map((s) => s.route)).size).toBe(sections.length);
     for (const section of sections) expect(section.route).toBe(`/${section.id}`);
   });

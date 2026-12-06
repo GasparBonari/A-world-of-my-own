@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, type MouseEvent } from "react";
-import { getSection, sectionIdForPath } from "../content/sections";
+import { sectionIdForPath } from "../content/sections";
 import { useUiStore } from "../state/uiStore";
 import { Panel } from "./Panel";
+import { panelTitle } from "./panelTitle";
 import { panelHref, readPanelParam } from "./panelUrl";
 
 // Section components and content load with the first panel, keeping them out
@@ -43,10 +44,10 @@ export function PanelHost() {
     });
   }, []);
 
-  const section = panel ? getSection(panel) : undefined;
-  if (!panel || !section) return null;
+  const title = panel ? panelTitle(panel) : undefined;
+  if (!panel || !title) return null;
   return (
-    <Panel label={section.title} contentKey={panel} onClose={close} onClickCapture={openSectionLinks}>
+    <Panel label={title} contentKey={panel} onClose={close} onClickCapture={openSectionLinks}>
       <PanelContent id={panel} />
     </Panel>
   );

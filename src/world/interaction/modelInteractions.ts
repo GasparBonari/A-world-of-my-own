@@ -1,7 +1,7 @@
 import { Box3, Vector3, type Object3D } from "three";
-import type { SectionId } from "../../content/sections";
 import type { InteractionFocus } from "../../state/interactionStore";
 import type { PlayerState } from "../../state/playerStore";
+import type { PanelId } from "../../state/uiStore";
 import { parseNodeName } from "../assets/nodeNames";
 import type { Placement, Seat } from "../player/action";
 
@@ -32,7 +32,7 @@ export function readSeat(model: Object3D): Seat | undefined {
   return seat && stand ? { seat: readPlacement(seat), stand: readPlacement(stand) } : undefined;
 }
 
-export function readInteractable(model: Object3D, bindings: Readonly<Partial<Record<string, SectionId>>>) {
+export function readInteractable(model: Object3D, bindings: Readonly<Partial<Record<string, PanelId>>>) {
   let item: Interactable | undefined;
   model.traverse((node) => {
     const name = parseNodeName(node.name);

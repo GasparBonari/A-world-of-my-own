@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { visitedCountries } from "../../content/travel";
-import { countryName, countryNames, worldMapSrc } from "./travelMap";
+import { visitedCountries } from "../content/travel";
+import { countryName, countryNames, worldMapSrc } from "./worldMap";
 
 const mapIds = new Set(
   [...readFileSync(join(process.cwd(), "public", worldMapSrc), "utf8").matchAll(/ id="([A-Z]{2})"/g)].map(([, id]) => id),

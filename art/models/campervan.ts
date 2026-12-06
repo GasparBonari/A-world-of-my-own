@@ -1,6 +1,6 @@
 // art/models/campervan.ts: two-tone retro campervan with a loaded roof rack.
 // Length runs along X with the nose at +X, so the default view sees the sliding-door side and the front.
-import { box, colliderBox, extrude, interact, merge, model, strut, tile, type ModelNode } from "../lib/mw";
+import { box, colliderBox, extrude, merge, model, strut, tile, type ModelNode } from "../lib/mw";
 
 const halfLength = 2.25;
 const halfWidth = 0.95;
@@ -104,6 +104,5 @@ export function build() {
   merge(root, "roof_rack", root.children.filter(({ name }) => name.startsWith("rack_")));
 
   colliderBox(root, { at: [0, 0, 0], size: [2 * L + 0.3, 2 * W + 0.15] });
-  interact(root, "campervan", { at: [0.22, 1, W + 0.55], radius: 1.6 });
   return root;
 }

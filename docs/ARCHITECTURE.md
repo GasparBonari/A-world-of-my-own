@@ -82,7 +82,8 @@ art/                                     ✅ asset SOURCES (not served)
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
-    wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, world map and framed landscapes
+    wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, world map painted with the visited countries, framed landscapes
+    worldMapRaster.ts  worldMapRaster.test.ts  ✅ country outlines → the wall map's cell grid
     rug.ts  cabin_tables.ts  cabin_lounge.ts ✅ rug, tables, armchair, stove and suitcase
   models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
@@ -100,7 +101,7 @@ public/
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   content/projects/*                     ✅ project screenshots (owner content, committed)
-  content/travel/world.svg               ✅ Natural Earth country outlines for the Travel map
+  content/travel/world.svg               ✅ Natural Earth country outlines for the world map close-up and the wall map
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards
   cv.pdf                                 🔲 owner
 src/
@@ -110,20 +111,21 @@ src/
     site.ts  site.test.ts                ✅ NEXT_PUBLIC_SITE_URL origin and shared page metadata (canonical, Open Graph)
     not-found.tsx                        ✅ 404 page
     (content)/layout.tsx  ContentLayout.module.css  ✅ route group (no URL segment): <main> and footer back to the island
-    (content)/about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/ life/ travel/   ✅ content pages
+    (content)/about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   ✅ content pages
     lab/page.dev.tsx                      ✅ dev-only model, cabin interior, diorama, heightmap, terrain and playable island previews (404 in production)
     sitemap.ts  robots.ts                ✅
   content/                               ✅ typed data only, imports nothing from world/ui/games
-    types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts  life.ts  travel.ts
+    types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts  travel.ts
     sections.ts                          ✅ section ids, titles, routes (shared by menu, panels, world)
     content.test.ts                      ✅ schema, placeholder, link, image and uniqueness checks
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
-    sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact, Cv, Life and Travel (pages and panels)
+    sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
       parts.tsx  format.ts  format.test.ts  sections.module.css  ✅ shared header, tags, notes, dates and styles
-      TravelSection.module.css  travelMap.ts  travelMap.test.ts  ✅ map styles, country names and map ids
+    WorldMap.tsx  WorldMap.module.css  worldMap.ts  worldMap.test.ts  ✅ world map close-up, country names and map ids
+    panelTitle.ts                        ✅ panel titles for sections and the world map close-up
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
@@ -230,7 +232,7 @@ src/
 | Route | Renders |
 |---|---|
 | `/` | Hero (prerendered HTML) + Settings + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
-| `/about` `/experience` `/skills` `/contact` `/cv` `/life` `/travel` | Section component as a full page |
+| `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`, `dynamicParams = false`). |
 | `/lab` | Dev-only viewer. `?model=<name>` renders one model on a ground plane sized to its rotating footprint (minimum 4 × 4 m). `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
 
@@ -307,8 +309,11 @@ background so empty pixels stay out of the glow pass.
   to another section's route open that panel. While a panel is open the world
   ignores the keyboard, so arrows and Space scroll the panel.
 - Section ids: `about`, `experience`, `skills`, `projects`,
-  `projects/<slug>`, `contact`, `cv`, `life`, `travel`. Defined once in
-  `content/sections.ts` with title and route.
+  `projects/<slug>`, `contact`, `cv`. Defined once in
+  `content/sections.ts` with title and route. Panels also show one
+  close-up that is not a section: `world-map` (`uiStore.worldMapPanel`),
+  opened from the cabin's world map or `?s=world-map`, with no page or
+  menu entry (D66).
 - Every content page links back to the island (`/`). Moving between pages and
   `/` unmounts the world, which is fine because returning reloads from the HTTP
   cache.
@@ -340,7 +345,6 @@ type Experience = { company: string; role: string; start: string; end?: string;
 type SkillGroup = { name: string; skills: { name: string; level?: 1 | 2 | 3 }[] };
 type Education = { institution: string; title: string; start: string; end?: string };
 type Contact = { email?: string; links: Link[]; availability?: string };
-type Life = { paragraphs: string[]; photos?: Image[] };
 // travel.ts: ISO 3166-1 alpha-2 codes of the countries visited.
 const visitedCountries: readonly string[];
 ```
@@ -356,14 +360,14 @@ optional fields are a `// TODO(owner): …` comment. Dates are `YYYY` or
 top-level sections in menu order, and `getSection(id)` resolves any id,
 including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 
-Travel lists countries only, never places or dates (D64). The local Natural
-Earth SVG gives every country an element with its ISO code as the id. Very
-small countries are hidden dots in its `<defs>`. The section draws the file
-as an `<image>` and paints each visited country with a `<use>` that points
-into the same file. The outlines are not added to the page's HTML or the
-panel's JavaScript. Under the map, an English list of the same countries
-(`Intl.DisplayNames`) carries the information for screen readers. With no
-countries, the section shows the bare map and a short empty state.
+The visited countries appear only on the cabin's world map, never places or
+dates (D66). The wall map's generator rasterises the local Natural Earth SVG
+onto 7.5° cells and paints the visited ones, so `npm run gen` repaints it
+when `travel.ts` changes. Its close-up panel draws the same SVG as an
+`<image>` and paints each visited country with a `<use>` that points into
+the file, so the outlines stay out of the HTML and the panel's JavaScript.
+An English list of the same countries (`Intl.DisplayNames`) under the map
+carries the information for screen readers.
 
 ## State (`src/state`)
 
@@ -887,8 +891,8 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 ## Interaction (`world/interaction`)
 
 - The cabin combines transformed `ix_*` anchors and their authored radii with
-  section ids from the layout. The photo frames open About. The world map
-  is decoration: Travel opens from the campervan (D64).
+  panel ids from the layout. The photo frames open About and the world map
+  opens its close-up (D66).
 - Inside the cabin, distance is measured on the floor plane. Focus favours
   reachable objects in front of the player, then falls back to the closest
   reachable object. Tab cycles while playing, and Shift+Tab uses native
@@ -1306,8 +1310,9 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D66 | **Remove the Life and Travel sections; the cabin world map shows the countries visited** (owner, 2026-12-06). The wall map is painted from `content/travel.ts` at build time, and interacting with it opens a close-up panel with the detailed map and a country list. The close-up has no route or menu entry, but `?s=world-map` opens it. The `world_map` generator reads the country SVG and the content list, an exception to generators importing only `art/lib/mw`. The campsite opens no panel. Supersedes D64. | The owner prefers the countries as a detail of the cabin rather than a portfolio section. At 1/32 m per cell the wall shows large countries, so the close-up carries the detail, and its list keeps it readable without the map. |
 | D65 | **Campsite props join the outdoor merged draw, and the campfire's flames are ambient sprites.** The van, tent, fire, seats, crates and flowers merge with the beach gear and bridge into one static mesh. Flames and smoke join the chimney, butterfly and spray billboards. Shadow casting tests each placed model's bounds. | The island was at its 60-draw budget after 7.2. The campsite adds about 6,500 triangles and no draws. Embers and flames use the existing emissive glow, so the fire needs no light or extra pass. |
-| D64 | **Travel paints visited countries; it lists no places or dates, and it opens from the campervan** (owner, 2026-12-05). The cabin's world map stays decoration. | The owner prefers not to publish where and when he travelled. The campsite stands for life outside work (SPEC) and the cabin for the professional portfolio. The menu and `/travel` reach the section before the campsite exists. |
+| D64 | *(Superseded by D66.)* **Travel paints visited countries; it lists no places or dates, and it opens from the campervan** (owner, 2026-12-05). The cabin's world map stays decoration. | The owner prefers not to publish where and when he travelled. The campsite stands for life outside work (SPEC) and the cabin for the professional portfolio. The menu and `/travel` reach the section before the campsite exists. |
 | D63 | **Share the forest bridge's arch profile between the generator and runtime.** The deck replaces the ford's walkable ground. The bridge and beach gear share a static draw, with shadow culling against the two locations' individual bounds. | The landings, foot height and Explore clearance follow the same span. Individual shadow bounds prevent the empty space inside the merged mesh's bounding sphere from adding a draw in the wide island views. |
 | D62 | **Plant river banks from the river data and add spray to the existing ambient batch.** Bank reeds, ferns and boulders are seeded placements of scatter models instead of hand-placed layout entries, and spray reuses the smoke puff in foam shades. | Any river gets matching banks without new layout data. The island had one draw to spare: rocks, bushes and grass reuse their batches, the spray shares the smoke and butterfly draw, and only the new reed model adds one. |
 | D61 | **Raise the world chunk budget to 260 KB gzipped** (owner, 2026-12-05), counted in bytes at gzip level 9 over the world chunk and React's scheduler chunk. | The world reached 249,725 of 250,000 bytes at the end of Phase 6, and the river alone adds 2.2 KB. Phase 7 adds four locations and generalised interactions. Shader compaction (D58) already applies, and the extra 10 KB is still small next to three.js. |
