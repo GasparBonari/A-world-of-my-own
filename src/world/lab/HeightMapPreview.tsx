@@ -7,11 +7,13 @@ import { islandDef } from "../terrain/islandDef";
 import { waterfallSlope } from "../terrain/river";
 import styles from "./HeightMapPreview.module.css";
 
+const { snowLine, crags } = islandDef.peak;
+const treeLine = snowLine - 8;
 const bands = [
-  { min: 39, label: "39 m and up", color: palette.snow[2] },
-  { min: 32, label: "32–39 m", color: palette.rock[3] },
-  { min: 23, label: "23–32 m", color: palette.rock[2] },
-  { min: 15, label: "15–23 m", color: palette.pine[2] },
+  { min: snowLine, label: `${snowLine} m and up (snow line)`, color: palette.snow[2] },
+  { min: treeLine, label: `${treeLine}–${snowLine} m`, color: palette.rock[3] },
+  { min: crags.from, label: `${crags.from}–${treeLine} m`, color: palette.rock[2] },
+  { min: 15, label: `15–${crags.from} m`, color: palette.pine[2] },
   { min: 8, label: "8–15 m", color: palette.grass[1] },
   { min: 2.5, label: "2.5–8 m", color: palette.grass[2] },
   { min: 0, label: "0–2.5 m", color: palette.sand[2] },

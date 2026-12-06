@@ -144,7 +144,8 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <River atlas={atlas} field={field} rivers={islandRivers} preset={goldenHour} quality={quality}
         reducedMotion={reducedMotion} />
       <InstancedProps atlas={atlas} placements={placements} preset={goldenHour} quality={quality}
-        reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus} />
+        reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus}
+        snowLine={islandDef.peak.snowLine} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
         campfire={locations.campfire} lamp={locations.lamp} reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />

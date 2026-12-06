@@ -220,6 +220,7 @@ every surface:
 | `snow_ground` | snow cap with subtle blue-white scuffs |
 | `leaf` | leaf clumps, bushes and palm fronds |
 | `pine` | conifer boughs |
+| `pine_snow` | conifer boughs with 2 × 2 snow clumps, swapped in near the snow line |
 | `water_shallow` | the shallow ocean band |
 | `cabin_rug` | cream, gold, terracotta and teal woven rug border |
 
@@ -237,8 +238,16 @@ every surface:
 
 The full island puts sand below about 3.3 m on the gentler southern shore,
 with grass uphill and forest floor starting around 15 m. Cliffs mark steep
-faces and the rest of the coast. Bare rock starts around 31 m or on steep
-upper slopes, and snow settles above about 37.5 m where the slope allows it.
+faces and the rest of the coast. The peak rises to a 55 m snow horn with
+narrow spurs. Broken cliff bands step its upper slopes between about 20 and
+48 m, with pine-covered ledges between bare risers, and tall rock crags stand
+out of the bands and the snow. Bare rock starts about 8 m below the snow
+line or on steep upper slopes. The snow line sits around 35 m, but streaks
+run up to 7 m above or below it, down the gullies, and steep crag faces stay
+bare until high on the horn. Pines climb to just above the snow line. Within
+about 11 m of it, snow settles on the upward faces of pines (`pine_snow`)
+and on the tops of rocks, each with its own threshold so the line stays
+ragged.
 World-space variation breaks up the height contours and shades the meadow.
 The overview blends out detail tiles as their repeat falls below screen
 resolution.

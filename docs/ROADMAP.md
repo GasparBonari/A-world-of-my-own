@@ -633,8 +633,10 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   - Accept: models pass validation. The beam is pixel-stable and holds
     still with reduced motion. Budgets hold.
 
-- [ ] **7.9 Peak detail**
-  - Files: `islandDef.ts`, `heightField.ts`, `scatter.ts`, rock and pine models
+- [x] **7.9 Peak detail**
+  - Files: `islandDef.ts`, `heightField.ts`, `scatter.ts` (+ tests), `materials/worldMaterial{,.glsl}.ts`,
+    `props/InstancedProps.tsx`, `art/palette/tiles/pine_snow.tile.txt` (crags and dusting reuse the
+    rock and pine models, D68)
   - Do: crags and cliff bands on the peak, a ragged snow line, snow-dusted
     pines near it, and a trail from the campsite toward the ski lift base.
   - Accept: the peak matches `island-overview` from the default view and
@@ -644,7 +646,8 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   - Files: `art/models/{ski_lift_station,ski_lift_pylon,ski_lift_chair}.ts`,
     `src/world/locations/SkiLift.tsx`, `layout/world.ts`
   - Do: base and top stations, pylons, cable and chairs from the trail end
-    to below the summit. Static until Phase 10. The base station has an
+    to below the summit, starting on the reserved `liftBase` flat at the end
+    of the `lift` trail. Static until Phase 10. The base station has an
     `ix_*` anchor reserved for the Phase 8 game.
   - Accept: models pass validation. The cable sags evenly between pylons
     and reads from all four views. Budgets hold.
@@ -729,3 +732,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-06 — 7.6 added the campsite: a two-tone campervan with a loaded roof rack, a ridge tent with a lantern, a stone-ringed campfire with glowing embers, log seats, crates and a trodden clearing at the end of the forest trail. Flickering flames and smoke join the ambient sprite batch, and the props join the outdoor merged draw, so all four Medium overviews stay at 60 draws (D65). Reviewed all four views, the overview, Explore and the Low tier.
 - 2026-12-06 — Removed the Life and Travel sections (D66). The cabin's world map is now painted with the visited countries at build time, and interacting with it opens a close-up panel with the detailed map and country list. 7.7 was dropped, and location `ix_*` anchors move to Phase 8.
 - 2026-12-06 — 7.8 added the lighthouse on a raised east headland knoll: a banded tower with a gallery and a glowing lamp room, a keeper's cottage, a rail fence along the seaward rim, and stone steps with handrails whose treads are derived from the terrain. The beam is a world-fixed sprite in the ambient batch that turns in 15° steps and holds with reduced motion. Everything static joins the outdoor merged draw, so all four Medium overviews stay at 60 draws (D67). Reviewed all four views, the overview, Explore on the steps and the Low tier.
+- 2026-12-06 — 7.9 raised the peak to a 55 m snow horn with spurs, broken cliff bands with pine ledges, and tall stretched-boulder crags. The snow line streaks down the gullies and leaves steep faces bare, and pines and rocks near it are dusted with snow by a shader tile swap. A lift trail climbs from the campfire clearing to a reserved lift base flat. Offsetting the tree batch grid brought all four Medium overviews down to 58 draws, at 187,891 triangles (D68). Reviewed all four views, the overview, Low, and Explore from the beach, the forest trail and the campsite.

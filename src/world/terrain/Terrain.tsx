@@ -58,8 +58,8 @@ export function Terrain({ atlas, field, definition, preset }: {
     swatch: preset.sky.bands[0],
     heights: [0, 34],
     shadowTint: preset.shadowTint,
-    terrain: { southness: definition.beach.southness },
-  }), [atlas, definition.beach.southness, preset.shadowTint, preset.sky]);
+    terrain: { southness: definition.beach.southness, peak: definition.peak.center, snowLine: definition.peak.snowLine },
+  }), [atlas, definition.beach.southness, definition.peak, preset.shadowTint, preset.sky]);
   useLayoutEffect(() => () => terrain.dispose(), [terrain]);
   useLayoutEffect(() => () => paths.dispose(), [paths]);
   useLayoutEffect(() => () => material.dispose(), [material]);

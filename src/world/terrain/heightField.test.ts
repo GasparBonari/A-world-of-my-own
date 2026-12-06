@@ -52,6 +52,40 @@ describe("island height field", () => {
     expect(field.heightAt(x + rx + blend + field.spacing * 2, z)).not.toBe(height);
   });
 
+  it("raises a spire above the dome and breaks the upper peak into cliff bands", () => {
+    const { peak } = islandDef;
+    const crags = { ...peak.crags, from: 1e3, to: 1e3 };
+    const smooth = bakeHeightField({ ...islandDef, peak: { ...peak, crags } });
+    const domeOnly = bakeHeightField({
+      ...islandDef, peak: { ...peak, crags, height: peak.height - peak.spire.rise, spire: { ...peak.spire, rise: 0 } },
+    });
+    const [x, z] = peak.center;
+    expect(smooth.heightAt(x, z) - domeOnly.heightAt(x, z)).toBe(peak.spire.rise);
+    // The spire only steepens the top: beyond its radius the two surfaces meet.
+    const edge = x + peak.radii[0] * peak.spire.radius + smooth.spacing;
+    expect(smooth.heightAt(edge, z)).toBeCloseTo(domeOnly.heightAt(edge, z), 6);
+
+    function profile(heightField: typeof field) {
+      let cliffs = 0;
+      let ledges = 0;
+      const { min, size, spacing, samples } = heightField;
+      for (let index = 0; index < samples.length; index++) {
+        const height = samples[index];
+        if (height < peak.crags.from || height > peak.crags.to) continue;
+        const x = min + (index % size) * spacing + spacing / 2;
+        const z = min + Math.floor(index / size) * spacing + spacing / 2;
+        const slope = heightField.slopeAt(x, z);
+        if (slope > Math.PI / 3) cliffs++;
+        else if (slope < Math.PI / 12) ledges++;
+      }
+      return { cliffs, ledges };
+    }
+    const terraced = profile(field);
+    const plain = profile(smooth);
+    expect(terraced.cliffs).toBeGreaterThan(plain.cliffs * 2 + 50);
+    expect(terraced.ledges).toBeGreaterThan(plain.ledges * 1.5);
+  });
+
   it("samples bilinearly and derives a unit normal and slope from that surface", () => {
     const x = -66;
     const z = -62;

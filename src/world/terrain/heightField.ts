@@ -77,16 +77,45 @@ function ellipseOffset(x: number, z: number, center: TerrainPoint, radii: Terrai
   return [(x - center[0]) / radii[0], (z - center[1]) / radii[1]] as const;
 }
 
+function peakHeight(definition: IslandDefinition, x: number, z: number, coastHeight: number, inland: number) {
+  const { peak, seed } = definition;
+  const [peakX, peakZ] = ellipseOffset(x, z, peak.center, peak.radii);
+  const distance = Math.hypot(peakX, peakZ);
+  const heading = Math.atan2(peakZ, peakX);
+  const ridges = 1 + 0.16 * Math.cos(5 * heading + distance * 3);
+  const dome = Math.max(0, 1 - distance * mix(1, ridges, smoothstep(0, 0.4, distance))) ** 1.35;
+  // Seven narrow spurs run down from the horn, with broad gullies between them.
+  const spurs = 1 - 0.3 * Math.abs(Math.cos(3.5 * heading + distance * 5)) ** 0.6;
+  const reach = peak.spire.radius * mix(1, spurs, smoothstep(0, 0.12, distance));
+  const horn = Math.max(0, 1 - distance / reach) ** 1.6;
+  const land = smoothstep(0, 20, inland);
+  const height = mix(coastHeight, peak.height - peak.spire.rise, dome * land) + peak.spire.rise * horn * land;
+
+  if (dome === 0) return height;
+  // Cliff bands: terraces with steep risers, broken into crags by a noise mask and a warped phase.
+  const { step, riser } = peak.crags;
+  const strength = cragStrength(definition, x, z, height);
+  if (strength === 0) return height;
+  const warp = valueNoise(seed ^ 0x2f3, x / 9, z / 9) * step * 0.45;
+  const level = (height + warp) / step;
+  const ledge = Math.floor(level);
+  const terrace = (ledge + smoothstep(1 - riser, 1, level - ledge)) * step - warp;
+  return mix(height, terrace, strength);
+}
+
+/** How strongly the peak's cliff bands shape the ground at a point of the given height (0–1). */
+export function cragStrength({ peak, seed }: IslandDefinition, x: number, z: number, height: number) {
+  const { from, to } = peak.crags;
+  const band = smoothstep(from - 3, from + 2, height) * (1 - smoothstep(to - 3, to + 2, height));
+  return band && band * smoothstep(-0.2, 0.25, valueNoise(seed ^ 0x6c1, x / 13, z / 13));
+}
+
 function bakeHeight(definition: IslandDefinition, rivers: Rivers, x: number, z: number) {
-  const { peak, flattenZones, spacing } = definition;
+  const { flattenZones, spacing } = definition;
   const { height: coastHeight, inland } = coastalHeight(definition, x, z);
   if (inland <= 0) return coastHeight;
 
-  const [peakX, peakZ] = ellipseOffset(x, z, peak.center, peak.radii);
-  const peakDistance = Math.hypot(peakX, peakZ);
-  const ridges = 1 + 0.16 * Math.cos(5 * Math.atan2(peakZ, peakX) + peakDistance * 3);
-  const summit = Math.max(0, 1 - peakDistance * mix(1, ridges, smoothstep(0, 0.4, peakDistance))) ** 1.35;
-  let height = mix(coastHeight, peak.height, summit * smoothstep(0, 20, inland));
+  let height = peakHeight(definition, x, z, coastHeight, inland);
 
   for (const zone of flattenZones) {
     const [zoneX, zoneZ] = ellipseOffset(x, z, zone.center, zone.radii);

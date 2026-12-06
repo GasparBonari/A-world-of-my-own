@@ -17,6 +17,9 @@ type LabControls = { cameraControls: ReactNode; touchControls: ReactNode; prompt
 const radians = Math.PI / 180;
 const islandStarts = {
   "peak-trail": [-61, 40.3],
+  peak: [-50, -22],
+  "lift-trail": [-76.4, 5],
+  "lift-base": [-80, -12],
   waterfall: [-15.5, 4],
   bridge: [-15.5, 56.4],
   "bridge-west": [-29.5, 55.25],
@@ -31,6 +34,8 @@ const islandStarts = {
 const islandOutlooks = {
   sea: { initialYaw: 168 * radians, initialPitch: 6 * radians },
   peak: { initialYaw: -9 * radians, initialPitch: 5 * radians },
+  summit: { initialYaw: 20 * radians, initialPitch: 5 * radians },
+  lift: { initialYaw: -29 * radians, initialPitch: 5 * radians },
   across: { initialYaw: -21 * radians, initialPitch: 9 * radians },
   waterfall: { initialYaw: 33 * radians, initialPitch: 10 * radians },
   bridge: { initialYaw: 90 * radians, initialPitch: 12 * radians },

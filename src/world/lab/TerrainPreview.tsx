@@ -63,7 +63,8 @@ export function TerrainPreview({ atlas, focus, overview, shore, quality, view, r
       <Ocean atlas={atlas} field={field} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
       <River atlas={atlas} field={field} rivers={rivers} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
-      <InstancedProps atlas={atlas} placements={scatter} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
+      <InstancedProps atlas={atlas} placements={scatter} preset={goldenHour} quality={quality} reducedMotion={reducedMotion}
+        snowLine={islandDef.peak.snowLine} />
       {!overview && !(camera instanceof PerspectiveCamera) && <LabCameraPan reducedMotion={reducedMotion} />}
     </>
   );

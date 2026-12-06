@@ -21,12 +21,15 @@ import { beyondScatterFog, scatterModels, type ScatterModel, type ScatterPlaceme
 const models = Object.keys(scatterModels) as ScatterModel[];
 const urls = models.map((name) => `/assets/gen/models/${name}.glb`);
 const treeBatchSpan = 88;
+// Offsetting the grid keeps the peak's pine stands out of four corner cells: 22 tree batches instead of 27.
+const treeBatchOrigin = [-4, 32] as const;
 
 function groupInstances(instances: readonly ScatterPlacement[], spatial: boolean) {
   const groups = new Map<string, ScatterPlacement[]>();
   for (const placement of instances) {
     const key = spatial
-      ? `${Math.round(placement.x / treeBatchSpan)},${Math.round(placement.z / treeBatchSpan)}`
+      ? `${Math.round((placement.x - treeBatchOrigin[0]) / treeBatchSpan)},${
+        Math.round((placement.z - treeBatchOrigin[1]) / treeBatchSpan)}`
       : "island";
     const group = groups.get(key);
     if (group) group.push(placement);
@@ -99,7 +102,9 @@ function updateBatch({ mesh, instances, fades, slots, fadesByInstance }: Scatter
   mesh.visible = count > 0;
 }
 
-export function InstancedProps({ atlas, placements, preset, quality, reducedMotion, fadeNearPlayer = false, interiorFocus }: {
+export function InstancedProps({
+  atlas, placements, preset, quality, reducedMotion, fadeNearPlayer = false, interiorFocus, snowLine,
+}: {
   atlas: Atlas;
   placements: readonly ScatterPlacement[];
   preset: TimeOfDayPreset;
@@ -107,6 +112,7 @@ export function InstancedProps({ atlas, placements, preset, quality, reducedMoti
   reducedMotion: () => boolean;
   fadeNearPlayer?: boolean;
   interiorFocus?: Vector3;
+  snowLine?: number;
 }) {
   const files = useWorldModels(urls);
   const wind = useMemo(() => createWindClock(), []);
@@ -117,7 +123,8 @@ export function InstancedProps({ atlas, placements, preset, quality, reducedMoti
     swatch: preset.sky.bands[0],
     shadowTint: preset.shadowTint,
     scatterWind: wind.uniform,
-  }), [atlas, preset.shadowTint, preset.sky, wind]);
+    snowLine,
+  }), [atlas, preset.shadowTint, preset.sky, snowLine, wind]);
   const depth = useMemo(() => {
     const material = new MeshDepthMaterial();
     material.onBeforeCompile = (shader) => {
@@ -155,9 +162,9 @@ export function InstancedProps({ atlas, placements, preset, quality, reducedMoti
         mesh.receiveShadow = true;
         mesh.customDepthMaterial = depth;
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-        const instances = group.map(({ x, y, z, scale, yaw, rank }, index) => {
+        const instances = group.map(({ x, y, z, scale, stretch = 1, yaw, rank }, index) => {
           transform.position.set(x, y, z);
-          transform.scale.setScalar(scale);
+          transform.scale.set(scale, scale * stretch, scale);
           transform.rotation.y = yaw;
           transform.updateMatrix();
           const matrix = transform.matrix.clone();

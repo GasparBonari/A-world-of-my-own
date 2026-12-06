@@ -47,7 +47,18 @@ export type IslandDefinition = {
     radii: readonly number[];
     noise: number;
   };
-  peak: { center: TerrainPoint; radii: TerrainPoint; height: number };
+  peak: {
+    center: TerrainPoint;
+    radii: TerrainPoint;
+    /** Summit height, including the spire. */
+    height: number;
+    /** A steeper horn on top of the dome: radius as a fraction of the peak radii, and its share of the height. */
+    spire: { radius: number; rise: number };
+    /** Noise-masked cliff bands: terraces of `step` metres between two heights, with risers `riser` of each step. */
+    crags: { from: number; to: number; step: number; riser: number };
+    /** Mean snow line. The terrain shader rags it, and scatter dusts what grows near it. */
+    snowLine: number;
+  };
   beach: { southness: TerrainPoint; width: number; arrival: TerrainPoint };
   flattenZones: readonly FlattenZone[];
   paths: readonly IslandPath[];
@@ -57,6 +68,7 @@ export type IslandDefinition = {
 const beachArrival = [12, 108] as const;
 const cabinTrailhead = [22, 62] as const;
 export const forestCrossing = { center: [-22.5, 56], halfSpan: 5.5 } as const;
+const liftBase = [-80, -17] as const;
 /** Where the headland trail meets the foot of the lighthouse steps. */
 export const headlandStepsFoot = [95.4, 17.05] as const;
 const [crossingX, crossingZ] = forestCrossing.center;
@@ -70,10 +82,18 @@ export const islandDef = {
     radii: [140, 123, 108, 121, 119, 124, 132, 133, 119, 115, 109, 117],
     noise: 8,
   },
-  peak: { center: [-46, -50], radii: [88, 85], height: 45 },
+  peak: {
+    center: [-46, -50], radii: [88, 85], height: 55,
+    spire: { radius: 0.34, rise: 10 },
+    crags: { from: 20, to: 48, step: 8, riser: 0.15 },
+    snowLine: 35,
+  },
   beach: { southness: [0.72, 0.92], width: 18, arrival: beachArrival },
   flattenZones: [
     { id: "cabin", label: "Cabin plateau", center: [22, 50], radii: [15, 13], height: 7, blend: 14 },
+    // Reserved for the ski lift's base station (7.10), below the peak's cliff bands. Its wide blend eases the
+    // trail's climb, and the campsite, applied after it, keeps its own core level.
+    { id: "liftBase", label: "Ski lift base", center: liftBase, radii: [7, 5], height: 17.5, blend: 16 },
     { id: "campsite", label: "Campsite flat", center: [-86, 20], radii: [16, 13], height: 10, blend: 14 },
     // A knoll 5 m above the headland trail, dropping into the east sea cliff; steps climb its south-west side.
     { id: "lighthouse", label: "East headland", center: [114, 4], radii: [11, 9], height: 17, blend: 8 },
@@ -91,6 +111,8 @@ export const islandDef = {
     // From the top of the steps to the lighthouse door, with a branch to the keeper's cottage.
     { id: "lighthouse", width: 1.8, points: [[103.6, 11.3], [110, 7.2], [115.6, 4.8], [118, 3]] },
     { id: "keeper", width: 1.4, points: [[109.6, 7.6], [109.7, 2.1]] },
+    // From the campfire clearing up the peak's south-west flank to the lift base.
+    { id: "lift", width: 2.2, points: [[-83.6, 19], [-79.2, 15.2], [-76.6, 6], [-75.4, -1.5], [-78.6, -8.2], liftBase] },
   ],
   rivers: [
     {

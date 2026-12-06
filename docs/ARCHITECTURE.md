@@ -693,11 +693,19 @@ The effect runs in both camera modes and on all tiers.
   The static `oceanV1.ts` mesh shares the shore's contour. It paints depth
   and foam with atlas bands and broken ripple strokes.
 - **Procedural, defined in code** (`islandDef.ts`): coastline shape (radial
-  SDF with direction radii and seeded noise), a 45 m northwest peak, a
+  SDF with direction radii and seeded noise), a 55 m northwest peak, a
   shallow southern beach, and **flatten zones** for the cabin plateau, west
-  campsite and east headland. **Paths** (polylines with widths) link the
-  beach to the cabin and branch to the two reserved sites. Fully deterministic
-  from a seed.
+  campsite, east headland and the reserved ski lift base. **Paths**
+  (polylines with widths) link the beach to the cabin and branch to the
+  sites, and a `lift` trail climbs from the campfire clearing to the lift
+  base. Fully deterministic from a seed.
+- **Peak** (`islandDef.peak`, D68): a ridged dome with a steeper `spire` on
+  top, whose seven narrow spurs leave broad gullies. Noise-masked `crags`
+  terrace the slope between two heights into ledges and steep risers.
+  `cragStrength` (exported for scatter) gives the band's local strength.
+  `snowLine` is shared by the terrain shader and scatter. The lift base
+  zone is applied before the campsite, so its wide blend eases the trail's
+  climb without tilting the campsite core.
 - `heightField.ts` (pure) bakes the definition into a grid with **2 units**
   spacing *(tune)*. The first grid has 161 × 161 samples spanning −160 to
   +160 m in X and Z. It exposes `heightAt(x, z)` (bilinear),
@@ -706,6 +714,9 @@ The effect runs in both camera modes and on all tiers.
   triangles for geometry or ground contacts that need the exact surface.
 - The terrain mesh is flat-shaded, with WorldMaterial biome colouring by height
   and slope in stepped bands (sand → grass → forest floor → rock → snow).
+  The snow line comes from `peak.snowLine`. Noise sampled on a circle around
+  the summit streaks it by ±7 m down the gullies without a seam, and steep
+  faces stay bare rock until 7 m above it.
   Cliff tiles are projected along each steep face, with rows running downhill.
   At grazing angles and in the overview, tile averages keep detail below
   screen resolution from aliasing. The mesh omits triangles fully below
@@ -714,8 +725,12 @@ The effect runs in both camera modes and on all tiers.
   subdivision of the terrain triangles and lifted 0.012 m above the face.
 - **Scatter** (`scatter.ts`, pure + seeded): jittered cells and local noise
   put palms along the south beach, broadleaf trees in the lower hills, pines
-  on the upper slopes, and rock clusters around the shoreline and exposed
-  slopes. Bushes and grass fill the understory. The model footprints clear
+  on the upper slopes up to 2 m above the snow line (a second offset grid
+  thickens them, and within 10 m of the snow they are smaller and hold
+  steeper ledges), and rock clusters around the shoreline and exposed
+  slopes. Crags are boulder placements scaled 2–3.4× with an extra vertical
+  `stretch`, set where the cliff bands are strong and through the snow,
+  but never on the horn itself. Bushes and grass fill the understory. The model footprints clear
   trails, flatten zone cores and supplied colliders. Each base samples the
   rendered height field. Low and medium keep placements ranked below 0.4
   and 0.7 respectively, so their transforms are shared with high.
@@ -725,7 +740,13 @@ The effect runs in both camera modes and on all tiers.
   single wind clock. Gentle world-space gusts shear the foliage above its
   base in the colour and shadow shaders. Reduced motion holds the current
   phase. Trees cast shadows and use 88 m spatial batches to help the shadow
-  frustum cull distant stands.
+  frustum cull distant stands. The batch grid is offset to (−4, 32) so the
+  peak's stands don't split across four corner cells.
+- **Snow dusting**: the scatter material receives `peak.snowLine`. Within
+  about 11 m of it, upward faces of the `pine` tile switch to `pine_snow`
+  and rock tops to `snow_ground`. Each instance hashes its own threshold
+  from its root position, so the dusted line is ragged. This needs no
+  model variant and no extra draw (D68).
 - **Ocean**: one large plane centred at sea level with an atlas shader that
   writes colour and outline normals to the existing scene pass. A 161 × 161
   RG float texture packs terrain heights and central-difference slopes. The
@@ -852,6 +873,9 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   reaches 0.3 m into the lowest ground beneath it. The model generator reads
   the same profile through manifest params, and `withHeadlandSteps` stands
   the player on the treads inside the flight.
+- The `liftBase` flatten zone on the peak's south-west flank is reserved for
+  the ski lift's base station (7.10). The `lift` trail reaches it from the
+  campfire clearing in five bends, staying under the 45° trail slope limit.
 - `IslandScene` loads the locations and reads their authored GLB colliders.
   The bridge, the campsite and the headland share the static beach gear draw in the colour
   pass and, when any placed model intersects the sun's shadow frustum, in
@@ -1306,6 +1330,17 @@ and add 62,100 bytes of GLB. The deferred world scripts total 257,046
 bytes at gzip level 9. Generated assets plus exported fonts total 809,689
 bytes.
 
+Peak detail (7.9), same setup: all four Medium island overviews measure 58
+draws and 187,891 triangles, two fewer draws than 7.8 after the tree batch
+grid offset. Low wide measures 50 draws and 144,801 triangles. Medium
+Explore measures 41 draws and 134,263 triangles toward the summit from the
+beach, 48 draws and 140,171 triangles from the forest trail, 49 draws and
+146,627 triangles up the lift trail from the campsite, and 40 draws and
+133,187 triangles across the island. The lift trail's diorama view measures
+42 draws and 154,407 triangles. The deferred world scripts total 258,189
+bytes at gzip level 9. Generated assets plus exported fonts total 810,253
+bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1349,6 +1384,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D68 | **Shape the peak in the height field and detail it with existing batches.** A spire raises the dome to 55 m, and noise-masked terraces cut cliff bands into its upper slopes. Crags are stretched boulder instances. Snow dusting on pines and rocks is a shader swap to a `pine_snow` tile, keyed on each instance's root height, instead of a snow-dusted model variant. The tree batch grid is offset so the peak's stands fill fewer cells. | The island had no draws to spare: a new rock or pine model would add a draw per batch cell. With these choices the overview went from 60 to 58 draws. Terraces on the 2 m grid read best from the low Explore angles. From the steep overview they read mainly through the green ledges, bare risers and crag silhouettes. |
 | D67 | **The east headland is a raised knoll with terrain-derived steps, and the lighthouse beam joins the ambient batch.** The flatten zone rises 5 m above the end of the headland trail. The steps' tread profile is computed from the baked terrain and shared by the model generator (through manifest params) and the ground sampler. The lighthouse, cottage, fences and steps join the outdoor merged draw. The beam is a world-fixed sprite kind turned in 15° steps. Campsite placement is generalised into `locations/site.ts`. | The reference shows the lighthouse on a cliff top reached by stairs. Deriving the treads from the terrain keeps every riser under the player's 0.2 m step-up and the blocks flush with the slope, with no hand-tuned heights to drift when the terrain changes. The island is at its 60-draw budget, so the headland adds about 3,000 triangles and no draws. |
 | D66 | **Remove the Life and Travel sections; the cabin world map shows the countries visited** (owner, 2026-12-06). The wall map is painted from `content/travel.ts` at build time, and interacting with it opens a close-up panel with the detailed map and a country list. The close-up has no route or menu entry, but `?s=world-map` opens it. The `world_map` generator reads the country SVG and the content list, an exception to generators importing only `art/lib/mw`. The campsite opens no panel. Supersedes D64. | The owner prefers the countries as a detail of the cabin rather than a portfolio section. At 1/32 m per cell the wall shows large countries, so the close-up carries the detail, and its list keeps it readable without the map. |
 | D65 | **Campsite props join the outdoor merged draw, and the campfire's flames are ambient sprites.** The van, tent, fire, seats, crates and flowers merge with the beach gear and bridge into one static mesh. Flames and smoke join the chimney, butterfly and spray billboards. Shadow casting tests each placed model's bounds. | The island was at its 60-draw budget after 7.2. The campsite adds about 6,500 triangles and no draws. Embers and flames use the existing emissive glow, so the fire needs no light or extra pass. |

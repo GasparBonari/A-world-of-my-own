@@ -24,6 +24,9 @@ export const worldVertexVaryings = /* glsl */ `
   #ifdef WORLD_TERRAIN
     varying vec3 vWorldSurface;
   #endif
+  #ifdef WORLD_SCATTER
+    varying vec3 vScatterRoot;
+  #endif
   #ifdef USE_FOG
     varying float vWorldFogY;
   #endif
@@ -53,10 +56,14 @@ export const worldProjectVertex = /* glsl */ `
   #ifdef WORLD_TERRAIN
     vWorldSurface = (modelMatrix * vec4(transformed, 1.0)).xyz;
   #endif
+  #ifdef WORLD_SCATTER
+    vScatterRoot = (modelMatrix * instanceMatrix[3]).xyz;
+  #endif
 `;
 
 const worldTerrainSampling = /* glsl */ `
   uniform vec2 worldBeachSouthness;
+  uniform vec3 worldPeak;
   uniform vec2 worldSand;
   uniform vec2 worldGrass;
   uniform vec2 worldGrassShade;
@@ -89,9 +96,15 @@ const worldTerrainSampling = /* glsl */ `
     bool sand = beach > 0.55 && position.y < 3.3 + (variation - 0.5) * 1.2 && up > 0.87;
     if (path) return sand ? worldSandPath : worldDirtPath;
     if (sand) return worldSand;
-    if (height >= 37.5 && (up > 0.86 || position.y >= 43.0)) return worldSnow;
+    // Sampling the noise on a circle around the summit streaks the snow down the gullies without a seam.
+    vec2 fromPeak = position.xz - worldPeak.xy;
+    float radial = length(fromPeak);
+    float streak = terrainVariation(fromPeak / max(radial, 1.0) * (7.0 + radial * 0.06) + 40.0);
+    float snowLine = worldPeak.z - (streak - 0.5) * 14.0;
+    // Steep crag faces stay bare rock until high on the horn.
+    if (height >= snowLine && (up > 0.6 || position.y >= snowLine + 7.0)) return worldSnow;
     if (up < 0.84 || position.y < 0.0 || (beach < 0.7 && height < 6.3)) return worldCliff;
-    if (height >= 31.0 || (height >= 18.0 && up < 0.91)) return worldRock;
+    if (height >= worldPeak.z - 8.0 || (height >= 18.0 && up < 0.87)) return worldRock;
     if (height >= 15.0) return worldForest;
     return worldGrass;
   }
@@ -134,6 +147,13 @@ export const worldAtlasSampling = /* glsl */ `
   #ifdef WORLD_TERRAIN
     ${worldTerrainSampling}
   #endif
+  #ifdef WORLD_SCATTER
+    uniform float worldSnowLine;
+    uniform vec2 worldPineCell;
+    uniform vec2 worldPineSnowCell;
+    uniform vec2 worldRockCell;
+    uniform vec2 worldSnowCell;
+  #endif
 
   vec3 worldAtlasSample(vec2 cell, vec2 tileUv) {
     vec2 texel = floor(fract(tileUv) * worldCellSize) + 0.5;
@@ -155,6 +175,15 @@ export const worldSurfaceFragment = /* glsl */ `
   #else
     vec2 cell = floor(vMapUv + 0.5);
     vec2 tileUv = vWorldTileUv;
+  #endif
+  #ifdef WORLD_SCATTER
+    // Snow settles on the upward faces of pines and rocks near the snow line. Each one's own threshold rags the line.
+    float dustUp = transformDirectionByInverseViewMatrix(normal, viewMatrix).y;
+    float dustLine = worldSnowLine - 11.0 + 6.0 * fract(sin(dot(floor(vScatterRoot.xz), vec2(12.9898, 78.233))) * 43758.5453);
+    if (vScatterRoot.y > dustLine && dustUp > 0.4) {
+      if (all(equal(cell, worldPineCell))) cell = worldPineSnowCell;
+      else if (all(equal(cell, worldRockCell)) && dustUp > 0.6) cell = worldSnowCell;
+    }
   #endif
   vec3 albedo = worldAtlasSample(cell, tileUv);
   #if defined(USE_FOG) || defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)

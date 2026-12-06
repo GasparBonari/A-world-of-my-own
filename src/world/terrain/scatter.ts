@@ -1,6 +1,6 @@
 import { createColliderIndex, type Collider } from "../collision/colliders";
 import { colliderPenetration } from "../collision/resolve";
-import { latticeValue, valueNoise, type HeightField } from "./heightField";
+import { cragStrength, latticeValue, valueNoise, type HeightField } from "./heightField";
 import type { IslandDefinition } from "./islandDef";
 import { pathSegments } from "./paths";
 import { createRivers } from "./river";
@@ -29,6 +29,8 @@ export type ScatterPlacement = {
   y: number;
   z: number;
   scale: number;
+  /** Extra vertical scale, for crags drawn from the boulder models. */
+  stretch?: number;
   yaw: number;
   rank: number;
 };
@@ -43,24 +45,37 @@ export function beyondScatterFog(
   return depth - radius >= fogFar;
 }
 
-type Site = { height: number; up: number; southness: number; patch: number; roll: number; variant: number };
-type Choice = { model: ScatterModel; size: number; chance: number };
+type Site = {
+  height: number; up: number; southness: number; patch: number; roll: number; variant: number;
+  /** Height above the peak's snow line. */
+  snow: number;
+  /** Strength of the peak's cliff bands at this height (0–1). */
+  crag: number;
+};
+type Choice = { model: ScatterModel; size: number; chance: number; stretch?: number };
 type Layer = { spacing: number; seed: number; choose(site: Site): Choice | undefined };
+
+/** Pines grow to just above the mean snow line, where the shader dusts them. */
+const pineLimit = 2;
+/** Within this many metres below the snow line, pines are smaller and hold steeper ground. */
+const alpineBand = 10;
 
 const layers: readonly Layer[] = [
   {
     spacing: 11.7, seed: 163,
-    choose({ height, up, southness, patch, variant }) {
-      if (up < 0.88) return;
+    choose({ height, up, southness, patch, variant, snow }) {
+      // Pines also hold the steeper ledges of the peak.
+      if (up < (height > 16.5 ? 0.8 : 0.88)) return;
       if (southness > 0.78 && height >= 1.3 && height < 8.5) {
         return { model: "palm", size: 1.12, chance: 0.65 + patch * 0.24 };
       }
-      if (height >= 6.7 && height < 36.5) {
+      if (height >= 6.7 && snow < pineLimit) {
         if (height > 16.5 + patch * 4.5) {
+          const alpine = snow > -alpineBand;
           return {
             model: variant < 0.7 ? "tree_pine_spire" : "tree_pine",
-            size: height > 30 ? 0.91 : 1.21,
-            chance: (height > 30 ? 0.53 : 0.86) + patch * 0.28,
+            size: alpine ? 0.91 : 1.21,
+            chance: (alpine ? 0.62 : 0.86) + patch * 0.28,
           };
         }
         return {
@@ -78,6 +93,33 @@ const layers: readonly Layer[] = [
       return roll < 0.23 + patch * 0.14
         ? { model: "bush", size: 1.1, chance: 0.48 + patch * 0.3 }
         : { model: "grass_tuft", size: 1.28, chance: 0.47 + patch * 0.28 };
+    },
+  },
+  {
+    // A second, offset grid thickens the pines between the forest and the snow.
+    spacing: 8.3, seed: 587,
+    choose({ height, up, patch, variant, snow }) {
+      const alpine = snow > -alpineBand;
+      if (up < (alpine ? 0.7 : 0.8) || height < 19 || snow >= pineLimit) return;
+      return {
+        model: variant < 0.8 ? "tree_pine_spire" : "tree_pine",
+        size: alpine ? 0.86 : 1.05,
+        chance: (alpine ? 0.62 : 0.38) + patch * 0.3,
+      };
+    },
+  },
+  {
+    // Crags: tall boulders where the cliff bands break the slope, and outcrops through the snow.
+    spacing: 7.5, seed: 619,
+    choose({ up, patch, variant, roll, crag, snow }) {
+      // The horn itself stays a clean snow cone.
+      if ((crag < 0.3 && snow < -4) || snow > 6 || up > 0.93 || up < 0.5) return;
+      return {
+        model: variant < 0.55 ? "rock_slab" : "rock",
+        size: 2.1 + roll * 1.3,
+        stretch: 1.5 + variant * 0.9,
+        chance: 0.6 + patch * 0.3,
+      };
     },
   },
   {
@@ -100,7 +142,7 @@ export function buildScatter(
   field: Pick<HeightField, "surfaceHeightAt" | "normalAt">,
   colliders: readonly Collider[] = [],
 ): ScatterPlacement[] {
-  const { gridRadius, seed, flattenZones } = definition;
+  const { gridRadius, seed, flattenZones, peak } = definition;
   const trails = pathSegments(definition.paths, 0);
   const rivers = createRivers(definition.rivers);
   const nearby = createColliderIndex(colliders);
@@ -119,6 +161,7 @@ export function buildScatter(
           height, up: field.normalAt(x, z).y, southness: z / Math.max(Math.hypot(x, z), 1),
           patch: valueNoise(seed ^ layer.seed, x / 21, z / 21),
           roll: unit(3), variant: unit(4),
+          snow: height - peak.snowLine, crag: cragStrength(definition, x, z, height),
         });
         if (!choice || unit(5) >= choice.chance) continue;
 
@@ -138,7 +181,10 @@ export function buildScatter(
         const base = support * scale;
         const y = Math.min(height, field.surfaceHeightAt(x - base, z), field.surfaceHeightAt(x + base, z),
           field.surfaceHeightAt(x, z - base), field.surfaceHeightAt(x, z + base)) - 0.045;
-        placements.push({ model: choice.model, x, y, z, scale, yaw: unit(7) * Math.PI * 2, rank: unit(8) });
+        placements.push({
+          model: choice.model, x, y, z, scale, ...(choice.stretch && { stretch: choice.stretch }),
+          yaw: unit(7) * Math.PI * 2, rank: unit(8),
+        });
       }
     }
   }

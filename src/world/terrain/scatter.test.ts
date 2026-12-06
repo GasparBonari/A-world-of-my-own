@@ -38,7 +38,7 @@ describe("island scatter", () => {
         expect(height).toBeLessThan(8.5);
       } else if (model.startsWith("tree_pine")) {
         expect(height).toBeGreaterThan(12);
-        expect(height).toBeLessThan(36.5);
+        expect(height).toBeLessThan(islandDef.peak.snowLine + 2);
       } else if (model.startsWith("tree_broadleaf")) {
         expect(height).toBeGreaterThanOrEqual(6.7);
         expect(height).toBeLessThanOrEqual(21);
@@ -69,6 +69,24 @@ describe("island scatter", () => {
           expect(Math.hypot(x - startX - t * dx, z - startZ - t * dz)).toBeGreaterThanOrEqual(width / 2 + radius);
         }
       }
+    }
+  });
+
+  it("grows pines up to the snow line and raises crags only on the upper peak", () => {
+    const { snowLine, crags } = islandDef.peak;
+    const pines = placements.filter(({ model }) => model.startsWith("tree_pine"));
+    // Enough pines stand within 10 m below the snow line for the shader's dusting to read.
+    expect(pines.filter(({ y }) => y > snowLine - 10).length).toBeGreaterThanOrEqual(10);
+
+    const crag = placements.filter(({ stretch }) => stretch !== undefined);
+    expect(crag.length).toBeGreaterThanOrEqual(15);
+    for (const { model, x, z, stretch } of crag) {
+      expect(model.startsWith("rock")).toBe(true);
+      expect(stretch).toBeGreaterThan(1);
+      const height = field.surfaceHeightAt(x, z);
+      expect(height).toBeGreaterThan(crags.from - 3);
+      // The horn stays a clean snow cone.
+      expect(height).toBeLessThanOrEqual(snowLine + 6);
     }
   });
 

@@ -1,4 +1,4 @@
-import { DataTexture, FloatType, MeshLambertMaterial, RGBAFormat, Vector2 } from "three";
+import { DataTexture, FloatType, MeshLambertMaterial, RGBAFormat, Vector2, Vector3 } from "three";
 import type { Swatch } from "../../../art/lib/mw/swatches";
 import { atlasCell, type Atlas } from "./atlas";
 import { addWindToVertexShader } from "./wind.glsl";
@@ -12,8 +12,10 @@ type WorldMaterialOptions = {
   heights?: readonly [fullFog: number, clear: number];
   shadowTint?: Swatch;
   emissiveBoost?: number;
-  terrain?: { southness: readonly [number, number] };
+  terrain?: { southness: readonly [number, number]; peak: readonly [x: number, z: number]; snowLine: number };
   scatterWind?: { value: number };
+  /** Scatter only: pines and rocks near this height are dusted with snow. */
+  snowLine?: number;
   cutaway?: boolean;
 };
 
@@ -27,6 +29,13 @@ const terrainCells = {
   worldSnow: "tile_snow_ground",
   worldDirtPath: "tile_path_dirt",
   worldSandPath: "tile_path_sand",
+} as const;
+
+const scatterCells = {
+  worldPineCell: "tile_pine",
+  worldPineSnowCell: "tile_pine_snow",
+  worldRockCell: "tile_rock",
+  worldSnowCell: "tile_snow_ground",
 } as const;
 
 export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions = {}) {
@@ -57,7 +66,14 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
   };
   const terrainUniforms = terrain && {
     worldBeachSouthness: { value: new Vector2(...terrain.southness) },
+    worldPeak: { value: new Vector3(...terrain.peak, terrain.snowLine) },
     ...Object.fromEntries(Object.entries(terrainCells).map(([uniform, tile]) =>
+      [uniform, { value: new Vector2(...atlasCell(atlas, tile)) }],
+    )),
+  };
+  const scatterUniforms = scatterWind && {
+    worldSnowLine: { value: options.snowLine ?? 1e6 },
+    ...Object.fromEntries(Object.entries(scatterCells).map(([uniform, tile]) =>
       [uniform, { value: new Vector2(...atlasCell(atlas, tile)) }],
     )),
   };
@@ -66,7 +82,7 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
 
   material.customProgramCacheKey = () => `world${surface}`;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, terrainUniforms);
+    Object.assign(shader.uniforms, uniforms, terrainUniforms, scatterUniforms);
     if (scatterWind) {
       shader.uniforms.worldWindTime = scatterWind;
       shader.vertexShader = addWindToVertexShader(shader.vertexShader);
