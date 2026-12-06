@@ -77,6 +77,8 @@ art/                                     ✅ asset SOURCES (not served)
     reed_clump.ts                        ✅ riverside reeds with cattails and fern fronds
     bridge.ts                            ✅ timber arch with railings and stone abutments
     beach_gear.ts                        ✅ two surfboards and a low beach chair
+    campervan.ts  tent.ts                ✅ two-tone van with a loaded roof rack; ridge tent with a lantern
+    campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
@@ -161,10 +163,10 @@ src/
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell; shared terrain floor and noise
       river.glsl.ts                      ✅ river bands, downstream ripples, waterfall streaks and plunge foam
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
-      ambientSprite.glsl.ts              ✅ palette cutouts and smoke dither for cabin billboards
+      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither and glowing flames for ambient billboards
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  Ambience.tsx           ✅ one batch for chimney smoke, porch butterflies and waterfall spray
+                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray and the campfire
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
@@ -184,6 +186,7 @@ src/
                   Prop.tsx               🔲
     locations/    Cabin.tsx  beach.ts    ✅ cabin cutaway and beach gear placement
                   Bridge.tsx             ✅ bridge colliders and merged outdoor mesh
+                  campsite.ts            ✅ campsite placement, colliders, fire anchor and camera bounds
                   bridgeGround.ts  bridgeGround.test.ts  ✅ shared arch profile, walkable deck and camera clearance
                   cabinGround.ts         ✅ shared cabin deck and stair heights
                   cabinCutaway.ts  cabinCutaway.test.ts  ✅ camera-facing wall selection
@@ -659,9 +662,13 @@ The effect runs in both camera modes and on all tiers.
   cutaway fade. The butterfly paths orbit cabin-local points in the layout.
   Spray uses the smoke shape in foam shades: six puffs rise from each
   fall's foot and drift downstream, and two slow mist veils hang over the
-  lower fall. Their 10 fps clock holds its current frame with reduced
-  motion. Window panes use the existing
-  emissive pass, with bloom on medium and high.
+  lower fall. Three flame tongues stand on the campfire's `fx_campfire`
+  anchor, cycling six stepped shapes in `emissive` shades with a `mustard_2`
+  edge, and four thinner puffs rise above them. Flames write normal-light
+  alpha 1, so the glow pass picks them up like window panes. The 10 fps
+  clock holds its current frame with reduced motion, which also holds the
+  flames. Window panes use the existing emissive pass, with bloom on medium
+  and high.
 
 ## Terrain & water (`world/terrain`, `world/water`)
 
@@ -808,9 +815,15 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - `layout/world.ts` places the cabin on its level plateau, the beach gear
   beside the trail spawn and the bridge across the forest trail crossing
   from `islandDef.ts`. A short trail extension leads to the porch steps.
+  The campsite lists its props (van, tent, campfire, log seats, crates and
+  flowers) by position and yaw on the campsite flat. A wide `campfire` path
+  treads a dirt clearing around the fire where the forest trail ends, and
+  landmark trees, bushes and tufts frame the flat that scatter leaves
+  empty.
 - `IslandScene` loads the locations and reads their authored GLB colliders.
-  The bridge shares the static beach gear draw in the colour pass and, when
-  either location intersects the sun's shadow frustum, in the shadow pass.
+  The bridge and the campsite share the static beach gear draw in the colour
+  pass and, when any placed model intersects the sun's shadow frustum, in
+  the shadow pass (D65). The van and tent bound the Explore camera.
   Solid scatter footprints follow the visible quality tier. The cabin deck
   and stairs share ground sampling with the
   lab diorama. Explore uses the cabin's doorway-aware camera bounds and
@@ -1240,6 +1253,16 @@ locally. All four Medium island overviews still measure 60 draws and
 and 112,071 triangles. The deferred world scripts total 253,996 bytes
 at gzip level 9.
 
+Campsite (7.6), same setup: all four Medium island overviews measure 60
+draws and 166,779 triangles. Low wide measures 54 draws and 132,209
+triangles. Medium Explore across the island measures 39 draws and
+120,773 triangles. At the campsite the default view measures 40 draws and
+Explore 48. The new models use 1,000 of 3,000 vehicle triangles
+(campervan), 158 (tent), 632 (campfire), 68 (log seat) and 288 (crates)
+of 1,500 prop triangles, and add 59,056 bytes of GLB. The deferred world
+scripts total 255,388 bytes at gzip level 9. Generated assets plus
+exported fonts total 749,145 bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1283,6 +1306,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D65 | **Campsite props join the outdoor merged draw, and the campfire's flames are ambient sprites.** The van, tent, fire, seats, crates and flowers merge with the beach gear and bridge into one static mesh. Flames and smoke join the chimney, butterfly and spray billboards. Shadow casting tests each placed model's bounds. | The island was at its 60-draw budget after 7.2. The campsite adds about 6,500 triangles and no draws. Embers and flames use the existing emissive glow, so the fire needs no light or extra pass. |
 | D64 | **Travel paints visited countries; it lists no places or dates, and it opens from the campervan** (owner, 2026-12-05). The cabin's world map stays decoration. | The owner prefers not to publish where and when he travelled. The campsite stands for life outside work (SPEC) and the cabin for the professional portfolio. The menu and `/travel` reach the section before the campsite exists. |
 | D63 | **Share the forest bridge's arch profile between the generator and runtime.** The deck replaces the ford's walkable ground. The bridge and beach gear share a static draw, with shadow culling against the two locations' individual bounds. | The landings, foot height and Explore clearance follow the same span. Individual shadow bounds prevent the empty space inside the merged mesh's bounding sphere from adding a draw in the wide island views. |
 | D62 | **Plant river banks from the river data and add spray to the existing ambient batch.** Bank reeds, ferns and boulders are seeded placements of scatter models instead of hand-placed layout entries, and spray reuses the smoke puff in foam shades. | Any river gets matching banks without new layout data. The island had one draw to spare: rocks, bushes and grass reuse their batches, the spray shares the smoke and butterfly draw, and only the new reed model adds one. |

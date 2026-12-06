@@ -9,7 +9,7 @@ import palette from "../../palette/palette.json";
 import { toGltf } from "./document";
 import {
   array, box, colliderBox, colliderCircle, cone, cutaway, cylinder, extrude, fx, group, importGltf,
-  interact, jitter, joint, merge, mesh, model, paint, prism, remapToPalette, rng, smooth, sphere, spawn, tile, zone,
+  interact, jitter, joint, merge, mesh, model, paint, prism, remapToPalette, rng, smooth, sphere, spawn, strut, tile, zone,
 } from "./index";
 import { swatches } from "./swatches";
 
@@ -83,6 +83,20 @@ describe("primitives", () => {
       }
     }
     expect(smoothSides).toBe(8 * 6);
+  });
+
+  it("spans a strut between its end centres and rolls its facets around the axis", () => {
+    const root = model("test");
+    const bar = strut(root, "bar", { from: [-1, 0.25, 0], to: [1, 0.25, 0], radius: 0.25, sides: 8, roll: 22.5, color });
+    const points = bar.faces.flatMap(({ vertices }) => vertices);
+    const xs = points.map(({ x }) => x);
+    const ys = points.map(({ y }) => y);
+    expect(Math.min(...xs)).toBeCloseTo(-1);
+    expect(Math.max(...xs)).toBeCloseTo(1);
+    // Rolled half a facet, a flat face rests at the bottom instead of an edge.
+    expect(Math.min(...ys)).toBeCloseTo(0.25 - 0.25 * Math.cos(Math.PI / 8));
+    expect(points.filter(({ y }) => Math.abs(y - Math.min(...ys)) < 1e-6).length).toBeGreaterThanOrEqual(4);
+    expect(() => strut(root, "point", { from: [0, 0, 0], to: [0, 0, 0], radius: 1, sides: 6, color })).toThrow();
   });
 
   it("rejects degenerate faces", () => {

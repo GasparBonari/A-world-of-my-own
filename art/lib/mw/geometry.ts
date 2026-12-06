@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, OctahedronGeometry, Shape, Triangle as ThreeTriangle,
-  Vector3, type BufferGeometry,
+  BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, OctahedronGeometry, Quaternion, Shape,
+  Triangle as ThreeTriangle, Vector3, type BufferGeometry,
 } from "three";
 import { group, localMatrix, uniqueName, type ModelNode, type Transform, type Triangle, type Vec2, type Vec3 } from "./nodes";
 import type { Swatch } from "./swatches";
@@ -48,6 +48,25 @@ export function cylinder(parent: ModelNode, name: string, options: Round) {
 export function cone(parent: ModelNode, name: string, options: Round) {
   const { radius, height, sides } = options;
   return fromGeometry(parent, name, new ConeGeometry(radius, height, sides).translate(0, Math.fround(height / 2), 0), options);
+}
+
+// A round bar between two points: logs, poles and leaning sticks. `roll` turns
+// the facets around the bar's axis, e.g. to rest a flat face on the ground.
+export function strut(
+  parent: ModelNode, name: string,
+  options: Painted & { from: Vec3; to: Vec3; radius: number; sides: number; roll?: number },
+) {
+  const { from, to, radius, sides, roll = 0, ...painted } = options;
+  const start = new Vector3(...from);
+  const axis = new Vector3(...to).sub(start);
+  const length = axis.length();
+  if (!length) throw new Error(`${name}: strut ends must differ`);
+  const geometry = new CylinderGeometry(radius, radius, length, sides)
+    .rotateY(roll * Math.PI / 180)
+    .translate(0, Math.fround(length / 2), 0)
+    .applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis.normalize()))
+    .translate(start.x, start.y, start.z);
+  return fromGeometry(parent, name, geometry, painted);
 }
 
 // A 32-triangle ball (octahedron subdivided once) for leaf clumps, bushes and

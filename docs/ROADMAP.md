@@ -608,9 +608,10 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   - Accept: works without JS and without the world. Content tests pass, and
     Lighthouse accessibility stays ≥ 95.
 
-- [ ] **7.6 Campsite**
-  - Files: `art/models/{campervan,tent,campfire,camp_gear}.ts`,
-    `src/world/locations/Campsite.tsx`, `layout/world.ts`
+- [x] **7.6 Campsite**
+  - Files: `art/models/{campervan,tent,campfire,camp_gear}.ts`, `art/lib/mw` (`strut`),
+    `src/world/locations/campsite.ts`, `layout/world.ts`, `islandDef.ts`,
+    `environment/{Ambience.tsx,ambientMotion.ts}`, `materials/ambientSprite.glsl.ts`
   - Do: a campervan, a tent, a stone-ringed campfire, log seats and crates
     on the campsite flat at the end of the forest trail. The campfire has a
     flame sprite, glow and smoke.
@@ -621,7 +622,8 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - [ ] **7.7 Campsite interactions & travel**
   - Files: `src/world/interaction/*`, `layout/world.ts`, `CameraRig.tsx`
   - Do: generalise the cabin interactions so any location can declare
-    `ix_*` anchors. The campervan opens Travel and the campfire opens Life.
+    `ix_*` anchors. The campervan opens Travel and the campfire opens Life
+    (their models already carry `ix_campervan` and `ix_campfire`).
     Menu travel flies to the campsite. Remove the cabin world map's unused
     `world_map` anchor (D64).
   - Accept: keyboard, mouse and touch work. Menu travel works from anywhere,
@@ -728,3 +730,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-05 — 7.3 replaced the forest trail ford with an arched plank bridge and restored the river's normal depth. Verified walking and running both ways in both cameras, rail collision, touch controls and Explore clearance above and below the deck. The bridge shares the beach gear draw. Medium island overviews measured 60 draws and 160,267 triangles (D63).
 - 2026-12-05 — 7.5 added Life and Travel pages and panels, a public-domain Natural Earth basemap, and numbered pins for future trip entries. Verified navigation without JavaScript and in Lite mode. Both new pages scored 100 for Lighthouse accessibility.
 - 2026-12-05 — 7.4 (partial): added the owner's Life text. Travel now paints visited countries on a Natural Earth country map instead of pinning dated places, and lists their names below. It uses a preview country list until the owner provides the real one. Travel will open from the campervan (D64).
+- 2026-12-06 — 7.6 added the campsite: a two-tone campervan with a loaded roof rack, a ridge tent with a lantern, a stone-ringed campfire with glowing embers, log seats, crates and a trodden clearing at the end of the forest trail. Flickering flames and smoke join the ambient sprite batch, and the props join the outdoor merged draw, so all four Medium overviews stay at 60 draws (D65). Reviewed all four views, the overview, Explore and the Low tier.

@@ -72,6 +72,31 @@ export const bridge = {
   position: [forestCrossing.center[0], 7.3, forestCrossing.center[1]],
 } as const;
 
+type CampsiteProp = { model: string; x: number; z: number; yaw: number };
+
+/**
+ * The campsite flat at the end of the forest trail. Seen from the default view the van stands behind the fire on
+ * the left, the tent on the right, and log seats ring the fire with the trail side left open.
+ */
+export const campsite = {
+  props: [
+    { model: "campfire", x: -88, z: 18, yaw: 0 },
+    { model: "campervan", x: -94.6, z: 17.9, yaw: 0.12 },
+    { model: "tent", x: -87.6, z: 12.4, yaw: -0.2 },
+    { model: "log_seat", x: -89.75, z: 19.85, yaw: -Math.PI / 4 },
+    { model: "log_seat", x: -85.6, z: 17.3, yaw: Math.PI / 2 },
+    { model: "log_seat", x: -89.9, z: 15.9, yaw: Math.PI / 4 },
+    { model: "camp_crates", x: -98.7, z: 19.4, yaw: 0.35 },
+    { model: "camp_crates", x: -84.3, z: 12, yaw: -0.5 },
+    { model: "meadow_flowers", x: -96.9, z: 21.9, yaw: 0.8 },
+    { model: "meadow_flowers", x: -91.6, z: 25.6, yaw: 2.2 },
+    { model: "meadow_flowers", x: -83.2, z: 15.3, yaw: 1.3 },
+    { model: "meadow_flowers", x: -93.4, z: 12.7, yaw: 0.2 },
+  ],
+} as const satisfies { props: readonly CampsiteProp[] };
+
+export const campsiteModels = [...new Set(campsite.props.map(({ model }) => model))];
+
 const landmarkPlants = [
   ["palm", beachX - 7.1, beachZ - 3.8, 1.03, -0.75],
   ["palm", beachX + 5.3, beachZ + 0.4, 0.81, 0.9],
@@ -90,6 +115,19 @@ const landmarkPlants = [
   ["grass_tuft", 28.1, 54.45, 1.3, 0.4],
   ["rock_round", 15.3, 56.9, 0.89, 0.5],
   ["rock", 30.2, 47.8, 1.1, 0.9],
+  // Campsite: trees frame the van and tent, bushes and tufts soften the open flat.
+  ["tree_broadleaf_tall", -100.5, 13.5, 1.35, 0.4],
+  ["tree_broadleaf", -96.5, 7.2, 1.25, 2.1],
+  ["tree_pine", -81.5, 6.5, 1.15, 0.9],
+  ["tree_broadleaf", -103.5, 26.8, 1.2, 1.3],
+  ["bush", -98.6, 23.2, 1.05, 0.6],
+  ["bush", -92.6, 13.6, 1.1, 2.6],
+  ["bush", -82.2, 14.2, 0.95, 1.7],
+  ["bush", -79.8, 21.8, 1.05, 0.3],
+  ["grass_tuft", -96.6, 22.4, 1.2, 1.1],
+  ["grass_tuft", -84.4, 23.8, 1.25, 2.7],
+  ["grass_tuft", -90.2, 11.8, 1.1, 0.5],
+  ["rock_round", -78.5, 18.2, 0.85, 1.4],
 ] as const satisfies readonly (readonly [ScatterModel, number, number, number, number])[];
 
 export function placeLandmarkPlants(field: HeightField): ScatterPlacement[] {

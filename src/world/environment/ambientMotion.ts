@@ -4,6 +4,9 @@ export const smokePuffs = 5;
 /** Spray puffs and mist veils per waterfall. */
 export const sprayPuffs = 6;
 export const mistVeils = 2;
+/** Flame tongues and smoke puffs over the campfire. */
+export const flameTongues = 3;
+export const campfirePuffs = 4;
 
 export function advanceAmbience(time: number, delta: number, reduced: boolean) {
   return reduced ? time : time + Math.min(delta, 0.05);
@@ -59,4 +62,25 @@ export function sampleSpray(frame: number, index: number, drop: number) {
     size: 0.45 + 1.05 * age,
     opacity: Math.min(age * 12, 1) * (1 - age) ** 1.5,
   };
+}
+
+const tongues = [
+  { x: 0, z: 0, width: 0.95, height: 1.3 },
+  { x: 0.24, z: 0.12, width: 0.62, height: 0.86 },
+  { x: -0.22, z: -0.1, width: 0.56, height: 0.8 },
+] as const;
+const flicker = [1, 0.9, 1.08, 0.95, 1.04, 0.88];
+
+/** A flame tongue over the fire, stepping through six shapes. `y` is the billboard centre above the fire's base. */
+export function sampleFlame(frame: number, index: number) {
+  const { x, z, width, height } = tongues[index % tongues.length];
+  const shape = (frame + index * 2) % flicker.length;
+  const tall = height * flicker[shape];
+  return { x, y: tall / 2, z, width, height: tall, shape };
+}
+
+/** Thinner, lower smoke than the chimney's, starting above the flames. */
+export function sampleCampfireSmoke(frame: number, index: number) {
+  const puff = sampleSmoke(frame + 23, index * smokePuffs / campfirePuffs);
+  return { ...puff, y: 0.85 + puff.y * 0.8, size: puff.size * 0.75, opacity: puff.opacity * 0.85 };
 }

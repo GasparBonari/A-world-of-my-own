@@ -23,6 +23,7 @@ const islandStarts = {
   "bridge-top": forestCrossing.center,
   "bridge-bank": [-27, 52],
   "bridge-under": [-22.5, 63],
+  campsite: [-86.2, 21.6],
 } as const;
 const islandOutlooks = {
   sea: { initialYaw: 168 * radians, initialPitch: 6 * radians },

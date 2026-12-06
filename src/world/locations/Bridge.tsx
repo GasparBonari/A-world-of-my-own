@@ -19,13 +19,13 @@ export function prepareOutdoorProps(models: readonly Group[], material: Material
     });
   }
   const mesh = new Mesh(mergeModelGeometry(parts), material);
-  mesh.name = "bridge_and_beach_gear";
+  mesh.name = "outdoor_props";
   mesh.receiveShadow = true;
   const bounds = models.map((model) => new Box3().setFromObject(model));
   return {
     mesh,
     updateShadow(frustum: Frustum) {
-      // The merged mesh's sphere spans empty ground between the two locations.
+      // The merged mesh's sphere spans empty ground between the locations.
       mesh.castShadow = bounds.some((bounds) => frustum.intersectsBox(bounds));
     },
   };

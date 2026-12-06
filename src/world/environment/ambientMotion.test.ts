@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  advanceAmbience, ambientFrame, mistVeils, sampleButterfly, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
+  advanceAmbience, ambientFrame, campfirePuffs, flameTongues, mistVeils, sampleButterfly, sampleCampfireSmoke,
+  sampleFlame, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
 } from "./ambientMotion";
 
 describe("cabin ambience", () => {
@@ -46,5 +47,30 @@ describe("cabin ambience", () => {
     const young = sampleSpray(0, 0, 7.6);
     const older = sampleSpray(8, 0, 7.6);
     expect(older.along).toBeGreaterThan(young.along);
+  });
+
+  it("flickers the campfire through stepped shapes that stand on the fire", () => {
+    for (let index = 0; index < flameTongues; index++) {
+      const shapes = new Set<number>();
+      for (let frame = 0; frame < 12; frame++) {
+        const { y, height, width, shape } = sampleFlame(frame, index);
+        expect(y).toBeCloseTo(height / 2);
+        expect(height).toBeGreaterThan(width);
+        expect(height).toBeLessThan(1.5);
+        shapes.add(shape);
+      }
+      expect(shapes.size).toBe(6);
+    }
+    expect(sampleFlame(0, 0).height).not.toBe(sampleFlame(1, 0).height);
+  });
+
+  it("starts campfire smoke above the flames", () => {
+    for (let frame = 0; frame < 100; frame++) {
+      for (let index = 0; index < campfirePuffs; index++) {
+        const { y, size } = sampleCampfireSmoke(frame, index);
+        expect(y).toBeGreaterThan(0.85);
+        expect(size).toBeLessThan(1.4);
+      }
+    }
   });
 });

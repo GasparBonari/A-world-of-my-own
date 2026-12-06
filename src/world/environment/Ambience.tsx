@@ -8,19 +8,26 @@ import { ambientSpriteFragment, ambientSpriteVertex } from "../materials/ambient
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import type { RiverFall } from "../terrain/river";
 import {
-  advanceAmbience, ambientFrame, mistVeils, sampleButterfly, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
+  advanceAmbience, ambientFrame, campfirePuffs, flameTongues, mistVeils, sampleButterfly, sampleCampfireSmoke,
+  sampleFlame, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
 } from "./ambientMotion";
 
-// Smoke uses 0–1, butterflies 2–4 and waterfall spray 5–6.
-const swatches = ["stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3"];
+// Smoke uses 0–1, butterflies 2–4, waterfall spray 5–6 and flames 7–11 from the outer edge to the core.
+const swatches = [
+  "stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3",
+  "mustard_2", "emissive_0", "emissive_1", "emissive_2", "emissive_3",
+];
 const perFall = sprayPuffs + mistVeils;
 const noFalls: readonly RiverFall[] = [];
 
 type Position = readonly [number, number, number];
 
-function createSprites(atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[]) {
+function createSprites(
+  atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[], campfire: Vector3 | undefined,
+) {
   const sprayStart = smokePuffs + cabin.butterflies.length;
-  const count = sprayStart + falls.length * perFall;
+  const fireStart = sprayStart + falls.length * perFall;
+  const count = fireStart + (campfire ? flameTongues + campfirePuffs : 0);
   const geometry = new PlaneGeometry();
   const data = new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage);
   geometry.setAttribute("spriteData", data);
@@ -36,6 +43,7 @@ function createSprites(atlas: Atlas, chimney: Vector3, origin: Position, falls: 
   // The billboards rotate in the shader. Bound their complete paths around the cabin and each fall.
   const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
   for (const { x, z, surface, drop } of falls) bounds.union(new Sphere(new Vector3(x, surface + drop / 2, z), drop / 2 + 3));
+  if (campfire) bounds.union(new Sphere(campfire.clone().add(new Vector3(0, 2, 0)), 4));
   mesh.boundingSphere = bounds;
   mesh.renderOrder = 1;
   const matrix = new Matrix4();
@@ -79,6 +87,23 @@ function createSprites(atlas: Atlas, chimney: Vector3, origin: Position, falls: 
           data.setXY(slot, 2, spray.opacity);
         }
       }
+      if (campfire) {
+        for (let index = 0; index < flameTongues; index++) {
+          const flame = sampleFlame(frame, index);
+          matrix.makeScale(flame.width, flame.height, 1).setPosition(
+            campfire.x + flame.x, campfire.y + flame.y, campfire.z + flame.z,
+          );
+          mesh.setMatrixAt(fireStart + index, matrix);
+          data.setXY(fireStart + index, 3, flame.shape);
+        }
+        for (let index = 0; index < campfirePuffs; index++) {
+          const { x, y, z, size, opacity } = sampleCampfireSmoke(frame, index);
+          matrix.makeScale(size, size, 1).setPosition(campfire.x + x, campfire.y + y, campfire.z + z);
+          const slot = fireStart + flameTongues + index;
+          mesh.setMatrixAt(slot, matrix);
+          data.setXY(slot, 0, opacity);
+        }
+      }
       mesh.instanceMatrix.needsUpdate = data.needsUpdate = true;
     },
     dispose() {
@@ -89,16 +114,19 @@ function createSprites(atlas: Atlas, chimney: Vector3, origin: Position, falls: 
   };
 }
 
-/** Every ambient billboard on the island in one batch: chimney smoke, porch butterflies and waterfall spray. */
-export function Ambience({ atlas, chimney, origin, falls = noFalls, reducedMotion, roofFade }: {
+/** Every ambient billboard on the island in one batch: chimney smoke, butterflies, waterfall spray and the campfire. */
+export function Ambience({ atlas, chimney, origin, falls = noFalls, campfire, reducedMotion, roofFade }: {
   atlas: Atlas;
   chimney: Vector3;
   origin: Position;
   falls?: readonly RiverFall[];
+  campfire?: Vector3;
   reducedMotion: () => boolean;
   roofFade?: () => number;
 }) {
-  const sprites = useMemo(() => createSprites(atlas, chimney, origin, falls), [atlas, chimney, origin, falls]);
+  const sprites = useMemo(
+    () => createSprites(atlas, chimney, origin, falls, campfire), [atlas, chimney, origin, falls, campfire],
+  );
   useLayoutEffect(() => sprites.dispose, [sprites]);
 
   useFrame((_, delta) => {

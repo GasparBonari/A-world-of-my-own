@@ -20,7 +20,7 @@ export const ambientSpriteVertex = /* glsl */ `
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
-  uniform vec2 spriteSwatches[7];
+  uniform vec2 spriteSwatches[12];
   varying vec2 spriteUv;
   varying vec2 sprite;
   varying float distanceFade;
@@ -33,13 +33,23 @@ export const ambientSpriteFragment = /* glsl */ `
     vec2 p = (floor(spriteUv * 16.0) + 0.5) / 8.0 - 1.0;
     int shade;
     float opacity = distanceFade;
+    bool flame = sprite.x == 3.0;
     // Kind 0 is smoke and kind 2 is spray: the same puff in foam shades.
-    if (sprite.x != 1.0) {
+    if (sprite.x == 0.0 || sprite.x == 2.0) {
       float lobe = min(length((p + vec2(0.3, 0.13)) * vec2(1.05, 1.35)),
         length((p - vec2(0.29, 0.16)) * vec2(1.0, 1.17)));
       if (lobe > 0.69 || length(p) > 0.97) discard;
       opacity *= sprite.y * (1.0 - 0.27 * smoothstep(0.42, 0.69, lobe));
       shade = int(p.y + 0.24 * p.x > -0.28) + (sprite.x == 2.0 ? 5 : 0);
+    } else if (flame) {
+      // A tongue that narrows to a swaying tip; sprite.y picks one of six stepped shapes.
+      float h = p.y * 0.5 + 0.5;
+      float sway = sin(h * 3.4 + sprite.y * 1.05) * 0.22 * h;
+      float x = abs(p.x - sway);
+      float width = 0.86 * pow(1.0 - h, 0.75) * sqrt(clamp(h / 0.2, 0.0, 1.0));
+      if (x > width) discard;
+      float heat = 0.8 * x / max(width, 0.01) + 0.62 * h;
+      shade = heat < 0.42 ? 11 : heat < 0.66 ? 10 : heat < 0.86 ? 9 : heat < 1.04 ? 8 : 7;
     } else {
       float wingX = abs(p.x) / sprite.y;
       float upper = abs(p.y - 0.34 * wingX - 0.15) + 0.61 * abs(wingX - 0.52);
@@ -50,5 +60,7 @@ export const ambientSpriteFragment = /* glsl */ `
     if (opacity <= visibilityThreshold(floor(gl_FragCoord.xy))) discard;
     spriteColor = linearToOutputTexel(vec4(texture(atlasTexture, spriteSwatches[shade]).rgb, 1.0));
     ${skipOutlineOutput}
+    // Flames are a light source: alpha 1 marks them for the glow pass, facing the camera.
+    if (flame) worldNormalLight = vec4(normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])) * 0.5 + 0.5, 1.0);
   }
 `;

@@ -71,7 +71,7 @@ The API (built in roadmap step 0.6; keep this section in sync):
 
 ```ts
 import {
-  model, group, box, cylinder, cone, sphere, prism, extrude, mesh,
+  model, group, box, cylinder, cone, strut, sphere, prism, extrude, mesh,
   paint, tile, smooth, array, jitter, merge, rng,
   interact, colliderBox, colliderCircle, cutaway, zone, fx, spawn, joint,
   type Params, type ModelNode,
@@ -85,6 +85,7 @@ const g = group(root, "porch", { at: [0, 0, 3], rotY: 0 });   // empty node for 
 box(parent, "walls", { size: [6, 2.8, 4], at: [0, 0, 0], rotY: 0, color: "log_2" });
 cylinder(parent, "post", { radius: 0.12, height: 2.4, sides: 6, at, color });
 cone(parent, "pine_top", { radius: 1.4, height: 3, sides: 7, at, color });
+strut(parent, "log", { from: [x, y, z], to: [x, y, z], radius: 0.2, sides: 6, roll: 0, color });   // bar between two points
 sphere(parent, "clump", { radius: 1.1, squash: 0.86, at, color });   // 32-triangle ball, base at `at`
 prism(parent, "roof", { size: [7, 1.6, 5], at, color });      // gable wedge, ridge along X
 extrude(parent, "chimney", { polygon: [[x, z], …], height, at, color });

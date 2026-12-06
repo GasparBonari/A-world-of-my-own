@@ -6,10 +6,35 @@ import { bakeHeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef } from "../terrain/islandDef";
 import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter } from "../terrain/scatter";
-import { bridge, cabin, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./world";
+import { bridge, cabin, campsite, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints } from "./world";
 
 const field = bakeHeightField(islandDef);
 const sampleGround = islandGround(field);
+
+describe("campsite layout", () => {
+  const flat = islandDef.flattenZones.find(({ id }) => id === "campsite")!;
+  const clearing = islandDef.paths.find(({ id }) => id === "campfire")!;
+
+  it("stands every prop on the level campsite flat", () => {
+    for (const { model, x, z } of campsite.props) {
+      const [cx, cz] = flat.center;
+      expect(Math.hypot((x - cx) / flat.radii[0], (z - cz) / flat.radii[1]), model).toBeLessThan(0.85);
+      expect(field.surfaceHeightAt(x, z), model).toBeCloseTo(flat.height, 1);
+    }
+  });
+
+  it("lights the fire inside the trodden clearing at the end of the forest trail", () => {
+    const fire = campsite.props.find(({ model }) => model === "campfire")!;
+    const [[ax, az], [bx, bz]] = clearing.points;
+    const t = ((fire.x - ax) * (bx - ax) + (fire.z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2);
+    expect(t).toBeGreaterThan(0);
+    expect(t).toBeLessThan(1);
+    expect(Math.hypot(fire.x - ax - t * (bx - ax), fire.z - az - t * (bz - az))).toBeLessThan(clearing.width / 4);
+    const trail = islandDef.paths.find(({ id }) => id === "forest")!;
+    const [endX, endZ] = trail.points.at(-1)!;
+    expect(Math.hypot(fire.x - endX, fire.z - endZ)).toBeLessThan(clearing.width);
+  });
+});
 
 describe("walkable island layout", () => {
   it("starts on the beach trail and samples the actual cabin stair heights", () => {

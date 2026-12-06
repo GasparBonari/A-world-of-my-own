@@ -252,6 +252,13 @@ At the beach trail, two planted boards with teal and terracotta bands sit
 beside a low blue chair. Palms and dark rocks frame the arrival. Rope fencing,
 flower patches and terracotta planters mark the cabin approach on the plateau.
 
+At the end of the forest trail, the campsite gathers around a stone-ringed
+fire on a trodden dirt clearing. A sage-and-cream campervan carries a
+surfboard, a bedroll and a crate on its roof rack. An orange ridge tent has
+a dark doorway, a red hem and a lantern by the door. Log seats ring the fire
+with the trail side left open, and crates, bushes and meadow flowers fill
+the flat.
+
 On the forest trail, the bridge uses warm planks laid across a low timber
 arch. Chunky posts and two rails frame the deck. Dark stringers and cobbled
 stone abutments define the underside against the turquoise channel.
@@ -379,7 +386,10 @@ else. Use alpha cutout, not alpha blending, except for smoke and foam fades
 
 The cabin's 16 × 16 procedural sprites use `stone_2` and `paper_2` for
 warm, expanding smoke puffs, with Bayer dithering as the plume thins.
-Three butterflies orbit the porch flower patches using `mustard_3`,
+The campfire's three flame tongues step through six shapes at the same
+10 fps, from a `mustard_2` edge through `emissive_0` to an `emissive_3`
+core, and glow like the embers beneath them. Thinner smoke rises above
+them. Three butterflies orbit the porch flower patches using `mustard_3`,
 `roof_2` and `log_0`. Both effects step at 10 fps and hold their current
 pose with reduced motion. The smoke fades with the cabin roof during a
 cutaway. The window panes retain their steady full-bright colour and glow.
@@ -398,8 +408,8 @@ portfolio.
 | `--mw-wood` | `#7a4a32` | frames, buttons |
 | `--mw-accent` | `#e08d3c` | links, focus ring, highlights |
 | `--mw-sea` | `#1f6072` | secondary accent, tags |
-| `--mw-map-visited` | `#b04f3f` | visited countries on the Travel map (`roof` 3) |
-| `--mw-map-border` | `#a8683f` | Travel map borders (`wood` 3) |
+| `--mw-map-visited` | `#b04f3f` | visited countries on the Travel map (`roof_2`) |
+| `--mw-map-border` | `#a8683f` | Travel map borders (`wood_2`) |
 
 - **Fonts:** *Pixelify Sans* for short labels, prompts, menu items and
   headings ≤ 4 words. *Inter* for all body text, lists and long content.
@@ -414,8 +424,8 @@ portfolio.
   is only 2.4:1, so the accent is never used for text.
 - Frames are the CSS-stepped `--mw-frame` (2 px wood edges with notched
   corners). The current menu item and buttons are paper on wood (6.7:1).
-- The Travel map uses `sand_2` land, `wood_2` coastlines and a `water_1` sea.
-  Wood pins carry paper numbers that match the trip list below the map.
+- The Travel map uses `sand_2` land, `wood_2` borders and a `water_1` sea.
+  Visited countries are painted `roof_2`, with their names listed below the map.
 - Motion: short (150–250 ms) eased fades and slides. None with reduced motion.
 
 ## Review checklist (visual steps)

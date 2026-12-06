@@ -82,6 +82,8 @@ export const islandDef = {
       cabinTrailhead, [-6, 59], [crossingX + forestCrossing.halfSpan, crossingZ],
       [crossingX - forestCrossing.halfSpan, crossingZ], [-32, 54], [-52, 45], [-73, 34], [-86, 20],
     ] },
+    // A trodden clearing around the campfire, where the forest trail ends.
+    { id: "campfire", width: 6.5, points: [[-85.4, 21.6], [-89.6, 16.6]] },
     { id: "headland", width: 2.5, points: [cabinTrailhead, [48, 57], [69, 43], [83, 27], [94, 18], [104, 8]] },
   ],
   rivers: [

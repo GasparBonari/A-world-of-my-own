@@ -16,11 +16,13 @@ import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
 import { useCabinInteractions } from "./interaction/useCabinInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
 import {
-  beach, bridge, cabin, cabinPropModels, islandGround, islandRivers, islandSpawn, placeLandmarkPlants, scatterFootprints,
+  beach, bridge, cabin, cabinPropModels, campsiteModels, islandGround, islandRivers, islandSpawn, placeLandmarkPlants,
+  scatterFootprints,
 } from "./layout/world";
 import { prepareBeach } from "./locations/beach";
 import { OutdoorProps, prepareBridge, prepareOutdoorProps } from "./locations/Bridge";
 import { Cabin, prepareCabin } from "./locations/Cabin";
+import { prepareCampsite } from "./locations/campsite";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
 import { Player } from "./player/Player";
@@ -33,7 +35,10 @@ import { Terrain } from "./terrain/Terrain";
 import { Ocean } from "./water/Ocean";
 import { River } from "./water/River";
 
-const urls = [cabin.model, beach.model, bridge.model, "character", ...cabinPropModels].map((name) => `/assets/gen/models/${name}.glb`);
+const fixedModels = [cabin.model, beach.model, bridge.model, "character"];
+// The cabin takes the trailing files in `cabinPropModels` order.
+const modelNames = [...fixedModels, ...campsiteModels, ...cabinPropModels];
+const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
 
 export function IslandScene({ quality, reducedMotion, behindHero, overview, atCabin, door, start, initialYaw, initialPitch, onInput }: {
   quality: QualityTier;
@@ -59,14 +64,18 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   const locations = useMemo(() => {
     const beach = prepareBeach(beachFile.scene, field);
     const bridge = prepareBridge(bridgeFile.scene);
+    const scenes = new Map(modelNames.map((name, index) => [name, files[index].scene]));
+    const campsite = prepareCampsite(scenes, field);
+    const cabinProps = files.slice(fixedModels.length + campsiteModels.length).map(({ scene }) => scene);
     return {
-      cabin: prepareCabin(cabinFile.scene, files.slice(4).map(({ scene }) => scene), cabinMaterial),
-      outdoor: prepareOutdoorProps([beach.model, bridge.model], material),
-      outdoorColliders: [...beach.colliders, ...bridge.colliders],
-      bridgeCameraBounds: bridge.cameraBounds,
+      cabin: prepareCabin(cabinFile.scene, cabinProps, cabinMaterial),
+      outdoor: prepareOutdoorProps([beach.model, bridge.model, ...campsite.models], material),
+      outdoorColliders: [...beach.colliders, ...bridge.colliders, ...campsite.colliders],
+      outdoorCameraBounds: [...bridge.cameraBounds, ...campsite.cameraBounds],
+      campfire: campsite.fire,
     };
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, material, field]);
-  const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.bridgeCameraBounds], [locations]);
+  const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
   const interactions = useCabinInteractions(locations.cabin);
   useLayoutEffect(() => {
     const binding = bindInput(canvas, behindHero, interactions);
@@ -131,7 +140,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
         reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
-        reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />
+        campfire={locations.campfire} reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />
       <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}
