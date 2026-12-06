@@ -2,6 +2,7 @@ import type { Params } from "../lib/mw";
 import type { ModelCategory } from "../../scripts/validateGlb";
 import { bridgeDimensions } from "../../src/world/locations/bridgeGround";
 import { headlandStepProfile, headlandSteps } from "../../src/world/locations/headlandSteps";
+import { skiLift, skiLiftLayout } from "../../src/world/locations/skiLift";
 import { bakeHeightField } from "../../src/world/terrain/heightField";
 import { islandDef } from "../../src/world/terrain/islandDef";
 
@@ -20,6 +21,10 @@ const stepParams = Object.fromEntries(treads.flatMap(({ start, end, height, bott
   [`start${index}`, start], [`end${index}`, end], [`height${index}`, height], [`bottom${index}`, bottom],
 ]));
 
+// Each pylon is generated at the height the lift layout computes from the same terrain.
+const liftPylons = skiLiftLayout((x, z) => field.surfaceHeightAt(x, z)).pylons;
+const { gauge, stationCable, chairDrop } = skiLift;
+
 export const manifest: readonly ModelEntry[] = [
   { name: "bench", module: "bench", category: "prop", params: {} },
   { name: "beach_gear", module: "beach_gear", category: "prop", params: {} },
@@ -34,6 +39,15 @@ export const manifest: readonly ModelEntry[] = [
   { name: "headland_steps", module: "headland_steps", category: "building", params: {
     width: headlandSteps.width, treads: treads.length, ...stepParams,
   } },
+  { name: "ski_lift_station", module: "ski_lift_station", category: "building", params: { gauge, cable: stationCable } },
+  { name: "ski_lift_station_top", module: "ski_lift_station", category: "building", params: {
+    gauge, cable: stationCable, top: 1,
+  } },
+  ...liftPylons.map(({ height }, index): ModelEntry => ({
+    name: `ski_lift_pylon_${index}`, module: "ski_lift_pylon", category: "building", params: { height, gauge },
+  })),
+  { name: "ski_lift_chair", module: "ski_lift_chair", category: "furniture", params: { drop: chairDrop } },
+  { name: "ski_lift_cable", module: "ski_lift_cable", category: "small", params: {} },
   { name: "campervan", module: "campervan", category: "vehicle", params: {} },
   { name: "tent", module: "tent", category: "prop", params: {} },
   { name: "campfire", module: "campfire", category: "prop", params: {} },

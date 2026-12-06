@@ -20,6 +20,7 @@ const islandStarts = {
   peak: [-50, -22],
   "lift-trail": [-76.4, 5],
   "lift-base": [-80, -12],
+  "lift-top": [-60, -39.5],
   waterfall: [-15.5, 4],
   bridge: [-15.5, 56.4],
   "bridge-west": [-29.5, 55.25],

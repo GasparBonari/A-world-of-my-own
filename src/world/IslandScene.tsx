@@ -24,6 +24,7 @@ import { OutdoorProps, prepareBridge, prepareOutdoorProps } from "./locations/Br
 import { Cabin, prepareCabin } from "./locations/Cabin";
 import { prepareHeadland } from "./locations/headland";
 import { prepareSite } from "./locations/site";
+import { prepareSkiLift, skiLiftModels } from "./locations/skiLiftSite";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
 import { Player } from "./player/Player";
@@ -38,7 +39,7 @@ import { River } from "./water/River";
 
 const fixedModels = [cabin.model, beach.model, bridge.model, "character"];
 // The cabin takes the trailing files in `cabinPropModels` order.
-const siteModels = [...new Set([...campsiteModels, ...headlandModels])];
+const siteModels = [...new Set([...campsiteModels, ...headlandModels, ...skiLiftModels])];
 const modelNames = [...fixedModels, ...siteModels, ...cabinPropModels];
 const campsiteSolid = new Set(["campervan", "tent"]);
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
@@ -70,13 +71,20 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
     const scenes = new Map(modelNames.map((name, index) => [name, files[index].scene]));
     const campsite = prepareSite(campsiteLayout.props, scenes, field, campsiteSolid);
     const headland = prepareHeadland(scenes, field);
+    const skiLift = prepareSkiLift(scenes, field);
     const cabinProps = files.slice(fixedModels.length + siteModels.length).map(({ scene }) => scene);
     return {
       cabin: prepareCabin(cabinFile.scene, cabinProps, cabinMaterial),
-      outdoor: prepareOutdoorProps([beach.model, bridge.model, ...campsite.models, ...headland.models], material),
-      outdoorColliders: [...beach.colliders, ...bridge.colliders, ...campsite.colliders, ...headland.colliders],
-      outdoorCameraBounds: [...bridge.cameraBounds, ...campsite.cameraBounds, ...headland.cameraBounds],
-      scatterFootprints: headland.scatterFootprints,
+      outdoor: prepareOutdoorProps(
+        [beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models], material,
+      ),
+      outdoorColliders: [
+        ...beach.colliders, ...bridge.colliders, ...campsite.colliders, ...headland.colliders, ...skiLift.colliders,
+      ],
+      outdoorCameraBounds: [
+        ...bridge.cameraBounds, ...campsite.cameraBounds, ...headland.cameraBounds, ...skiLift.cameraBounds,
+      ],
+      scatterFootprints: [...headland.scatterFootprints, ...skiLift.scatterFootprints],
       campfire: campsite.anchor("campfire", "fx_campfire"),
       lamp: headland.lamp,
     };

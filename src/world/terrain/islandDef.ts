@@ -94,6 +94,8 @@ export const islandDef = {
     // Reserved for the ski lift's base station (7.10), below the peak's cliff bands. Its wide blend eases the
     // trail's climb, and the campsite, applied after it, keeps its own core level.
     { id: "liftBase", label: "Ski lift base", center: liftBase, radii: [7, 5], height: 17.5, blend: 16 },
+    // A shelf below the summit for the lift's top station.
+    { id: "liftTop", label: "Ski lift top", center: [-57.5, -41.5], radii: [4.5, 3.5], height: 39, blend: 4 },
     { id: "campsite", label: "Campsite flat", center: [-86, 20], radii: [16, 13], height: 10, blend: 14 },
     // A knoll 5 m above the headland trail, dropping into the east sea cliff; steps climb its south-west side.
     { id: "lighthouse", label: "East headland", center: [114, 4], radii: [11, 9], height: 17, blend: 8 },

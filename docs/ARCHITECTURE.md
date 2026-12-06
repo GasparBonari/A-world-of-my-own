@@ -81,6 +81,8 @@ art/                                     ✅ asset SOURCES (not served)
     campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
     lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
     headland_steps.ts                    ✅ stone flight with handrails, shaped by the terrain-derived tread profile
+    ski_lift_station.ts  ski_lift_pylon.ts  ✅ base and top stations with bullwheels and huts; metal pylons at computed heights
+    ski_lift_chair.ts  ski_lift_cable.ts ✅ three-seat chair on a hanger; a 1 m cable piece scaled per segment
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
@@ -193,6 +195,8 @@ src/
                   site.ts                ✅ layout props on the terrain: colliders, `fx_*` anchors and camera bounds
                   headland.ts            ✅ headland props, steps, lamp anchor and scatter keep-clear
                   headlandSteps.ts  headlandSteps.test.ts  ✅ terrain-derived tread profile and walkable flight
+                  skiLift.ts  skiLift.test.ts  ✅ terrain-derived lift line: stations, pylon heights, sagging cables and chairs
+                  skiLiftSite.ts         ✅ places the lift models, colliders, camera bounds and scatter corridor
                   bridgeGround.ts  bridgeGround.test.ts  ✅ shared arch profile, walkable deck and camera clearance
                   cabinGround.ts         ✅ shared cabin deck and stair heights
                   cabinCutaway.ts  cabinCutaway.test.ts  ✅ camera-facing wall selection
@@ -873,9 +877,21 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   reaches 0.3 m into the lowest ground beneath it. The model generator reads
   the same profile through manifest params, and `withHeadlandSteps` stands
   the player on the treads inside the flight.
-- The `liftBase` flatten zone on the peak's south-west flank is reserved for
-  the ski lift's base station (7.10). The `lift` trail reaches it from the
-  campfire clearing in five bends, staying under the 45° trail slope limit.
+- The `liftBase` flatten zone on the peak's south-west flank holds the ski
+  lift's base station. The `lift` trail reaches it from the campfire
+  clearing in five bends, staying under the 45° trail slope limit. A small
+  `liftTop` shelf at 39 m below the summit holds the top station.
+- `skiLift.ts` derives the lift from the baked terrain (D69). The line runs
+  from the `liftBase` centre to the `liftTop` centre. Pylons stand at fixed
+  fractions along it on their lowest ground. They are raised until every
+  chair clears the ground by `clearance` away from the stations, then rounded
+  up to half a metre. Each span sags by the same fraction of its length, and
+  chairs are spaced evenly by arc length along each cable. The manifest reads
+  the same layout to generate one pylon variant per computed height.
+  `skiLiftSite.ts` places the stations, pylons, chairs and scaled cable
+  pieces into the outdoor merge, adds station and pylon colliders, and gives
+  scatter a keep-clear box along the line. The base station's
+  `ix_ski_lift` anchor is reserved for the Phase 8 game.
 - `IslandScene` loads the locations and reads their authored GLB colliders.
   The bridge, the campsite and the headland share the static beach gear draw in the colour
   pass and, when any placed model intersects the sun's shadow frustum, in
@@ -1341,6 +1357,17 @@ beach, 48 draws and 140,171 triangles from the forest trail, 49 draws and
 bytes at gzip level 9. Generated assets plus exported fonts total 810,253
 bytes.
 
+Ski lift (7.10), same setup: all four Medium island overviews measure 58
+draws and 190,021 triangles. Low wide measures 50 draws and 147,413
+triangles. Medium Explore measures 49 draws and 160,593 triangles up the
+lift trail and 49 draws and 151,873 triangles toward the lift from the
+campsite. The base station's zoomed-out diorama view measures 42 draws. The
+new models use 360 (each station) and 132 (each pylon) of 4,000 building
+triangles, 144 (chair) of 1,500 furniture triangles and 12 (cable piece),
+about 3,000 placed triangles in all, and add 97,368 bytes of GLB. The
+deferred world scripts total 259,856 bytes at gzip level 9, 144 bytes under
+the budget. Generated assets plus exported fonts total 907,621 bytes.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1384,6 +1411,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D69 | **The ski lift line is computed from the terrain and merged into the outdoor draw.** `skiLift.ts` lays out the stations on the `liftBase` and new `liftTop` flats, raises each pylon until the chairs clear the ground, sags every span by 8% of its length and spaces chairs by arc length. The manifest generates one pylon per computed height from the same layout. Cables are a 1 m piece placed and scaled per segment. Stations, pylons, chairs and cables join the outdoor merged draw, so the step adds no `SkiLift.tsx` component. The base station's `ix_ski_lift` anchor is reserved and unused until Phase 8. | Hand-set pylon heights put chairs into the concave upper slope, and the line would drift whenever the terrain changes. The island is at 58 of 60 draws, so the static lift must not add draws. Chairs and cables stay separate placed parts so that Phase 10 can animate them. |
 | D68 | **Shape the peak in the height field and detail it with existing batches.** A spire raises the dome to 55 m, and noise-masked terraces cut cliff bands into its upper slopes. Crags are stretched boulder instances. Snow dusting on pines and rocks is a shader swap to a `pine_snow` tile, keyed on each instance's root height, instead of a snow-dusted model variant. The tree batch grid is offset so the peak's stands fill fewer cells. | The island had no draws to spare: a new rock or pine model would add a draw per batch cell. With these choices the overview went from 60 to 58 draws. Terraces on the 2 m grid read best from the low Explore angles. From the steep overview they read mainly through the green ledges, bare risers and crag silhouettes. |
 | D67 | **The east headland is a raised knoll with terrain-derived steps, and the lighthouse beam joins the ambient batch.** The flatten zone rises 5 m above the end of the headland trail. The steps' tread profile is computed from the baked terrain and shared by the model generator (through manifest params) and the ground sampler. The lighthouse, cottage, fences and steps join the outdoor merged draw. The beam is a world-fixed sprite kind turned in 15° steps. Campsite placement is generalised into `locations/site.ts`. | The reference shows the lighthouse on a cliff top reached by stairs. Deriving the treads from the terrain keeps every riser under the player's 0.2 m step-up and the blocks flush with the slope, with no hand-tuned heights to drift when the terrain changes. The island is at its 60-draw budget, so the headland adds about 3,000 triangles and no draws. |
 | D66 | **Remove the Life and Travel sections; the cabin world map shows the countries visited** (owner, 2026-12-06). The wall map is painted from `content/travel.ts` at build time, and interacting with it opens a close-up panel with the detailed map and a country list. The close-up has no route or menu entry, but `?s=world-map` opens it. The `world_map` generator reads the country SVG and the content list, an exception to generators importing only `art/lib/mw`. The campsite opens no panel. Supersedes D64. | The owner prefers the countries as a detail of the cabin rather than a portfolio section. At 1/32 m per cell the wall shows large countries, so the close-up carries the detail, and its list keeps it readable without the map. |
