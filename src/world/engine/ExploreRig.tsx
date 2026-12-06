@@ -8,7 +8,7 @@ import { usePlayerStore } from "../../state/playerStore";
 import { useWorldStore } from "../../state/worldStore";
 import {
   clearExplorePosition, createExploreOrbit, exploreDistances, exploreFocusHeight, explorePosition,
-  stepExploreOrbit, type CameraBounds,
+  placeExploreCamera, stepExploreOrbit, type CameraBounds,
 } from "./exploreCamera";
 import type { WorldInput } from "./input";
 
@@ -23,7 +23,6 @@ export type ExploreRigOptions = {
 
 const minimumArm = 0.95;
 const minimumRoomArm = 1.8;
-const escapeTurns = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI];
 const frameStep = (delta: number) => Math.max(0, Math.min(delta, 0.05));
 
 export function ExploreRig({ camera, focus, buildings, interior, heightAt, input, initialYaw, initialPitch, reducedMotion }:
@@ -31,6 +30,7 @@ export function ExploreRig({ camera, focus, buildings, interior, heightAt, input
   const aim = useMemo(() => new Vector3(), []);
   const anchor = useMemo(() => new Vector3(), []);
   const smoothedArm = useRef<number | null>(null);
+  const tilt = useRef(0);
   const orbit = useRef<ReturnType<typeof createExploreOrbit> | null>(null);
   const opening = useRef({ yaw: initialYaw, pitch: initialPitch });
 
@@ -73,26 +73,22 @@ export function ExploreRig({ camera, focus, buildings, interior, heightAt, input
 
     const distance = (room ? room.distances : exploreDistances)[world.exploreFar ? 1 : 0];
     const obstacles = room ? room.buildings : buildings;
-    const arm = smoothedArm.current ?? distance;
-    const nextArm = reduceMotion ? distance : arm + (distance - arm) * (1 - Math.exp(-7 * dt));
-    const candidate = (angle: number, tilt: number, length: number) =>
-      clearExplorePosition(anchor, explorePosition(aim, angle, tilt, length), heightAt, obstacles);
-    let next = candidate(yaw, pitch, nextArm);
-    let length = anchor.distanceTo(next);
-
     const minimumLength = room ? minimumRoomArm : minimumArm;
-    if (length < minimumLength) {
-      // A doorway or a corner can close the usual arm. Look for room around the player.
-      const raisedPitch = Math.max(pitch, room ? Math.PI / 4 : Math.PI / 6);
-      for (const turn of escapeTurns) {
-        const alternate = candidate(yaw + turn, raisedPitch, distance);
-        const clearance = anchor.distanceTo(alternate);
-        if (clearance <= length) continue;
-        next = alternate;
-        length = clearance;
-        if (length >= minimumLength) break;
-      }
-    }
+    const placed = placeExploreCamera(anchor, aim, yaw, pitch, distance, minimumLength, heightAt, obstacles);
+    // A turn changes the movement axes, so it goes through the orbit once it has settled, never frame by frame.
+    if (placed.turn && Math.abs(angles.targetYaw - yaw) < 0.05) angles.targetYaw = yaw + placed.turn;
+    const lifted = placed.turn ? pitch : placed.pitch;
+    // Rise quickly over an obstacle and settle back slowly, so the camera doesn't bob between tilts.
+    if (smoothedArm.current === null || reduceMotion) tilt.current = lifted;
+    else tilt.current += (lifted - tilt.current) * (1 - Math.exp(-(lifted > tilt.current ? 10 : 2.5) * dt));
+
+    const arm = smoothedArm.current ?? distance;
+    // Indoors, furniture cuts the arm often, so it eases back out slowly instead of pumping in and out.
+    const nextArm = reduceMotion ? distance : arm + (distance - arm) * (1 - Math.exp(-(room ? 2 : 7) * dt));
+    let next = clearExplorePosition(anchor, explorePosition(aim, yaw, tilt.current, nextArm), heightAt, obstacles);
+    let length = anchor.distanceTo(next);
+    // While easing up, an overhang can collapse the arm. Fall back to the clear position for this heading.
+    if (length < minimumArm && !placed.turn) ({ position: next, length } = placed);
     smoothedArm.current = Math.min(nextArm, length);
     camera.position.copy(next);
     camera.lookAt(aim);

@@ -4,11 +4,8 @@ type Surface = (x: number, z: number) => number;
 export type LiftPoint = { x: number; y: number; z: number };
 export type LiftPlacement = LiftPoint & { yaw: number };
 
-function flatZone(id: string) {
-  const zone = islandDef.flattenZones.find((candidate) => candidate.id === id);
-  if (!zone) throw new Error(`The island needs the ${id} flatten zone.`);
-  return zone;
-}
+// The island defines both lift flats; the layout tests fail without them.
+const flatZone = (id: string) => islandDef.flattenZones.find((zone) => zone.id === id)!;
 
 const baseZone = flatZone("liftBase");
 const topZone = flatZone("liftTop");
@@ -155,7 +152,7 @@ export function skiLiftLayout(surface: Surface) {
         points.push({ x: from.x + (to.x - from.x) * t, y: sagHeight(from, to, t), z: from.z + (to.z - from.z) * t });
       }
     }
-    return { side, supports, points };
+    return { side, points };
   });
 
   const chairs = lines.flatMap(({ side, points }) => {
@@ -174,7 +171,6 @@ export function skiLiftLayout(surface: Surface) {
   return {
     stations, pylons, chairs,
     cables: lines.map(({ points }) => points),
-    supports: lines.map(({ supports }) => supports),
     /** Keeps scatter out of the line: a box from station to station, wide enough for both lines and chairs. */
     corridor: {
       shape: "box" as const,

@@ -156,7 +156,7 @@ src/
       CameraRig.tsx  cameraFollow.ts  cameraFollow.test.ts
                                          ✅ camera selection, damped diorama follow, rotation and menu flights
       ExploreRig.tsx                      ✅ third-person follow and obstruction response
-      exploreCamera.ts  exploreCamera.test.ts        ✅ pure orbit, recentre and obstruction maths
+      exploreCamera.ts  exploreCamera.test.ts        ✅ pure orbit, recentre, obstruction and lift-before-turn placement maths
       quality.ts  quality.test.ts         ✅ tier settings and Auto thresholds
       input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
       cameraGesture.ts  cameraGesture.test.ts         ✅ two-finger twist and pinch
@@ -1368,6 +1368,11 @@ about 3,000 placed triangles in all, and add 97,368 bytes of GLB. The
 deferred world scripts total 259,856 bytes at gzip level 9, 144 bytes under
 the budget. Generated assets plus exported fonts total 907,621 bytes.
 
+Explore placement (D70): the deferred world scripts total 259,998 bytes at
+gzip level 9, 2 bytes under the budget after trimming two unreachable error
+messages and test-only lift output. The next world change needs compaction
+or a budget decision.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1411,6 +1416,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D70 | **Explore raises the camera before it turns it, and turns go through the orbit.** When walls or furniture cut the arm short, the camera first tries steeper pitches (45°, 60°, 75°, 85°) at the same heading, eased up quickly and back down slowly. It keeps a shortened arm at that heading while the arm is at least half the minimum. Only when the player is boxed in at every tilt does it turn, and the turn is committed to the orbit once it has settled. | Movement follows the camera's real heading. The old escape placed the camera at a turned angle for one frame without changing the orbit, so in the cabin it flipped by 45–180° between frames and turned the held direction under the player, which moved them into a different escape. Raising the camera keeps the movement axes. The room's camera bounds also leave out the merged exterior props, whose box reached 2.5 m into the room's front-right corner and the doorway, and the arm eases back out at a third of the outdoor rate indoors. |
 | D69 | **The ski lift line is computed from the terrain and merged into the outdoor draw.** `skiLift.ts` lays out the stations on the `liftBase` and new `liftTop` flats, raises each pylon until the chairs clear the ground, sags every span by 8% of its length and spaces chairs by arc length. The manifest generates one pylon per computed height from the same layout. Cables are a 1 m piece placed and scaled per segment. Stations, pylons, chairs and cables join the outdoor merged draw, so the step adds no `SkiLift.tsx` component. The base station's `ix_ski_lift` anchor is reserved and unused until Phase 8. | Hand-set pylon heights put chairs into the concave upper slope, and the line would drift whenever the terrain changes. The island is at 58 of 60 draws, so the static lift must not add draws. Chairs and cables stay separate placed parts so that Phase 10 can animate them. |
 | D68 | **Shape the peak in the height field and detail it with existing batches.** A spire raises the dome to 55 m, and noise-masked terraces cut cliff bands into its upper slopes. Crags are stretched boulder instances. Snow dusting on pines and rocks is a shader swap to a `pine_snow` tile, keyed on each instance's root height, instead of a snow-dusted model variant. The tree batch grid is offset so the peak's stands fill fewer cells. | The island had no draws to spare: a new rock or pine model would add a draw per batch cell. With these choices the overview went from 60 to 58 draws. Terraces on the 2 m grid read best from the low Explore angles. From the steep overview they read mainly through the green ledges, bare risers and crag silhouettes. |
 | D67 | **The east headland is a raised knoll with terrain-derived steps, and the lighthouse beam joins the ambient batch.** The flatten zone rises 5 m above the end of the headland trail. The steps' tread profile is computed from the baked terrain and shared by the model generator (through manifest params) and the ground sampler. The lighthouse, cottage, fences and steps join the outdoor merged draw. The beam is a world-fixed sprite kind turned in 15° steps. Campsite placement is generalised into `locations/site.ts`. | The reference shows the lighthouse on a cliff top reached by stairs. Deriving the treads from the terrain keeps every riser under the player's 0.2 m step-up and the blocks flush with the slope, with no hand-tuned heights to drift when the terrain changes. The island is at its 60-draw budget, so the headland adds about 3,000 triangles and no draws. |

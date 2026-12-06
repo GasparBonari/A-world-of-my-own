@@ -25,7 +25,8 @@ describe("ski lift layout", () => {
       expect(y).toBeLessThan(surface(x, z));
       expect(height).toBeGreaterThanOrEqual(skiLift.minPylon);
       expect(height * 2).toBe(Math.round(height * 2));
-      for (const supports of layout.supports) expect(supports[index + 1].y).toBeCloseTo(y + height, 10);
+      // Each line meets its supports every `segments` cable points.
+      for (const cable of layout.cables) expect(cable[(index + 1) * skiLift.segments].y).toBeCloseTo(y + height, 10);
     }
   });
 

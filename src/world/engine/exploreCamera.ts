@@ -113,3 +113,35 @@ export function clearExplorePosition(
   // A steep bank can lift the shortened arm into an overhang. Let the rig try a different angle.
   return buildingLimit(target, raised, buildings) === 1 ? raised : target;
 }
+
+/** Steeper angles to try, keeping the heading, before the camera turns away from a blocked arm. */
+export const exploreLiftPitches = [45, 60, 75, 85].map((degrees) => degrees * radians);
+const escapeTurns = [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI];
+
+/**
+ * Finds a clear camera position for a full arm. Raising the camera or shortening its arm keeps the movement
+ * axes, so the camera turns only when the player is boxed in at every tilt. The turn is returned for the caller
+ * to commit to the orbit, so the camera swings once instead of jumping between headings frame by frame.
+ */
+export function placeExploreCamera(
+  anchor: Point, aim: Point, yaw: number, pitch: number, distance: number, minimum: number,
+  heightAt: HeightAt, buildings: readonly CameraBounds[],
+) {
+  const place = (turn: number, tilt: number) => {
+    const position = clearExplorePosition(anchor, explorePosition(aim, yaw + turn, tilt, distance), heightAt, buildings);
+    const length = Math.hypot(position.x - anchor.x, position.y - anchor.y, position.z - anchor.z);
+    return { position, pitch: tilt, turn, length };
+  };
+  let best = place(0, pitch);
+  for (const tilt of exploreLiftPitches) {
+    if (best.length >= minimum) return best;
+    const lifted = place(0, Math.max(pitch, tilt));
+    if (lifted.length > best.length) best = lifted;
+  }
+  if (best.length >= minimum / 2) return best;
+  for (const turn of escapeTurns) {
+    const turned = place(turn, Math.max(pitch, exploreLiftPitches[1]));
+    if (turned.length >= minimum) return turned;
+  }
+  return best;
+}

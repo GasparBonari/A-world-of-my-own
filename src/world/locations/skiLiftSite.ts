@@ -17,11 +17,8 @@ const ropeHalf = 0.07;
 /** Places the lift: stations, pylons, chairs and the cable pieces along each sagging line. Static until Phase 10. */
 export function prepareSkiLift(scenes: ReadonlyMap<string, Group>, field: HeightField) {
   const layout = skiLiftLayout((x, z) => field.surfaceHeightAt(x, z));
-  const scene = (name: string) => {
-    const found = scenes.get(name);
-    if (!found) throw new Error(`The ski lift needs the ${name} model.`);
-    return found;
-  };
+  // IslandScene loads every name in `skiLiftModels`.
+  const scene = (name: string) => scenes.get(name)!;
   const place = (name: string, { x, y, z, yaw }: LiftPlacement) => {
     const instance = scene(name).clone();
     instance.position.set(x, y, z);

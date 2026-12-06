@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  clearExplorePosition, createExploreOrbit, explorePitch, explorePosition, segmentBoundsEntry, stepExploreOrbit,
+  clearExplorePosition, createExploreOrbit, exploreLiftPitches, explorePitch, explorePosition, placeExploreCamera,
+  segmentBoundsEntry, stepExploreOrbit,
 } from "./exploreCamera";
 
 const origin = { x: 0, y: 1, z: 0 };
@@ -62,5 +63,34 @@ describe("explore clearance", () => {
     const overhang = { min: { x: -1, y: 2, z: 2 }, max: { x: 1, y: 3, z: 3 } };
     expect(clearExplorePosition(origin, { x: 0, y: 2, z: 7 }, (_, z) => z < 4 ? 2 : 0, [wall, overhang]))
       .toEqual(origin);
+  });
+});
+
+describe("explore placement", () => {
+  const place = (bounds: typeof wall) => placeExploreCamera(origin, origin, 0, explorePitch, 3.4, 1.8, flat, [bounds]);
+
+  it("keeps a clear arm as it is", () => {
+    expect(place({ min: { x: 5, y: 0, z: 5 }, max: { x: 6, y: 1, z: 6 } })).toMatchObject({ pitch: explorePitch, turn: 0 });
+  });
+
+  it("rises over furniture behind the player instead of turning", () => {
+    // Below 75°, the arm meets its padded side within the minimum length.
+    const placed = place({ min: { x: -1, y: 0, z: 1 }, max: { x: 1, y: 2.6, z: 2 } });
+    expect(placed).toMatchObject({ pitch: exploreLiftPitches[2], turn: 0 });
+    expect(placed.length).toBeCloseTo(3.4);
+  });
+
+  it("keeps the heading on a shortened arm while it leaves half the minimum", () => {
+    const placed = place({ min: { x: -10, y: 0, z: 0.5 }, max: { x: 10, y: 10, z: 1.5 } });
+    expect(placed).toMatchObject({ pitch: exploreLiftPitches.at(-1), turn: 0 });
+    expect(placed.length).toBeGreaterThan(0.9);
+    expect(placed.length).toBeLessThan(1.8);
+  });
+
+  it("turns only when a wall boxes the player in at every tilt", () => {
+    const placed = place({ min: { x: -10, y: 0, z: 0.2 }, max: { x: 10, y: 10, z: 1 } });
+    // Along the wall the arm stays in its padding, so the camera turns away from it.
+    expect(placed.turn).toBeCloseTo(Math.PI);
+    expect(placed.length).toBeGreaterThanOrEqual(1.8);
   });
 });

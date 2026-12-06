@@ -59,7 +59,9 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   }
 
   collect(model, "");
-  const interiorBuildings = cabinCameraBounds(model, new Set(parts.get("")));
+  // The merged exterior props stand outside the walls, but their bounds reach 2.5 m into the room.
+  const interiorBuildings = cabinCameraBounds(model,
+    new Set(parts.get("")?.filter((mesh) => mesh.parent?.name !== "exterior_details")));
   const [x, y, z] = cabin.position;
   for (const { model, x, z, height = 0, yaw } of cabin.decorations) {
     const prop = createProp(model, [x, y + height, z], yaw);
