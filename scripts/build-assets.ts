@@ -8,6 +8,7 @@ import { readAtlasCells, toGltf } from "../art/lib/mw/document";
 import { gltfIo } from "../art/lib/mw/gltfIo";
 import { manifest } from "../art/models/manifest";
 import type { ModelNode, Params } from "../art/lib/mw";
+import { parseGlb } from "../src/world/assets/glb";
 import { validateGlb } from "./validateGlb";
 
 const generated = new URL("../public/assets/gen/", import.meta.url);
@@ -43,6 +44,8 @@ async function main(args: string[]) {
 
       const binary = await io.writeBinary(doc);
       const { triangles } = validateGlb(await io.readBinary(binary), atlas, entry.category);
+      // The world reads models with its own small GLB reader (D71); fail here, not in the browser.
+      await parseGlb(binary.slice().buffer);
       const file = new URL(`${entry.name}.glb`, models);
       const temporary = new URL(`.${entry.name}-${process.pid}.tmp`, models);
       try {

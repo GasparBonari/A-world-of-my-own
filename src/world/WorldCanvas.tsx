@@ -9,6 +9,7 @@ import { useWorldStore } from "../state/worldStore";
 import { dimetric, yawForView } from "./engine/cameraPresets";
 import type { InputIntent } from "./engine/inputIntent";
 import { IslandCanvas } from "./engine/IslandCanvas";
+import { PerfReadout } from "./engine/PerfReadout";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import { nextAutoQuality, type QualityTier } from "./engine/quality";
 import { islandExploreFar } from "./environment/timeOfDay";
@@ -137,6 +138,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
     };
   }, []);
+  const stats = useMemo(() => !lab && new URLSearchParams(location.search).has("stats"), [lab]);
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
   const reportInput = useCallback((intent: InputIntent) => inputReadout.current?.(intent), []);
 
@@ -174,6 +176,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
                   {(!development || !lab) && (
                     <AutoQuality active={preference === "auto" && live && status === "ready"} />
                   )}
+                  {stats && <PerfReadout quality={quality} />}
                   {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
                   {status === "loading" && <FirstFrame />}
                 </>

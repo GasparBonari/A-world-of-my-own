@@ -30,7 +30,9 @@ Open [localhost:3010](http://localhost:3010). Copy `.env.example` to
 | `npm run assets -- <name>` | Refresh the atlas and build and validate one model, for example `bench`. |
 | `npm run gen` | Refresh the atlas and build and validate every model before development and builds. |
 | `npm run shot -- <path> [out.png] [--size 1280x720]` | Capture a PNG from the running development server. |
-| `npm run build` | Build and export the static site to `out/`. |
+| `npm run build` | Build and export the static site to `out/`, then check the byte budgets. |
+| `npm run budgets` | Check the world scripts, content page JS and asset sizes in `out/` against the budgets. |
+| `npm run preview` | Serve `out/` on your network, for testing the production build on a phone (`/?stats` shows frame stats). |
 | `npm run check` | Run lint, type checking, tests, and the static build. |
 
 ### Screenshots

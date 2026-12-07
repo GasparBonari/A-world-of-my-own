@@ -1,7 +1,6 @@
 import { useLoader } from "@react-three/fiber";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { GlbLoader } from "./glb";
 
 export function useWorldModels(urls: string[]) {
-  return useLoader(GLTFLoader, urls, (loader) => loader.setMeshoptDecoder(MeshoptDecoder));
+  return useLoader(GlbLoader, urls);
 }

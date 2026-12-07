@@ -100,6 +100,8 @@ scripts/
   screenshot.ts                          ✅ Playwright screenshot of a dev URL
   compact-shader.cjs                      ✅ compact production world shaders while preserving line breaks
   strip-content-js.ts  strip-content-js.test.ts  ✅ postbuild: removes JS from exported content pages (D45)
+  check-budgets.ts  check-budgets.test.ts  ✅ postbuild: fails the build when a byte budget is exceeded
+  preview.ts  preview.test.ts            ✅ serves out/ on the LAN for device checks
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
@@ -160,6 +162,8 @@ src/
       quality.ts  quality.test.ts         ✅ tier settings and Auto thresholds
       input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
       cameraGesture.ts  cameraGesture.test.ts         ✅ two-finger twist and pinch
+      PerfReadout.tsx  PerfReadout.module.css  frameStats.ts  frameStats.test.ts
+                                         ✅ `/?stats` frame rate, worst frame, draws and triangles
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, toon ramp, emissive, fog
       post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
@@ -183,7 +187,8 @@ src/
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
                   River.tsx  riverMesh.ts  riverMesh.test.ts  ✅ grid-aligned river water with flow and plunge attributes
     assets/       loadModel.ts              ✅ assign the shared material to model instances
-                  useWorldModels.ts         ✅ load meshopt GLBs through the Three.js loader
+                  useWorldModels.ts         ✅ load model GLBs through `glb.ts`
+                  glb.ts  glb.test.ts       ✅ small GLB reader for our generated models, tested against GLTFLoader (D71)
                   mergeModelGeometry.ts     ✅ decode and merge static GLB geometry in model space
                   nodeNames.ts  nodeNames.test.ts  ✅ parse special model node names
                   modelColliders.ts  modelColliders.test.ts  ✅ read positioned collider nodes
@@ -810,7 +815,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
         ▼
       dedup → weld → quantize → meshopt  (UV values preserved)
         ▼
-      decode + validate the final GLB
+      decode + validate the final GLB, then read it with world/assets/glb.ts
         ▼
       public/assets/gen/models/<name>.glb
 ```
@@ -832,11 +837,16 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   carry no mesh; joints are limited to the character category. Bounds use the
   transformed visual geometry in the default scene, with a 0.001-unit tolerance
   for dimensions and ground origin (`min.y = 0`, except `category: "decal"`).
-- The loader must configure the meshopt decoder. Quantisation adjusts mesh
+- The world reads GLBs with its own reader (`world/assets/glb.ts`, D71), not
+  three's GLTFLoader. It supports exactly what this pipeline writes: one
+  scene, nodes with TRS and extras, one triangle primitive per mesh,
+  quantised attributes and meshopt buffers without filters. `gen` runs it on
+  every model, so a pipeline change it can't read fails there. Quantisation adjusts mesh
   transforms to decode positions, so a mesh node with children puts the
   geometry in a named leaf, preserving the authored child transforms.
-- **Node names → runtime meaning** (`world/assets/nodeNames.ts`, pure). three's
-  GLTFLoader strips `.`, `:` and `/` from names, so use `prefix_name`.
+- **Node names → runtime meaning** (`world/assets/nodeNames.ts`, pure). The
+  GLB reader keeps names verbatim, and validation requires unique snake_case
+  names, so use `prefix_name`.
   A trailing 3-digit suffix (`001` or `_001`) is ignored when interpreting a
   special name. Helpers add suffixes to repeated collider or cutaway names.
 
@@ -1000,6 +1010,15 @@ paused and kept in memory, so the player returns to the same spot.
 | Triangles in view | ≤ 200k, same worst case (explore relies on fog distance and distance culling of scatter) |
 | Frame rate | 60 fps on a mid-range laptop iGPU (medium). ≥ 30 fps on a mid-range phone (low). |
 | Hero visible | before any world JS executes |
+
+The byte budgets (world scripts, content page JS, assets) are checked after
+every export by `scripts/check-budgets.ts` (`npm run budgets`, run by
+`postbuild`), so `npm run build` and `check` fail when one is exceeded. The
+world scripts are every chunk of the `WorldCanvas` dynamic import, found
+through `.next/server/app/page/react-loadable-manifest.json`. Draw calls,
+triangles and frame rate need a browser: read them from the lab's overlay in
+development, or from `/?stats` on the production export (`npm run preview`,
+which prints a LAN address to open on a phone).
 
 Scaffold baseline (0.2, Next.js 16.5.0): the modern-browser scripts on `/`
 total about 137 KB gzipped.
@@ -1373,6 +1392,21 @@ gzip level 9, 2 bytes under the budget after trimming two unreachable error
 messages and test-only lift output. The next world change needs compaction
 or a budget decision.
 
+World script headroom (7.11): source maps attributed the 257,207-byte world
+chunk (gzip level 9, each module compressed alone) to three.js core (143 KB),
+React Three Fiber (50 KB), GLTFLoader (12.8 KB), the meshopt decoder (7.2 KB)
+and world code (about 50 KB, of which shaders are 9.5 KB). Turbopack already
+removes unused exports. Minifying whole chunks instead of modules
+(`turbopackMinifyBeforeChunking: false`) saved only 1 KB, and a webpack
+build was 316 KB, so neither was adopted. Replacing GLTFLoader with the
+GLB reader (D71) also let three's animation, skinning and texture-loader
+classes drop out: the deferred world scripts went from 259,998 to 244,328
+bytes. The `?stats` readout adds about 500 bytes, for 244,830 bytes and
+15,170 bytes of headroom. A lazy `import()` inside world code made Turbopack
+split three.js into a shared chunk and added 3.8 KB, so measure before adding
+one. Phase 8's games must load as their own dynamic import. The four Medium
+island overviews still measure 58 draws and 190,021 triangles.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1409,6 +1443,9 @@ clear the menu after the Life and Travel links were added.
   for up to 15 seconds after navigation, then captures the current viewport.
   Visual steps attach a screenshot comparison to their summary.
 - `npm run gen` validates every model and the atlas. A failing model fails `dev`, `build` and `check`.
+- `npm run build` checks the byte budgets (above). `npm run preview` serves the
+  export on the LAN, and `/?stats` adds a frame readout (fps, worst frame,
+  draws, triangles, tier, camera, buffer size) for checks on real devices.
 
 ## Decisions
 
@@ -1416,6 +1453,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D71 | **Read model GLBs with our own reader, not three's GLTFLoader** (7.11). `world/assets/glb.ts` supports what `build-assets` writes: one scene of nodes with TRS and extras, one triangle primitive per mesh, KHR_mesh_quantization and EXT_meshopt_compression without filters. It throws on anything else. `gen` runs it on every model, and a test compares its output with GLTFLoader's for every generated model (tree, names, transforms, extras, attributes, index and bounds). Root nodes keep their authored names, where GLTFLoader renamed them `<name>_1`. Supersedes D43's use of the Three.js loader. The dev lab still uses drei's `useGLTF`. | The world scripts were 2 bytes under their 260 KB budget before Phase 8. GLTFLoader is a general loader of 12.8 KB gzipped, and it kept three's animation, skinning and texture-loader classes in the bundle. The reader is about 2 KB and freed 15.7 KB without raising the budget. Every model comes from our own pipeline, so the narrow format is guaranteed and checked at build time. |
 | D70 | **Explore raises the camera before it turns it, and turns go through the orbit.** When walls or furniture cut the arm short, the camera first tries steeper pitches (45°, 60°, 75°, 85°) at the same heading, eased up quickly and back down slowly. It keeps a shortened arm at that heading while the arm is at least half the minimum. Only when the player is boxed in at every tilt does it turn, and the turn is committed to the orbit once it has settled. | Movement follows the camera's real heading. The old escape placed the camera at a turned angle for one frame without changing the orbit, so in the cabin it flipped by 45–180° between frames and turned the held direction under the player, which moved them into a different escape. Raising the camera keeps the movement axes. The room's camera bounds also leave out the merged exterior props, whose box reached 2.5 m into the room's front-right corner and the doorway, and the arm eases back out at a third of the outdoor rate indoors. |
 | D69 | **The ski lift line is computed from the terrain and merged into the outdoor draw.** `skiLift.ts` lays out the stations on the `liftBase` and new `liftTop` flats, raises each pylon until the chairs clear the ground, sags every span by 8% of its length and spaces chairs by arc length. The manifest generates one pylon per computed height from the same layout. Cables are a 1 m piece placed and scaled per segment. Stations, pylons, chairs and cables join the outdoor merged draw, so the step adds no `SkiLift.tsx` component. The base station's `ix_ski_lift` anchor is reserved and unused until Phase 8. | Hand-set pylon heights put chairs into the concave upper slope, and the line would drift whenever the terrain changes. The island is at 58 of 60 draws, so the static lift must not add draws. Chairs and cables stay separate placed parts so that Phase 10 can animate them. |
 | D68 | **Shape the peak in the height field and detail it with existing batches.** A spire raises the dome to 55 m, and noise-masked terraces cut cliff bands into its upper slopes. Crags are stretched boulder instances. Snow dusting on pines and rocks is a shader swap to a `pine_snow` tile, keyed on each instance's root height, instead of a snow-dusted model variant. The tree batch grid is offset so the peak's stands fill fewer cells. | The island had no draws to spare: a new rock or pine model would add a draw per batch cell. With these choices the overview went from 60 to 58 draws. Terraces on the 2 m grid read best from the low Explore angles. From the steep overview they read mainly through the green ledges, bare risers and crag silhouettes. |

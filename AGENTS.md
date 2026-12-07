@@ -66,7 +66,9 @@ npm run dev              # http://localhost:3010 (runs gen first)
 npm run lint             # ESLint
 npm run typecheck        # tsc --noEmit
 npm test                 # Vitest unit tests
-npm run build            # gen + static export to out/
+npm run build            # gen + static export to out/ + byte budgets
+npm run budgets          # just the byte budgets on out/ (world scripts, content JS, assets)
+npm run preview          # serve out/ on the LAN; /?stats shows fps, draws, triangles
 npm run check            # lint + typecheck + test + build
 npm run gen              # palette atlas + all models → public/assets/gen (git-ignored)
 npm run palette          # just the atlas

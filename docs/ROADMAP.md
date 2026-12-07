@@ -653,6 +653,29 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   - Accept: models pass validation. The cable sags evenly between pylons
     and reads from all four views. Budgets hold.
 
+- [x] **7.11 World script headroom & budget guard**
+  - Files: `src/world/assets/{glb,useWorldModels}.ts` (+ test), `scripts/{check-budgets,preview}.ts`
+    (+ tests), `scripts/build-assets.ts`, `src/world/engine/{PerfReadout.tsx,frameStats.ts}`,
+    `WorldCanvas.tsx`, `package.json`
+  - Do: measure what fills the world scripts and free room for Phase 8 without
+    raising the budget (D71). Check the byte budgets after every export. Make
+    on-device checks of the production build possible: a LAN preview server
+    and a `/?stats` frame readout.
+  - Accept: the world scripts have at least 10 KB of headroom. `npm run build`
+    fails when a byte budget is exceeded. The island renders as before, with
+    the same draws and triangles in the Medium overviews.
+
+- [ ] **7.12 Phone frame rate (owner)**: left over from 6.2, which measured
+  phone emulation only.
+  - Provide: run `npm run build`, then `npm run preview`, and open the printed
+    `http://<lan-ip>:3011/?stats` address on a mid-range phone on the same
+    Wi-Fi. Press **Explore the island**, set Settings → Quality to Low, and note
+    the readout's fps and worst frame for 10 seconds in each of: the beach in
+    diorama, zoomed out in diorama, Explore looking across the island from the
+    beach, and inside the cabin. Repeat on Auto. The budget is ≥ 30 fps on Low.
+    Paste the numbers (with the phone model) into the chat, and an agent
+    records them in ARCHITECTURE.md → Performance budgets.
+
 ---
 
 ## Later phases (outline; split into steps after Phase 7)
@@ -660,7 +683,8 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - **Phase 8 — Game core + snowboarding:** generalise the cabin interactions
   so any location can declare `ix_*` anchors; `games/core` (states, scoring,
   records, overlay); a procedural downhill scene entered via the ski lift;
-  45–90 s runs.
+  45–90 s runs. The games load as their own dynamic import, outside the
+  world scripts' budget (check with `npm run budgets`).
 - **Phase 9 — Surfing:** a wave scene entered from the beach board; reuses
   the core.
 - **Phase 10 — Atmosphere:** time-of-day presets from the local clock + toggle,
@@ -737,3 +761,4 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-06 — 7.10 added the ski lift from the lift trail's end to a shelf below the summit. It has a log base station with a mustard boarding line and a ticket hut, a stone-hutted top station, two metal pylons, two cables sagging 8% of each span, and 11 mustard chairs. The line is computed from the baked terrain: each pylon is raised until the chairs clear the ground, and the generators get the heights through manifest params. Everything joins the outdoor merged draw, so all four Medium overviews stay at 58 draws, at 190,021 triangles. The base station carries the reserved `ix_ski_lift` anchor (D69). Reviewed all four views, the overview, both stations, Low and Explore up the lift trail.
 - 2026-12-06 — Fixed the Explore camera swinging between headings inside the cabin. Blocked arms now rise over furniture at the same heading, and the camera turns only when boxed in, as one smooth orbit turn (D70).
 - 2026-12-06 — Fixed the indoor Explore camera snapping in and out near the door: the merged exterior props' bounds reached into the room, so they no longer count as interior camera obstacles, and the arm eases back out more slowly indoors (D70).
+- 2026-12-07 — 7.11 replaced three's GLTFLoader with a small GLB reader for our own models, tested against GLTFLoader on all 54 models. The deferred world scripts fell from 259,998 to 244,830 bytes, leaving 15,170 bytes for Phase 8. `npm run build` now fails when a byte budget is exceeded. `npm run preview` serves the export on the LAN, and `/?stats` shows fps, worst frame, draws and triangles for the owner's phone check (new owner step 7.12). The Medium overviews still measure 58 draws and 190,021 triangles (D71).

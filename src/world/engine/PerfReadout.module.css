@@ -1,0 +1,18 @@
+/* Bottom centre stays clear of the menu, Settings, camera controls and joystick at every size. */
+.readout {
+  position: fixed;
+  z-index: 20;
+  inset-block-end: 0.5rem;
+  inset-inline: 0;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2rem);
+  margin-inline: auto;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--mw-wood);
+  color: var(--mw-ink);
+  background: var(--mw-paper);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
