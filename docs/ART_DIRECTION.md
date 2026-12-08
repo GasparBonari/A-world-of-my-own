@@ -74,7 +74,10 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
   pink-to-violet gradient with warm clouds.
 - **`cabin-interior.webp`**: the target for the cutaway and furniture
   (5.1–5.2). The desk with computer, lamp and mug sits under the window on
-  the back-left wall, and the bookshelf sits in the corner. Surfboards,
+  the back-left wall, and the bookshelf sits in the corner. A compact
+  keyboard with cream key tops and a rounded mouse sit in front of the
+  monitor, and the mug stands alone at the desk's far end with its handle
+  toward the chair. Surfboards,
   snowboard, the world map, a lantern, the armchair with
   blanket, the wood stove with logs and the backpack on a hook are on the
   back-right wall. A coffee table on a patterned rug sits in the centre, with
@@ -285,9 +288,12 @@ tall stretched crag with a few low rocks at its foot, each in its own
 turquoise shallows ringed with foam. Keep glints sparse and let them fade in deep water and at
 grazing angles. Water motion is slow and uses two-texel blocks at game scale.
 
-At the beach trail, two planted boards with teal and terracotta bands sit
-beside a low blue chair. Palms and dark rocks frame the arrival. Rope fencing,
-flower patches and terracotta planters mark the cabin approach on the plateau.
+At the beach trail, a longer, round-nosed surfboard with a teal band and
+a pointed shortboard with a squash tail and terracotta band sit beside a
+low blue chair. The cabin rack uses the same surfboard shapes, alongside
+a snowboard with a narrower waist, raised rounded tips and two bindings.
+Palms and dark rocks frame the arrival. Rope fencing, flower patches and
+terracotta planters mark the cabin approach on the plateau.
 
 At the end of the forest trail, the campsite gathers around a stone-ringed
 fire on a trodden dirt clearing. A sage-and-cream campervan carries a

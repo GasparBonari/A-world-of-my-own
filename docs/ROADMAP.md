@@ -894,6 +894,22 @@ Rules for every step in this phase:
   - Accept: the barrel reads from both cameras, the porch and doorway stay
     walkable, and the model and render budgets hold.
 
+- [x] **7b.17 Board silhouettes**
+  - Shape a shortboard with a pointed nose and squash tail, a longer
+    surfboard with fuller rounded ends, and a snowboard with raised round
+    tips and a narrower waist. Use the surfboard shapes on the cabin rack
+    and at the beach.
+  - Accept: the shapes read at game scale in both cameras. The boards have
+    closed decks and rails, and the model and render budgets hold.
+
+- [x] **7b.18 Workstation details**
+  - Give the mug its own space at the end of the desk. Model a compact
+    keyboard with individual key tops and a rounded mouse with separate
+    buttons and a scroll wheel.
+  - Accept: the props sit on the desktop with clear gaps and read at game
+    scale. The models fit their existing budgets and the computer still
+    opens Projects.
+
 ---
 
 ## Later phases (outline; split into steps after Phase 7b)
@@ -999,3 +1015,5 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.14 separated all 15 wildlife ranges. Four crabs cover different stretches of beach, three rabbits use separate clearings, two deer graze along different parts of the river, and two goats use separate parts of the mountain. Four dolphins use individual offshore circuits. Reviewed the wide views and the wildlife in Explore. Low still shows six animals and reaches 60 draws in the overview without multi-draw.
 - 2026-12-08 — 7b.15 moved the lift-side goat to a north-face ledge and spread flurries across the snow mantle. The terrain-based snowfall thins toward the patchy snow line and shares the existing ambient draw. Reviewed the mountain in all four wide views and checked the ledge, snowy slopes and snow line in Explore. Low reaches 60 draws and 186,987 triangles in the overview without multi-draw.
 - 2026-12-08 — 7b.16 replaced the two leaning porch surfboards with a lidded oak rain barrel with iron hoops and a brass tap. Reviewed the barrel from all four sides and walked through the cabin doorway in both directions. The barrel joins the cabin's merged draw. Medium overviews measure 72 draws and 452,631 triangles.
+- 2026-12-08 — 7b.17 reshaped the cabin and beach surfboards into a pointed shortboard with a squash tail and a longer board with fuller, rounded ends. The cabin snowboard has a narrower waist and raised rounded tips. Reviewed the two models from four sides and in both world cameras. Medium overviews measure 72 draws and 452,967 triangles.
+- 2026-12-08 — 7b.18 gave the desk a compact keyboard with individual key tops on a sloped case and a rounded mouse with a button split and scroll wheel. The mug moved to the desk's far end, clear of the lamp and keyboard, with its handle toward the chair. Reviewed the desk in the lab and in all four interior views. The computer is 300 triangles (the `small` limit), and Medium overviews measure 72 draws and 453,075 triangles.

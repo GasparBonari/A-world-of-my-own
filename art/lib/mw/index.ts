@@ -2,3 +2,4 @@ export { model, group, interact, colliderBox, colliderCircle, cutaway, zone, fx,
 export type { Params, ModelNode } from "./nodes";
 export { box, cylinder, cone, strut, sphere, prism, extrude, mesh, paint, tile, smooth, array, jitter, merge, rng } from "./geometry";
 export { importGltf, remapToPalette } from "./importGltf";
+export { uprightBoard } from "./board";

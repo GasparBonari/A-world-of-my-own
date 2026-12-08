@@ -71,6 +71,7 @@ art/                                     ✅ asset SOURCES (not served)
   palette/palette.json                   ✅ ramps → hex (single source of colour)
   palette/tiles/*.tile.txt | *.png       ✅ 16×16 detail tiles (planks, shingles…)
   lib/mw/                                ✅ model helper library (geometry, paint, smooth shading, nodes, GLB document)
+    board.ts                            ✅ shared surfboard and snowboard profiles, decks and rails
   models/*.ts                            ✅ one generator per model (or model family)
     character.ts                         ✅ segmented exploration character
     grass_tuft.ts                        ✅ closed, folded grass blades
@@ -1623,6 +1624,18 @@ pixel edges. The largest differences are visible in the wide view.
 - The diorama frames the island against open water. The pink-violet sky
   and clouds are visible in Explore, where distant landforms soften into
   peach haze.
+
+Workstation details (7b.18), same viewport. The computer grows from 192
+to 300 triangles, the `small` limit, inside the cabin's merged draw. The
+four Medium overviews measure 72 draws and 453,075 triangles.
+
+Board silhouettes (7b.17), same laptop and viewport. The cabin rack uses
+444 triangles and the beach gear uses 328, each under the 1,500-triangle
+prop budget. The four overviews measure 72 draws on Medium and High
+and 55 on Low, or 86 and 60 without multi-draw. Medium draws 452,967
+triangles, High 471,397, and Low 187,503. Medium Explore across the
+island from the beach measures 48 draws and 199,255 triangles. The
+deferred world scripts total 259,295 gzipped bytes.
 
 Porch barrel (7b.16), same laptop and viewport. The 252-triangle barrel
 replaces 72 triangles of leaning boards in the cabin's merged draw.

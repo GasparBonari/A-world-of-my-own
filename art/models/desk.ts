@@ -15,9 +15,10 @@ export function build() {
   }
   box(root, "back_rail", { at: [-0.14, 0.62, -0.35], size: [2.16, 0.2, 0.18], color: "wood_2" });
 
-  const mug = cylinder(root, "mug", { at: [-0.94, 0.95, 0.29], radius: 0.105, height: 0.21, sides: 8, color: "paper_3" });
+  // The mug sits clear of the lamp base behind it and the keyboard to its right, handle toward the chair.
+  const mug = cylinder(root, "mug", { at: [-1.15, 0.95, 0.23], radius: 0.105, height: 0.21, sides: 8, color: "paper_3" });
   paint(mug, "wood_0", ({ normal }) => normal[1] > 0.5);
-  box(root, "mug_handle", { at: [-0.824, 1.01, 0.29], size: [0.125, 0.126, 0.09], color: "paper_2" });
+  box(root, "mug_handle", { at: [-1.15, 1.01, 0.346], size: [0.09, 0.126, 0.125], color: "paper_2" });
 
   merge(root, "desk_joinery", root.children);
   colliderBox(root, { at: [0, 0, 0], size: [2.7, 0.96] });
