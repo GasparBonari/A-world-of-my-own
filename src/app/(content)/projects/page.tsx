@@ -5,7 +5,7 @@ import { pageMetadata } from "../../site";
 
 export const metadata = pageMetadata({
   title: "Projects",
-  description: `Projects by ${profile.name}: pixel-art worlds, 3D sites, games and web apps.`,
+  description: `Projects by ${profile.name}: pixel-art worlds, 3D sites and web apps.`,
   path: "/projects",
 });
 

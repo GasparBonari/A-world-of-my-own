@@ -1,7 +1,8 @@
 import { todo, type Image, type Project } from "./types";
 
 // Order and links follow the previous portfolio. Descriptions come from the
-// project READMEs where one exists.
+// project READMEs where one exists. Summaries without a README are drafted from
+// the live site and the old portfolio label. TODO(owner): check those drafts.
 
 const screenshot = (file: string, alt: string, width = 720, height = 400): Image => ({
   src: `/content/projects/${file}`,
@@ -43,7 +44,7 @@ export const projects: Project[] = [
   {
     slug: "skygrid",
     title: "SkyGrid",
-    summary: todo("summary (old portfolio label: Retro Pixel)"),
+    summary: "A retro pixel-style site for a drone inspection service, from site brief to report.",
     ...unknownDetails(),
     description: [todo("description")],
     tech: [todo("tech used")],
@@ -55,13 +56,13 @@ export const projects: Project[] = [
         960,
       ),
     ],
-    // TODO(owner): repo, if public
+    repo: "https://github.com/GasparBonari/skygrid",
     live: "https://skygridops.vercel.app/",
   },
   {
     slug: "vertexa",
     title: "Vertexa Labs",
-    summary: todo("summary (old portfolio label: 3D Parallax)"),
+    summary: "A 3D parallax landing page with a glassy bubble floating over a shifting gradient.",
     ...unknownDetails(),
     description: [todo("description")],
     // From the 3D_parallax repo, if that is this project.
@@ -80,7 +81,7 @@ export const projects: Project[] = [
   {
     slug: "exoastroverse",
     title: "ExoAstroverse",
-    summary: todo("summary (old portfolio label: 3D Solar System)"),
+    summary: "An interactive 3D solar system with time and camera controls and planet info cards.",
     ...unknownDetails(),
     description: [todo("description")],
     // From the space_three repo, if that is this project.
@@ -97,7 +98,7 @@ export const projects: Project[] = [
   {
     slug: "swiftcart",
     title: "SwiftCart",
-    summary: todo("summary (old portfolio label: E-commerce)"),
+    summary: "A colourful e-commerce storefront with product search and a shopping cart.",
     ...unknownDetails(),
     description: [todo("description")],
     tech: [todo("tech used")],
@@ -109,81 +110,6 @@ export const projects: Project[] = [
     ],
     repo: "https://github.com/GasparBonari/e-swiftcart",
     live: "https://e-swiftcart.netlify.app/",
-  },
-  {
-    slug: "dentist",
-    title: "Dentist Website",
-    summary: "A portfolio website for a client, Dr. Rodrigo Cecilia, a dentist.",
-    ...unknownDetails(),
-    role: "Freelance (client project)",
-    description: [
-      "Shows the dentist’s expertise and certifications, his services, before-and-after patient showcases, and a contact section for booking appointments.",
-      "The client agreed to make the site open source.",
-    ],
-    tech: ["HTML", "CSS", "JavaScript"],
-    images: [
-      screenshot(
-        "dentist.png",
-        "Spanish-language dental clinic homepage with a smiling woman, the headline “Tu nueva sonrisa” and three service cards.",
-      ),
-    ],
-    repo: "https://github.com/GasparBonari/Dentist",
-    live: "https://rodrigocecilia.netlify.app/",
-  },
-  {
-    slug: "sofias-stellar",
-    title: "Sofia’s Stellar",
-    summary: "A 3D space survival game built with Three.js.",
-    ...unknownDetails(),
-    description: [
-      "Sofia dreams of becoming an astronaut, and her ambition has pulled her into a dream world.",
-      "The player helps her survive a cosmic adventure among stars, asteroids, the sun and a black hole, collecting resources against a time limit until she wakes up.",
-    ],
-    tech: ["Three.js", "JavaScript", "Vite"],
-    images: [
-      screenshot(
-        "sofias-stellar.jpg",
-        "A girl floating in space among asteroids next to a burning sun, with a score counter and an oxygen bar.",
-      ),
-    ],
-    repo: "https://github.com/GasparBonari/Sofia-s-Stellar",
-    live: "https://sofiastellargame.netlify.app/",
-  },
-  {
-    slug: "hyades",
-    title: "Hyades Bank",
-    summary: "A template bank: a marketing website and a demo online-banking app.",
-    ...unknownDetails(),
-    description: [
-      "The website is a responsive bank landing site.",
-      "The app shows account balances and transaction history, transfers money between accounts and requests loans based on the current balance. Test accounts let visitors log in, and no data is saved.",
-    ],
-    tech: ["HTML", "CSS", "JavaScript"],
-    images: [
-      screenshot(
-        "hyades.png",
-        "Bank landing page with the headline “When banking meets honestly”, photos of a laptop, coin stacks and a plant, and a cookie banner.",
-      ),
-    ],
-    // TODO(owner): confirm which repo to link; the website is GasparBonari/Hyades
-    repo: "https://github.com/GasparBonari/Hyades-Online-Bank",
-    live: "https://hyadesbank.netlify.app/",
-  },
-  {
-    slug: "revelio",
-    title: "Revelio",
-    summary: todo("summary (old portfolio label: Guessing Game)"),
-    ...unknownDetails(),
-    description: [todo("description")],
-    tech: [todo("tech used")],
-    images: [
-      screenshot(
-        "revelio.png",
-        "Pixel-style word game over a forest background with “Guess the word”, a level badge, lives, score and high score.",
-      ),
-    ],
-    repo: "https://github.com/GasparBonari/Revelio",
-    live: "https://reveliogame.netlify.app/",
   },
 ];
 

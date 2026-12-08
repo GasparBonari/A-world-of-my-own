@@ -1,14 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { filled, shown, type Project } from "../../content/types";
-import { SectionHeader, Tags } from "./parts";
+import { shown, type Project } from "../../content/types";
+import { SectionHeader } from "./parts";
 import styles from "./sections.module.css";
 
 export function ProjectsSection({ projects }: { projects: Project[] }) {
   return (
     <article className={styles.section}>
       <SectionHeader title="Projects">
-        <p className={styles.lead}>Pixel-art worlds, 3D sites, games and web apps.</p>
+        <p className={styles.lead}>Pixel-art worlds, 3D sites and web apps.</p>
       </SectionHeader>
       <ul className={styles.projectGrid}>
         {projects.map((project) => {
@@ -33,7 +33,6 @@ export function ProjectsSection({ projects }: { projects: Project[] }) {
                   </Link>
                 </h2>
                 {shown(project.summary) && <p className={styles.summary}>{project.summary}</p>}
-                <Tags items={filled(project.tech).slice(0, 4)} label="Tech" />
               </div>
             </li>
           );

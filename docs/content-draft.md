@@ -66,7 +66,7 @@ bootcamp at Ironhack [check]: confirm the institution, title and dates.
 
 ## Projects
 
-Order as on the site (001 → 009). For every project, `period`, `role`,
+Order as on the site (001 → 005). For every project, `period`, `role`,
 `responsibilities` and `challenges` are `TODO(owner)`: neither the site nor the
 repos say them. Screenshots are copied to `public/content/projects/`.
 
@@ -81,14 +81,17 @@ repos say them. Screenshots are copied to `public/content/projects/`.
 
 ### 2. SkyGrid: Retro Pixel
 - **slug**: `skygrid`
-- **summary / description**: `TODO(owner)` (site title only: "SkyGrid")
-- **tech**: `TODO(owner)` (no public repo found)
+- **summary** [site, check]: A retro pixel-style site for a drone inspection service, from site brief to report.
+- **description**: `TODO(owner)`
+- **tech**: `TODO(owner)`
 - **live**: <https://skygridops.vercel.app/> [site]
+- **repo**: <https://github.com/GasparBonari/skygrid> (owner)
 - **image**: `skygrid.png` 1825×960
 
 ### 3. Vertexa Labs: 3D Parallax
 - **slug**: `vertexa`
-- **summary / description**: `TODO(owner)`
+- **summary** [site, check]: A 3D parallax landing page with a glassy bubble floating over a shifting gradient.
+- **description**: `TODO(owner)`
 - **tech** [repo, check]: React 19, TypeScript, Three.js, React Three Fiber, drei, Rapier, Vite
 - **live**: <https://vertexalabs.vercel.app/> [site]
 - **repo** [check]: <https://github.com/GasparBonari/3D_parallax> probably this one, but its homepage field points to `nexora-sepia.vercel.app`
@@ -96,7 +99,8 @@ repos say them. Screenshots are copied to `public/content/projects/`.
 
 ### 4. ExoAstroverse: 3D Solar System
 - **slug**: `exoastroverse`
-- **summary / description**: `TODO(owner)`
+- **summary** [site, check]: An interactive 3D solar system with time and camera controls and planet info cards.
+- **description**: `TODO(owner)`
 - **tech** [repo, check]: React 18, Three.js, React Three Fiber, drei, GSAP, Vite
 - **live**: <https://exoastroverse.vercel.app/> [site]
 - **repo** [check]: <https://github.com/GasparBonari/space_three> probably this one (homepage field: `space-three-peach.vercel.app`)
@@ -104,47 +108,12 @@ repos say them. Screenshots are copied to `public/content/projects/`.
 
 ### 5. SwiftCart: E-commerce
 - **slug**: `swiftcart`
-- **summary / description**: `TODO(owner)` (README is empty)
+- **summary** [site, check]: A colourful e-commerce storefront with product search and a shopping cart.
+- **description**: `TODO(owner)` (README is empty)
 - **tech**: `TODO(owner)` (repo language: JavaScript)
 - **live**: <https://e-swiftcart.netlify.app/> [site]
 - **repo**: <https://github.com/GasparBonari/e-swiftcart>
 - **image**: `swiftcart.png` 720×400
-
-### 6. Dentist: Website
-- **slug**: `dentist`
-- **summary** [repo]: Portfolio website for a client, Dr. Rodrigo Cecilia, a dentist.
-- **description** [repo]: Shows the dentist's expertise, certifications and services, before-and-after patient showcases, and a contact section for booking appointments. The client agreed to make the site open source.
-- **role** [repo, check]: freelance/client work
-- **tech** [repo]: HTML, CSS, JavaScript (Colorlib template base [check])
-- **live**: <https://rodrigocecilia.netlify.app/> [site]
-- **repo**: <https://github.com/GasparBonari/Dentist>
-- **image**: `dentist.png` 720×400
-
-### 7. Sofia's Stellar: 3D Game
-- **slug**: `sofias-stellar`
-- **summary** [repo]: A 3D space survival game built with Three.js.
-- **description** [repo]: Sofia dreams of becoming an astronaut, and her ambition has pulled her into a dream world. The player helps her survive a cosmic adventure among stars, asteroids, the sun and a black hole, collecting resources against a time limit until she wakes up.
-- **tech** [repo]: Three.js, JavaScript, Vite
-- **live**: <https://sofiastellargame.netlify.app/> [site]
-- **repo**: <https://github.com/GasparBonari/Sofia-s-Stellar>
-- **image**: `sofias-stellar.jpg` 720×400
-
-### 8. Hyades: Bank
-- **slug**: `hyades`
-- **summary** [repo]: A template bank: a marketing website plus a demo online-banking app (no data is saved).
-- **description** [repo]: The website is a responsive bank landing site. The app has account balances and transaction history, transfers between accounts, and loan requests based on the current balance, with test accounts to log in.
-- **tech** [repo]: HTML, CSS, JavaScript
-- **live**: <https://hyadesbank.netlify.app/> [site]
-- **repo**: <https://github.com/GasparBonari/Hyades-Online-Bank> and <https://github.com/GasparBonari/Hyades> [check] which to link
-- **image**: `hyades.png` 720×400
-
-### 9. Revelio: Guessing Game
-- **slug**: `revelio`
-- **summary / description**: `TODO(owner)` (README is empty)
-- **tech**: `TODO(owner)` (repo language: JavaScript)
-- **live**: <https://reveliogame.netlify.app/> [site]
-- **repo**: <https://github.com/GasparBonari/Revelio>
-- **image**: `revelio.png` 720×400
 
 ---
 
