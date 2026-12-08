@@ -871,6 +871,15 @@ Rules for every step in this phase:
     the remaining differences from the reference are listed.
   - Results in [ARCHITECTURE → Performance budgets](ARCHITECTURE.md#performance-budgets).
 
+- [x] **7b.14 Wildlife ranges**
+  - Give each animal its own habitat range. Spread crabs along the beach,
+    rabbits among clearings, deer along separate river stretches and goats
+    across the mountain. Spread dolphins across separate offshore circuits
+    on the south and east coasts.
+  - Accept: animals stay separated while resting, wandering and fleeing.
+    Dolphin circuits keep clear of the shore and seabed. The existing
+    population sizes and rendering budgets hold.
+
 ---
 
 ## Later phases (outline; split into steps after Phase 7b)
@@ -973,3 +982,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.11 added the shared fauna batch and four placeholder beach crabs, two on Low. They idle, wander, scuttle away from the player, and return home when clear. Three pose geometries swap at 10 fps and hold with reduced motion. Reviewed the beach in both cameras and the four overviews. Medium overviews measure 72 draws and 447,925 triangles. World scripts are 258,471 bytes gzipped (D78).
 - 2026-12-08 — 7b.12 added the five wildlife species with three poses each. Crabs scuttle into the surf, rabbits hop through the meadow, deer gallop into cover, goats leap between crag ledges, and dolphins breach off the south and east coasts. Reviewed all five species in both cameras and checked the four wide views. Low keeps one animal per population and reaches 60 draws in the overview without WebGL multi-draw. Medium overviews measure 72 draws and 451,425 triangles (D79).
 - 2026-12-08 — 7b.13 reviewed all three tiers across the four wide diorama views and five Explore viewpoints. Low peaks at 60 draws and 185,961 triangles in the wide diorama without multi-draw, so its current scatter density fits. Recorded the measurements, the earlier 7.12 phone reading and the remaining differences from the island reference.
+- 2026-12-08 — 7b.14 separated all 15 wildlife ranges. Four crabs cover different stretches of beach, three rabbits use separate clearings, two deer graze along different parts of the river, and two goats use separate parts of the mountain. Four dolphins use individual offshore circuits. Reviewed the wide views and the wildlife in Explore. Low still shows six animals and reaches 60 draws in the overview without multi-draw.

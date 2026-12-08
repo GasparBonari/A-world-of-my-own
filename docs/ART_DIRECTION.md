@@ -485,10 +485,10 @@ Reduced motion holds the current pose and position.
 | Animal | Silhouette and palette | Motion |
 |---|---|---|
 | Crab | Low `roof_2` shell with a `roof_3` cap, broad split claws and dark `roof_1` legs | Sideways scuttle from dry sand to the wash |
-| Rabbit | Rounded `wood_3` back, `paper_2` belly, pale tail and long ears | Grazes low, then bounds with tucked feet |
-| Deer | Warm `wood_2` coat, pale throat, dark hooves and forked antlers | Lowers its head on the bank, then raises it for a gallop into cover |
-| Mountain goat | Broad pale `paper_3` shoulders and beard, dark `rock_0` horns and hooves | Short leaps between the rock ledges beside the upper lift station |
-| Dolphin | `cloth_2` back, `metal_2` flanks, pale belly, swept dorsal fin and forked tail | Rises nose-up from the sea and pitches into the dive |
+| Rabbit | Rounded `wood_3` back, `paper_2` belly, pale tail and long ears | Grazes in separate clearings, then bounds with tucked feet |
+| Deer | Warm `wood_2` coat, pale throat, dark hooves and forked antlers | Grazes along separate river stretches and gallops into cover |
+| Mountain goat | Broad pale `paper_3` shoulders and beard, dark `rock_0` horns and hooves | Short leaps on ledges near the upper lift station and on the far shoulder |
+| Dolphin | `cloth_2` back, `metal_2` flanks, pale belly, swept dorsal fin and forked tail | Rises nose-up on separate offshore circuits and pitches into the dive |
 
 Claws, feet, ears and fins are exaggerated for the 16 texel grid. On the
 wide island view, the animals read as small accents in their habitats.

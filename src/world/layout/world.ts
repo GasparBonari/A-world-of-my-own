@@ -71,57 +71,65 @@ export const beach = {
   yaw: 0.3,
 } as const;
 
-type FaunaSpecies = { poses: readonly [string, ...string[]]; motion: FaunaMotion };
-
-const dolphins: FaunaSpecies = {
-  poses: ["dolphin", "dolphin_stroke_up", "dolphin_stroke_down"],
-  motion: { speed: 4.1, arc: { height: 2.25, pitch: 0.5, frames: 14 } },
-};
-
 export const faunaPopulations: readonly {
-  species: FaunaSpecies;
-  zone: FaunaZone;
-  count: number;
+  poses: readonly [string, ...string[]];
+  motion: FaunaMotion;
+  /** One range per animal, with the Low tier's ranges first. */
+  zones: readonly FaunaZone[];
+  lowCount?: number;
 }[] = [
   {
-    species: {
-      poses: ["crab", "crab_scuttle_left", "crab_scuttle_right"],
-      motion: { speed: 0.8, flee: { radius: 3.5, speed: 3.4 }, yawOffset: Math.PI / 2 },
-    },
-    zone: { center: [16, 113], radius: 7,
-      stops: [[12.2, 110.8], [14.5, 109.5], [16, 111.7], [14.5, 113.8]], refuge: [13.5, 118.3] },
-    count: 4,
+    poses: ["crab", "crab_scuttle_left", "crab_scuttle_right"],
+    motion: { speed: 0.8, flee: { radius: 3.5, speed: 3.4 }, yawOffset: Math.PI / 2 },
+    zones: [
+      { center: [15, 113.5], radius: 6, stops: [[14.5, 109.5], [16, 111.7], [14.5, 113.8]], refuge: [13.5, 118.3] },
+      { center: [-55, 103.5], radius: 5, stops: [[-56, 101], [-55, 102.2], [-53.5, 103]], refuge: [-55, 106.3] },
+      { center: [-18, 120.5], radius: 5.5, stops: [[-20, 118.2], [-17, 119], [-16, 120]], refuge: [-18, 124.3] },
+      { center: [41, 90.5], radius: 5.5, stops: [[39.5, 88.5], [42.5, 90], [40.5, 92]], refuge: [42, 95] },
+    ],
   },
   {
-    species: {
-      poses: ["rabbit", "rabbit_bound", "rabbit_tuck"],
-      motion: { speed: 1.1, flee: { radius: 3.8, speed: 4.2 }, arc: { height: 0.36, pitch: 0.17, frames: 5 } },
-    },
-    zone: { center: [-11.8, 68.2], radius: 4,
-      stops: [[-12.6, 66.8], [-14.3, 69], [-11.3, 70.5], [-8.75, 67]] },
-    count: 3,
+    poses: ["rabbit", "rabbit_bound", "rabbit_tuck"],
+    motion: { speed: 1.1, flee: { radius: 3.8, speed: 4.2 }, arc: { height: 0.36, pitch: 0.17, frames: 5 } },
+    zones: [
+      { center: [-11.8, 68.2], radius: 4, stops: [[-12.6, 66.8], [-14.3, 69], [-11.3, 70.5], [-8.75, 67]] },
+      { center: [81, 49], radius: 5, stops: [[78.5, 48], [81.5, 51], [83.5, 46.5]] },
+      { center: [-97, 35], radius: 5, stops: [[-98, 32], [-95, 34.5], [-99.5, 36.5]] },
+    ],
   },
   {
-    species: {
-      poses: ["deer", "deer_gallop_extend", "deer_gallop_gather"],
-      motion: { speed: 1.45, flee: { radius: 6, speed: 5.8 }, arc: { height: 0.24, pitch: 0.07, frames: 4 } },
-    },
-    zone: { center: [-34, 52], radius: 8.5,
-      stops: [[-29, 49], [-31, 51.6], [-34, 52.3], [-33.7, 48.8]], refuge: [-41, 55.8] },
-    count: 2,
+    poses: ["deer", "deer_gallop_extend", "deer_gallop_gather"],
+    motion: { speed: 1.45, flee: { radius: 6, speed: 5.8 }, arc: { height: 0.24, pitch: 0.07, frames: 4 } },
+    zones: [
+      { center: [-34, 52], radius: 8.5,
+        stops: [[-29, 49], [-31, 51.6], [-34, 52.3], [-33.7, 48.8]], refuge: [-41, 55.8] },
+      { center: [-13, 2], radius: 5.5, stops: [[-16, 0], [-15.5, 4], [-14, -1]], refuge: [-9.5, -0.5] },
+    ],
   },
   {
-    species: {
-      poses: ["mountain_goat", "mountain_goat_leap", "mountain_goat_land"],
-      motion: { speed: 3, flee: { radius: 4.2, speed: 4.1 }, arc: { height: 0.78, pitch: 0.15, frames: 13 } },
-    },
-    zone: { center: [-64, -39.5], radius: 3.2, stops: [[-65, -41], [-63, -38]], refuge: [-65, -41] },
-    count: 2,
+    poses: ["mountain_goat", "mountain_goat_leap", "mountain_goat_land"],
+    motion: { speed: 3, flee: { radius: 4.2, speed: 4.1 }, arc: { height: 0.78, pitch: 0.15, frames: 13 } },
+    zones: [
+      { center: [-65, -41], radius: 3.2, stops: [[-64, -42.5], [-66, -41]], refuge: [-66, -42.5] },
+      { center: [-25, -56], radius: 4, stops: [[-27.5, -56], [-24.5, -55.5], [-22.5, -56.5]], refuge: [-24, -57.5] },
+    ],
   },
-  { species: dolphins, zone: { center: [9.5, 128], radius: 5.2, height: -0.94,
-    stops: [[5.7, 125.3], [11.5, 124.5], [13.2, 130.3], [7.3, 131.4]] }, count: 2 },
-  { species: dolphins, zone: { center: [145, 18], radius: 4.4, height: -0.94,
-    stops: [[142, 15], [148, 15], [148, 21], [142, 21]] }, count: 2 },
+  {
+    poses: ["dolphin", "dolphin_stroke_up", "dolphin_stroke_down"],
+    motion: { speed: 4.1, arc: { height: 2.25, pitch: 0.5, frames: 14 } },
+    // Keep an offshore circuit on each coast on Low.
+    lowCount: 2,
+    zones: [
+      { center: [12, 151], radius: 8, height: -0.94,
+        stops: [[6, 149], [14, 146], [18, 153], [9, 156]] },
+      { center: [153, 49], radius: 8, height: -0.94,
+        stops: [[148, 45], [156, 43], [159, 50], [152, 55]] },
+      { center: [-48, 151], radius: 8, height: -0.94,
+        stops: [[-54, 148], [-46, 145], [-42, 151], [-50, 157]] },
+      { center: [150, -52], radius: 8, height: -0.94,
+        stops: [[145, -56], [153, -59], [156, -52], [149, -47]] },
+    ],
+  },
 ];
 
 export const bridge = {

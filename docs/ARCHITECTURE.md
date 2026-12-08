@@ -1047,10 +1047,11 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 
 ## Fauna (`world/fauna`)
 
-`layout/world.ts` declares `{ species, zone, count }` for each population.
-The species gives an idle GLB followed by its moving poses and supplies
-speed, optional flee radius and speed, a heading offset and an optional arc.
-Zones are discs over the rendered terrain or a fixed height for swimmers.
+`layout/world.ts` declares the poses, motion and zones for each species.
+Each animal has its own zone, a disc over the rendered terrain or at a fixed
+height for swimmers. The zones are separated so animals can rest, wander
+and flee without clustering. The motion supplies speed, optional flee
+radius and speed, a heading offset and an optional arc.
 `stops` places resting points on navigable ground, ledges or an offshore
 circuit. `refuge` gives a startled animal a spot to run to if the route
 leads away from the player (D79). `behaviour.ts` advances seeded animals on
@@ -1061,8 +1062,8 @@ their circuits without an alert radius.
 `Fauna.tsx` combines the pose geometries in one `BatchedMesh` that uses the
 shared WorldMaterial (D78). It sets instance matrices and selects the
 geometry for each pose on the frame clock. Reduced motion freezes that
-clock. Low renders one animal in each population, including one dolphin on
-each coast.
+clock. Low renders the first zone for each land species and the first two
+dolphin zones, one circuit on each coast.
 
 ## Player (`world/player`)
 
@@ -1618,6 +1619,13 @@ pixel edges. The largest differences are visible in the wide view.
   and clouds are visible in Explore, where distant landforms soften into
   peach haze.
 
+Wildlife ranges (7b.14), same laptop and viewport. The four overviews all
+measure 72 draws on Medium and High, or 86 without multi-draw. Medium
+draws 451,425 triangles and High 469,855. Low draws 185,961 triangles in
+55 draws, or 60 without multi-draw. Medium Explore across the island from
+the beach measures 48 draws and 197,593 triangles. World scripts are
+259,202 bytes gzipped, leaving 798 bytes under the cap.
+
 Wildlife (7b.12), same laptop and viewport: the four Medium overviews
 measure 72 draws and 451,425 triangles. High measures 72 draws and
 469,855 triangles, and Low measures 55 draws and 185,961 triangles. Medium
@@ -1744,7 +1752,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
-| D79 | **Wildlife uses authored resting points and refuges.** Crabs retreat into the surf, deer gallop toward the grove at the edge of the river clearing, goats leap between two stops on the crag, and dolphins follow south and east coast circuits at a fixed depth with a breach arc. Low keeps one animal per population. | The resting points keep the wildlife clear of props and place their distinctive poses where visitors can see them. Refuges give the flee reaction a natural destination, and one animal per population keeps Low within 60 draws on the WebGL fallback. |
+| D79 | **Wildlife uses authored resting points and refuges, with a separate range per animal.** Crabs retreat into the surf, deer gallop toward groves by the river, goats leap between mountain ledges, and dolphins follow separate south and east offshore circuits at a fixed depth with a breach arc. | The resting points keep the wildlife clear of props and make it visible while exploring. Separate ranges keep animals apart even when fleeing. Low keeps six animals to fit within 60 draws on the WebGL fallback. |
 | D78 | **Fauna shares a `BatchedMesh` with one geometry per pose.** Land animals follow the rendered terrain and use 10 fps transforms and geometry swaps. The batch culls per animal, receives shadows and contributes no shadow draw. On WebGL without `WEBGL_multi_draw`, Three submits each visible animal separately. | Independent pose geometry lets each species change silhouette without rigging. The fallback stays within the tier budgets for the beach preview. The system uses 5,780 bytes of the remaining world script headroom, with 1,529 bytes left under the 260 KB cap. |
 | D77 | **Trail structures are declared on the trails and generated from the terrain.** A trail lists its flights (`steps`) and sets `fenceDrop`, and `signposts` name the trails they point along. The headland steps became the headland trail's flight, so `headlandSteps.ts` and `headland_steps` became `trailSteps.ts` and `trail_steps`. One fence model per fenced trail holds all its runs. | Hard rule 6: a new flight, fence or signpost is data. Deriving treads, fence runs and board angles from the same baked field and trail data keeps the generator and the runtime in step, as for the lift (D69). Fence runs depend on the terrain, but the scene loads its model files before the bake, so it needs a name that the data alone gives. |
 | D76 | **Trail-side flowers are a scatter model, not outdoor merged props.** `meadow_flowers` joins `scatterModels`, and `pathEdges.ts` places it with the tufts and pebbles. | The phase rule puts static props in the outdoor merged draw, but flowers are vegetation: in the scatter batches they sway with the wind and thin by rank on Low like the tufts. 7b.9's meadow flower patches reuse the same batch, so the one draw is paid once. |

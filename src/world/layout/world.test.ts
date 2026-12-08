@@ -17,8 +17,20 @@ const field = bakeHeightField(islandDef);
 const sampleGround = islandGround(field);
 
 describe("fauna habitats", () => {
+  const zones = faunaPopulations.flatMap(({ zones }) => zones);
+
+  it("keeps all 15 animals in separate ranges, with six on Low", () => {
+    expect(zones).toHaveLength(15);
+    expect(faunaPopulations.reduce((sum, { lowCount = 1 }) => sum + lowCount, 0)).toBe(6);
+    for (const [index, { center: [x, z], radius }] of zones.entries()) {
+      for (const { center: [otherX, otherZ], radius: otherRadius } of zones.slice(index + 1)) {
+        expect(Math.hypot(x - otherX, z - otherZ) - radius - otherRadius).toBeGreaterThan(8);
+      }
+    }
+  });
+
   it("keeps resting points and refuges inside their zones", () => {
-    for (const { zone: { center: [cx, cz], radius, stops, refuge } } of faunaPopulations) {
+    for (const { center: [cx, cz], radius, stops, refuge } of zones) {
       for (const [x, z] of [...(stops ?? []), ...(refuge ? [refuge] : [])]) {
         expect(Math.hypot(x - cx, z - cz)).toBeLessThan(radius);
       }
@@ -26,20 +38,35 @@ describe("fauna habitats", () => {
   });
 
   it("lets the crabs escape from dry sand into the surf", () => {
-    const { zone: { stops, refuge } } = faunaPopulations.find(({ species }) => species.poses[0] === "crab")!;
-    for (const point of stops!) expect(field.surfaceHeightAt(...point)).toBeGreaterThan(0);
-    const depth = field.surfaceHeightAt(...refuge!);
-    expect(depth).toBeLessThan(0);
-    expect(depth).toBeGreaterThan(-0.5);
+    const crabs = faunaPopulations.find(({ poses }) => poses[0] === "crab")!;
+    for (const { stops, refuge } of crabs.zones) {
+      if (!stops || !refuge) throw new Error("A crab range needs dry stops and a refuge in the surf.");
+      for (const point of stops) expect(field.surfaceHeightAt(...point)).toBeGreaterThan(0);
+      const depth = field.surfaceHeightAt(...refuge);
+      expect(depth).toBeLessThan(0);
+      expect(depth).toBeGreaterThan(-0.5);
+    }
   });
 
-  it("keeps dolphins above the seabed throughout each swimming circuit", () => {
-    for (const { zone: { stops, height } } of faunaPopulations.filter(({ species }) => species.poses[0] === "dolphin")) {
+  it("keeps dolphin circuits offshore and above the seabed", () => {
+    const dryGround = field.samples.reduce<[number, number][]>((points, height, index) => {
+      if (height > 0) points.push([
+        field.min + (index % field.size) * field.spacing,
+        field.min + Math.floor(index / field.size) * field.spacing,
+      ]);
+      return points;
+    }, []);
+    const dolphins = faunaPopulations.find(({ poses }) => poses[0] === "dolphin")!;
+    for (const { stops, height } of dolphins.zones) {
       if (!stops || height === undefined) throw new Error("A dolphin circuit needs stops and a swim height.");
       for (const [index, [x, z]] of stops.entries()) {
         const [nx, nz] = stops[(index + 1) % stops.length];
         for (let t = 0; t <= 1; t += 0.125) {
-          expect(field.surfaceHeightAt(x + (nx - x) * t, z + (nz - z) * t)).toBeLessThan(height);
+          const sampleX = x + (nx - x) * t;
+          const sampleZ = z + (nz - z) * t;
+          expect(field.surfaceHeightAt(sampleX, sampleZ)).toBeLessThan(height);
+          const nearLand = dryGround.some(([landX, landZ]) => (landX - sampleX) ** 2 + (landZ - sampleZ) ** 2 < 22 ** 2);
+          expect(nearLand, `dolphin circuit at ${sampleX}, ${sampleZ}`).toBe(false);
         }
       }
     }
