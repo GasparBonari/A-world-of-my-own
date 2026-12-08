@@ -17,6 +17,8 @@ export const scatterModels = {
   grass_tuft: { footprint: 0.6, support: 0.13, wind: 2.4, shadows: false },
   // Planted only along river banks (riverBanks.ts).
   reed_clump: { footprint: 0.75, support: 0.18, wind: 1.8, shadows: false },
+  // Planted only along trail verges (pathEdges.ts) until the meadows get theirs.
+  meadow_flowers: { footprint: 0.55, support: 0.15, wind: 1.6, shadows: false },
   rock: { footprint: 1.55, support: 0.63, wind: 0, shadows: false },
   rock_round: { footprint: 1.15, support: 0.63, wind: 0, shadows: false },
   rock_slab: { footprint: 1.65, support: 0.70, wind: 0, shadows: false },

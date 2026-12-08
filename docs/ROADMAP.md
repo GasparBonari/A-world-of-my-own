@@ -780,9 +780,10 @@ Rules for every step in this phase:
   - Accept: reads from the default view and in Explore at the top station.
     Reduced motion holds the sprites. The ambient batch stays one draw.
 
-- [ ] **7b.7 Path surface**
-  - Files: `terrain/{paths,islandDef}.ts` (+ tests), `materials/worldMaterial.glsl.ts`,
-    `terrain/pathEdges.ts` (+ test, seeded like `riverBanks.ts`)
+- [x] **7b.7 Path surface**
+  - Files: `terrain/{paths,Terrain}.ts(x)` (+ test), `materials/worldMaterial{,.glsl}.ts`,
+    `art/palette/tiles/{path_dirt_rim,path_sand_rim}.tile.txt`, `terrain/scatter.ts` (+ test),
+    `terrain/pathEdges.ts` (+ test, seeded like `riverBanks.ts`), `IslandScene.tsx`
   - Do: ragged trail edges from world-space noise on the clip distance, a
     worn centre with a darker rim, and grass tufts, pebbles and flowers
     seeded along each trail's sides from its data.
@@ -960,3 +961,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.4 replaced the mountain's bare rock: from 12 m up only steep risers stay cliff, broken slopes are a new lighter `scree` tile strewn with loose rocks, gentle ground turns to a new `alpine_grass` tile 12 m below the snow line, and bare rock is a thin fringe under the snow. Scatter adds squat dwarf pines, boulders and tufts, with snow drifts against boulders just under the line. Small rocks keep only their flat tops dusted with snow. Added `top-station`, `downhill` and `uphill` lab views. Reviewed all four overviews, the lift trail, the summit path and the top station in Explore. Medium overviews measure 59 draws and 228,947 triangles.
 - 2026-12-08 — 7b.5 laid a snow mantle over the top third: the snow line drops from 35 to 30 m, snow fills the gullies and ledges while ridge crests (from a new per-vertex ridge measure) and steep faces stay rock as ribs, and the top of the horn is a white cap. A world-space 2 × 2 dither forms the edge and fades to a plain edge below pixel size, and snow patches lie on flat shelves below the line. The snow ramp turns lilac in shade and pink in light. The outdoor props got their own material so roofs above the line, like the top station's, carry snow. Drifts now take the slope across their reach and number 25. Reviewed all four overviews, the summit path, the top station and the lift line. Medium overviews measure 59 draws and 222,297 triangles.
 - 2026-12-08 — 7b.6 added two snow sprite kinds to the ambient batch: a plume of eight wisps streaming west-southwest off the summit and sinking down the lee, which reads beside the horn in the default view, and 28 flakes falling and swaying around the top station. Both hold with reduced motion. The ambient batch stays one draw, and Medium overviews still measure 59 draws.
+- 2026-12-08 — 7b.7 roughened the trails: world-space noise wanders each clip edge by ±0.22 m while the walkable width and colliders keep the trail's own width, a darker rim tile (`path_dirt_rim`, `path_sand_rim`) borders the worn centre, and the outer 0.2 m frays into the grass in 2 × 2-texel blocks. Seeded grass tufts, pebbles and flower clumps line each trail's sides from its data, clear of rivers, the beach, snow and the sites. The flowers join scatter as a new model (D76). Reviewed the bridge, campsite, cabin and overview in the diorama, and the beach, forest and lift trails in Explore. Medium overviews measure 60 draws and 231,585 triangles.

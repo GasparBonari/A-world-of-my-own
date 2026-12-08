@@ -1,4 +1,4 @@
-import type { HeightField } from "./heightField";
+import { valueNoise, type HeightField } from "./heightField";
 import type { IslandPath } from "./islandDef";
 
 type PathSample = { x: number; z: number; distance: number };
@@ -6,6 +6,8 @@ type PathSample = { x: number; z: number; distance: number };
 // Keep the path in front of the surface at grazing angles without drawing a raised edge.
 export const pathLift = 0.012;
 const subdivisions = 4;
+/** Trail edges wander this far either side of the walkable width, over a few metres, so they don't read as ribbons. */
+export const pathRag = { amplitude: 0.22, wavelength: 2.6 } as const;
 
 export function pathSegments(paths: readonly IslandPath[], padding: number) {
   return paths.flatMap(({ points, width }) => points.slice(1).map(([endX, endZ], index) => {
@@ -31,11 +33,21 @@ export function pathSegments(paths: readonly IslandPath[], padding: number) {
   }));
 }
 
-export function buildPathPositions(field: HeightField, paths: readonly IslandPath[]) {
+/** World-space noise on the clip distance: positive pulls the edge in, negative pushes it out. */
+export function pathRagAt(seed: number, x: number, z: number) {
+  return pathRag.amplitude * valueNoise(seed ^ 0x9a7e, x / pathRag.wavelength, z / pathRag.wavelength);
+}
+
+/**
+ * The trails' mesh: terrain triangles clipped to each trail's ragged width. `insets` gives each vertex's distance
+ * inside the edge, in metres, for the shader's rim and fray.
+ */
+export function buildPathPositions(field: HeightField, paths: readonly IslandPath[], seed: number) {
   const { min, size, spacing } = field;
   const step = spacing / subdivisions;
-  const segments = pathSegments(paths, step * Math.SQRT2);
+  const segments = pathSegments(paths, step * Math.SQRT2 + pathRag.amplitude);
   const positions: number[] = [];
+  const insets: number[] = [];
 
   function writeTriangle(a: PathSample, b: PathSample, c: PathSample) {
     if (a.distance > 0 && b.distance > 0 && c.distance > 0) return;
@@ -48,8 +60,9 @@ export function buildPathPositions(field: HeightField, paths: readonly IslandPat
       }
     }
     for (let index = 2; index < polygon.length; index++) {
-      for (const { x, z } of [polygon[0], polygon[index - 1], polygon[index]]) {
+      for (const { x, z, distance } of [polygon[0], polygon[index - 1], polygon[index]]) {
         positions.push(x, field.surfaceHeightAt(x, z) + pathLift, z);
+        insets.push(-distance);
       }
     }
   }
@@ -68,7 +81,8 @@ export function buildPathPositions(field: HeightField, paths: readonly IslandPat
       const samples = Array.from({ length: side * side }, (_, index): PathSample => {
         const px = x + index % side * step;
         const pz = z + Math.floor(index / side) * step;
-        return { x: px, z: pz, distance: Math.min(...nearby.map((segment) => segment.distanceAt(px, pz))) };
+        const distance = Math.min(...nearby.map((segment) => segment.distanceAt(px, pz)));
+        return { x: px, z: pz, distance: distance + pathRagAt(seed, px, pz) };
       });
       for (let v = 0; v < subdivisions; v++) {
         for (let u = 0; u < subdivisions; u++) {
@@ -81,5 +95,5 @@ export function buildPathPositions(field: HeightField, paths: readonly IslandPat
       }
     }
   }
-  return new Float32Array(positions);
+  return { positions: new Float32Array(positions), insets: new Float32Array(insets) };
 }

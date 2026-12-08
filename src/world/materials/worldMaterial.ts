@@ -32,6 +32,8 @@ const terrainCells = {
   worldAlpine: "tile_alpine_grass",
   worldDirtPath: "tile_path_dirt",
   worldSandPath: "tile_path_sand",
+  worldDirtPathRim: "tile_path_dirt_rim",
+  worldSandPathRim: "tile_path_sand_rim",
 } as const;
 
 const scatterCells = {

@@ -86,6 +86,8 @@ const worldTerrainSampling = /* glsl */ `
   uniform vec2 worldAlpine;
   uniform vec2 worldDirtPath;
   uniform vec2 worldSandPath;
+  uniform vec2 worldDirtPathRim;
+  uniform vec2 worldSandPathRim;
 
   // Limits on the smooth terrain up: sand and lowland, snow cover, cliff, and the mountain's risers.
   const float sandUp = 0.87;
@@ -105,6 +107,9 @@ const worldTerrainSampling = /* glsl */ `
   /** Flat shelves this far below the line hold patches of snow, fewer the lower they lie. */
   const float shelfDepth = 9.0;
   const float shelfUp = 0.93;
+  /** Trails: a darker rim this far in from the edge, and bites of the ground beneath within the fray. */
+  const float pathRim = 0.42;
+  const float pathFray = 0.2;
 
   float terrainHash(vec2 point) {
     vec3 hash = fract(vec3(point.xyx) * 0.1031);
@@ -127,14 +132,23 @@ const worldTerrainSampling = /* glsl */ `
     return (2.0 * abs(bits.x - bits.y) + bits.y + 0.5) / 4.0;
   }
 
-  vec2 terrainCell(vec3 position, float up, float ridge, bool path, float variation, float far) {
+  /** One value per 2 x 2-texel block of ground, for pixel-scale breakup fixed in world space. */
+  float groundBlockHash(vec2 position) {
+    return terrainHash(floor(position * worldCellSize * 0.5));
+  }
+
+  vec2 terrainCell(vec3 position, float up, float ridge, bool path, float inset, float variation, float far) {
     float height = position.y + (variation - 0.5) * 3.0;
     // The same variation that rags the height contours keeps slope edges from tracing even curves.
     up += (variation - 0.5) * 0.06;
     float southness = position.z / max(length(position.xz), 1.0);
     float beach = smoothstep(worldBeachSouthness.x, worldBeachSouthness.y, southness);
     bool sand = beach > 0.55 && position.y < 3.3 + (variation - 0.5) * 1.2 && up > sandUp;
-    if (path) return sand ? worldSandPath : worldDirtPath;
+    if (path) {
+      // The worn centre keeps the trail tile; the rim is a shade darker, with a ragged inner edge.
+      bool rim = inset < pathRim * (0.7 + 0.6 * groundBlockHash(position.xz));
+      return sand ? (rim ? worldSandPathRim : worldSandPath) : (rim ? worldDirtPathRim : worldDirtPath);
+    }
     if (sand) return worldSand;
     // Sampling the noise on a circle around the summit streaks the snow down the gullies without a seam.
     vec2 fromPeak = position.xz - worldPeak.xy;
@@ -232,9 +246,11 @@ export const worldSurfaceFragment = /* glsl */ `
     // Sample at the atlas texel scale so irregular biome edges stay fixed in world space.
     vec2 ground = floor(vWorldSurface.xz * worldCellSize) / worldCellSize;
     float variation = terrainVariation(ground / 9.0);
-    vec2 cell = terrainCell(
-      vWorldSurface, vTerrainUp, vTerrainRidge, vWorldTileUv.x > 0.5, variation, tileFootprint(vWorldSurface.xz)
-    );
+    bool path = vWorldTileUv.x > 0.5;
+    float far = tileFootprint(vWorldSurface.xz);
+    // Trails fray into the ground beneath them in 2 x 2-texel bites, unless the bites would be below a pixel.
+    if (path && vWorldTileUv.y < pathFray * (1.0 - far) * groundBlockHash(vWorldSurface.xz)) discard;
+    vec2 cell = terrainCell(vWorldSurface, vTerrainUp, vTerrainRidge, path, vWorldTileUv.y, variation, far);
     vec2 tileUv = terrainTileUv(vWorldSurface, terrainNormal);
   #else
     vec2 cell = floor(vMapUv + 0.5);

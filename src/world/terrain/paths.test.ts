@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { bakeHeightField } from "./heightField";
 import { islandDef } from "./islandDef";
-import { buildPathPositions, pathLift } from "./paths";
+import { buildPathPositions, pathLift, pathRag, pathRagAt } from "./paths";
 
 const field = bakeHeightField(islandDef);
-const paths = buildPathPositions(field, islandDef.paths);
+const { positions: paths, insets } = buildPathPositions(field, islandDef.paths, islandDef.seed);
 
 function facesAt(x: number, z: number, positions: Float32Array) {
   let count = 0;
@@ -24,12 +24,34 @@ describe("island trails", () => {
     expect(facesAt(25.21, 65.73, paths)).toBe(0);
   });
 
-  it("honours per-path width and rounds the end", () => {
-    const ribbon = buildPathPositions(field, [{ id: "test", width: 3, points: [[0, 0], [10, 0]] }]);
-    expect(facesAt(5.1, 1.39, ribbon)).toBe(1);
-    expect(facesAt(5.1, 1.59, ribbon)).toBe(0);
-    expect(facesAt(10.91, 0.81, ribbon)).toBe(1);
-    expect(facesAt(11.42, 0.84, ribbon)).toBe(0);
+  it("honours per-path width and rounds the end, with an edge that wanders within the rag", () => {
+    const { positions: ribbon } = buildPathPositions(field, [{ id: "test", width: 3, points: [[0, 0], [10, 0]] }], 7);
+    // The 0.5 m clip grid interpolates the noise, so allow a few centimetres beyond its amplitude.
+    const inside = 1.5 - pathRag.amplitude - 0.06;
+    const outside = 1.5 + pathRag.amplitude + 0.06;
+    let wanders = 0;
+    for (let x = 0.3; x < 10; x += 0.37) {
+      expect(facesAt(x, inside, ribbon)).toBe(1);
+      expect(facesAt(x, -inside, ribbon)).toBe(1);
+      expect(facesAt(x, outside, ribbon)).toBe(0);
+      if (facesAt(x, 1.5 + pathRag.amplitude / 2, ribbon) !== facesAt(x + 0.5, 1.5 + pathRag.amplitude / 2, ribbon)) wanders++;
+    }
+    expect(wanders).toBeGreaterThan(2);
+    expect(facesAt(10 + Math.SQRT1_2 * inside, Math.SQRT1_2 * inside, ribbon)).toBe(1);
+    expect(facesAt(10 + Math.SQRT1_2 * outside, Math.SQRT1_2 * outside, ribbon)).toBe(0);
+    expect(Math.abs(pathRagAt(7, 3.3, 1.2))).toBeLessThanOrEqual(pathRag.amplitude);
+  });
+
+  it("gives each vertex its inset from the ragged edge", () => {
+    expect(insets.length * 3).toBe(paths.length);
+    let deepest = 0;
+    for (const inset of insets) {
+      expect(inset).toBeGreaterThanOrEqual(-1e-6);
+      deepest = Math.max(deepest, inset);
+    }
+    const widest = Math.max(...islandDef.paths.map(({ width }) => width));
+    expect(deepest).toBeGreaterThan(widest / 2 - pathRag.amplitude - 0.5);
+    expect(deepest).toBeLessThanOrEqual(widest / 2 + pathRag.amplitude);
   });
 
   it("drapes every triangle on its terrain face, including over slopes", () => {

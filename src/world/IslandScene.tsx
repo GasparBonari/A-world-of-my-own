@@ -31,6 +31,7 @@ import { Player } from "./player/Player";
 import { InstancedProps } from "./props/InstancedProps";
 import { bakeHeightField } from "./terrain/heightField";
 import { islandDef, type TerrainPoint } from "./terrain/islandDef";
+import { plantPathEdges } from "./terrain/pathEdges";
 import { plantRiverBanks } from "./terrain/riverBanks";
 import { buildScatter } from "./terrain/scatter";
 import { placeSeaStackRocks } from "./terrain/seaStacks";
@@ -120,11 +121,15 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
     const landmarkPlants = placeLandmarkPlants(field);
     const bankPlants = plantRiverBanks(islandDef, field);
     const stackRocks = placeSeaStackRocks(islandDef, field);
+    const vergePlants = plantPathEdges(islandDef, field, [
+      ...locations.cabin.colliders, ...locations.outdoorColliders, ...locations.scatterFootprints,
+    ]);
     // Each batch draws a prefix by rank on the lower tiers, so keep one sorted order.
     return [
       ...landmarkPlants,
       ...bankPlants,
       ...stackRocks,
+      ...vergePlants,
       ...buildScatter(islandDef, field, [
         ...locations.cabin.colliders,
         ...locations.outdoorColliders,
@@ -132,6 +137,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
         ...scatterFootprints(landmarkPlants, 1),
         ...scatterFootprints(bankPlants, 1),
         ...scatterFootprints(stackRocks, 1),
+        ...scatterFootprints(vergePlants, 1),
       ]),
     ].sort((a, b) => a.rank - b.rank);
   }, [field, locations]);

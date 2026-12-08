@@ -214,6 +214,7 @@ every surface:
 | `grass`, `grass_shade` | meadow, with darker patches |
 | `sand` | beaches |
 | `path_sand`, `path_dirt` | trails, with packed sand a shade darker than the open beach |
+| `path_sand_rim`, `path_dirt_rim` | each trail's worn rim, a step darker than its centre; the dirt rim has `grass_2` blades over `grass_1` creeping in |
 | `forest_floor` | muted green ground beneath the forest |
 | `alpine_grass` | dark alpine turf above the forest: `grass_1` with `grass_2` tufts, `olive_3` dry blades and the odd pebble |
 | `cliff`, `cliff_lit` | terrain cliffs: stepped ledges, dark seam over a lit lip |

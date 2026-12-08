@@ -51,7 +51,7 @@ export function Terrain({ atlas, field, definition, preset }: {
   const up = useMemo(() => smoothTerrainUp(field), [field]);
   const terrain = useMemo(() => createTerrainGeometry(field, up.vertices, terrainRidges(field).vertices), [field, up]);
   const paths = useMemo(() => {
-    const positions = buildPathPositions(field, definition.paths);
+    const { positions, insets } = buildPathPositions(field, definition.paths, definition.seed);
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(positions, 3));
     const pathUp = new Float32Array(positions.length / 3);
@@ -61,10 +61,12 @@ export function Terrain({ atlas, field, definition, preset }: {
     geometry.setAttribute("terrainUp", new BufferAttribute(pathUp, 1));
     // Trails take their own tiles before the snow rules, so their ridge stays flat.
     geometry.setAttribute("terrainRidge", new BufferAttribute(new Float32Array(pathUp.length), 1));
-    // Both meshes share WorldMaterial. The UV marker selects the trail's surface tiles.
-    geometry.setAttribute("uv", new BufferAttribute(new Float32Array(positions.length / 3 * 2).fill(1), 2));
+    // Both meshes share WorldMaterial. A UV x of 1 marks the trail; y carries each vertex's inset from the edge.
+    const uv = new Float32Array(positions.length / 3 * 2);
+    for (let index = 0; index < insets.length; index++) uv.set([1, insets[index]], index * 2);
+    geometry.setAttribute("uv", new BufferAttribute(uv, 2));
     return geometry;
-  }, [field, definition.paths, up]);
+  }, [field, definition.paths, definition.seed, up]);
   const material = useMemo(() => createWorldMaterial(atlas, {
     swatch: preset.sky.bands[0],
     heights: [0, 34],

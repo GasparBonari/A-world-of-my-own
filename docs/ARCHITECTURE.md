@@ -183,6 +183,7 @@ src/
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
                   river.ts  river.test.ts  ✅ river course queries, stations, waterfalls and bed carving
                   riverBanks.ts  riverBanks.test.ts  ✅ seeded reeds, ferns and boulders from each river's data
+                  pathEdges.ts  pathEdges.test.ts  ✅ seeded tufts, pebbles and flowers along each trail's sides
                   seaStacks.ts  seaStacks.test.ts  ✅ crags and rocks on the seeded sea stack shoals
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
@@ -770,6 +771,13 @@ The effect runs in both camera modes and on all tiers.
   −0.15 m, under the lowest ocean swell. Paths share the terrain material in a
   separate draw. Their rounded strips are clipped together on a 0.5 m
   subdivision of the terrain triangles and lifted 0.012 m above the face.
+  World-space noise (`pathRag`, ±0.22 m over about 2.6 m) wanders the clip
+  distance, so the edges are ragged while the walkable width and colliders
+  keep the trail's own width. Each path vertex carries its inset from the
+  edge in `uv.y`: the shader paints a darker rim tile (`path_dirt_rim`,
+  `path_sand_rim`) within about 0.42 m of the edge, ragged per 2 × 2-texel
+  block, and discards blocks in the outer 0.2 m so the edge frays into the
+  grass. The fray fades out with the tile footprint at distance (7b.7).
 - **Scatter** (`scatter.ts`, pure + seeded): jittered cells and local noise
   put palms along the south beach, broadleaf trees in the lower hills, pines
   on the upper slopes up to 2 m above the snow line (a second offset grid
@@ -826,6 +834,13 @@ The effect runs in both camera modes and on all tiers.
   the trails stay bare. The placements join the scatter batches, so only the
   reed model adds a draw, and boulders keep rank 0 so their colliders match
   on every tier.
+- **Trail verges** (`pathEdges.ts`, pure + seeded): stations every 1.5 m
+  along each side of every trail plant grass tufts leaning over the ragged
+  edge, small `rock_round` pebbles whose colliders sit just off the walkable
+  width, and `meadow_flowers` a step further out. Snow, steep ground, the
+  beach sand, the river banks (with the bridge ends), other trails and the
+  sites' colliders stay bare. The placements join the scatter batches, so
+  only the flowers add a draw (D76). Pebbles keep rank 0.
 - **River water** (`riverMesh.ts`, `River.tsx`): grid vertices raised to the
   river surface, triangulated on the terrain's own diagonal. A triangle is
   kept when a corner inside the bank tops is under water, so every outer
@@ -1470,6 +1485,12 @@ full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
 
+Path surface (7b.7), same setup: all four Medium overviews measure 60 draws
+and 231,585 triangles, Low wide 52 draws and 172,221 triangles, and Medium
+Explore across the island 42 draws and 153,521 triangles. The verge adds
+136 tufts, 27 pebbles and 26 flower clumps. The flowers are one new scatter
+draw, and the ragged path mesh adds a few hundred triangles.
+
 Snow effects (7b.6), same setup: all four Medium overviews measure 59 draws
 and 222,369 triangles, Low wide 51 draws and 166,901 triangles, and Medium
 Explore across the island 41 draws and 146,121 triangles. The 36 snow
@@ -1556,6 +1577,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D76 | **Trail-side flowers are a scatter model, not outdoor merged props.** `meadow_flowers` joins `scatterModels`, and `pathEdges.ts` places it with the tufts and pebbles. | The phase rule puts static props in the outdoor merged draw, but flowers are vegetation: in the scatter batches they sway with the wind and thin by rank on Low like the tufts. 7b.9's meadow flower patches reuse the same batch, so the one draw is paid once. |
 | D75 | **The outdoor merged props get their own WorldMaterial.** It differs only in `dustLine`, which snows shingle faces above the snow line. The player and the other models keep the shared material. | Dusting keyed on world height would also snow the player's head on the summit. A second material costs one shader program and no draw, since the outdoor props are already their own draw. |
 | D74 | **7b.0 choices, made by the agent at the owner's request.** The peak carries a snow mantle over its top third (snow line near 30 m). Wildlife is crabs, rabbits, deer, mountain goats and dolphins, one zone each, animated by per-instance transforms and stepped pose frames swapped at the 10 fps sprite rate. No pets at the cabin. Medium draws the full scatter. | The mantle matches `island-overview`. Each species has its own zone and a silhouette and colour that read at game scale, and dolphins give the sea life in Explore. Stepped frames match the pixel sprites and need no skinning, keeping the fauna code small. A pet would claim a fact about the owner (Hard rule 4). The D72 stress test shows Medium can afford High's density. |
 | D73 | **Polish the island before the games (Phase 7b).** The peak, snow, coast, paths and vegetation density get a pass against `island-overview`, and wildlife arrives before Phase 8. Each change stays data in `islandDef`, the terrain shader, scatter layers and `layout/world.ts`. Sprite life joins the shared ambient draw, static props join the outdoor merged draw, and 3D animals share one fauna batch with pure, tested behaviour. | SPEC §3: polish before breadth. A review of the four overviews and Explore found the peak small and mostly bare rock, the snow a thin flat cone, a wide brown rim along the coast, uniform path ribbons, evenly spaced lone trees, and no life away from the cabin. |
