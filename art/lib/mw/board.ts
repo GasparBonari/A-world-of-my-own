@@ -22,26 +22,103 @@ const outlines = {
   ],
 } as const;
 
+/**
+ * Deck artwork: the colour of the one-texel cell centred at `x` metres from the
+ * stringer and `y` metres from the tail, or undefined to show the bare deck.
+ */
+export type BoardArt = (cell: { x: number; y: number }) => Swatch | undefined;
+
+const texel = 1 / 16;
+// Art floats just above the deck and keeps clear of the rails.
+const artLift = 0.006;
+const artInset = 0.02;
+
+type Outline = readonly (readonly [number, number])[];
+type ArtQuad = { x0: number; x1: number; y0: number; y1: number; swatch: Swatch };
+
+function interpolate(outline: Outline, level: number, value: (index: number) => number) {
+  const next = Math.max(1, outline.findIndex(([at]) => at >= level));
+  const [from, to] = [outline[next - 1][0], outline[next][0]];
+  const t = to > from ? Math.min(1, Math.max(0, (level - from) / (to - from))) : 0;
+  return value(next - 1) + (value(next) - value(next - 1)) * t;
+}
+
+/** Samples the art on a texel grid, merging equal cells into rows and then columns within each deck section. */
+function artQuads(outline: Outline, length: number, art: BoardArt) {
+  const breaks = [
+    ...Array.from({ length: Math.ceil(length / texel) }, (_, index) => index * texel),
+    ...outline.map(([level]) => level * length),
+    length,
+  ].sort((a, b) => a - b).filter((y, index, all) => index === 0 || y - all[index - 1] > 1e-4);
+
+  const quads: ArtQuad[] = [];
+  let open = new Map<string, ArtQuad>();
+  let openSection = -1;
+  for (let row = 0; row < breaks.length - 1; row++) {
+    const [y0, y1] = [breaks[row], breaks[row + 1]];
+    const section = outline.findIndex(([level]) => level * length > (y0 + y1) / 2) - 1;
+    const halfWidth = (y: number) => interpolate(outline, y / length, (index) => outline[index][1]);
+    const width = Math.min(halfWidth(y0), halfWidth(y1)) - artInset;
+    if (section !== openSection) open = new Map();
+    openSection = section;
+    if (width <= 0) {
+      open = new Map();
+      continue;
+    }
+
+    const runs: { x0: number; x1: number; swatch: Swatch | undefined }[] = [];
+    const columns = Math.ceil(width / texel);
+    for (let column = -columns; column < columns; column++) {
+      const x0 = Math.max(-width, column * texel);
+      const x1 = Math.min(width, (column + 1) * texel);
+      if (x1 <= x0) continue;
+      const swatch = art({ x: (column + 0.5) * texel, y: (y0 + y1) / 2 });
+      const last = runs.at(-1);
+      if (last && last.swatch === swatch && Math.abs(last.x1 - x0) < 1e-6) last.x1 = x1;
+      else runs.push({ x0, x1, swatch });
+    }
+
+    const next = new Map<string, ArtQuad>();
+    for (const { x0, x1, swatch } of runs) {
+      if (!swatch) continue;
+      const key = `${x0.toFixed(4)}|${x1.toFixed(4)}|${swatch}`;
+      const quad = open.get(key);
+      if (quad) quad.y1 = y1;
+      next.set(key, quad ?? { x0, x1, y0, y1, swatch });
+      if (!quad) quads.push(next.get(key) as ArtQuad);
+    }
+    open = next;
+  }
+  return quads;
+}
+
 /** A closed board displayed upright, with its deck facing +Z. */
 export function uprightBoard(parent: ModelNode, name: string, {
-  style, length, accent, at, lean = 0,
+  style, length, band, art, artSides = "front", at, lean = 0,
 }: {
   style: keyof typeof outlines;
   length: number;
-  accent: Swatch;
+  /** Colour of a band across the widest part of the deck. */
+  band?: Swatch;
+  art?: BoardArt;
+  /** Paint the art on the front deck only (wall boards) or on both decks (free-standing boards). */
+  artSides?: "front" | "both";
   at?: Vec3;
   lean?: number;
 }) {
   const outline = outlines[style];
   const snowboard = style === "snowboard";
   const thickness = snowboard ? 0.084 : 0.12;
-  const positions = [thickness / 2, -thickness / 2].flatMap((side) =>
+  const centreZ = (level: number) => {
+    const rocker = snowboard
+      ? 0.9 * Math.max(0, Math.abs(2 * level - 1) - 0.62) ** 2
+      : 0.16 * level ** 5 + 0.045 * (1 - level) ** 3;
+    return lean * level * length + rocker;
+  };
+  const positions: Vec3[] = [thickness / 2, -thickness / 2].flatMap((side) =>
     outline.flatMap(([level, width]): Vec3[] => {
       const y = level * length;
-      const rocker = snowboard
-        ? 0.9 * Math.max(0, Math.abs(2 * level - 1) - 0.62) ** 2
-        : 0.16 * level ** 5 + 0.045 * (1 - level) ** 3;
-      const z = side + lean * y + rocker;
+      const z = side + centreZ(level);
       return [[-width, y, z], [width, y, z]];
     }));
 
@@ -54,7 +131,7 @@ export function uprightBoard(parent: ModelNode, name: string, {
     const b = a + 1;
     const c = a + 2;
     const d = a + 3;
-    const acrossBand = outline[section][0] >= 0.37 && outline[section + 1][0] <= 0.55;
+    const acrossBand = band !== undefined && outline[section][0] >= 0.37 && outline[section + 1][0] <= 0.55;
     (acrossBand ? bandFaces : deckFaces).push(
       [a, b, d], [a, d, c], [a + back, d + back, b + back], [a + back, c + back, d + back],
     );
@@ -63,11 +140,33 @@ export function uprightBoard(parent: ModelNode, name: string, {
   railFaces.push([0, back, 1], [1, back, back + 1],
     [back - 2, back - 1, 2 * back - 2], [back - 1, 2 * back - 1, 2 * back - 2]);
 
+  // The deck is flat between outline levels, so the art follows it by the same piecewise-linear height.
+  const deckZ = (y: number) => interpolate(outline, y / length, (index) => centreZ(outline[index][0]));
+  const artFaces: Vec3[] = [];
+  const artSwatches: Swatch[] = [];
+  for (const { x0, x1, y0, y1, swatch } of art ? artQuads(outline, length, art) : []) {
+    for (const side of artSides === "both" ? [1, -1] : [1]) {
+      const offset = side * (thickness / 2 + artLift);
+      const base = positions.length;
+      positions.push(
+        [x0, y0, deckZ(y0) + offset], [x1, y0, deckZ(y0) + offset],
+        [x0, y1, deckZ(y1) + offset], [x1, y1, deckZ(y1) + offset],
+      );
+      artFaces.push(...(side > 0
+        ? [[base, base + 1, base + 3], [base, base + 3, base + 2]] as Vec3[]
+        : [[base, base + 3, base + 1], [base, base + 2, base + 3]] as Vec3[]));
+      artSwatches.push(swatch, swatch);
+    }
+  }
+
   const board = mesh(parent, name, {
-    at, positions, faces: [...deckFaces, ...bandFaces, ...railFaces], color: snowboard ? "water_1" : "paper_3",
+    at, positions, faces: [...deckFaces, ...bandFaces, ...railFaces, ...artFaces],
+    color: snowboard ? "water_1" : "paper_3",
   });
   const railStart = deckFaces.length + bandFaces.length;
-  for (const face of board.faces.slice(deckFaces.length, railStart)) face.finish = { swatch: accent };
-  for (const face of board.faces.slice(railStart)) face.finish = { swatch: snowboard ? "metal_1" : "paper_2" };
+  const artStart = railStart + railFaces.length;
+  for (const face of board.faces.slice(deckFaces.length, railStart)) face.finish = { swatch: band ?? "paper_3" };
+  for (const face of board.faces.slice(railStart, artStart)) face.finish = { swatch: snowboard ? "metal_1" : "paper_2" };
+  for (const [index, face] of board.faces.slice(artStart).entries()) face.finish = { swatch: artSwatches[index] };
   return board;
 }

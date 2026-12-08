@@ -71,7 +71,7 @@ art/                                     ✅ asset SOURCES (not served)
   palette/palette.json                   ✅ ramps → hex (single source of colour)
   palette/tiles/*.tile.txt | *.png       ✅ 16×16 detail tiles (planks, shingles…)
   lib/mw/                                ✅ model helper library (geometry, paint, smooth shading, nodes, GLB document)
-    board.ts                            ✅ shared surfboard and snowboard profiles, decks and rails
+    board.ts                            ✅ shared surfboard and snowboard profiles, decks, rails and texel-grid deck art
   models/*.ts                            ✅ one generator per model (or model family)
     character.ts                         ✅ segmented exploration character
     grass_tuft.ts                        ✅ closed, folded grass blades
@@ -1624,6 +1624,11 @@ pixel edges. The largest differences are visible in the wide view.
 - The diorama frames the island against open water. The pink-violet sky
   and clouds are visible in Explore, where distant landforms soften into
   peach haze.
+
+Board artwork (7b.19), same viewport. Deck art adds merged one-texel
+cells just above the deck. The cabin rack grows from 444 to 608 triangles
+and the beach gear from 328 to 440, both inside the boards' existing
+draws. The four Medium overviews measure 72 draws and 453,351 triangles.
 
 Workstation details (7b.18), same viewport. The computer grows from 192
 to 300 triangles, the `small` limit, inside the cabin's merged draw. The

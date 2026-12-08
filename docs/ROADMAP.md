@@ -910,6 +910,13 @@ Rules for every step in this phase:
     scale. The models fit their existing budgets and the computer still
     opens Projects.
 
+- [x] **7b.19 Board artwork** (owner request)
+  - Give the beach shortboard two straight pinlines from tail to nose, and
+    keep the longer beach board as it is. Give the cabin's boards drawn
+    designs that differ from the beach boards.
+  - Accept: the designs use palette colours, read at game scale in the
+    cabin and at the beach, and the model and render budgets hold.
+
 ---
 
 ## Later phases (outline; split into steps after Phase 7b)
@@ -1017,3 +1024,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.16 replaced the two leaning porch surfboards with a lidded oak rain barrel with iron hoops and a brass tap. Reviewed the barrel from all four sides and walked through the cabin doorway in both directions. The barrel joins the cabin's merged draw. Medium overviews measure 72 draws and 452,631 triangles.
 - 2026-12-08 — 7b.17 reshaped the cabin and beach surfboards into a pointed shortboard with a squash tail and a longer board with fuller, rounded ends. The cabin snowboard has a narrower waist and raised rounded tips. Reviewed the two models from four sides and in both world cameras. Medium overviews measure 72 draws and 452,967 triangles.
 - 2026-12-08 — 7b.18 gave the desk a compact keyboard with individual key tops on a sloped case and a rounded mouse with a button split and scroll wheel. The mug moved to the desk's far end, clear of the lamp and keyboard, with its handle toward the chair. Reviewed the desk in the lab and in all four interior views. The computer is 300 triangles (the `small` limit), and Medium overviews measure 72 draws and 453,075 triangles.
+- 2026-12-08 — 7b.19 added texel-grid deck art to the shared board helper. The beach shortboard now has two terracotta pinlines on both faces instead of its band. The cabin's long board shows a framed sunset, its shortboard hot-rod flames, and the snowboard a snow-capped peak under two stars. Reviewed the rack in two interior views and the beach in all four. Medium overviews measure 72 draws and 453,351 triangles.

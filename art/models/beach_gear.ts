@@ -1,13 +1,16 @@
-import { box, colliderBox, group, merge, mesh, model, uprightBoard } from "../lib/mw";
+import { box, colliderBox, group, merge, mesh, model, uprightBoard, type BoardArt } from "../lib/mw";
+
+// Two one-texel pinlines either side of the stringer, running the board's length.
+const doubleStripe: BoardArt = ({ x }) => Math.abs(x) > 1 / 16 && Math.abs(x) < 2 / 16 ? "roof_2" : undefined;
 
 export function build() {
   const root = model("beach_gear");
-  for (const { style, at, rotY, length, accent, lean } of [
-    { style: "midlength", at: [-1.22, 0, 0.3], rotY: -19, length: 2.28, accent: "water_2", lean: -0.13 },
-    { style: "shortboard", at: [-0.38, 0, 0.15], rotY: 15, length: 1.83, accent: "roof_2", lean: 0.13 },
+  for (const { style, at, rotY, length, band, art, lean } of [
+    { style: "midlength", at: [-1.22, 0, 0.3], rotY: -19, length: 2.28, band: "water_2", lean: -0.13 },
+    { style: "shortboard", at: [-0.38, 0, 0.15], rotY: 15, length: 1.83, art: doubleStripe, lean: 0.13 },
   ] as const) {
     const mount = group(root, `${style}_mount`, { at, rotY });
-    uprightBoard(mount, style, { style, length, accent, lean });
+    uprightBoard(mount, style, { style, length, band, art, artSides: "both", lean });
     colliderBox(mount, { at: [0, 0, lean * length / 2], size: [0.64, 0.42] });
   }
 

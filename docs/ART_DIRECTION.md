@@ -289,9 +289,13 @@ turquoise shallows ringed with foam. Keep glints sparse and let them fade in dee
 grazing angles. Water motion is slow and uses two-texel blocks at game scale.
 
 At the beach trail, a longer, round-nosed surfboard with a teal band and
-a pointed shortboard with a squash tail and terracotta band sit beside a
-low blue chair. The cabin rack uses the same surfboard shapes, alongside
-a snowboard with a narrower waist, raised rounded tips and two bindings.
+a pointed shortboard with a squash tail and two terracotta pinlines from
+tail to nose sit beside a low blue chair. The cabin rack uses the same
+surfboard shapes with pixel artwork: a framed sunset on the long board and
+hot-rod flames rising from the shortboard's tail. Beside them hangs a teal
+snowboard with a narrower waist, raised rounded tips, two bindings and a
+snow-capped peak under two stars near its nose. Deck art uses one-texel
+cells in palette colours.
 Palms and dark rocks frame the arrival. Rope fencing, flower patches and
 terracotta planters mark the cabin approach on the plateau.
 
