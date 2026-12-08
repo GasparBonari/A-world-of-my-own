@@ -24,8 +24,8 @@ Claude Code) and humans work **top to bottom, one step at a time**.
 
 Legend: **Files** = main files to create or edit · **Accept** = done when all true.
 
-v1 launch = end of Phase 6. Phase 7 is split into steps. Phases 8–10 are outlined and get split into steps
-when the phase before them is done.
+v1 launch = end of Phase 6. Phases 7 and 7b are split into steps. Phases 8–10 are outlined and get split
+into steps when the phase before them is done.
 
 ---
 
@@ -675,10 +675,193 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
     beach, and inside the cabin. Repeat on Auto. The budget is ≥ 30 fps on Low.
     Paste the numbers (with the phone model) into the chat, and an agent
     records them in ARCHITECTURE.md → Performance budgets.
+  - Partial (2026-12-08): a high-end phone held 60 fps on High in both
+    cameras at 42 draws and 219k triangles. Still needed: a mid-range phone,
+    the zoomed-out view, and Low and Auto.
 
 ---
 
-## Later phases (outline; split into steps after Phase 7)
+## Phase 7b — Island polish & life
+
+Goal: close the gap to `island-overview` and make the island feel alive
+before the games (D73). Measured against the reference, the peak is small
+and mostly bare rock and the snow is a thin flat cone. A wide brown rim runs
+along the coast, the trails are uniform ribbons, trees stand evenly spaced
+and alone, and nothing lives away from the cabin.
+
+Rules for every step in this phase:
+- Changes stay data: shape in `islandDef.ts`, ground in the terrain shader,
+  density in scatter layers, places in `layout/world.ts` (Hard rule 6).
+- Sprite life joins the shared ambient draw. Static props join the outdoor
+  merged draw. 3D animals share the one fauna batch from 7b.11.
+- Budgets per tier (D72): Medium and High ≤ 120 draws and ≤ 500k triangles,
+  Low ≤ 60 draws and ≤ 200k. Each step records its Medium overview, Low
+  overview and Medium Explore numbers in ARCHITECTURE.
+- The world scripts keep their 15 KB of headroom for Phase 8. A lazy
+  `import()` inside world code cost 3.8 KB before (7.11), so measure before
+  adding one.
+
+- [x] **7b.0 Snow, animals & references** *(the owner delegated these choices
+  to the agent, D74)*
+  - Snow: a mantle over the top third, as in `island-overview`, with the
+    snow line near 30 m.
+  - Animals: five species, each in its own zone with a silhouette that reads
+    at game scale. Crabs on the beach, rabbits in the meadows, deer at the
+    river banks and forest clearings, mountain goats on the crag ledges, and
+    dolphins offshore. No pets at the cabin: a cat or dog there would claim
+    a fact about the owner (Hard rule 4).
+  - References: none. `island-overview` stays the target.
+
+- [ ] **7b.1 Smooth biome edges**
+  - Files: `src/world/terrain/Terrain.tsx`, `materials/worldMaterial{,.glsl}.ts`
+  - Do: give the terrain a smooth per-vertex normal from `field.normalAt`
+    and use it only to choose the ground type in `terrainCell`. Lighting
+    keeps the flat-shaded face normal.
+  - Accept: grass, forest floor, rock, cliff and snow edges no longer follow
+    the 2 m triangles in the four overviews or in Explore on the peak. Draws
+    and triangles are unchanged.
+
+- [ ] **7b.2 Coastline**
+  - Files: `materials/worldMaterial.glsl.ts`, `terrain/{islandDef,heightField,scatter}.ts` (+ tests)
+  - Do: paint the cliff tile only on steep faces and right at the
+    waterline, so grass reaches the cliff tops around the island. Today any
+    non-beach ground below about 6.3 m is cliff. Add sea stacks off the
+    rocky coast: small seeded shoals in the height field, so the ocean's
+    foam rings them, crowned with stretched rocks from the existing models.
+  - Accept: the coast matches `island-overview` from the default view, with
+    grass-topped cliffs and rocks standing in the surf. The beach is
+    unchanged. No new draws.
+
+- [ ] **7b.3 Peak shape**
+  - Files: `islandDef.ts`, `heightField.ts` (+ tests), `skiLift.test.ts`, `river.test.ts`
+  - Do: a steeper, concave upper cone, a lower shoulder or second summit
+    so the mountain isn't symmetric, and sharper spurs between the gullies.
+    Keep the peak's footprint, the `liftBase`, `liftTop` and campsite flats
+    and the river's surface heights valid. The lift line recomputes from the
+    terrain (D69).
+  - Accept: the peak reads as the reference's mountain from the default view
+    and from the beach in Explore. The chairs clear the ground, the waterfall
+    keeps its drop, and the carving and lift tests pass.
+
+- [ ] **7b.4 Mountain ground & detail**
+  - Files: `art/palette/palette.json`, `art/palette/tiles/{alpine_grass,scree}.tile.txt`,
+    `docs/ART_DIRECTION.md`, `materials/worldMaterial{,.glsl}.ts`, `terrain/scatter.ts` (+ test)
+  - Do: an alpine grass band between the forest and the rock, scree below
+    the cliff risers, and much less flat bare rock. A scatter layer adds
+    alpine boulders, scree, dwarf pines and snow drifts against rocks
+    between about 18 m and the snow line.
+  - Accept: no large bare plane in Explore up the lift trail or from the
+    top station. The ground bands stay pixel-stable in all four views.
+
+- [ ] **7b.5 Snow cover**
+  - Files: `islandDef.ts`, `materials/worldMaterial{,.glsl}.ts`, `art/palette/palette.json`,
+    `docs/ART_DIRECTION.md`, `locations/Bridge.tsx` (outdoor merged material)
+  - Do: a snow mantle over the top third (7b.0): lower the snow line to
+    about 29–30 m. Snow lies in the gullies and on ledges, and the
+    ridge crests and steep faces stay rock. Snow shades lilac and lights
+    pink, as in the reference, instead of warm cream. A dithered 2 × 2 band
+    replaces the hard snow edge, and patches of snow lie on flat shelves
+    below the line. The snow dusting extends to the outdoor merged props
+    above the line, so the top station's roof is snowy.
+  - Accept: the peak matches `island-overview` from the default view. The
+    snow edge is pixel-stable in all four views and in Explore. No new
+    draws.
+
+- [ ] **7b.6 Snow effects**
+  - Files: `environment/{Ambience.tsx,ambientMotion.ts}` (+ test), `materials/ambientSprite.glsl.ts`
+  - Do: snow blowing off the summit and light flurries around the top
+    station, as sprite kinds in the shared ambient batch.
+  - Accept: reads from the default view and in Explore at the top station.
+    Reduced motion holds the sprites. The ambient batch stays one draw.
+
+- [ ] **7b.7 Path surface**
+  - Files: `terrain/{paths,islandDef}.ts` (+ tests), `materials/worldMaterial.glsl.ts`,
+    `terrain/pathEdges.ts` (+ test, seeded like `riverBanks.ts`)
+  - Do: ragged trail edges from world-space noise on the clip distance, a
+    worn centre with a darker rim, and grass tufts, pebbles and flowers
+    seeded along each trail's sides from its data.
+  - Accept: trails no longer read as flat ribbons in either camera. No
+    z-fighting. The walkable width and colliders are unchanged.
+
+- [ ] **7b.8 Trail structure**
+  - Files: `islandDef.ts` (lift trail), `locations/headlandSteps.ts` (generalised to any trail),
+    `art/models/signpost.ts`, `manifest.ts`, `layout/world.ts`
+  - Do: switchbacks on the lift trail, and steps derived from the terrain
+    wherever a trail gets steep, reusing the headland steps logic. Rope
+    fences along drops, and signposts at the cabin trailhead, the campsite
+    and the lift base. Each is set per trail in the data.
+  - Accept: the lift trail climbs at walking speed without slope blocking.
+    The signpost passes validation and is finished on all sides. Everything
+    joins the outdoor merged draw.
+
+- [ ] **7b.9 Groves, clearings & flowers**
+  - Files: `terrain/scatter.ts` (+ test), `materials/worldMaterial{,.glsl}.ts`, `Terrain.tsx`
+  - Do: a low-frequency grove mask makes dense groves of trees with bushes
+    and ferns underneath, and open meadows and clearings with flower
+    patches (`meadow_flowers`) between them. Forest floor shows under the
+    groves. Palms thicken along the back of the beach, with flowering
+    bushes near the shore. Medium draws the full scatter, the same as High
+    (`quality.ts` scatter density 0.7 → 1, D72).
+  - Accept: the default and zoomed-out views match the reference's density.
+    Trails, flats and colliders stay clear. Both tiers stay within their
+    budgets, and Low thins the groves by rank.
+
+- [ ] **7b.10 Sky, sea & small life**
+  - Files: `environment/{Ambience.tsx,ambientMotion.ts}` (+ test), `materials/ambientSprite.glsl.ts`,
+    `layout/world.ts`
+  - Do: gulls gliding over the beach and the headland, a bird of prey
+    circling the summit, a flock that sometimes crosses the island, fish
+    jumping offshore and below the waterfall, fireflies at the campsite and
+    the forest edge, and butterflies over the meadow flowers. Dragonflies
+    over the river, leaves drifting through the groves, spray where waves
+    break on the sea stacks, sparks rising from the campfire, and smoke from
+    the keeper's cottage chimney. Each is a
+    sprite kind with a pure sample function, and its places are data in the
+    layout.
+  - Accept: everything reads in both cameras and shares the one ambient
+    draw. Reduced motion holds every sprite.
+
+- [ ] **7b.11 Fauna system**
+  - Files: `src/world/fauna/{behaviour.ts (+ test),Fauna.tsx}`, `layout/world.ts`, `IslandScene.tsx`
+  - Do: one batch for all animal models on WorldMaterial (`BatchedMesh`,
+    or instanced meshes per species if that is simpler and stays within
+    budget). Behaviour is pure logic: wander inside a zone, idle, flee from
+    the player within a radius, then return. Animals move by per-instance
+    transforms (hop, arc, turn) and step through a few pose frames, each a
+    separate geometry in the batch swapped at the sprite rate (10 fps), so
+    they animate like the pixel-art sprites with no skinning. The layout lists
+    `{ species, zone, count }`. Reduced motion holds poses, and Low shows
+    fewer animals.
+  - Accept: tests cover wandering, fleeing and zone bounds. A placeholder
+    species works in both cameras. Budgets hold, including the world
+    scripts' size.
+
+- [ ] **7b.12 Animals** (needs 7b.11)
+  - Files: `art/models/{crab,rabbit,deer,mountain_goat,dolphin}.ts`, `manifest.ts`, `layout/world.ts`,
+    `docs/ART_DIRECTION.md`
+  - Do: model the 7b.0 roster with its pose frames, following MODEL_BRIEF,
+    and place it as layout data. Crabs (`roof` reds) scuttle sideways on
+    the beach and into the surf. Rabbits (cream and brown) graze in the
+    meadows and hop off. Deer (warm brown) graze at the river banks and
+    clearings and bolt into the trees. Goats (cream on dark rock) stand on
+    the crag ledges and jump between them. Dolphins (grey-blue) arc out of
+    the water off the south and east coasts and ignore the player.
+  - Accept: models pass validation and are finished on all sides. Each
+    species reads from the default view and in Explore, and its reaction to
+    the player is clear. Budgets hold.
+
+- [ ] **7b.13 Phase review & Low tier**
+  - Files: `docs/ARCHITECTURE.md`, `props/InstancedProps.tsx` and tree generators if needed
+  - Do: measure the four overviews, Explore and the Low tier, and compare
+    the island with `island-overview`. If Low exceeds 60 draws or 200k
+    triangles, add simpler tree models for the zoomed-out and far views or
+    thin Low further. Fold in the phone numbers from 7.12 if they exist.
+  - Accept: every tier is within its budget, the numbers are recorded, and
+    the remaining differences from the reference are listed.
+
+---
+
+## Later phases (outline; split into steps after Phase 7b)
 
 - **Phase 8 — Game core + snowboarding:** generalise the cabin interactions
   so any location can declare `ix_*` anchors; `games/core` (states, scoring,
@@ -762,3 +945,6 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
 - 2026-12-06 — Fixed the Explore camera swinging between headings inside the cabin. Blocked arms now rise over furniture at the same heading, and the camera turns only when boxed in, as one smooth orbit turn (D70).
 - 2026-12-06 — Fixed the indoor Explore camera snapping in and out near the door: the merged exterior props' bounds reached into the room, so they no longer count as interior camera obstacles, and the arm eases back out more slowly indoors (D70).
 - 2026-12-07 — 7.11 replaced three's GLTFLoader with a small GLB reader for our own models, tested against GLTFLoader on all 54 models. The deferred world scripts fell from 259,998 to 244,830 bytes, leaving 15,170 bytes for Phase 8. `npm run build` now fails when a byte budget is exceeded. `npm run preview` serves the export on the LAN, and `/?stats` shows fps, worst frame, draws and triangles for the owner's phone check (new owner step 7.12). The Medium overviews still measure 58 draws and 190,021 triangles (D71).
+- 2026-12-08 — Set the draw and triangle budgets per quality tier after a stress test on the target laptop iGPU: Medium and High ≤ 120 draws and ≤ 500k triangles, Low unchanged at ≤ 60 and ≤ 200k until a phone is measured (D72). Added Phase 7b, island polish and life, before Phase 8 (D73).
+- 2026-12-08 — 7.12 (partial): a high-end phone held a steady 60 fps on High in both cameras at 42 draws and 219k triangles. A mid-range phone, the zoomed-out view, and Low and Auto are still to be measured.
+- 2026-12-08 — 7b.0 decided by the agent on the owner's request: a snow mantle near 30 m, and crabs, rabbits, deer, mountain goats and dolphins in their own zones, animated in stepped pose frames. Phase 7b also gains more small life (dragonflies, drifting leaves, sea-stack spray, campfire sparks, cottage smoke) and full scatter on Medium (D74).

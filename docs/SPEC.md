@@ -172,7 +172,9 @@ states, input, scoring, local records and overlays. Snowboarding comes first.
 
 Water, foam, wind in vegetation and drifting clouds make the island feel
 alive even when idle. Chimney smoke, glowing windows and butterflies near
-the cabin are part of the MVP. Later: time of day from the visitor's
+the cabin are part of the MVP. Before the games, wildlife spreads across
+the island: birds, sea life and a few animals that react to the player, plus
+blowing snow on the peak. Later: time of day from the visitor's
 local clock (golden hour, night with lit windows, campfire and lighthouse),
 weather (snow on the peak, occasional rain), boats, ski lift motion, easter
 eggs. Audio (waves, wind, birds, fire) is optional and **muted by default**.

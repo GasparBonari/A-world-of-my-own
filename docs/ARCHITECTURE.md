@@ -1006,8 +1006,8 @@ paused and kept in memory, so the player returns to the same spot.
 | JS on content pages | ≤ 100 KB gz |
 | World chunk (three + R3F + world code) | ≤ 260 KB gz (260,000 bytes at gzip level 9, D61) |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
-| Draw calls (island, medium) | ≤ 60, measured in the worst case: zoomed-out diorama or explore looking across the island |
-| Triangles in view | ≤ 200k, same worst case (explore relies on fog distance and distance culling of scatter) |
+| Draw calls (island) | Medium and High: ≤ 120. Low: ≤ 60. Measured in the worst case: zoomed-out diorama or explore looking across the island (D72) |
+| Triangles in view | Medium and High: ≤ 500k. Low: ≤ 200k. Same worst case (explore relies on fog distance and distance culling of scatter) |
 | Frame rate | 60 fps on a mid-range laptop iGPU (medium). ≥ 30 fps on a mid-range phone (low). |
 | Hero visible | before any world JS executes |
 
@@ -1018,7 +1018,9 @@ world scripts are every chunk of the `WorldCanvas` dynamic import, found
 through `.next/server/app/page/react-loadable-manifest.json`. Draw calls,
 triangles and frame rate need a browser: read them from the lab's overlay in
 development, or from `/?stats` on the production export (`npm run preview`,
-which prints a LAN address to open on a phone).
+which prints a LAN address to open on a phone). Both readouts count the
+whole frame, shadow pass included. The Low limits stay at the original 60
+draws and 200k triangles until a phone has been measured (7.12).
 
 Scaffold baseline (0.2, Next.js 16.5.0): the modern-browser scripts on `/`
 total about 137 KB gzipped.
@@ -1407,6 +1409,30 @@ split three.js into a shared chunk and added 3.8 KB, so measure before adding
 one. Phase 8's games must load as their own dynamic import. The four Medium
 island overviews still measure 58 draws and 190,021 triangles.
 
+Budget stress test (D72), dev build at 1920 × 1080 in headless Chromium on
+the target laptop iGPU (Intel Iris Xe, i7-1355U, ANGLE on Mesa), vsync off
+unless noted. A temporary hook duplicated the scatter (triangles without new
+draws) and added loose meshes sharing WorldMaterial (draws). Medium overview:
+today's 58 draws and 190,021 triangles take 2.5 ms per frame. Scatter ×2, ×3,
+×5 and ×9 give 296k, 403k, 616k and 1.04M triangles at 2.8, 3.3, 4.1 and
+5.6 ms. Extra meshes giving 80, 113, 167 and 330 draws take 2.5, 2.7, 3.0
+and 3.0 ms. Scatter ×5 plus 100 meshes (167 draws, 635k triangles) takes
+4.6 ms. Medium Explore across the island takes 2.4 ms today and 3.1 ms at
+111 draws and 322k triangles. The High overview takes 3.0 ms today (62
+draws, 255k triangles) and 5.5 ms at 171 draws and 889k triangles. With
+vsync on, today's island, ×5 with 100 meshes, and ×9 all held 60 fps with no
+frame over 20 ms. The occasional long frames in uncapped runs come from a
+full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
+CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
+4.1 ms at 403k triangles. Phone GPUs were not measured.
+
+First phone reading (7.12, owner, 2026-12-08): a high-end phone with a
+1206 × 2052 viewport at 3× (model to confirm) ran the production export on
+High at a steady 60 fps, the browser's cap, in both cameras. The readout
+showed 42 draws and 219k triangles. The zoomed-out overview, the Low tier
+and a mid-range phone are still to be measured, so the Low budget is
+unchanged.
+
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
@@ -1453,6 +1479,9 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D74 | **7b.0 choices, made by the agent at the owner's request.** The peak carries a snow mantle over its top third (snow line near 30 m). Wildlife is crabs, rabbits, deer, mountain goats and dolphins, one zone each, animated by per-instance transforms and stepped pose frames swapped at the 10 fps sprite rate. No pets at the cabin. Medium draws the full scatter. | The mantle matches `island-overview`. Each species has its own zone and a silhouette and colour that read at game scale, and dolphins give the sea life in Explore. Stepped frames match the pixel sprites and need no skinning, keeping the fauna code small. A pet would claim a fact about the owner (Hard rule 4). The D72 stress test shows Medium can afford High's density. |
+| D73 | **Polish the island before the games (Phase 7b).** The peak, snow, coast, paths and vegetation density get a pass against `island-overview`, and wildlife arrives before Phase 8. Each change stays data in `islandDef`, the terrain shader, scatter layers and `layout/world.ts`. Sprite life joins the shared ambient draw, static props join the outdoor merged draw, and 3D animals share one fauna batch with pure, tested behaviour. | SPEC §3: polish before breadth. A review of the four overviews and Explore found the peak small and mostly bare rock, the snow a thin flat cone, a wide brown rim along the coast, uniform path ribbons, evenly spaced lone trees, and no life away from the cabin. |
+| D72 | **Draw and triangle budgets are set per quality tier, from measurement.** Medium and High: ≤ 120 draws and ≤ 500k triangles. Low: ≤ 60 draws and ≤ 200k triangles until a phone is measured (7.12). Both are whole-frame counts in the worst-case views. | A stress test on the target laptop iGPU (Performance budgets) drew today's island in 2.5 ms. 635k triangles and 167 draws took 4.6 ms, and with vsync on dropped no frames. Low-res rendering keeps per-pixel cost small, so geometry is cheap. The new limits sit below that measured point, at about a quarter of a 60 fps frame. Phone GPUs are weaker and unmeasured, so Low keeps the old limits. Supersedes the single Medium limits of 60 draws and 200k triangles. |
 | D71 | **Read model GLBs with our own reader, not three's GLTFLoader** (7.11). `world/assets/glb.ts` supports what `build-assets` writes: one scene of nodes with TRS and extras, one triangle primitive per mesh, KHR_mesh_quantization and EXT_meshopt_compression without filters. It throws on anything else. `gen` runs it on every model, and a test compares its output with GLTFLoader's for every generated model (tree, names, transforms, extras, attributes, index and bounds). Root nodes keep their authored names, where GLTFLoader renamed them `<name>_1`. Supersedes D43's use of the Three.js loader. The dev lab still uses drei's `useGLTF`. | The world scripts were 2 bytes under their 260 KB budget before Phase 8. GLTFLoader is a general loader of 12.8 KB gzipped, and it kept three's animation, skinning and texture-loader classes in the bundle. The reader is about 2 KB and freed 15.7 KB without raising the budget. Every model comes from our own pipeline, so the narrow format is guaranteed and checked at build time. |
 | D70 | **Explore raises the camera before it turns it, and turns go through the orbit.** When walls or furniture cut the arm short, the camera first tries steeper pitches (45°, 60°, 75°, 85°) at the same heading, eased up quickly and back down slowly. It keeps a shortened arm at that heading while the arm is at least half the minimum. Only when the player is boxed in at every tilt does it turn, and the turn is committed to the orbit once it has settled. | Movement follows the camera's real heading. The old escape placed the camera at a turned angle for one frame without changing the orbit, so in the cabin it flipped by 45–180° between frames and turned the held direction under the player, which moved them into a different escape. Raising the camera keeps the movement axes. The room's camera bounds also leave out the merged exterior props, whose box reached 2.5 m into the room's front-right corner and the doorway, and the arm eases back out at a third of the outdoor rate indoors. |
 | D69 | **The ski lift line is computed from the terrain and merged into the outdoor draw.** `skiLift.ts` lays out the stations on the `liftBase` and new `liftTop` flats, raises each pylon until the chairs clear the ground, sags every span by 8% of its length and spaces chairs by arc length. The manifest generates one pylon per computed height from the same layout. Cables are a 1 m piece placed and scaled per segment. Stations, pylons, chairs and cables join the outdoor merged draw, so the step adds no `SkiLift.tsx` component. The base station's `ix_ski_lift` anchor is reserved and unused until Phase 8. | Hand-set pylon heights put chairs into the concave upper slope, and the line would drift whenever the terrain changes. The island is at 58 of 60 draws, so the static lift must not add draws. Chairs and cables stay separate placed parts so that Phase 10 can animate them. |
