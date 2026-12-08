@@ -4,6 +4,8 @@ export const worldFadeEnabled = "defined(USE_FOG) || defined(WORLD_CUTAWAY) || d
 export const worldFadeVarying = /* glsl */ `varying float vWorldFade;\n`;
 export const worldFadeAttribute = /* glsl */ `attribute float worldFade;\n`;
 export const worldFadeVertex = /* glsl */ `vWorldFade = worldFade;`;
+/** Smooth terrain slope, so ground types follow the landform rather than the flat-shaded triangles. */
+export const worldTerrainAttribute = /* glsl */ `attribute float terrainUp;\n`;
 export const worldFadeThreshold = /* glsl */ `
   float bayer2(vec2 bits) {
     return 2.0 * abs(bits.x - bits.y) + bits.y;
@@ -23,6 +25,7 @@ export const worldVertexVaryings = /* glsl */ `
   varying vec2 vWorldTileUv;
   #ifdef WORLD_TERRAIN
     varying vec3 vWorldSurface;
+    varying float vTerrainUp;
   #endif
   #ifdef WORLD_SCATTER
     varying vec3 vScatterRoot;
@@ -55,6 +58,7 @@ export const worldProjectVertex = /* glsl */ `
   #include <project_vertex>
   #ifdef WORLD_TERRAIN
     vWorldSurface = (modelMatrix * vec4(transformed, 1.0)).xyz;
+    vTerrainUp = terrainUp;
   #endif
   #ifdef WORLD_SCATTER
     vScatterRoot = (modelMatrix * instanceMatrix[3]).xyz;
@@ -74,6 +78,12 @@ const worldTerrainSampling = /* glsl */ `
   uniform vec2 worldDirtPath;
   uniform vec2 worldSandPath;
 
+  // Limits on the smooth terrain up: sand and lowland, snow cover, cliff and bare rock.
+  const float sandUp = 0.87;
+  const float snowUp = 0.6;
+  const float cliffUp = 0.84;
+  const float rockUp = 0.87;
+
   float terrainHash(vec2 point) {
     vec3 hash = fract(vec3(point.xyx) * 0.1031);
     hash += dot(hash, hash.yzx + 33.33);
@@ -91,9 +101,11 @@ const worldTerrainSampling = /* glsl */ `
 
   vec2 terrainCell(vec3 position, float up, bool path, float variation) {
     float height = position.y + (variation - 0.5) * 3.0;
+    // The same variation that rags the height contours keeps slope edges from tracing even curves.
+    up += (variation - 0.5) * 0.06;
     float southness = position.z / max(length(position.xz), 1.0);
     float beach = smoothstep(worldBeachSouthness.x, worldBeachSouthness.y, southness);
-    bool sand = beach > 0.55 && position.y < 3.3 + (variation - 0.5) * 1.2 && up > 0.87;
+    bool sand = beach > 0.55 && position.y < 3.3 + (variation - 0.5) * 1.2 && up > sandUp;
     if (path) return sand ? worldSandPath : worldDirtPath;
     if (sand) return worldSand;
     // Sampling the noise on a circle around the summit streaks the snow down the gullies without a seam.
@@ -102,9 +114,9 @@ const worldTerrainSampling = /* glsl */ `
     float streak = terrainVariation(fromPeak / max(radial, 1.0) * (7.0 + radial * 0.06) + 40.0);
     float snowLine = worldPeak.z - (streak - 0.5) * 14.0;
     // Steep crag faces stay bare rock until high on the horn.
-    if (height >= snowLine && (up > 0.6 || position.y >= snowLine + 7.0)) return worldSnow;
-    if (up < 0.84 || position.y < 0.0 || (beach < 0.7 && height < 6.3)) return worldCliff;
-    if (height >= worldPeak.z - 8.0 || (height >= 18.0 && up < 0.87)) return worldRock;
+    if (height >= snowLine && (up > snowUp || position.y >= snowLine + 7.0)) return worldSnow;
+    if (up < cliffUp || position.y < 0.0 || (beach < 0.7 && height < 6.3)) return worldCliff;
+    if (height >= worldPeak.z - 8.0 || (height >= 18.0 && up < rockUp)) return worldRock;
     if (height >= 15.0) return worldForest;
     return worldGrass;
   }
@@ -170,7 +182,7 @@ export const worldSurfaceFragment = /* glsl */ `
     // Sample at the atlas texel scale so irregular biome edges stay fixed in world space.
     vec2 ground = floor(vWorldSurface.xz * worldCellSize) / worldCellSize;
     float variation = terrainVariation(ground / 9.0);
-    vec2 cell = terrainCell(vWorldSurface, terrainNormal.y, vWorldTileUv.x > 0.5, variation);
+    vec2 cell = terrainCell(vWorldSurface, vTerrainUp, vWorldTileUv.x > 0.5, variation);
     vec2 tileUv = terrainTileUv(vWorldSurface, terrainNormal);
   #else
     vec2 cell = floor(vMapUv + 0.5);

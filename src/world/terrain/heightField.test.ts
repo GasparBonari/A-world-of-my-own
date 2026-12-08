@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bakeHeightField } from "./heightField";
+import { bakeHeightField, smoothTerrainUp } from "./heightField";
 import { islandDef } from "./islandDef";
 
 const field = bakeHeightField(islandDef);
@@ -157,5 +157,50 @@ describe("island height field", () => {
         }
       }
     }
+  });
+});
+
+describe("smooth terrain up", () => {
+  const up = smoothTerrainUp(field);
+
+  it("is exact on a plane, edges included", () => {
+    const size = 5;
+    const samples = new Float32Array(size * size);
+    for (let row = 0; row < size; row++) {
+      for (let col = 0; col < size; col++) samples[row * size + col] = 0.5 * col * 2 + 0.25 * row * 2;
+    }
+    const plane = smoothTerrainUp({ ...field, min: 0, size, spacing: 2, samples });
+    const expected = 1 / Math.hypot(0.5, 1, 0.25);
+    for (const value of plane.vertices) expect(value).toBeCloseTo(expected, 6);
+    expect(plane.at(3.3, 5.1)).toBeCloseTo(expected, 6);
+  });
+
+  it("is level on the cabin plateau and steep around the horn", () => {
+    const cabin = islandDef.flattenZones.find(({ id }) => id === "cabin")!;
+    const [cabinX, cabinZ] = cabin.center;
+    expect(up.at(cabinX, cabinZ)).toBeCloseTo(1, 6);
+    const [peakX, peakZ] = islandDef.peak.center;
+    const ring = Array.from({ length: 32 }, (_, index) => {
+      const heading = index / 32 * Math.PI * 2;
+      return up.at(peakX + 10 * Math.cos(heading), peakZ + 10 * Math.sin(heading));
+    });
+    expect(ring.reduce((sum, value) => sum + value, 0) / ring.length).toBeLessThan(0.8);
+  });
+
+  it("interpolates on the rendered triangles, matching the vertices", () => {
+    const x = -66;
+    const z = -62;
+    const step = field.spacing;
+    const vertex = (vx: number, vz: number) =>
+      up.vertices[Math.round((vz - field.min) / step) * field.size + Math.round((vx - field.min) / step)];
+    const nw = vertex(x, z);
+    const ne = vertex(x + step, z);
+    const sw = vertex(x, z + step);
+    const se = vertex(x + step, z + step);
+
+    expect(up.at(x, z)).toBeCloseTo(nw, 6);
+    expect(up.at(x + step / 4, z + step / 4)).toBeCloseTo((2 * nw + ne + sw) / 4, 6);
+    expect(up.at(x + step / 2, z + step / 2)).toBeCloseTo((ne + sw) / 2, 6);
+    expect(up.at(x + step * 3 / 4, z + step * 3 / 4)).toBeCloseTo((2 * se + ne + sw) / 4, 6);
   });
 });

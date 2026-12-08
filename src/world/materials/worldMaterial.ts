@@ -4,7 +4,7 @@ import { atlasCell, type Atlas } from "./atlas";
 import { addWindToVertexShader } from "./wind.glsl";
 import {
   worldAtlasSampling, worldFadeAttribute, worldFadeEnabled, worldFogVertex, worldProjectVertex, worldSurfaceFragment,
-  worldVertexUvs, worldVertexVaryings,
+  worldTerrainAttribute, worldVertexUvs, worldVertexVaryings,
 } from "./worldMaterial.glsl";
 
 type WorldMaterialOptions = {
@@ -88,7 +88,8 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
       shader.vertexShader = addWindToVertexShader(shader.vertexShader);
     }
     shader.vertexShader = surfaceDefine + worldVertexVaryings
-      + `#if ${worldFadeEnabled}\n${worldFadeAttribute}#endif\n` + shader.vertexShader
+      + `#if ${worldFadeEnabled}\n${worldFadeAttribute}#endif\n`
+      + `#ifdef WORLD_TERRAIN\n${worldTerrainAttribute}#endif\n` + shader.vertexShader
       .replace("#include <uv_vertex>", worldVertexUvs)
       .replace("#include <project_vertex>", worldProjectVertex)
       .replace("#include <fog_vertex>", worldFogVertex);

@@ -712,11 +712,12 @@ Rules for every step in this phase:
     a fact about the owner (Hard rule 4).
   - References: none. `island-overview` stays the target.
 
-- [ ] **7b.1 Smooth biome edges**
-  - Files: `src/world/terrain/Terrain.tsx`, `materials/worldMaterial{,.glsl}.ts`
-  - Do: give the terrain a smooth per-vertex normal from `field.normalAt`
-    and use it only to choose the ground type in `terrainCell`. Lighting
-    keeps the flat-shaded face normal.
+- [x] **7b.1 Smooth biome edges**
+  - Files: `src/world/terrain/{heightField,Terrain}.ts(x)` (+ test), `materials/worldMaterial{,.glsl}.ts`
+  - Do: give the terrain and path meshes a smooth per-vertex up value
+    (central differences of the height samples) and use it only to choose
+    the ground type in `terrainCell`. Lighting keeps the flat-shaded face
+    normal.
   - Accept: grass, forest floor, rock, cliff and snow edges no longer follow
     the 2 m triangles in the four overviews or in Explore on the peak. Draws
     and triangles are unchanged.
@@ -948,3 +949,4 @@ Rules for every step in this phase:
 - 2026-12-08 — Set the draw and triangle budgets per quality tier after a stress test on the target laptop iGPU: Medium and High ≤ 120 draws and ≤ 500k triangles, Low unchanged at ≤ 60 and ≤ 200k until a phone is measured (D72). Added Phase 7b, island polish and life, before Phase 8 (D73).
 - 2026-12-08 — 7.12 (partial): a high-end phone held a steady 60 fps on High in both cameras at 42 draws and 219k triangles. A mid-range phone, the zoomed-out view, and Low and Auto are still to be measured.
 - 2026-12-08 — 7b.0 decided by the agent on the owner's request: a snow mantle near 30 m, and crabs, rabbits, deer, mountain goats and dolphins in their own zones, animated in stepped pose frames. Phase 7b also gains more small life (dragonflies, drifting leaves, sea-stack spray, campfire sparks, cottage smoke) and full scatter on Medium (D74).
+- 2026-12-08 — 7b.1 chose ground types from a smooth slope instead of each flat-shaded triangle's own, so grass, rock, cliff and snow edges follow the landform rather than the 2 m triangles, with the same world-space ragging as the height bands. Reviewed all four overviews, the peak, the lift trail and the campsite in both cameras, and the beach. Medium overviews still measure 58 draws and 190,021 triangles.

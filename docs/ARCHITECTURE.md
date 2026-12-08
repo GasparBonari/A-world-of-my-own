@@ -723,6 +723,12 @@ The effect runs in both camera modes and on all tiers.
   triangles for geometry or ground contacts that need the exact surface.
 - The terrain mesh is flat-shaded, with WorldMaterial biome colouring by height
   and slope in stepped bands (sand → grass → forest floor → rock → snow).
+  Slope comes from a `terrainUp` vertex attribute on the terrain and path
+  meshes: the up component of smooth normals from central differences
+  (`smoothTerrainUp`, pure), interpolated on the rendered triangles and
+  ragged by the same world-space variation as the height bands. Ground edges
+  follow the landform instead of the 2 m triangles, and lighting and cliff
+  tile projection keep the flat face normal (7b.1).
   The snow line comes from `peak.snowLine`. Noise sampled on a circle around
   the summit streaks it by ±7 m down the gullies without a seam, and steep
   faces stay bare rock until 7 m above it.
@@ -1425,6 +1431,12 @@ frame over 20 ms. The occasional long frames in uncapped runs come from a
 full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
+
+Smooth biome edges (7b.1), lab at 1280 × 720 on Intel Iris Xe: all four
+Medium overviews still measure 58 draws and 190,021 triangles, Low wide 50
+draws and 147,413 triangles, and Medium Explore across the island 40 draws
+and 140,533 triangles. The `terrainUp` attribute adds 4 bytes per terrain
+and path vertex.
 
 First phone reading (7.12, owner, 2026-12-08): a high-end phone with a
 1206 × 2052 viewport at 3× (model to confirm) ran the production export on

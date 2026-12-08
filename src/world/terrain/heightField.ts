@@ -13,6 +13,30 @@ export type HeightField = {
   slopeAt(x: number, z: number): number;
 };
 
+type Grid = Pick<HeightField, "min" | "spacing" | "size">;
+type GridCell = { nw: number; ne: number; sw: number; se: number; tx: number; tz: number };
+
+/** The four grid values around a point, clamped to the grid, and the point's position inside the cell. */
+function gridCell({ min, size, spacing }: Grid, values: ArrayLike<number>, x: number, z: number): GridCell {
+  const gridX = Math.max(0, Math.min(size - 1, (x - min) / spacing));
+  const gridZ = Math.max(0, Math.min(size - 1, (z - min) / spacing));
+  const col = Math.min(size - 2, Math.floor(gridX));
+  const row = Math.min(size - 2, Math.floor(gridZ));
+  const index = row * size + col;
+  return {
+    nw: values[index], ne: values[index + 1],
+    sw: values[index + size], se: values[index + size + 1],
+    tx: gridX - col, tz: gridZ - row,
+  };
+}
+
+/** Interpolates on the rendered triangles: the mesh splits each cell along its northeast–southwest diagonal. */
+function onTriangles({ nw, ne, sw, se, tx, tz }: GridCell) {
+  return tx + tz <= 1
+    ? nw + (ne - nw) * tx + (sw - nw) * tz
+    : se + (sw - se) * (1 - tx) + (ne - se) * (1 - tz);
+}
+
 function mix(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
@@ -144,16 +168,7 @@ export function bakeHeightField(definition: IslandDefinition): HeightField {
   }
 
   function cellAt(x: number, z: number) {
-    const gridX = Math.max(0, Math.min(size - 1, (x - min) / spacing));
-    const gridZ = Math.max(0, Math.min(size - 1, (z - min) / spacing));
-    const col = Math.min(size - 2, Math.floor(gridX));
-    const row = Math.min(size - 2, Math.floor(gridZ));
-    const index = row * size + col;
-    return {
-      nw: samples[index], ne: samples[index + 1],
-      sw: samples[index + size], se: samples[index + size + 1],
-      tx: gridX - col, tz: gridZ - row,
-    };
+    return gridCell({ min, size, spacing }, samples, x, z);
   }
 
   function gradientAt(x: number, z: number) {
@@ -171,11 +186,7 @@ export function bakeHeightField(definition: IslandDefinition): HeightField {
       return mix(mix(nw, ne, tx), mix(sw, se, tx), tz);
     },
     surfaceHeightAt(x, z) {
-      const { nw, ne, sw, se, tx, tz } = cellAt(x, z);
-      // The mesh splits each cell along its northeast–southwest diagonal.
-      return tx + tz <= 1
-        ? nw + (ne - nw) * tx + (sw - nw) * tz
-        : se + (sw - se) * (1 - tx) + (ne - se) * (1 - tz);
+      return onTriangles(cellAt(x, z));
     },
     normalAt(x, z) {
       const { dx, dz } = gradientAt(x, z);
@@ -186,5 +197,30 @@ export function bakeHeightField(definition: IslandDefinition): HeightField {
       const { dx, dz } = gradientAt(x, z);
       return Math.atan(Math.hypot(dx, dz));
     },
+  };
+}
+
+/**
+ * The up component of smooth terrain normals: central differences at each grid vertex, one-sided at the edges.
+ * Interpolated on the rendered triangles, it changes gradually across faces, so ground chosen by slope follows the
+ * landform instead of the triangle edges. `at` matches what the terrain mesh interpolates.
+ */
+export function smoothTerrainUp(field: HeightField) {
+  const { size, spacing, samples } = field;
+  const vertices = new Float32Array(samples.length);
+  for (let row = 0; row < size; row++) {
+    const north = Math.max(0, row - 1);
+    const south = Math.min(size - 1, row + 1);
+    for (let col = 0; col < size; col++) {
+      const west = Math.max(0, col - 1);
+      const east = Math.min(size - 1, col + 1);
+      const dx = (samples[row * size + east] - samples[row * size + west]) / ((east - west) * spacing);
+      const dz = (samples[south * size + col] - samples[north * size + col]) / ((south - north) * spacing);
+      vertices[row * size + col] = 1 / Math.hypot(dx, 1, dz);
+    }
+  }
+  return {
+    vertices,
+    at: (x: number, z: number) => onTriangles(gridCell(field, vertices, x, z)),
   };
 }
