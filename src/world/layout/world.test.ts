@@ -5,10 +5,12 @@ import { stepProfile, trailFlights } from "../locations/trailSteps";
 import { createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
 import { bakeHeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef } from "../terrain/islandDef";
+import { createRivers } from "../terrain/river";
 import { plantRiverBanks } from "../terrain/riverBanks";
-import { buildScatter } from "../terrain/scatter";
+import { buildScatter, groveAt, groves } from "../terrain/scatter";
 import {
-  bridge, cabin, campsite, headland, islandGround, islandSpawn, placeLandmarkPlants, scatterFootprints,
+  ambientLife, ambientPlaces, bridge, cabin, campsite, headland, islandGround, islandRivers, islandSpawn,
+  placeLandmarkPlants, scatterFootprints,
 } from "./world";
 
 const field = bakeHeightField(islandDef);
@@ -210,5 +212,64 @@ describe("walkable island layout", () => {
     expect(player.position.y).toBeGreaterThanOrEqual(-0.4);
     expect(player.position.y).toBeLessThan(-0.32);
     expect(player.state).toBe("idle");
+  });
+});
+
+describe("ambient life places", () => {
+  const placements = [...placeLandmarkPlants(field), ...buildScatter(islandDef, field)].sort((a, b) => a.rank - b.rank);
+  const life = ambientPlaces(field, placements);
+  const rivers = createRivers(islandDef.rivers);
+  const onRiver = (x: number, z: number) => {
+    const river = rivers.sample(x, z);
+    return river !== undefined && river.distance < river.width / 2;
+  };
+
+  it("is data: the same island gives the same places", () => {
+    expect(ambientPlaces(field, placements)).toEqual(life);
+  });
+
+  it("puts the fish in the sea and the plunge pools, and the dragonflies over calm river water", () => {
+    expect(life.fish).toHaveLength(ambientLife.fish.length + islandRivers.falls.length);
+    for (const [x, y, z] of life.fish.slice(0, ambientLife.fish.length)) {
+      expect(y).toBe(0);
+      expect(field.surfaceHeightAt(x, z)).toBeLessThan(-0.5);
+    }
+    const pools = life.fish.slice(ambientLife.fish.length);
+    for (const [x, , z] of pools) expect(onRiver(x, z)).toBe(true);
+    expect(life.dragonflies).toHaveLength(islandDef.rivers.length * ambientLife.dragonfliesPerRiver);
+    for (const [x, y, z] of life.dragonflies) {
+      expect(onRiver(x, z)).toBe(true);
+      expect(y).toBeGreaterThan(1);
+    }
+  });
+
+  it("flies gulls above the shore and the raptor and flock high over the island", () => {
+    for (const [x, y, z] of life.gulls) expect(y - Math.max(field.surfaceHeightAt(x, z), 0)).toBeGreaterThan(8);
+    expect(life.raptor[1]).toBeGreaterThan(islandDef.peak.snowLine);
+    expect(Math.hypot(life.raptor[0] - islandDef.peak.center[0], life.raptor[2] - islandDef.peak.center[1])).toBe(0);
+    // The flock starts and ends off the island, out over the sea.
+    for (const [x, , z] of [life.flock.from, life.flock.to]) expect(field.surfaceHeightAt(x, z)).toBeLessThan(0);
+  });
+
+  it("takes butterflies and leaves from the scatter, and puts fireflies and surf where the data says", () => {
+    expect(life.butterflies).toHaveLength(ambientLife.butterflies);
+    for (const [x, y, z] of life.butterflies) {
+      expect(placements.some((plant) => plant.model === "meadow_flowers" && plant.x === x && plant.z === z)).toBe(true);
+      expect(y).toBeGreaterThan(field.surfaceHeightAt(x, z));
+    }
+    expect(life.leaves).toHaveLength(ambientLife.leaves);
+    for (const [x, , z] of life.leaves) {
+      expect(placements.some((plant) => plant.model.startsWith("tree_broadleaf") && plant.x === x && plant.z === z))
+        .toBe(true);
+      expect(groveAt(islandDef.seed, x, z)).toBeGreaterThanOrEqual(groves.grove);
+    }
+    expect(life.fireflies.map(([x, , z]) => [x, z])).toEqual(ambientLife.fireflies);
+    for (const [x, y, z] of life.fireflies) expect(y).toBe(field.surfaceHeightAt(x, z));
+    expect(life.surf.length).toBeGreaterThan(0);
+    for (const { at: [x, y, z], radius } of life.surf) {
+      expect(y).toBe(0);
+      expect(radius).toBeGreaterThan(1);
+      expect(Math.hypot(x, z)).toBeGreaterThan(100);
+    }
   });
 });

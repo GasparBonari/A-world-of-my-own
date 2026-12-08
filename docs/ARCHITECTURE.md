@@ -175,10 +175,10 @@ src/
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell; shared terrain floor and noise
       river.glsl.ts                      ✅ river bands, downstream ripples, waterfall streaks and plunge foam
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
-      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam
+      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves and sparks
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam and summit snow
+                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, summit snow and the island's small life
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
@@ -710,6 +710,22 @@ The effect runs in both camera modes and on all tiers.
   about 0.6 m/s with a sway in a 7 m cylinder around the top station
   (`topStation` from the ski lift site), wrapping from its floor to its top.
   Both step on the shared clock and hold with reduced motion.
+- Small life (7b.10): each source is an emitter, a run of slots with one
+  kind and a `write(frame, index, matrix)` that returns the sprite's value,
+  0 to hide it. Places come from `ambientPlaces(field, placements)` in
+  `layout/world.ts`: `ambientLife` lists the gull flocks, the flock's line,
+  offshore fish spots and firefly swarms; the plunge-pool fish, dragonflies
+  (calm river stations), surf (`seaStacks`) and the raptor (the peak) come
+  from the island data; butterflies and leaves take the first meadow
+  flower patches and grove broadleaf trees from the rank-sorted scatter, so
+  they are the same on every tier. The cottage smoke rises from the keeper
+  house's `fx_chimney` anchor. New kinds: 7 gull and 8 dark bird (one
+  shape, wing tips raised by the value, a gull's crook at the wrist), 9
+  fish (tilt from the leap's phase), 10 firefly and 13 spark (glowing
+  dots), 11 dragonfly (wing pose) and 12 leaf (the value turns it edge-on
+  and picks the face). Fish splashes and surf reuse the spray puff. Birds
+  fade over 70–130 m in Explore like the wisps. The batch's bounds cover
+  the whole island once small life is on. 181 sprites join the draw.
 
 ## Terrain & water (`world/terrain`, `world/water`)
 
@@ -1522,6 +1538,12 @@ frame over 20 ms. The occasional long frames in uncapped runs come from a
 full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
+
+Small life (7b.10), same setup: all four Medium overviews measure 71 draws
+and 446,741 triangles, Low wide 54 draws and 184,021 triangles, and Medium
+Explore across the island 47 draws and 200,207 triangles. The 181 new
+sprites join the ambient batch's draw and add 362 triangles. The world
+scripts grow by 2.2 KB to 252,691 bytes gzipped, 7,309 under the budget.
 
 Groves (7b.9), same setup, now with Medium drawing the full scatter: all
 four Medium overviews measure 71 draws and 446,379 triangles, Low wide 54

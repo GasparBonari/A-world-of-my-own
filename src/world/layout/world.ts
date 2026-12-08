@@ -2,10 +2,10 @@ import { worldMapPanel, type PanelId } from "../../state/uiStore";
 import type { DioramaView } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { PlayerSpawn } from "../player/controller";
-import type { HeightField } from "../terrain/heightField";
+import { seaStacks, type HeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef, type TerrainPoint } from "../terrain/islandDef";
-import { createRivers } from "../terrain/river";
-import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
+import { createRivers, riverStations, waterfallSlope } from "../terrain/river";
+import { groveAt, groves, type ScatterModel, type ScatterPlacement } from "../terrain/scatter";
 import { withBridgeGround } from "../locations/bridgeGround";
 import { withCabinGround } from "../locations/cabinGround";
 import { stepProfile, trailFlights, withTrailSteps } from "../locations/trailSteps";
@@ -231,4 +231,68 @@ export function islandGround(field: HeightField) {
   const flights = trailFlights(islandDef.paths)
     .map((flight) => ({ flight, profile: stepProfile(flight, (x, z) => field.surfaceHeightAt(x, z)) }));
   return withCabinGround(cabin.position, withBridgeGround(bridge.position, withTrailSteps(flights, terrain)));
+}
+
+type Point3 = readonly [x: number, y: number, z: number];
+
+/**
+ * Where the island's small life lives (7b.10). Heights are above the ground or water beneath, except the raptor's,
+ * which circles at a fixed height over the summit. The rest is chosen from the scatter and the terrain data.
+ */
+export const ambientLife = {
+  gulls: [{ at: [6, 112], height: 11 }, { at: [114, 14], height: 9 }],
+  raptor: { height: 58 },
+  flock: { from: [-180, 95], to: [180, -75], height: 38 },
+  fish: [[60, 104], [0, 131.5], [-64.5, 111.7], [119.9, 69.2], [-119.9, 69.2], [-141.5, 0]],
+  // The campsite, and two grove edges along the forest trail.
+  fireflies: [[-86, 25], [-16, 62], [-40, 50]],
+  butterflies: 10,
+  leaves: 14,
+  dragonfliesPerRiver: 8,
+} as const;
+
+/** The small life's places in world space, for the ambient batch. */
+export type AmbientPlaces = {
+  gulls: readonly Point3[];
+  raptor: Point3;
+  flock: { from: Point3; to: Point3 };
+  fish: readonly Point3[];
+  fireflies: readonly Point3[];
+  butterflies: readonly Point3[];
+  dragonflies: readonly Point3[];
+  leaves: readonly Point3[];
+  surf: readonly { at: Point3; radius: number }[];
+};
+
+export function ambientPlaces(field: Pick<HeightField, "surfaceHeightAt">, placements: readonly ScatterPlacement[]): AmbientPlaces {
+  const ground = ([x, z]: readonly [number, number], above = 0): Point3 => [x, field.surfaceHeightAt(x, z) + above, z];
+  const [peakX, peakZ] = islandDef.peak.center;
+  const { from, to, height } = ambientLife.flock;
+  // Placements are sorted by rank, so the first ones show on every tier.
+  const pick = (filter: (placement: ScatterPlacement) => boolean, count: number) =>
+    placements.filter(filter).slice(0, count);
+  return {
+    // Over the sea, gulls keep their height above the water.
+    gulls: ambientLife.gulls.map(({ at: [x, z], height: above }): Point3 =>
+      [x, Math.max(field.surfaceHeightAt(x, z), 0) + above, z]),
+    raptor: [peakX, ambientLife.raptor.height, peakZ],
+    flock: { from: [from[0], height, from[1]], to: [to[0], height, to[1]] },
+    fish: [
+      ...ambientLife.fish.map(([x, z]): Point3 => [x, 0, z]),
+      // One in each plunge pool, a few metres below the fall.
+      ...islandRivers.falls.map(({ x, z, surface, flow }): Point3 => [x + flow[0] * 3, surface, z + flow[1] * 3]),
+    ],
+    fireflies: ambientLife.fireflies.map((at) => ground(at)),
+    butterflies: pick(({ model }) => model === "meadow_flowers", ambientLife.butterflies).map(({ x, y, z }) => [x, y + 0.9, z]),
+    leaves: pick(({ model, x, z }) => model.startsWith("tree_broadleaf") && groveAt(islandDef.seed, x, z) >= groves.grove,
+      ambientLife.leaves).map(({ x, y, z }) => [x, y, z]),
+    dragonflies: islandDef.rivers.flatMap((river) => {
+      const calm = riverStations(river, 2).filter(({ fall, surface }) => fall <= waterfallSlope && surface > 1);
+      return Array.from({ length: ambientLife.dragonfliesPerRiver }, (_, index): Point3 => {
+        const { x, z, surface } = calm[Math.floor((index + 0.5) / ambientLife.dragonfliesPerRiver * calm.length)];
+        return [x, surface, z];
+      });
+    }),
+    surf: seaStacks(islandDef).map(({ x, z, radius }) => ({ at: [x, 0, z], radius })),
+  };
 }

@@ -20,8 +20,8 @@ export const ambientSpriteVertex = /* glsl */ `
     spriteUv = uv;
     sprite = spriteData;
     distanceFade = 1.0 - smoothstep(25.0, 55.0, -center.z);
-    // Snow off the summit is seen from the lower slopes.
-    if (spriteData.x == 5.0) distanceFade = 1.0 - smoothstep(70.0, 130.0, -center.z);
+    // Snow off the summit and birds in the sky are seen from far below.
+    if (spriteData.x == 5.0 || spriteData.x == 7.0 || spriteData.x == 8.0) distanceFade = 1.0 - smoothstep(70.0, 130.0, -center.z);
     // The beam is a landmark seen from across the island.
     if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0) distanceFade = 1.0;
   }
@@ -29,7 +29,7 @@ export const ambientSpriteVertex = /* glsl */ `
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
-  uniform vec2 spriteSwatches[15];
+  uniform vec2 spriteSwatches[20];
   varying vec2 spriteUv;
   varying vec2 sprite;
   varying float distanceFade;
@@ -73,6 +73,38 @@ export const ambientSpriteFragment = /* glsl */ `
       if (x > width) discard;
       float heat = 0.8 * x / max(width, 0.01) + 0.62 * h;
       shade = heat < 0.42 ? 11 : heat < 0.66 ? 10 : heat < 0.86 ? 9 : heat < 1.04 ? 8 : 7;
+    } else if (sprite.x == 7.0 || sprite.x == 8.0) {
+      // A bird: wings from the body out to tips raised by sprite.y, with a gull's crook at the wrist.
+      float ax = abs(p.x);
+      float wing = sprite.y * 0.6 * ax + 0.45 * sin(ax * 3.1416) * (1.0 - ax) - 0.15;
+      bool body = length(p * vec2(1.0, 1.6)) < 0.24;
+      if (!body && (ax > 0.95 || abs(p.y - wing) > 0.24 * (1.0 - ax) + 0.08)) discard;
+      shade = ax > 0.74 ? 17 : sprite.x == 8.0 ? 18 : p.y < wing - 0.06 ? 16 : 15;
+    } else if (sprite.x == 9.0) {
+      // A leaping fish, nose up as it rises and down as it dives (sprite.y − 1 is the leap's phase).
+      float tilt = (0.5 - (sprite.y - 1.0)) * 1.6;
+      vec2 q = mat2(cos(tilt), -sin(tilt), sin(tilt), cos(tilt)) * p;
+      bool tail = q.x < -0.4 && q.x > -0.85 && abs(q.y) < (-q.x - 0.4) * 0.9;
+      if (!tail && length(q * vec2(1.0, 2.2)) > 0.62) discard;
+      shade = q.y > -0.02 ? 19 : 6;
+    } else if (sprite.x == 10.0 || sprite.x == 13.0) {
+      // A firefly's glowing dot in a fainter halo, or a square spark cooling from gold to orange.
+      bool firefly = sprite.x == 10.0;
+      float r = firefly ? length(p) : max(abs(p.x), abs(p.y)) * 1.5;
+      if (r > 0.9) discard;
+      opacity *= sprite.y * (r < 0.45 ? 1.0 : 0.5);
+      shade = firefly ? (r < 0.45 ? 11 : 2) : (sprite.y > 0.5 ? 11 : 9);
+    } else if (sprite.x == 11.0) {
+      // A dragonfly: a red body with a dark head, and two pale wing pairs flickering between poses. Every part is at
+      // least a texel thick at its size.
+      vec2 w = vec2(abs(p.x) - 0.25, p.y - 0.25 - 0.3 * (sprite.y - 1.0));
+      bool body = abs(p.y + 0.1) < 0.15 && abs(p.x) < 0.9;
+      if (!body && length(w * vec2(1.4, 2.6)) > 0.5) discard;
+      shade = !body ? 6 : p.x > 0.65 ? 18 : 3;
+    } else if (sprite.x == 12.0) {
+      // A leaf turning over as it falls: sprite.y narrows it edge-on and picks the face.
+      if (abs(p.x) / max(abs(sprite.y), 0.2) + abs(p.y) * 1.3 > 0.85) discard;
+      shade = sprite.y > 0.0 ? 2 : 7;
     } else {
       float wingX = abs(p.x) / sprite.y;
       float upper = abs(p.y - 0.34 * wingX - 0.15) + 0.61 * abs(wingX - 0.52);
@@ -83,7 +115,7 @@ export const ambientSpriteFragment = /* glsl */ `
     if (opacity <= visibilityThreshold(floor(gl_FragCoord.xy))) discard;
     spriteColor = linearToOutputTexel(vec4(texture(atlasTexture, spriteSwatches[shade]).rgb, 1.0));
     ${skipOutlineOutput}
-    // Flames are a light source: alpha 1 marks them for the glow pass, facing the camera.
-    if (flame) worldNormalLight = vec4(normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])) * 0.5 + 0.5, 1.0);
+    // Flames, fireflies and sparks are light sources: alpha 1 marks them for the glow pass, facing the camera.
+    if (flame || sprite.x == 10.0 || sprite.x == 13.0) worldNormalLight = vec4(normalize(vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])) * 0.5 + 0.5, 1.0);
   }
 `;

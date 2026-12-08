@@ -6,29 +6,40 @@ import {
   DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial,
   Sphere, Vector3,
 } from "three";
-import { cabin } from "../layout/world";
+import { cabin, type AmbientPlaces } from "../layout/world";
 import { ambientSpriteFragment, ambientSpriteVertex } from "../materials/ambientSprite.glsl";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import type { RiverFall } from "../terrain/river";
 import {
-  advanceAmbience, ambientFrame, beamLength, beamQuads, campfirePuffs, flameTongues, flurry, flurryFlakes, mistVeils,
-  sampleBeam, sampleButterfly, sampleCampfireSmoke, sampleFlame, sampleFlurry, sampleSmoke, sampleSpindrift,
-  sampleSpray, smokePuffs, spindriftWisps, sprayPuffs,
+  advanceAmbience, ambientFrame, beamLength, beamQuads, campfirePuffs, campfireSparks, firefliesPerSwarm, flameTongues,
+  flockBirds, flurry, flurryFlakes, gullsPerFlock, leavesPerTree, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
+  sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleFlurry, sampleGull, sampleLeaf, sampleLeap,
+  sampleRaptor, sampleSmoke, sampleSpark, sampleSpindrift, sampleSpray, sampleSurf, smokePuffs, spindriftWisps,
+  sprayPuffs, surfPuffs,
 } from "./ambientMotion";
 
-// Smoke uses 0–1, butterflies 2–4, waterfall spray 5–6 and flames 7–11 from the outer edge to the core. The
-// lighthouse beam reuses the two brightest. Snow wisps and flakes use 12–14, lilac shade to pink light.
+// Each sprite kind's colours, by index into this list (ambientSprite.glsl.ts): smoke 0–1, butterflies 2–4, spray
+// 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 12–14,
+// gulls 15–17, the dark birds 18, silver fish 19 and 6, red dragonflies 3, 6 and 18, and golden leaves 2 and 7.
 const swatches = [
   "stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3",
   "mustard_2", "emissive_0", "emissive_1", "emissive_2", "emissive_3",
   "snow_1", "snow_2", "snow_3",
+  "paper_3", "stone_2", "stone_0", "wood_0", "metal_2",
 ];
+/** Sprite kinds, matched in ambientSprite.glsl.ts. */
+const kind = {
+  smoke: 0, butterfly: 1, spray: 2, flame: 3, beam: 4, wisp: 5, flake: 6, gull: 7, bird: 8, fish: 9, firefly: 10,
+  dragonfly: 11, leaf: 12, spark: 13,
+} as const;
 /** The prevailing wind over the summit, toward the west-southwest: the plume streams beside the horn in the default view. */
 const wind = new Vector3(-0.95, 0, 0.3).normalize();
-const perFall = sprayPuffs + mistVeils;
 const noFalls: readonly RiverFall[] = [];
 
 type Position = readonly [number, number, number];
+type Snow = { summit: Vector3; station: Vector3 };
+/** A run of sprites of one kind: `write` places sprite `index` in `matrix` and returns its value (0 hides it). */
+type Emitter = { kind: number; count: number; write(frame: number, index: number, matrix: Matrix4): number };
 
 // The beam starts at the lamp glass and is widest at its far end.
 const beamStart = 0.9;
@@ -36,17 +47,178 @@ const beamWidth = 3.6;
 const beamOpacity = 0.55;
 const up = new Vector3(0, 1, 0);
 
-type Snow = { summit: Vector3; station: Vector3 };
+function billboard(matrix: Matrix4, x: number, y: number, z: number, width: number, height = width) {
+  matrix.makeScale(width, height, 1).setPosition(x, y, z);
+}
+
+function hidden(matrix: Matrix4) {
+  matrix.makeScale(0, 0, 0);
+  return 0;
+}
 
 function createSprites(
   atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[], campfire: Vector3 | undefined,
-  lamp: Vector3 | undefined, snow: Snow | undefined,
+  lamp: Vector3 | undefined, snow: Snow | undefined, life: AmbientPlaces | undefined, cottageChimney: Vector3 | undefined,
 ) {
-  const sprayStart = smokePuffs + cabin.butterflies.length;
-  const fireStart = sprayStart + falls.length * perFall;
-  const beamSlot = fireStart + (campfire ? flameTongues + campfirePuffs : 0);
-  const snowStart = beamSlot + (lamp ? beamQuads : 0);
-  const count = snowStart + (snow ? spindriftWisps + flurryFlakes : 0);
+  let roofFade = 0;
+  // The billboards turn in the shader, so the batch is bounded by each emitter's whole path.
+  const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
+  const cover = ([x, y, z]: Position, radius: number) => bounds.union(new Sphere(new Vector3(x, y, z), radius));
+  const each = <T,>(places: readonly T[], perPlace: number, kindOf: number,
+    write: (place: T, frame: number, index: number, matrix: Matrix4) => number): Emitter => ({
+    kind: kindOf, count: places.length * perPlace,
+    write: (frame, index, matrix) => write(places[Math.floor(index / perPlace)], frame, index, matrix),
+  });
+  const smokeAt = (at: Vector3, fade: () => number) => each([at], smokePuffs, kind.smoke, (place, frame, index, matrix) => {
+    const { x, y, z, size, opacity } = sampleSmoke(frame, index);
+    billboard(matrix, place.x + x, place.y + y, place.z + z, size);
+    return opacity * fade();
+  });
+
+  const emitters: Emitter[] = [
+    smokeAt(chimney, () => 1 - roofFade),
+    each(cabin.butterflies, 1, kind.butterfly, ([x, y, z], frame, index, matrix) => {
+      const flight = sampleButterfly(frame, index);
+      billboard(matrix, origin[0] + x + flight.x, origin[1] + y + flight.y, origin[2] + z + flight.z, 0.64, 0.49);
+      return flight.wings;
+    }),
+    each(falls, sprayPuffs + mistVeils, kind.spray, ({ x, z, surface, drop, flow: [flowX, flowZ] }, frame, index, matrix) => {
+      const spray = sampleSpray(frame, index % (sprayPuffs + mistVeils), drop);
+      billboard(matrix, x + flowX * spray.along - flowZ * spray.across, surface + spray.y,
+        z + flowZ * spray.along + flowX * spray.across, spray.size);
+      return spray.opacity;
+    }),
+  ];
+  for (const { x, z, surface, drop } of falls) cover([x, surface + drop / 2, z], drop / 2 + 3);
+
+  if (campfire) {
+    const fire = [campfire];
+    cover([campfire.x, campfire.y + 2, campfire.z], 4);
+    emitters.push(
+      each(fire, flameTongues, kind.flame, (at, frame, index, matrix) => {
+        const flame = sampleFlame(frame, index);
+        billboard(matrix, at.x + flame.x, at.y + flame.y, at.z + flame.z, flame.width, flame.height);
+        return flame.shape;
+      }),
+      each(fire, campfirePuffs, kind.smoke, (at, frame, index, matrix) => {
+        const { x, y, z, size, opacity } = sampleCampfireSmoke(frame, index);
+        billboard(matrix, at.x + x, at.y + y, at.z + z, size);
+        return opacity;
+      }),
+      each(fire, campfireSparks, kind.spark, (at, frame, index, matrix) => {
+        const { x, y, z, heat } = sampleSpark(frame, index);
+        billboard(matrix, at.x + x, at.y + y, at.z + z, 0.09);
+        return heat;
+      }),
+    );
+  }
+  if (lamp) {
+    const along = new Vector3();
+    const across = new Vector3();
+    const normal = new Vector3();
+    cover(lamp.toArray(), beamStart + beamLength + 1);
+    emitters.push(each([lamp], beamQuads, kind.beam, (at, frame, index, matrix) => {
+      const { yaw, upright } = sampleBeam(frame, index);
+      along.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      if (upright) across.copy(up);
+      else across.set(Math.sin(yaw), 0, Math.cos(yaw));
+      normal.crossVectors(along, across);
+      matrix.makeBasis(along, across, normal).scale(normal.set(beamLength, beamWidth, 1)).setPosition(
+        at.x + along.x * (beamStart + beamLength / 2), at.y, at.z + along.z * (beamStart + beamLength / 2),
+      );
+      return beamOpacity;
+    }));
+  }
+  if (snow) {
+    const { summit, station } = snow;
+    cover(summit.clone().addScaledVector(wind, 12).toArray(), 20);
+    cover([station.x, station.y + flurry.height / 2, station.z], flurry.radius + flurry.height);
+    emitters.push(
+      each([summit], spindriftWisps, kind.wisp, (at, frame, index, matrix) => {
+        const wisp = sampleSpindrift(frame, index);
+        billboard(matrix, at.x + wind.x * wisp.along - wind.z * wisp.across, at.y + wisp.y,
+          at.z + wind.z * wisp.along + wind.x * wisp.across, wisp.width, wisp.height);
+        return wisp.opacity;
+      }),
+      each([station], flurryFlakes, kind.flake, (at, frame, index, matrix) => {
+        const { x, y, z, size } = sampleFlurry(frame, index);
+        billboard(matrix, at.x + x, at.y + y, at.z + z, size);
+        return 1;
+      }),
+    );
+  }
+  if (cottageChimney) {
+    cover(cottageChimney.toArray(), 5);
+    emitters.push(smokeAt(cottageChimney, () => 1));
+  }
+  if (life) {
+    // Small life spreads over the whole island and its waters.
+    cover([0, 30, 0], 200);
+    const flockFrom = new Vector3(...life.flock.from);
+    const flockPath = new Vector3(...life.flock.to).sub(flockFrom);
+    const flockSide = new Vector3(-flockPath.z, 0, flockPath.x).normalize();
+    const flockAhead = flockPath.clone().normalize();
+    emitters.push(
+      each(life.gulls, gullsPerFlock, kind.gull, ([x, y, z], frame, index, matrix) => {
+        const gull = sampleGull(frame, index);
+        billboard(matrix, x + gull.x, y + gull.y, z + gull.z, 1.6, 0.8);
+        return gull.wings;
+      }),
+      each([life.raptor], 1, kind.bird, ([x, y, z], frame, _index, matrix) => {
+        const raptor = sampleRaptor(frame);
+        billboard(matrix, x + raptor.x, y + raptor.y, z + raptor.z, 1.9, 0.95);
+        return raptor.wings;
+      }),
+      each([flockFrom], flockBirds, kind.bird, (from, frame, index, matrix) => {
+        const bird = sampleFlock(frame, index);
+        if (!bird) return hidden(matrix);
+        const { x, y, z } = from.clone().addScaledVector(flockPath, bird.t).addScaledVector(flockAhead, -bird.back)
+          .addScaledVector(flockSide, bird.across);
+        billboard(matrix, x, y + bird.y, z, 1.2, 0.6);
+        return bird.wings;
+      }),
+      each(life.fish, 1, kind.fish, ([x, y, z], frame, index, matrix) => {
+        const leap = sampleLeap(frame, index);
+        if (leap.phase >= 1) return hidden(matrix);
+        billboard(matrix, x + leap.x, y + leap.y, z + leap.z, 0.7);
+        // The fish's tilt from rising to diving, encoded above zero so 0 still hides it.
+        return 1 + leap.phase;
+      }),
+      each(life.fish, 1, kind.spray, ([x, y, z], frame, index, matrix) => {
+        const leap = sampleLeap(frame, index);
+        billboard(matrix, x + leap.x, y + 0.15, z + leap.z, 0.5 + 0.4 * (1 - leap.splash));
+        return leap.splash;
+      }),
+      each(life.fireflies, firefliesPerSwarm, kind.firefly, ([x, y, z], frame, index, matrix) => {
+        const firefly = sampleFirefly(frame, index);
+        billboard(matrix, x + firefly.x, y + firefly.y, z + firefly.z, 0.14);
+        return firefly.glow;
+      }),
+      each(life.butterflies, 1, kind.butterfly, ([x, y, z], frame, index, matrix) => {
+        const flight = sampleButterfly(frame, index + 3);
+        billboard(matrix, x + flight.x, y + flight.y, z + flight.z, 0.5, 0.38);
+        return flight.wings;
+      }),
+      each(life.dragonflies, 1, kind.dragonfly, ([x, y, z], frame, index, matrix) => {
+        const flight = sampleDragonfly(frame, index);
+        billboard(matrix, x + flight.x, y + flight.y, z + flight.z, 0.9, 0.6);
+        return 1 + flight.wings;
+      }),
+      each(life.leaves, leavesPerTree, kind.leaf, ([x, y, z], frame, index, matrix) => {
+        const leaf = sampleLeaf(frame, index);
+        billboard(matrix, x + leaf.x, y + leaf.y, z + leaf.z, leaf.size);
+        return leaf.flip;
+      }),
+      each(life.surf, surfPuffs, kind.spray, ({ at: [x, y, z], radius }, frame, index, matrix) => {
+        const surf = sampleSurf(frame, index % surfPuffs, Math.floor(index / surfPuffs), radius);
+        if (!surf) return hidden(matrix);
+        billboard(matrix, x + surf.x, y + surf.y, z + surf.z, surf.size);
+        return surf.opacity;
+      }),
+    );
+  }
+
+  const count = emitters.reduce((sum, { count: emitted }) => sum + emitted, 0);
   const geometry = new PlaneGeometry();
   const data = new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage);
   geometry.setAttribute("spriteData", data);
@@ -61,109 +233,25 @@ function createSprites(
   });
   const mesh = new InstancedMesh(geometry, material, count);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  // The billboards rotate in the shader. Bound their complete paths around the cabin and each fall.
-  const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
-  for (const { x, z, surface, drop } of falls) bounds.union(new Sphere(new Vector3(x, surface + drop / 2, z), drop / 2 + 3));
-  if (campfire) bounds.union(new Sphere(campfire.clone().add(new Vector3(0, 2, 0)), 4));
-  if (lamp) bounds.union(new Sphere(lamp, beamStart + beamLength + 1));
-  if (snow) {
-    bounds.union(new Sphere(snow.summit.clone().addScaledVector(wind, 12), 20));
-    bounds.union(new Sphere(snow.station.clone().add(new Vector3(0, flurry.height / 2, 0)), flurry.radius + flurry.height));
-  }
   mesh.boundingSphere = bounds;
   mesh.renderOrder = 1;
   const matrix = new Matrix4();
-  const along = new Vector3();
-  const across = new Vector3();
-  const normal = new Vector3();
   let time = 0;
   let frame = -1;
-  let smokeFade = 0;
 
   return {
     mesh,
-    update(delta: number, reduced: boolean, roofFade: number) {
+    update(delta: number, reduced: boolean, fade: number) {
       time = advanceAmbience(time, delta, reduced);
       const nextFrame = ambientFrame(time);
-      if (nextFrame === frame && roofFade === smokeFade) return;
+      if (nextFrame === frame && fade === roofFade) return;
       frame = nextFrame;
-      smokeFade = roofFade;
-
-      for (let index = 0; index < smokePuffs; index++) {
-        const { x, y, z, size, opacity } = sampleSmoke(frame, index);
-        matrix.makeScale(size, size, 1).setPosition(chimney.x + x, chimney.y + y, chimney.z + z);
-        mesh.setMatrixAt(index, matrix);
-        data.setXY(index, 0, opacity * (1 - roofFade));
-      }
-      for (const [index, [x, y, z]] of cabin.butterflies.entries()) {
-        const flight = sampleButterfly(frame, index);
-        matrix.makeScale(0.64, 0.49, 1).setPosition(
-          origin[0] + x + flight.x, origin[1] + y + flight.y, origin[2] + z + flight.z,
-        );
-        mesh.setMatrixAt(smokePuffs + index, matrix);
-        data.setXY(smokePuffs + index, 1, flight.wings);
-      }
-      for (const [fallIndex, { x, z, surface, drop, flow: [flowX, flowZ] }] of falls.entries()) {
-        for (let index = 0; index < perFall; index++) {
-          const spray = sampleSpray(frame, index, drop);
-          matrix.makeScale(spray.size, spray.size, 1).setPosition(
-            x + flowX * spray.along - flowZ * spray.across,
-            surface + spray.y,
-            z + flowZ * spray.along + flowX * spray.across,
-          );
-          const slot = sprayStart + fallIndex * perFall + index;
+      roofFade = fade;
+      let slot = 0;
+      for (const emitter of emitters) {
+        for (let index = 0; index < emitter.count; index++, slot++) {
+          data.setXY(slot, emitter.kind, emitter.write(frame, index, matrix));
           mesh.setMatrixAt(slot, matrix);
-          data.setXY(slot, 2, spray.opacity);
-        }
-      }
-      if (campfire) {
-        for (let index = 0; index < flameTongues; index++) {
-          const flame = sampleFlame(frame, index);
-          matrix.makeScale(flame.width, flame.height, 1).setPosition(
-            campfire.x + flame.x, campfire.y + flame.y, campfire.z + flame.z,
-          );
-          mesh.setMatrixAt(fireStart + index, matrix);
-          data.setXY(fireStart + index, 3, flame.shape);
-        }
-        for (let index = 0; index < campfirePuffs; index++) {
-          const { x, y, z, size, opacity } = sampleCampfireSmoke(frame, index);
-          matrix.makeScale(size, size, 1).setPosition(campfire.x + x, campfire.y + y, campfire.z + z);
-          const slot = fireStart + flameTongues + index;
-          mesh.setMatrixAt(slot, matrix);
-          data.setXY(slot, 0, opacity);
-        }
-      }
-      if (lamp) {
-        for (let index = 0; index < beamQuads; index++) {
-          const { yaw, upright } = sampleBeam(frame, index);
-          along.set(Math.cos(yaw), 0, -Math.sin(yaw));
-          if (upright) across.copy(up);
-          else across.set(Math.sin(yaw), 0, Math.cos(yaw));
-          normal.crossVectors(along, across);
-          matrix.makeBasis(along, across, normal).scale(normal.set(beamLength, beamWidth, 1)).setPosition(
-            lamp.x + along.x * (beamStart + beamLength / 2), lamp.y, lamp.z + along.z * (beamStart + beamLength / 2),
-          );
-          mesh.setMatrixAt(beamSlot + index, matrix);
-          data.setXY(beamSlot + index, 4, beamOpacity);
-        }
-      }
-      if (snow) {
-        const { summit, station } = snow;
-        for (let index = 0; index < spindriftWisps; index++) {
-          const wisp = sampleSpindrift(frame, index);
-          matrix.makeScale(wisp.width, wisp.height, 1).setPosition(
-            summit.x + wind.x * wisp.along - wind.z * wisp.across,
-            summit.y + wisp.y,
-            summit.z + wind.z * wisp.along + wind.x * wisp.across,
-          );
-          mesh.setMatrixAt(snowStart + index, matrix);
-          data.setXY(snowStart + index, 5, wisp.opacity);
-        }
-        for (let index = 0; index < flurryFlakes; index++) {
-          const { x, y, z, size } = sampleFlurry(frame, index);
-          matrix.makeScale(size, size, 1).setPosition(station.x + x, station.y + y, station.z + z);
-          mesh.setMatrixAt(snowStart + spindriftWisps + index, matrix);
-          data.setXY(snowStart + spindriftWisps + index, 6, 1);
         }
       }
       mesh.instanceMatrix.needsUpdate = data.needsUpdate = true;
@@ -177,10 +265,12 @@ function createSprites(
 }
 
 /**
- * Every ambient sprite on the island in one batch: chimney smoke, butterflies, waterfall spray, the campfire, the
- * lighthouse beam, and snow blowing off the summit and falling around the top station.
+ * Every ambient sprite on the island in one batch: chimney smoke, butterflies, waterfall spray, the campfire and its
+ * sparks, the lighthouse beam, snow off the summit and around the top station, and the island's small life.
  */
-export function Ambience({ atlas, chimney, origin, falls = noFalls, campfire, lamp, snow, reducedMotion, roofFade }: {
+export function Ambience({
+  atlas, chimney, origin, falls = noFalls, campfire, lamp, snow, life, cottageChimney, reducedMotion, roofFade,
+}: {
   atlas: Atlas;
   chimney: Vector3;
   origin: Position;
@@ -188,12 +278,14 @@ export function Ambience({ atlas, chimney, origin, falls = noFalls, campfire, la
   campfire?: Vector3;
   lamp?: Vector3;
   snow?: Snow;
+  life?: AmbientPlaces;
+  cottageChimney?: Vector3;
   reducedMotion: () => boolean;
   roofFade?: () => number;
 }) {
   const sprites = useMemo(
-    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, snow),
-    [atlas, chimney, origin, falls, campfire, lamp, snow],
+    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, snow, life, cottageChimney),
+    [atlas, chimney, origin, falls, campfire, lamp, snow, life, cottageChimney],
   );
   useLayoutEffect(() => sprites.dispose, [sprites]);
 

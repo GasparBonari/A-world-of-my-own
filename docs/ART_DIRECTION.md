@@ -463,6 +463,18 @@ Snow blows off the summit as a plume of pink-topped, lilac-bellied wisps
 streaming west-southwest and sinking down the lee, and light flurries of
 small pink-white diamonds fall around the top station. Both step at 10 fps
 and hold with reduced motion.
+Small life is drawn the same way and only as large as it needs to read at
+16 texels per metre: every part is at least a texel thick. Gulls are a
+`paper_3` M with `stone_2` undersides and `stone_0` tips that mostly glide
+and flap now and then. The raptor and the crossing flock are `wood_0`
+silhouettes. Leaping fish are silver, `metal_2` over a `foam_3` belly, with
+a foam splash where they leave and re-enter the water. Fireflies blink
+`emissive_3` in a `mustard_3` halo and glow, and campfire sparks cool from
+`emissive_3` to `emissive_1`. Dragonflies have a `roof_2` body, a `wood_0`
+head and `foam_3` wings. Leaves fall golden (`mustard_3` and `mustard_2`)
+so they read against the canopy, carried clear of the crown by the breeze.
+Surf on the sea stacks reuses the foam puff. All of it holds with reduced
+motion.
 
 ## UI
 

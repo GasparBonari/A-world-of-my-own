@@ -38,6 +38,13 @@ const islandStarts = {
   // On the sea cliff north of the headland, above a cluster of sea stacks.
   "east-cliff": [122, 30],
 } as const;
+/** A named start, or `x,z` in metres. */
+function islandStart(at: string | null): readonly [number, number] | undefined {
+  if (!at) return undefined;
+  if (at in islandStarts) return islandStarts[at as keyof typeof islandStarts];
+  const [x, z] = at.split(",").map(Number);
+  return Number.isFinite(x) && Number.isFinite(z) ? [x, z] : undefined;
+}
 const islandOutlooks = {
   sea: { initialYaw: 168 * radians, initialPitch: 6 * radians },
   peak: { initialYaw: -9 * radians, initialPitch: 5 * radians },
@@ -148,7 +155,7 @@ function WorldLab({
             overview: searchParams.get("overview") === "1",
             atCabin: at === "cabin",
             door: at === "inside" || at === "outside" ? at : undefined,
-            start: at && at in islandStarts ? islandStarts[at as keyof typeof islandStarts] : undefined,
+            start: islandStart(at),
             ...islandOutlook,
           } : undefined,
           terrain: terrain ? { overview: zoomFromUrl, shore: searchParams.get("shore") === "1" } : undefined,

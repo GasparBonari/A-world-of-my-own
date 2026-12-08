@@ -12,5 +12,6 @@ export function prepareHeadland(scenes: ReadonlyMap<string, Group>, field: Heigh
     colliders: site.colliders,
     cameraBounds: site.cameraBounds,
     lamp: site.anchor("lighthouse", "fx_lamp"),
+    chimney: site.anchor("keeper_house", "fx_chimney"),
   };
 }

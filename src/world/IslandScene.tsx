@@ -17,7 +17,7 @@ import { useCabinInteractions } from "./interaction/useCabinInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
 import {
   beach, bridge, cabin, cabinPropModels, campsite as campsiteLayout, campsiteModels, headlandModels, islandGround,
-  islandRivers, islandSpawn, placeLandmarkPlants, scatterFootprints,
+  ambientPlaces, islandRivers, islandSpawn, placeLandmarkPlants, scatterFootprints,
 } from "./layout/world";
 import { prepareBeach } from "./locations/beach";
 import { OutdoorProps, prepareBridge, prepareOutdoorProps } from "./locations/Bridge";
@@ -97,6 +97,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       scatterFootprints: [...trails.scatterFootprints, ...skiLift.scatterFootprints],
       campfire: campsite.anchor("campfire", "fx_campfire"),
       lamp: headland.lamp,
+      cottageChimney: headland.chimney,
       snow: {
         summit: new Vector3(islandDef.peak.center[0], islandDef.peak.height, islandDef.peak.center[1]),
         station: skiLift.topStation,
@@ -145,6 +146,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       ]),
     ].sort((a, b) => a.rank - b.rank);
   }, [field, locations]);
+  const life = useMemo(() => ambientPlaces(field, placements), [field, placements]);
   const spawn = useMemo(() => door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start),
     [door, locations, field, atCabin, start]);
   const density = qualityTiers[quality].scatterDensity;
@@ -179,7 +181,8 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
         snowLine={islandDef.peak.snowLine} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
-        campfire={locations.campfire} lamp={locations.lamp} snow={locations.snow} reducedMotion={reducedMotion}
+        campfire={locations.campfire} lamp={locations.lamp} snow={locations.snow} life={life}
+        cottageChimney={locations.cottageChimney} reducedMotion={reducedMotion}
         roofFade={locations.cabin.roofFade} />
       <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}

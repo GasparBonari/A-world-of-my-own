@@ -1,6 +1,6 @@
 // art/models/keeper_house.ts: the lighthouse keeper's whitewashed cottage, and (kind 1) a timber rail fence.
 // The cottage's long front with the door faces +Z; the fence segment runs along X.
-import { box, colliderBox, group, merge, mesh, model, paint, prism, tile, type ModelNode, type Params } from "../lib/mw";
+import { box, colliderBox, fx, group, merge, mesh, model, paint, prism, tile, type ModelNode, type Params } from "../lib/mw";
 
 // Built with the ridge along local Z and the front on local +X, then turned so the front faces +Z.
 const halfWidth = 1.9;
@@ -85,6 +85,7 @@ function cottage() {
   window(house, "window_end_1", "-z", 0);
 
   merge(house, "cottage", house.children.slice());
+  fx(house, "chimney", { at: [-0.85, topAt(-0.85) + 1.12, -1.55] });
   colliderBox(root, { at: [0, 0, 0], size: [2 * halfDepth + 0.15, 2 * halfWidth + 0.15] });
   return root;
 }
