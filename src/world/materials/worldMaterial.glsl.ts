@@ -4,8 +4,8 @@ export const worldFadeEnabled = "defined(USE_FOG) || defined(WORLD_CUTAWAY) || d
 export const worldFadeVarying = /* glsl */ `varying float vWorldFade;\n`;
 export const worldFadeAttribute = /* glsl */ `attribute float worldFade;\n`;
 export const worldFadeVertex = /* glsl */ `vWorldFade = worldFade;`;
-/** Smooth terrain slope, so ground types follow the landform rather than the flat-shaded triangles. */
-export const worldTerrainAttribute = /* glsl */ `attribute float terrainUp;\n`;
+/** Smooth terrain slope and ridges, so ground types follow the landform rather than the flat-shaded triangles. */
+export const worldTerrainAttribute = /* glsl */ `attribute float terrainUp;\nattribute float terrainRidge;\n`;
 export const worldFadeThreshold = /* glsl */ `
   float bayer2(vec2 bits) {
     return 2.0 * abs(bits.x - bits.y) + bits.y;
@@ -26,6 +26,10 @@ export const worldVertexVaryings = /* glsl */ `
   #ifdef WORLD_TERRAIN
     varying vec3 vWorldSurface;
     varying float vTerrainUp;
+    varying float vTerrainRidge;
+  #endif
+  #ifdef WORLD_DUSTED
+    varying float vWorldDustY;
   #endif
   #ifdef WORLD_SCATTER
     varying vec3 vScatterRoot;
@@ -59,6 +63,10 @@ export const worldProjectVertex = /* glsl */ `
   #ifdef WORLD_TERRAIN
     vWorldSurface = (modelMatrix * vec4(transformed, 1.0)).xyz;
     vTerrainUp = terrainUp;
+    vTerrainRidge = terrainRidge;
+  #endif
+  #ifdef WORLD_DUSTED
+    vWorldDustY = (modelMatrix * vec4(transformed, 1.0)).y;
   #endif
   #ifdef WORLD_SCATTER
     vScatterRoot = (modelMatrix * instanceMatrix[3]).xyz;
@@ -76,7 +84,6 @@ const worldTerrainSampling = /* glsl */ `
   uniform vec2 worldRock;
   uniform vec2 worldScree;
   uniform vec2 worldAlpine;
-  uniform vec2 worldSnow;
   uniform vec2 worldDirtPath;
   uniform vec2 worldSandPath;
 
@@ -87,6 +94,17 @@ const worldTerrainSampling = /* glsl */ `
   const float riserUp = 0.6;
   /** Where the mountain's ground starts: above it only risers are cliff, and broken slopes are scree. */
   const float mountainFrom = 12.0;
+  // The snow mantle: crests stronger than this ridge stay bare, and the bar rises with height above the line, so
+  // near the summit the snow buries all but the sharpest ribs.
+  const float crestRidge = 1.2;
+  const float crestRise = 0.12;
+  /** Above this height over the line, the horn is a white cap: its own convexity would otherwise bare it. */
+  const float crestTop = 20.0;
+  /** Depth of the dithered band under the snow line. */
+  const float snowEdge = 2.5;
+  /** Flat shelves this far below the line hold patches of snow, fewer the lower they lie. */
+  const float shelfDepth = 9.0;
+  const float shelfUp = 0.93;
 
   float terrainHash(vec2 point) {
     vec3 hash = fract(vec3(point.xyx) * 0.1031);
@@ -103,7 +121,13 @@ const worldTerrainSampling = /* glsl */ `
     );
   }
 
-  vec2 terrainCell(vec3 position, float up, bool path, float variation) {
+  /** A 2 x 2 Bayer threshold on 2 x 2-texel blocks fixed in world space, so the snow edge never swims. */
+  float snowDither(vec2 position) {
+    vec2 bits = mod(floor(position * worldCellSize * 0.5), 2.0);
+    return (2.0 * abs(bits.x - bits.y) + bits.y + 0.5) / 4.0;
+  }
+
+  vec2 terrainCell(vec3 position, float up, float ridge, bool path, float variation, float far) {
     float height = position.y + (variation - 0.5) * 3.0;
     // The same variation that rags the height contours keeps slope edges from tracing even curves.
     up += (variation - 0.5) * 0.06;
@@ -116,9 +140,18 @@ const worldTerrainSampling = /* glsl */ `
     vec2 fromPeak = position.xz - worldPeak.xy;
     float radial = length(fromPeak);
     float streak = terrainVariation(fromPeak / max(radial, 1.0) * (7.0 + radial * 0.06) + 40.0);
-    float snowLine = worldPeak.z - (streak - 0.5) * 14.0;
-    // Steep crag faces stay bare rock until high on the horn.
-    if (height >= snowLine && (up > snowUp || position.y >= snowLine + 7.0)) return worldSnow;
+    float snowLine = worldPeak.z - (streak - 0.5) * 10.0;
+    float above = height - snowLine;
+    float cover = clamp(above / snowEdge + 1.0, 0.0, 1.0);
+    if (above < 0.0 && above > -shelfDepth && up > shelfUp) {
+      float shelf = terrainVariation(position.xz / 5.0 + 71.0);
+      cover = max(cover, clamp((shelf - 0.5 - 0.35 * -above / shelfDepth) * 5.0, 0.0, 1.0));
+    }
+    // Snow lies in the gullies and on the ledges. Ridge crests, and steep faces until high on the horn, stay rock.
+    bool crest = above < crestTop && ridge > crestRidge + max(above, 0.0) * crestRise;
+    bool face = up < snowUp && position.y < snowLine + 7.0;
+    // Where a texel is below a pixel the dither would shimmer, so it fades to a plain edge like the tile detail.
+    if (!crest && !face && cover > mix(snowDither(position.xz), 0.5, far)) return worldSnowTile;
     // Off the beach, steep faces and a wave-washed band at the waterline are rock. Grass runs to the cliff tops.
     bool mountain = height >= mountainFrom;
     if (up < (mountain ? riserUp : cliffUp) || position.y < 0.0 || (beach < 0.7 && height < 1.2)) return worldCliff;
@@ -150,6 +183,9 @@ export const worldAtlasSampling = /* glsl */ `
   uniform float worldEmissiveBoost;
   uniform vec2 worldShadowCell;
   uniform vec2 worldWarmCell;
+  /** Snow ground: shaded toward the lilac swatch instead of a darker copy of itself. */
+  uniform vec2 worldSnowTile;
+  uniform vec2 worldSnowShade;
   #ifdef USE_FOG
     uniform vec2 worldFogCell;
     uniform vec2 worldDeepWaterCell;
@@ -175,7 +211,10 @@ export const worldAtlasSampling = /* glsl */ `
     uniform vec2 worldPineCell;
     uniform vec2 worldPineSnowCell;
     uniform vec2 worldRockCell;
-    uniform vec2 worldSnowCell;
+  #endif
+  #ifdef WORLD_DUSTED
+    uniform float worldDustLine;
+    uniform vec2 worldShinglesCell;
   #endif
 
   vec3 worldAtlasSample(vec2 cell, vec2 tileUv) {
@@ -193,7 +232,9 @@ export const worldSurfaceFragment = /* glsl */ `
     // Sample at the atlas texel scale so irregular biome edges stay fixed in world space.
     vec2 ground = floor(vWorldSurface.xz * worldCellSize) / worldCellSize;
     float variation = terrainVariation(ground / 9.0);
-    vec2 cell = terrainCell(vWorldSurface, vTerrainUp, vWorldTileUv.x > 0.5, variation);
+    vec2 cell = terrainCell(
+      vWorldSurface, vTerrainUp, vTerrainRidge, vWorldTileUv.x > 0.5, variation, tileFootprint(vWorldSurface.xz)
+    );
     vec2 tileUv = terrainTileUv(vWorldSurface, terrainNormal);
   #else
     vec2 cell = floor(vMapUv + 0.5);
@@ -205,8 +246,13 @@ export const worldSurfaceFragment = /* glsl */ `
     float dustLine = worldSnowLine - 11.0 + 6.0 * fract(sin(dot(floor(vScatterRoot.xz), vec2(12.9898, 78.233))) * 43758.5453);
     if (vScatterRoot.y > dustLine && dustUp > 0.4) {
       if (all(equal(cell, worldPineCell))) cell = worldPineSnowCell;
-      else if (all(equal(cell, worldRockCell)) && dustUp > 0.85) cell = worldSnowCell;
+      else if (all(equal(cell, worldRockCell)) && dustUp > 0.85) cell = worldSnowTile;
     }
+  #endif
+  #ifdef WORLD_DUSTED
+    // Roofs above the snow line carry snow.
+    if (all(equal(cell, worldShinglesCell)) && vWorldDustY > worldDustLine
+      && transformDirectionByInverseViewMatrix(normal, viewMatrix).y > 0.3) cell = worldSnowTile;
   #endif
   vec3 albedo = worldAtlasSample(cell, tileUv);
   #if defined(USE_FOG) || defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)
@@ -237,6 +283,8 @@ export const worldSurfaceFragment = /* glsl */ `
     // Toon ramp (D30): the warm shadow colour blends into albedo, then the
     // brightest light lifts toward the warm sunlit swatch.
     vec3 shade = mix(albedo * 0.7, worldAtlasSample(worldShadowCell, vec2(0.0)), 0.2);
+    // Snow shades lilac and lights pink, as in the reference.
+    if (all(equal(cell, worldSnowTile))) shade = mix(shade, worldAtlasSample(worldSnowShade, vec2(0.0)), 0.75);
     outgoingLight = mix(shade, albedo, smoothstep(0.16, 0.74, light));
     vec3 warm = worldAtlasSample(worldWarmCell, vec2(0.0));
     outgoingLight = mix(outgoingLight, outgoingLight * warm * 1.12, smoothstep(0.78, 1.0, light) * 0.6);

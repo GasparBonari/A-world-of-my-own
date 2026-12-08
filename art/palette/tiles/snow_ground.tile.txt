@@ -15,6 +15,6 @@ bbbbbbbbbbbbccbb
 bbbbbbbbbbbbbbbb
 bbbbbbbbbbbbbbbb
 
-a=snow_1
+a=snow_3
 b=snow_2
 c=snow_3

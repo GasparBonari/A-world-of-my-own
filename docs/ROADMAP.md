@@ -757,9 +757,10 @@ Rules for every step in this phase:
   - Accept: no large bare plane in Explore up the lift trail or from the
     top station. The ground bands stay pixel-stable in all four views.
 
-- [ ] **7b.5 Snow cover**
-  - Files: `islandDef.ts`, `materials/worldMaterial{,.glsl}.ts`, `art/palette/palette.json`,
-    `docs/ART_DIRECTION.md`, `locations/Bridge.tsx` (outdoor merged material)
+- [x] **7b.5 Snow cover**
+  - Files: `islandDef.ts`, `heightField.ts` (+ test: `terrainRidges`), `Terrain.tsx`,
+    `materials/worldMaterial{,.glsl}.ts`, `art/palette/{palette.json,tiles/snow_ground.tile.txt}`,
+    `docs/ART_DIRECTION.md`, `IslandScene.tsx` (outdoor merged material, D75), `scatter.ts` (+ test)
   - Do: a snow mantle over the top third (7b.0): lower the snow line to
     about 29–30 m. Snow lies in the gullies and on ledges, and the
     ridge crests and steep faces stay rock. Snow shades lilac and lights
@@ -956,3 +957,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.2 reshaped the rocky coast: sea cliffs now rise as a steep 4 m face whose top wanders between 5 and 11 m, grass runs to their edge, and the cliff tile is one shade darker so the faces read as purple-brown rock. Rock is painted only on steep faces and a band at the waterline. 18 seeded sea stacks stand off the rocky coast on hidden shoals the ocean rings with foam. Reviewed all four overviews, the beach, the headland and the east cliff in both cameras. Medium overviews measure 58 draws and 193,099 triangles.
 - 2026-12-08 — 7b.3 reshaped the peak: the summit rises from 55 to 64 m on a concave cone (`peak.profile`), with a wider, taller horn, sharper rock spurs between the gullies, and a snowy 43 m shoulder to the east-northeast behind a shallow saddle (`peak.shoulder`). The lift flats, the campsite and the river's surfaces are unchanged, and the waterfall keeps its drop. Reviewed all four overviews, the peak from the beach and the trail in Explore, and the waterfall in both cameras. Medium overviews measure 58 draws and 190,889 triangles.
 - 2026-12-08 — 7b.4 replaced the mountain's bare rock: from 12 m up only steep risers stay cliff, broken slopes are a new lighter `scree` tile strewn with loose rocks, gentle ground turns to a new `alpine_grass` tile 12 m below the snow line, and bare rock is a thin fringe under the snow. Scatter adds squat dwarf pines, boulders and tufts, with snow drifts against boulders just under the line. Small rocks keep only their flat tops dusted with snow. Added `top-station`, `downhill` and `uphill` lab views. Reviewed all four overviews, the lift trail, the summit path and the top station in Explore. Medium overviews measure 59 draws and 228,947 triangles.
+- 2026-12-08 — 7b.5 laid a snow mantle over the top third: the snow line drops from 35 to 30 m, snow fills the gullies and ledges while ridge crests (from a new per-vertex ridge measure) and steep faces stay rock as ribs, and the top of the horn is a white cap. A world-space 2 × 2 dither forms the edge and fades to a plain edge below pixel size, and snow patches lie on flat shelves below the line. The snow ramp turns lilac in shade and pink in light. The outdoor props got their own material so roofs above the line, like the top station's, carry snow. Drifts now take the slope across their reach and number 25. Reviewed all four overviews, the summit path, the top station and the lift line. Medium overviews measure 59 draws and 222,297 triangles.

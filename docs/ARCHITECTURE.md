@@ -743,9 +743,18 @@ The effect runs in both camera modes and on all tiers.
   ragged by the same world-space variation as the height bands. Ground edges
   follow the landform instead of the 2 m triangles, and lighting and cliff
   tile projection keep the flat face normal (7b.1).
-  The snow line comes from `peak.snowLine`. Noise sampled on a circle around
-  the summit streaks it by ±7 m down the gullies without a seam, and steep
-  faces stay bare rock until 7 m above it.
+  The snow line comes from `peak.snowLine` (30 m). Noise sampled on a circle
+  around the summit streaks it by ±5 m without a seam. A `terrainRidge`
+  vertex attribute (`terrainRidges`, pure: each sample's height above the
+  mean of its neighbours 4 m away) keeps ridge crests bare up to 20 m above
+  the line, against a bar that rises with height, so snow lies in the
+  gullies and on the ledges while the ribs stay rock. Steep faces stay bare
+  until 7 m above the line. The edge is a 2 × 2 Bayer dither on 2 × 2-texel
+  world blocks over 2.5 m, which fades to a plain threshold where the tile
+  footprint drops below a pixel. Flat shelves within 9 m below the line
+  hold noise patches with the same dither. The snow tile's shade is pulled
+  toward lilac `snow_1`. The outdoor merged props use their own material
+  (`dustLine`): shingle faces above the snow line turn to snow (7b.5, D75).
   Cliff tiles are projected along each steep face, with rows running downhill.
   At grazing angles and in the overview, tile averages keep detail below
   screen resolution from aliasing. The mesh omits triangles fully below
@@ -1452,6 +1461,12 @@ full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
 
+Snow cover (7b.5), same setup: all four Medium overviews measure 59 draws
+and 222,297 triangles, Low wide 51 draws and 166,829 triangles, and Medium
+Explore across the island 41 draws and 146,049 triangles. The lower snow
+line removes some scatter above it. The outdoor props' own material adds a
+shader program, not a draw.
+
 Mountain ground (7b.4), same setup: all four Medium overviews measure 59
 draws and 228,947 triangles, Low wide 51 draws and 170,215 triangles, and
 Medium Explore across the island 41 draws and 145,977 triangles. The scree
@@ -1527,6 +1542,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D75 | **The outdoor merged props get their own WorldMaterial.** It differs only in `dustLine`, which snows shingle faces above the snow line. The player and the other models keep the shared material. | Dusting keyed on world height would also snow the player's head on the summit. A second material costs one shader program and no draw, since the outdoor props are already their own draw. |
 | D74 | **7b.0 choices, made by the agent at the owner's request.** The peak carries a snow mantle over its top third (snow line near 30 m). Wildlife is crabs, rabbits, deer, mountain goats and dolphins, one zone each, animated by per-instance transforms and stepped pose frames swapped at the 10 fps sprite rate. No pets at the cabin. Medium draws the full scatter. | The mantle matches `island-overview`. Each species has its own zone and a silhouette and colour that read at game scale, and dolphins give the sea life in Explore. Stepped frames match the pixel sprites and need no skinning, keeping the fauna code small. A pet would claim a fact about the owner (Hard rule 4). The D72 stress test shows Medium can afford High's density. |
 | D73 | **Polish the island before the games (Phase 7b).** The peak, snow, coast, paths and vegetation density get a pass against `island-overview`, and wildlife arrives before Phase 8. Each change stays data in `islandDef`, the terrain shader, scatter layers and `layout/world.ts`. Sprite life joins the shared ambient draw, static props join the outdoor merged draw, and 3D animals share one fauna batch with pure, tested behaviour. | SPEC §3: polish before breadth. A review of the four overviews and Explore found the peak small and mostly bare rock, the snow a thin flat cone, a wide brown rim along the coast, uniform path ribbons, evenly spaced lone trees, and no life away from the cabin. |
 | D72 | **Draw and triangle budgets are set per quality tier, from measurement.** Medium and High: ≤ 120 draws and ≤ 500k triangles. Low: ≤ 60 draws and ≤ 200k triangles until a phone is measured (7.12). Both are whole-frame counts in the worst-case views. | A stress test on the target laptop iGPU (Performance budgets) drew today's island in 2.5 ms. 635k triangles and 167 draws took 4.6 ms, and with vsync on dropped no frames. Low-res rendering keeps per-pixel cost small, so geometry is cheap. The new limits sit below that measured point, at about a quarter of a 60 fps frame. Phone GPUs are weaker and unmeasured, so Low keeps the old limits. Supersedes the single Medium limits of 60 draws and 200k triangles. |

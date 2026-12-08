@@ -10,7 +10,7 @@
   "pine": ["#18302f", "#25473f", "#36624b", "#4e7f58"],
   "water": ["#173a52", "#1f6072", "#2f8f8f", "#63c3b0"],
   "foam": ["#8fc7c0", "#bfe3da", "#e6f5ef", "#ffffff"],
-  "snow": ["#8f9bb3", "#b8c3d6", "#dfe6ef", "#ffffff"],
+  "snow": ["#6c64a6", "#9d97e4", "#f2d4d4", "#fdeee6"],
   "cloth": ["#263552", "#3a5584", "#5a7fb5", "#8fb1d9"],
   "mustard": ["#6b3a1f", "#a85d2a", "#e08d3c", "#f5bd62"],
   "skin": ["#6b3f2f", "#a0644a", "#d0956e", "#ecc39a"],

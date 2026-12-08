@@ -282,3 +282,31 @@ export function smoothTerrainUp(field: HeightField) {
     at: (x: number, z: number) => onTriangles(gridCell(field, vertices, x, z)),
   };
 }
+
+/** How far around each sample `terrainRidges` looks, in metres: about the width of the peak's spurs. */
+export const ridgeReach = 4;
+
+/**
+ * Per-vertex ridge strength: the height above the mean of the eight samples about `ridgeReach` metres around it.
+ * Crests and ledge lips are positive, gullies and the feet of risers negative, a plane zero. The terrain shader
+ * keeps crests bare and lets snow lie in the gullies. `at` matches what the terrain mesh interpolates.
+ */
+export function terrainRidges(field: HeightField) {
+  const { size, spacing, samples } = field;
+  const step = Math.max(1, Math.round(ridgeReach / spacing));
+  const vertices = new Float32Array(samples.length);
+  const clamp = (index: number) => Math.max(0, Math.min(size - 1, index));
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      let around = 0;
+      for (const [rows, cols] of [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]) {
+        around += samples[clamp(row + rows * step) * size + clamp(col + cols * step)];
+      }
+      vertices[row * size + col] = samples[row * size + col] - around / 8;
+    }
+  }
+  return {
+    vertices,
+    at: (x: number, z: number) => onTriangles(gridCell(field, vertices, x, z)),
+  };
+}

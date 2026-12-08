@@ -16,6 +16,8 @@ type WorldMaterialOptions = {
   scatterWind?: { value: number };
   /** Scatter only: pines and rocks near this height are dusted with snow. */
   snowLine?: number;
+  /** Merged props: roofs above this height carry snow. */
+  dustLine?: number;
   cutaway?: boolean;
 };
 
@@ -28,7 +30,6 @@ const terrainCells = {
   worldRock: "tile_rock",
   worldScree: "tile_scree",
   worldAlpine: "tile_alpine_grass",
-  worldSnow: "tile_snow_ground",
   worldDirtPath: "tile_path_dirt",
   worldSandPath: "tile_path_sand",
 } as const;
@@ -37,11 +38,10 @@ const scatterCells = {
   worldPineCell: "tile_pine",
   worldPineSnowCell: "tile_pine_snow",
   worldRockCell: "tile_rock",
-  worldSnowCell: "tile_snow_ground",
 } as const;
 
 export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions = {}) {
-  const { terrain, scatterWind, cutaway } = options;
+  const { terrain, scatterWind, cutaway, dustLine } = options;
   const material = new MeshLambertMaterial({
     name: "world", map: atlas.texture, toneMapped: false, flatShading: terrain !== undefined,
   });
@@ -65,6 +65,8 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
     worldFogHeights: { value: new Vector2(...(options.heights ?? [0, 0])) },
     worldEmissiveBoost: { value: options.emissiveBoost ?? 1 },
     worldWarmCell: { value: new Vector2(...atlasCell(atlas, "emissive_3")) },
+    worldSnowTile: { value: new Vector2(...atlasCell(atlas, "tile_snow_ground")) },
+    worldSnowShade: { value: new Vector2(...atlasCell(atlas, "snow_1")) },
   };
   const terrainUniforms = terrain && {
     worldBeachSouthness: { value: new Vector2(...terrain.southness) },
@@ -79,12 +81,16 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
       [uniform, { value: new Vector2(...atlasCell(atlas, tile)) }],
     )),
   };
+  const dustUniforms = dustLine !== undefined && {
+    worldDustLine: { value: dustLine },
+    worldShinglesCell: { value: new Vector2(...atlasCell(atlas, "tile_shingles")) },
+  };
   const surface = terrain ? "TERRAIN" : scatterWind ? "SCATTER" : cutaway ? "CUTAWAY" : "";
-  const surfaceDefine = surface ? `#define WORLD_${surface}\n` : "";
+  const surfaceDefine = (surface ? `#define WORLD_${surface}\n` : "") + (dustUniforms ? "#define WORLD_DUSTED\n" : "");
 
-  material.customProgramCacheKey = () => `world${surface}`;
+  material.customProgramCacheKey = () => `world${surface}${dustUniforms ? "Dusted" : ""}`;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, terrainUniforms, scatterUniforms);
+    Object.assign(shader.uniforms, uniforms, terrainUniforms, scatterUniforms, dustUniforms);
     if (scatterWind) {
       shader.uniforms.worldWindTime = scatterWind;
       shader.vertexShader = addWindToVertexShader(shader.vertexShader);

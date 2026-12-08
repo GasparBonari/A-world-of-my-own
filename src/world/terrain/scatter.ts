@@ -244,14 +244,16 @@ export function buildScatter(
         });
         if (!choice.drift) continue;
         // Wind piles snow against the uphill face, so the drift leans on the boulder from above.
-        const normal = field.normalAt(x, z);
-        const across = Math.hypot(normal.x, normal.z);
-        if (across < 0.05) continue;
         const driftScale = drift.size * scale;
         // Overlap the two bases by half the drift's, so the snow buries the boulder's foot.
         const reach = scatterModels[choice.model].support * scale + scatterModels[drift.model].support * driftScale * 0.5;
-        const driftX = x - normal.x / across * reach;
-        const driftZ = z - normal.z / across * reach;
+        // The slope across the drift's reach, not one triangle's normal, picks the uphill side.
+        const east = field.surfaceHeightAt(x + reach, z) - field.surfaceHeightAt(x - reach, z);
+        const south = field.surfaceHeightAt(x, z + reach) - field.surfaceHeightAt(x, z - reach);
+        const rise = Math.hypot(east, south);
+        if (rise < 0.05) continue;
+        const driftX = x + east / rise * reach;
+        const driftZ = z + south / rise * reach;
         if (!fits(drift.model, driftX, driftZ, driftScale)) continue;
         placements.push({
           model: drift.model, x: driftX, y: seat(drift.model, driftX, driftZ, driftScale), z: driftZ, scale: driftScale,

@@ -109,7 +109,7 @@ export const islandDef = {
     spire: { radius: 0.4, rise: 16 },
     shoulder: { offset: [26, -14], radius: 0.24, rise: 14 },
     crags: { from: 20, to: 48, step: 8, riser: 0.15 },
-    snowLine: 35,
+    snowLine: 30,
   },
   beach: { southness: [0.72, 0.92], width: 18, arrival: beachArrival },
   stacks: { clusters: 14, perCluster: 3, offshore: [5, 13], radius: [2, 3.2], top: -0.3 },

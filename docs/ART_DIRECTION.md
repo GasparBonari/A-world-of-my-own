@@ -166,7 +166,7 @@ Look-spike values:
 | `pine` | `#18302f` | `#25473f` | `#36624b` | `#4e7f58` | conifers |
 | `water` | `#173a52` | `#1f6072` | `#2f8f8f` | `#63c3b0` | ocean depth bands, river |
 | `foam` | `#8fc7c0` | `#bfe3da` | `#e6f5ef` | `#ffffff` | foam, waterfall, highlights |
-| `snow` | `#8f9bb3` | `#b8c3d6` | `#dfe6ef` | `#ffffff` | snow cap, snow props |
+| `snow` | `#6c64a6` | `#9d97e4` | `#f2d4d4` | `#fdeee6` | snow cap, snow props: lilac in shade, pink in light |
 | `cloth` | `#263552` | `#3a5584` | `#5a7fb5` | `#8fb1d9` | fabric, denim, blue accents |
 | `mustard` | `#6b3a1f` | `#a85d2a` | `#e08d3c` | `#f5bd62` | warm fabric, boards, books |
 | `skin` | `#6b3f2f` | `#a0644a` | `#d0956e` | `#ecc39a` | character skin *(set to owner)* |
@@ -219,7 +219,7 @@ every surface:
 | `cliff`, `cliff_lit` | terrain cliffs: stepped ledges, dark seam over a lit lip |
 | `scree` | loose rock on the mountain's broken slopes: `rock_2` with grey `stone_2` and dark `rock_1` pebbles |
 | `rock` | boulders and a thin fringe of bare ground under the snow |
-| `snow_ground` | snow cap with subtle blue-white scuffs |
+| `snow_ground` | pink snow cap with pale `snow_3` sparkles; its shade is pulled toward lilac `snow_1` |
 | `leaf` | leaf clumps, bushes and palm fronds |
 | `pine` | conifer boughs |
 | `pine_snow` | conifer boughs with 2 × 2 snow clumps, swapped in near the snow line |
@@ -255,9 +255,16 @@ with loose rocks. Gentle ground turns from forest floor to `alpine_grass`
 about 12 m below the snow line, with squat dwarf pines and boulders on it,
 and only a thin fringe about 4 m under the ragged snow line stays bare
 `rock`. Just under the line, snow drifts lean on the uphill side of the
-boulders. The snow line sits around 35 m, but streaks
-run up to 7 m above or below it, down the gullies, and steep crag faces stay
-bare until high on the horn. Pines climb to just above the snow line. Within
+boulders. A snow mantle covers the top third of the peak, as in
+`island-overview`. The snow line sits around 30 m and streaks up to 5 m
+above or below it. Snow lies in the gullies and on the ledges, while ridge
+crests and steep faces stay rock as ribs through it. Higher up, the snow
+buries all but the sharpest ribs, and the top of the horn is a white cap.
+The edge is a 2 × 2 dither of 2 × 2-texel blocks about 2.5 m deep, fixed in
+world space. It fades to a plain edge where a texel is smaller than a
+pixel. Below the line, patches of snow lie on flat shelves. Snow lights pink
+and shades lilac instead of a cream white, and the roofs of props above
+the line carry snow. Pines climb to just above the snow line. Within
 about 11 m of it, snow settles on the upward faces of pines (`pine_snow`)
 and on the flat tops of rocks, each with its own threshold so the line stays
 ragged.

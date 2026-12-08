@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bakeHeightField, smoothTerrainUp } from "./heightField";
+import { bakeHeightField, ridgeReach, smoothTerrainUp, terrainRidges } from "./heightField";
 import { islandDef } from "./islandDef";
 
 const field = bakeHeightField(islandDef);
@@ -237,5 +237,37 @@ describe("smooth terrain up", () => {
     expect(up.at(x + step / 4, z + step / 4)).toBeCloseTo((2 * nw + ne + sw) / 4, 6);
     expect(up.at(x + step / 2, z + step / 2)).toBeCloseTo((ne + sw) / 2, 6);
     expect(up.at(x + step * 3 / 4, z + step * 3 / 4)).toBeCloseTo((2 * se + ne + sw) / 4, 6);
+  });
+});
+
+describe("terrain ridges", () => {
+  const ridges = terrainRidges(field);
+
+  it("is zero on a plane and on the flats, with the sign of the curvature on a crest and in a trough", () => {
+    const size = 9;
+    const spacing = 2;
+    const surface = (shape: (x: number) => number) => {
+      const samples = new Float32Array(size * size);
+      for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) samples[row * size + col] = shape(col * spacing) + 0.3 * row * spacing;
+      }
+      return terrainRidges({ ...field, min: 0, size, spacing, samples });
+    };
+    const centre = (size - 1) / 2 * spacing;
+    expect(surface((x) => 0.5 * x).at(centre, centre)).toBeCloseTo(0, 6);
+    // A roof-shaped crest stands above its surroundings by the drop over the reach; a trough sits as far below.
+    const drop = 0.5 * ridgeReach * 6 / 8;
+    expect(surface((x) => -0.5 * Math.abs(x - centre)).at(centre, centre)).toBeCloseTo(drop, 6);
+    expect(surface((x) => 0.5 * Math.abs(x - centre)).at(centre, centre)).toBeCloseTo(-drop, 6);
+    for (const { id, center } of islandDef.flattenZones) {
+      expect(Math.abs(ridges.at(center[0], center[1])), id).toBeLessThan(0.01);
+    }
+  });
+
+  it("raises the horn and sinks the river bed", () => {
+    expect(ridges.at(...islandDef.peak.center)).toBeGreaterThan(5);
+    for (const [x, z] of [[-22.5, -2], [-25, 8], [-20.5, 18]] as const) {
+      expect(ridges.at(x, z)).toBeLessThan(-0.5);
+    }
   });
 });

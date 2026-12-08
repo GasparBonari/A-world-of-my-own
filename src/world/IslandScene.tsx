@@ -66,6 +66,10 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   const field = useMemo(() => bakeHeightField(islandDef), []);
   const material = useMemo(() => createWorldMaterial(atlas, { swatch: goldenHour.sky.bands[0] }), [atlas]);
   const cabinMaterial = useMemo(() => createWorldMaterial(atlas, { swatch: goldenHour.sky.bands[0], cutaway: true }), [atlas]);
+  // The outdoor props get their own program so roofs above the snow line carry snow. The player keeps `material`.
+  const outdoorMaterial = useMemo(() => createWorldMaterial(atlas, {
+    swatch: goldenHour.sky.bands[0], dustLine: islandDef.peak.snowLine,
+  }), [atlas]);
   const locations = useMemo(() => {
     const beach = prepareBeach(beachFile.scene, field);
     const bridge = prepareBridge(bridgeFile.scene);
@@ -77,7 +81,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
     return {
       cabin: prepareCabin(cabinFile.scene, cabinProps, cabinMaterial),
       outdoor: prepareOutdoorProps(
-        [beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models], material,
+        [beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models], outdoorMaterial,
       ),
       outdoorColliders: [
         ...beach.colliders, ...bridge.colliders, ...campsite.colliders, ...headland.colliders, ...skiLift.colliders,
@@ -89,7 +93,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       campfire: campsite.anchor("campfire", "fx_campfire"),
       lamp: headland.lamp,
     };
-  }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, material, field]);
+  }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, outdoorMaterial, field]);
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
   const interactions = useCabinInteractions(locations.cabin);
   useLayoutEffect(() => {
@@ -102,6 +106,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   }, [canvas, behindHero, interactions]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => cabinMaterial.dispose(), [cabinMaterial]);
+  useLayoutEffect(() => () => outdoorMaterial.dispose(), [outdoorMaterial]);
   useLayoutEffect(() => () => {
     locations.cabin.dispose();
     locations.outdoor.mesh.geometry.dispose();
