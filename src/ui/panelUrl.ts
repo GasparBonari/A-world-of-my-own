@@ -1,12 +1,11 @@
 import { isSectionId } from "../content/sections";
-import { worldMapPanel, type PanelId } from "../state/uiStore";
+import type { PanelId } from "../state/uiStore";
 
 const PARAM = "s";
 
 /** The panel requested by a `?s=` query, or null when absent or unknown. */
 export function readPanelParam(search: string): PanelId | null {
   const id = new URLSearchParams(search).get(PARAM);
-  if (id === worldMapPanel) return id;
   return id !== null && isSectionId(id) ? id : null;
 }
 

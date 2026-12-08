@@ -32,7 +32,7 @@ export const cabinInterior: readonly CabinFurnishing[] = [
   { model: "side_table", at: [2.6, floor, -1.7] },
   { model: "phone", at: [2.6, sideTabletop, -1.68], yaw: -0.18 },
   { model: "wall_surfboards", at: [0.2, 0.91, -3.68], wall: "nz" },
-  { model: "world_map", at: [2.6, 2.06, -3.69], wall: "nz" },
+  { model: "wall_frame", at: [2.6, 2.06, -3.69], wall: "nz" },
   { model: "wood_stove", at: [4.72, floor, -3.27], yaw: -0.12 },
   { model: "suitcase", at: [4.81, floor, 2.84], yaw: -quarterTurn + 0.16 },
   { model: "porch_planter", at: [-4.2, floor, 3.15], yaw: 0.55 },

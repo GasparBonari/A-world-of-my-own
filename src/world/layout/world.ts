@@ -1,4 +1,4 @@
-import { worldMapPanel, type PanelId } from "../../state/uiStore";
+import type { PanelId } from "../../state/uiStore";
 import type { DioramaView } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { FaunaMotion, FaunaZone } from "../fauna/behaviour";
@@ -27,7 +27,6 @@ const cabinInteractions = {
   documents: "cv",
   phone: "contact",
   photo_frames: "about",
-  world_map: worldMapPanel,
 } satisfies Record<string, PanelId>;
 
 export const cabin = {
@@ -47,7 +46,6 @@ export const cabin = {
     documents: { stand: [-3.45, -0.5], view: 0 },
     phone: { stand: [2.6, -0.52] },
     photo_frames: { stand: [-3.8, 2.45], view: 0 },
-    world_map: { stand: [3.35, -2.6] },
   } satisfies Record<keyof typeof cabinInteractions, CabinTravel>,
   // Interactables used from a seat: the player sits on that furnishing's `spawn_seat` and types.
   seats: { computer: "chair" } satisfies Partial<Record<string, string>>,

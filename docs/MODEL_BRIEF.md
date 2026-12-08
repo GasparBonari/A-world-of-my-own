@@ -64,9 +64,7 @@ validator (unless the rule is wrong, in which case change it in the docs first).
 
 ## 4. Helper library (`art/lib/mw`)
 
-Generators import only from `art/lib/mw` (and plain math). The one
-exception is `world_map`, which reads the country outlines and the visited
-countries from content (ARCHITECTURE D66). The library owns
+Generators import only from `art/lib/mw` (and plain math). The library owns
 geometry, UVs, the single `world` material, naming and the GLB document. It
 uses three.js geometry classes in Node and writes with `@gltf-transform/core`.
 The API (built in roadmap step 0.6; keep this section in sync):

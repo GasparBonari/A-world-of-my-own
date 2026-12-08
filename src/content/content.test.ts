@@ -8,7 +8,6 @@ import { profile } from "./profile";
 import { getProject, projects } from "./projects";
 import { getSection, isSectionId, projectSectionId, sectionForPath, sectionIdForPath, sections } from "./sections";
 import { skillGroups } from "./skills";
-import { visitedCountries } from "./travel";
 import { filled, isTodo, shown, todo, type Image, type Link } from "./types";
 
 const content = { profile, projects, experience, skillGroups, education, contact };
@@ -118,11 +117,6 @@ describe("content", () => {
         expect(entry.end >= entry.start, `${entry.start} → ${entry.end}`).toBe(true);
       }
     }
-  });
-
-  it("lists each visited country once by ISO 3166-1 alpha-2 code", () => {
-    expect(new Set(visitedCountries).size).toBe(visitedCountries.length);
-    for (const code of visitedCountries) expect(code).toMatch(/^[A-Z]{2}$/);
   });
 });
 

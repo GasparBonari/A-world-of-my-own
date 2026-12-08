@@ -86,7 +86,8 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
   each interactable has its own spot, keeping anchors at least 1.2 units
   apart on the floor plane. The cabin puts the documents in a desk tray,
   the notebook on the coffee table, and the phone on the side table. The
-  framed landscapes hang by the desk.
+  framed landscapes hang by the desk. **Change:** the world map's frame
+  hangs empty, with a blank `paper_3` mount and no map (D80).
 
 ## Two camera looks
 
@@ -519,8 +520,6 @@ portfolio.
 | `--mw-wood` | `#7a4a32` | frames, buttons |
 | `--mw-accent` | `#e08d3c` | links, focus ring, highlights |
 | `--mw-sea` | `#1f6072` | secondary accent, tags |
-| `--mw-map-visited` | `#b04f3f` | visited countries on the world map close-up (`roof_2`) |
-| `--mw-map-border` | `#a8683f` | world map close-up borders (`wood_2`) |
 
 - **Fonts:** *Pixelify Sans* for short labels, prompts, menu items and
   headings ≤ 4 words. *Inter* for all body text, lists and long content.
@@ -535,10 +534,6 @@ portfolio.
   is only 2.4:1, so the accent is never used for text.
 - Frames are the CSS-stepped `--mw-frame` (2 px wood edges with notched
   corners). The current menu item and buttons are paper on wood (6.7:1).
-- The world map close-up uses `sand_2` land, `wood_2` borders and a `water_1` sea.
-  Visited countries are painted `roof_2`, with their names listed below the map.
-  The cabin's wall map matches it in cells of 1/32 m: `sand_2` land,
-  `paper_3` Greenland and `roof_2` visited countries on a `water_2` sea.
 - Motion: short (150–250 ms) eased fades and slides. None with reduced motion.
 
 ## Review checklist (visual steps)

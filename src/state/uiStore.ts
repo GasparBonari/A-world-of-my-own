@@ -1,12 +1,11 @@
 import { create } from "zustand";
 import type { SectionId } from "../content/sections";
 
-/** The cabin world map's close-up: a panel with no page or menu entry. */
-export const worldMapPanel = "world-map";
-export type PanelId = SectionId | typeof worldMapPanel;
+/** Panels show sections only. */
+export type PanelId = SectionId;
 
 type UiState = {
-  /** The section or close-up shown in a panel over the island, if any. */
+  /** The section shown in a panel over the island, if any. */
   panel: PanelId | null;
   heroDismissed: boolean;
   settingsOpen: boolean;

@@ -99,7 +99,6 @@ phone, surfboards, travel decorations and personal objects.
 | Documents | **CV & education** (with PDF download) |
 | Phone | **Contact** |
 | Photos, surfboards, decorations | **About** |
-| World map | A close-up of the countries visited (no page or menu entry, D66) |
 
 Interacting opens a **polished, readable panel** (proper typography, layout,
 images), not a small retro dialogue box. The panel shows the same component as

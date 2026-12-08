@@ -92,8 +92,7 @@ art/                                     ✅ asset SOURCES (not served)
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     rain_barrel.ts                      ✅ porch barrel with iron hoops, a brass tap and a timber stand
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
-    wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, world map painted with the visited countries, framed landscapes
-    worldMapRaster.ts  worldMapRaster.test.ts  ✅ country outlines → the wall map's cell grid
+    wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, an empty wall frame, framed landscapes
     rug.ts  cabin_tables.ts  cabin_lounge.ts ✅ rug, tables, armchair, stove and suitcase
   models/manifest.ts                     ✅ model name → module, category, params
   LICENSES.md                            ✅ third-party assets and their licences
@@ -113,7 +112,6 @@ public/
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   content/projects/*                     ✅ project screenshots (owner content, committed)
-  content/travel/world.svg               ✅ Natural Earth country outlines for the world map close-up and the wall map
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards
   cv.pdf                                 🔲 owner
 src/
@@ -127,7 +125,7 @@ src/
     lab/page.dev.tsx                      ✅ dev-only model, cabin interior, diorama, heightmap, terrain and playable island previews (404 in production)
     sitemap.ts  robots.ts                ✅
   content/                               ✅ typed data only, imports nothing from world/ui/games
-    types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts  travel.ts
+    types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
     sections.ts                          ✅ section ids, titles, routes (shared by menu, panels, world)
     content.test.ts                      ✅ schema, placeholder, link, image and uniqueness checks
   ui/
@@ -136,8 +134,7 @@ src/
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
     sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
       parts.tsx  format.ts  format.test.ts  sections.module.css  ✅ shared header, tags, notes, dates and styles
-    WorldMap.tsx  WorldMap.module.css  worldMap.ts  worldMap.test.ts  ✅ world map close-up, country names and map ids
-    panelTitle.ts                        ✅ panel titles for sections and the world map close-up
+    panelTitle.ts                        ✅ panel titles for sections
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
@@ -336,10 +333,8 @@ background so empty pixels stay out of the glow pass.
   ignores the keyboard, so arrows and Space scroll the panel.
 - Section ids: `about`, `experience`, `skills`, `projects`,
   `projects/<slug>`, `contact`, `cv`. Defined once in
-  `content/sections.ts` with title and route. Panels also show one
-  close-up that is not a section: `world-map` (`uiStore.worldMapPanel`),
-  opened from the cabin's world map or `?s=world-map`, with no page or
-  menu entry (D66).
+  `content/sections.ts` with title and route. Panels show sections only
+  (D80).
 - Every content page links back to the island (`/`). Moving between pages and
   `/` unmounts the world, which is fine because returning reloads from the HTTP
   cache.
@@ -371,8 +366,6 @@ type Experience = { company: string; role: string; start: string; end?: string;
 type SkillGroup = { name: string; skills: { name: string; level?: 1 | 2 | 3 }[] };
 type Education = { institution: string; title: string; start: string; end?: string };
 type Contact = { email?: string; links: Link[]; availability?: string };
-// travel.ts: ISO 3166-1 alpha-2 codes of the countries visited.
-const visitedCountries: readonly string[];
 ```
 
 Strings are plain text. Paragraphs are arrays. Order in the arrays is display
@@ -385,15 +378,6 @@ optional fields are a `// TODO(owner): …` comment. Dates are `YYYY` or
 `YYYY-MM`, and a missing `end` means "present". `sections.ts` lists the
 top-level sections in menu order, and `getSection(id)` resolves any id,
 including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
-
-The visited countries appear only on the cabin's world map, never places or
-dates (D66). The wall map's generator rasterises the local Natural Earth SVG
-onto 7.5° cells and paints the visited ones, so `npm run gen` repaints it
-when `travel.ts` changes. Its close-up panel draws the same SVG as an
-`<image>` and paints each visited country with a `<use>` that points into
-the file, so the outlines stay out of the HTML and the panel's JavaScript.
-An English list of the same countries (`Intl.DisplayNames`) under the map
-carries the information for screen readers.
 
 ## State (`src/state`)
 
@@ -1113,8 +1097,8 @@ dolphin zones, one circuit on each coast.
 ## Interaction (`world/interaction`)
 
 - The cabin combines transformed `ix_*` anchors and their authored radii with
-  panel ids from the layout. The photo frames open About and the world map
-  opens its close-up (D66).
+  panel ids from the layout. The photo frames open About. The wall frame
+  is decoration and opens nothing (D80).
 - Inside the cabin, distance is measured on the floor plane. Focus favours
   reachable objects in front of the player, then falls back to the closest
   reachable object. Tab cycles while playing, and Shift+Tab uses native
@@ -1790,6 +1774,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D80 | **Remove the world map and the countries visited** (owner, 2026-12-08). The owner does not want to share the countries he has visited. `content/travel.ts`, the `world-map` close-up panel and `?s=world-map`, the Natural Earth SVG and the wall map's rasteriser are gone. An empty `wall_frame` hangs where the map was, with no `ix_*` anchor. Supersedes D66. | Personal travel information stays private. Keeping the frame preserves the wall's composition against the reference without publishing anything. |
 | D79 | **Wildlife uses authored resting points and refuges, with a separate range per animal.** Crabs retreat into the surf, deer gallop toward groves by the river, goats leap between mountain ledges, and dolphins follow separate south and east offshore circuits at a fixed depth with a breach arc. | The resting points keep the wildlife clear of props and make it visible while exploring. Separate ranges keep animals apart even when fleeing. Low keeps six animals to fit within 60 draws on the WebGL fallback. |
 | D78 | **Fauna shares a `BatchedMesh` with one geometry per pose.** Land animals follow the rendered terrain and use 10 fps transforms and geometry swaps. The batch culls per animal, receives shadows and contributes no shadow draw. On WebGL without `WEBGL_multi_draw`, Three submits each visible animal separately. | Independent pose geometry lets each species change silhouette without rigging. The fallback stays within the tier budgets for the beach preview. The system uses 5,780 bytes of the remaining world script headroom, with 1,529 bytes left under the 260 KB cap. |
 | D77 | **Trail structures are declared on the trails and generated from the terrain.** A trail lists its flights (`steps`) and sets `fenceDrop`, and `signposts` name the trails they point along. The headland steps became the headland trail's flight, so `headlandSteps.ts` and `headland_steps` became `trailSteps.ts` and `trail_steps`. One fence model per fenced trail holds all its runs. | Hard rule 6: a new flight, fence or signpost is data. Deriving treads, fence runs and board angles from the same baked field and trail data keeps the generator and the runtime in step, as for the lift (D69). Fence runs depend on the terrain, but the scene loads its model files before the bake, so it needs a name that the data alone gives. |
@@ -1803,7 +1788,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D69 | **The ski lift line is computed from the terrain and merged into the outdoor draw.** `skiLift.ts` lays out the stations on the `liftBase` and new `liftTop` flats, raises each pylon until the chairs clear the ground, sags every span by 8% of its length and spaces chairs by arc length. The manifest generates one pylon per computed height from the same layout. Cables are a 1 m piece placed and scaled per segment. Stations, pylons, chairs and cables join the outdoor merged draw, so the step adds no `SkiLift.tsx` component. The base station's `ix_ski_lift` anchor is reserved and unused until Phase 8. | Hand-set pylon heights put chairs into the concave upper slope, and the line would drift whenever the terrain changes. The island is at 58 of 60 draws, so the static lift must not add draws. Chairs and cables stay separate placed parts so that Phase 10 can animate them. |
 | D68 | **Shape the peak in the height field and detail it with existing batches.** A spire raises the dome to 55 m, and noise-masked terraces cut cliff bands into its upper slopes. Crags are stretched boulder instances. Snow dusting on pines and rocks is a shader swap to a `pine_snow` tile, keyed on each instance's root height, instead of a snow-dusted model variant. The tree batch grid is offset so the peak's stands fill fewer cells. | The island had no draws to spare: a new rock or pine model would add a draw per batch cell. With these choices the overview went from 60 to 58 draws. Terraces on the 2 m grid read best from the low Explore angles. From the steep overview they read mainly through the green ledges, bare risers and crag silhouettes. |
 | D67 | **The east headland is a raised knoll with terrain-derived steps, and the lighthouse beam joins the ambient batch.** The flatten zone rises 5 m above the end of the headland trail. The steps' tread profile is computed from the baked terrain and shared by the model generator (through manifest params) and the ground sampler. The lighthouse, cottage, fences and steps join the outdoor merged draw. The beam is a world-fixed sprite kind turned in 15° steps. Campsite placement is generalised into `locations/site.ts`. | The reference shows the lighthouse on a cliff top reached by stairs. Deriving the treads from the terrain keeps every riser under the player's 0.2 m step-up and the blocks flush with the slope, with no hand-tuned heights to drift when the terrain changes. The island is at its 60-draw budget, so the headland adds about 3,000 triangles and no draws. |
-| D66 | **Remove the Life and Travel sections; the cabin world map shows the countries visited** (owner, 2026-12-06). The wall map is painted from `content/travel.ts` at build time, and interacting with it opens a close-up panel with the detailed map and a country list. The close-up has no route or menu entry, but `?s=world-map` opens it. The `world_map` generator reads the country SVG and the content list, an exception to generators importing only `art/lib/mw`. The campsite opens no panel. Supersedes D64. | The owner prefers the countries as a detail of the cabin rather than a portfolio section. At 1/32 m per cell the wall shows large countries, so the close-up carries the detail, and its list keeps it readable without the map. |
+| D66 | *(Superseded by D80.)* **Remove the Life and Travel sections; the cabin world map shows the countries visited** (owner, 2026-12-06). The wall map is painted from `content/travel.ts` at build time, and interacting with it opens a close-up panel with the detailed map and a country list. The close-up has no route or menu entry, but `?s=world-map` opens it. The `world_map` generator reads the country SVG and the content list, an exception to generators importing only `art/lib/mw`. The campsite opens no panel. Supersedes D64. | The owner prefers the countries as a detail of the cabin rather than a portfolio section. At 1/32 m per cell the wall shows large countries, so the close-up carries the detail, and its list keeps it readable without the map. |
 | D65 | **Campsite props join the outdoor merged draw, and the campfire's flames are ambient sprites.** The van, tent, fire, seats, crates and flowers merge with the beach gear and bridge into one static mesh. Flames and smoke join the chimney, butterfly and spray billboards. Shadow casting tests each placed model's bounds. | The island was at its 60-draw budget after 7.2. The campsite adds about 6,500 triangles and no draws. Embers and flames use the existing emissive glow, so the fire needs no light or extra pass. |
 | D64 | *(Superseded by D66.)* **Travel paints visited countries; it lists no places or dates, and it opens from the campervan** (owner, 2026-12-05). The cabin's world map stays decoration. | The owner prefers not to publish where and when he travelled. The campsite stands for life outside work (SPEC) and the cabin for the professional portfolio. The menu and `/travel` reach the section before the campsite exists. |
 | D63 | **Share the forest bridge's arch profile between the generator and runtime.** The deck replaces the ford's walkable ground. The bridge and beach gear share a static draw, with shadow culling against the two locations' individual bounds. | The landings, foot height and Explore clearance follow the same span. Individual shadow bounds prevent the empty space inside the merged mesh's bounding sphere from adding a draw in the wide island views. |

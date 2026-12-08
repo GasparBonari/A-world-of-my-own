@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { panelHref, readPanelParam } from "./panelUrl";
 
 describe("readPanelParam", () => {
-  it("accepts known sections, projects and the world map close-up only", () => {
+  it("accepts known sections and projects only", () => {
     expect(readPanelParam("?s=about")).toBe("about");
-    expect(readPanelParam("?s=world-map")).toBe("world-map");
+    expect(readPanelParam("?s=world-map")).toBeNull();
     expect(readPanelParam("?s=travel")).toBeNull();
     expect(readPanelParam("?s=projects/surfbit")).toBe("projects/surfbit");
     expect(readPanelParam("?s=projects%2Fsurfbit&x=1")).toBe("projects/surfbit");

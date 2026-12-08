@@ -1,48 +1,13 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { visitedCountries } from "../../src/content/travel";
-import { box, extrude, group, interact, merge, mesh, model, type Params } from "../lib/mw";
-import { parseCountryMap, rasterizeCountries } from "./worldMapRaster";
+import { box, extrude, group, interact, merge, model, type Params } from "../lib/mw";
 
-// 7.5° cells from 82.5° N to 60° S: the inhabited world without Antarctica, at 1/32 m per cell.
-const grid = { columns: 48, rows: 19, cellDegrees: 7.5, north: 82.5 };
-const cell = 1 / 32;
-
-function worldMap() {
-  const root = model("world_map");
-  const width = grid.columns * cell;
-  const height = grid.rows * cell;
-  const oceanHeight = height + 0.08;
-  box(root, "wooden_frame", { size: [width + 0.3, oceanHeight + 0.24, 0.15], color: "wood_3" });
-  box(root, "paper_edge", { at: [0, 0.06, 0.078], size: [width + 0.16, oceanHeight + 0.12, 0.035], color: "paper_2" });
-  box(root, "oceans", { at: [0, 0.12, 0.102], size: [width + 0.06, oceanHeight, 0.025], color: "water_2" });
-
-  // Land in runs of same-coloured cells along each row, standing just proud of the ocean.
-  const shapes = parseCountryMap(readFileSync(join(process.cwd(), "public/content/travel/world.svg"), "utf8"));
-  const visited = new Set(visitedCountries);
-  const cells = rasterizeCountries(shapes, visited, grid);
-  const swatch = (code: string | null) =>
-    code === null ? null : visited.has(code) ? "roof_2" : code === "GL" ? "paper_3" : "sand_2";
-  const left = -width / 2;
-  const top = 0.12 + (oceanHeight + height) / 2;
-  const z = 0.102 + 0.025 / 2 + 0.012;
-  for (let row = 0; row < grid.rows; row++) {
-    for (let column = 0; column < grid.columns;) {
-      const color = swatch(cells[row * grid.columns + column]);
-      let end = column + 1;
-      while (end < grid.columns && swatch(cells[row * grid.columns + end]) === color) end++;
-      if (color) {
-        const [x0, x1] = [left + column * cell, left + end * cell];
-        const [y0, y1] = [top - (row + 1) * cell, top - row * cell];
-        mesh(root, `land_${row}_${column}`, {
-          positions: [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], faces: [[0, 1, 2], [0, 2, 3]], color,
-        });
-      }
-      column = end;
-    }
-  }
-  merge(root, "painted_world_map", root.children);
-  interact(root, "world_map", { at: [0.28, 0.14, 0.52], radius: 1.2 });
+// An empty frame where the wall map hung: the same moulding and mount, with nothing pinned to it.
+function wallFrame() {
+  const root = model("wall_frame");
+  const [width, height] = [1.5, 0.674];
+  box(root, "wooden_frame", { size: [width + 0.3, height + 0.24, 0.15], color: "wood_3" });
+  box(root, "paper_edge", { at: [0, 0.06, 0.078], size: [width + 0.16, height + 0.12, 0.035], color: "paper_2" });
+  box(root, "blank_mount", { at: [0, 0.12, 0.102], size: [width + 0.06, height, 0.025], color: "paper_3" });
+  merge(root, "empty_wall_frame", root.children);
   return root;
 }
 
@@ -69,5 +34,5 @@ function photoFrames() {
 }
 
 export function build(p: Params) {
-  return p.photos ? photoFrames() : worldMap();
+  return p.photos ? photoFrames() : wallFrame();
 }

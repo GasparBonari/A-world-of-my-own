@@ -590,11 +590,8 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
   - Accept: walking and running across works in both cameras and from both
     sides, and Explore keeps clearance under and over the deck.
 
-- [ ] **7.4 Countries visited (owner)**
-  - Provide: the real list of countries visited for the cabin world map
-    (countries only, no places or dates). The Life and Travel sections were
-    removed (D66). `src/content/travel.ts` holds a preview list of every
-    country in Europe, Asia and South America.
+- [x] **7.4 Countries visited (owner)** *(dropped: the owner keeps the
+  countries private, and the world map was removed, D80)*
 
 - [x] **7.5 Life & travel section** *(removed in favour of the cabin world map, D66)*
   - Files: `src/content/{life,travel}.ts`, `sections.ts`, `src/ui/sections/*`,
@@ -1025,3 +1022,5 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.17 reshaped the cabin and beach surfboards into a pointed shortboard with a squash tail and a longer board with fuller, rounded ends. The cabin snowboard has a narrower waist and raised rounded tips. Reviewed the two models from four sides and in both world cameras. Medium overviews measure 72 draws and 452,967 triangles.
 - 2026-12-08 — 7b.18 gave the desk a compact keyboard with individual key tops on a sloped case and a rounded mouse with a button split and scroll wheel. The mug moved to the desk's far end, clear of the lamp and keyboard, with its handle toward the chair. Reviewed the desk in the lab and in all four interior views. The computer is 300 triangles (the `small` limit), and Medium overviews measure 72 draws and 453,075 triangles.
 - 2026-12-08 — 7b.19 added texel-grid deck art to the shared board helper. The beach shortboard now has two terracotta pinlines on both faces instead of its band. The cabin's long board shows a framed sunset, its shortboard hot-rod flames, and the snowboard a snow-capped peak under two stars. Reviewed the rack in two interior views and the beach in all four. Medium overviews measure 72 draws and 453,351 triangles.
+- 2026-12-08 — Owner request: the travel list now includes Canada and no longer Russia. This updates the cabin's painted world map and the travel panel. Reviewed the map in the cabin.
+- 2026-12-08 — Owner request (D80): removed the world map and the countries visited. `content/travel.ts`, the world map panel and `?s=world-map`, the country SVG and the wall map rasteriser are gone. An empty `wall_frame` with a blank mount hangs where the map was, and it opens nothing.
