@@ -708,14 +708,18 @@ The effect runs in both camera modes and on all tiers.
   and settles to 8 m within 24 m inland, so the variation never reaches the
   interior), seeded **sea stacks** (`stacks`: clusters of shoals off the
   rocky coast whose tops stay at −0.3 m, below the drawn terrain, so the
-  ocean rings them with foam and the land stays one piece), a 55 m northwest peak, a
+  ocean rings them with foam and the land stays one piece), a 64 m northwest peak, a
   shallow southern beach, and **flatten zones** for the cabin plateau, west
   campsite, east headland and the reserved ski lift base. **Paths**
   (polylines with widths) link the beach to the cabin and branch to the
   sites, and a `lift` trail climbs from the campfire clearing to the lift
   base. Fully deterministic from a seed.
 - **Peak** (`islandDef.peak`, D68): a ridged dome with a steeper `spire` on
-  top, whose seven narrow spurs leave broad gullies. Noise-masked `crags`
+  top, whose seven narrow spurs leave broad gullies. The dome's `profile`
+  exponent keeps the foot gentle and makes the upper cone concave. A lower
+  `shoulder` summit beside the horn breaks the cone's symmetry. The terrain
+  takes the higher of horn and shoulder, so a saddle joins them and the
+  summit keeps `height` (7b.3). Noise-masked `crags`
   terrace the slope between two heights into ledges and steep risers.
   `cragStrength` (exported for scatter) gives the band's local strength.
   `snowLine` is shared by the terrain shader and scatter. The lift base
@@ -1437,6 +1441,11 @@ frame over 20 ms. The occasional long frames in uncapped runs come from a
 full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
+
+Peak shape (7b.3), same setup: all four Medium overviews measure 58 draws
+and 190,889 triangles, Low wide 50 draws and 149,223 triangles, and Medium
+Explore across the island 40 draws and 142,239 triangles. The taller peak
+leaves more bare rock and snow, so scatter places slightly fewer instances.
 
 Coastline (7b.2), same setup: all four Medium overviews measure 58 draws and
 193,099 triangles, Low wide 50 draws and 150,301 triangles, and Medium

@@ -119,13 +119,18 @@ function peakHeight(definition: IslandDefinition, x: number, z: number, coastHei
   const distance = Math.hypot(peakX, peakZ);
   const heading = Math.atan2(peakZ, peakX);
   const ridges = 1 + 0.16 * Math.cos(5 * heading + distance * 3);
-  const dome = Math.max(0, 1 - distance * mix(1, ridges, smoothstep(0, 0.4, distance))) ** 1.35;
+  const dome = Math.max(0, 1 - distance * mix(1, ridges, smoothstep(0, 0.4, distance))) ** peak.profile;
   // Seven narrow spurs run down from the horn, with broad gullies between them.
-  const spurs = 1 - 0.3 * Math.abs(Math.cos(3.5 * heading + distance * 5)) ** 0.6;
+  const spurs = 1 - 0.38 * Math.abs(Math.cos(3.5 * heading + distance * 5)) ** 0.35;
   const reach = peak.spire.radius * mix(1, spurs, smoothstep(0, 0.12, distance));
   const horn = Math.max(0, 1 - distance / reach) ** 1.6;
+  const { offset, radius, rise } = peak.shoulder;
+  const [shoulderX, shoulderZ] = ellipseOffset(x, z, [peak.center[0] + offset[0], peak.center[1] + offset[1]], peak.radii);
+  const shoulder = Math.max(0, 1 - Math.hypot(shoulderX, shoulderZ) / radius) ** 1.6;
   const land = smoothstep(0, 20, inland);
-  const height = mix(coastHeight, peak.height - peak.spire.rise, dome * land) + peak.spire.rise * horn * land;
+  // The higher of horn and shoulder, so a saddle joins them and the summit keeps the peak's height.
+  const summits = Math.max(peak.spire.rise * horn, rise * shoulder);
+  const height = mix(coastHeight, peak.height - peak.spire.rise, dome * land) + summits * land;
 
   if (dome === 0) return height;
   // Cliff bands: terraces with steep risers, broken into crags by a noise mask and a warped phase.

@@ -86,6 +86,28 @@ describe("island height field", () => {
     expect(terraced.ledges).toBeGreaterThan(plain.ledges * 1.5);
   });
 
+  it("adds a lower second summit beside the horn, with a saddle between them, on a concave cone", () => {
+    const { peak } = islandDef;
+    const crags = { ...peak.crags, from: 1e3, to: 1e3 };
+    const smooth = bakeHeightField({ ...islandDef, peak: { ...peak, crags } });
+    const single = bakeHeightField({ ...islandDef, peak: { ...peak, crags, shoulder: { ...peak.shoulder, rise: 0 } } });
+    const [x, z] = peak.center;
+    const shoulderX = x + peak.shoulder.offset[0];
+    const shoulderZ = z + peak.shoulder.offset[1];
+    const shoulder = smooth.heightAt(shoulderX, shoulderZ);
+    const ridge = Array.from({ length: 9 }, (_, step) => 0.1 + step * 0.1);
+    const saddle = Math.min(...ridge.map((t) => smooth.heightAt(x + (shoulderX - x) * t, z + (shoulderZ - z) * t)));
+    expect(smooth.heightAt(x, z)).toBe(peak.height);
+    expect(shoulder).toBeLessThan(peak.height - 5);
+    expect(shoulder - single.heightAt(shoulderX, shoulderZ)).toBeGreaterThan(peak.shoulder.rise / 2);
+    expect(saddle).toBeLessThan(shoulder - 2);
+    // The other flanks are untouched.
+    expect(smooth.heightAt(x - 30, z + 20)).toBe(single.heightAt(x - 30, z + 20));
+    // Concave: the slope eases from the summit down to the foothills.
+    const drop = (from: number, to: number) => single.heightAt(x - from, z) - single.heightAt(x - to, z);
+    expect(drop(10, 20)).toBeGreaterThan(drop(40, 50) * 1.5);
+  });
+
   it("samples bilinearly and derives a unit normal and slope from that surface", () => {
     const x = -66;
     const z = -62;

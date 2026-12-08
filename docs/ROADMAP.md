@@ -736,7 +736,7 @@ Rules for every step in this phase:
     grass-topped cliffs and rocks standing in the surf. The beach is
     unchanged. No new draws.
 
-- [ ] **7b.3 Peak shape**
+- [x] **7b.3 Peak shape**
   - Files: `islandDef.ts`, `heightField.ts` (+ tests), `skiLift.test.ts`, `river.test.ts`
   - Do: a steeper, concave upper cone, a lower shoulder or second summit
     so the mountain isn't symmetric, and sharper spurs between the gullies.
@@ -954,3 +954,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.0 decided by the agent on the owner's request: a snow mantle near 30 m, and crabs, rabbits, deer, mountain goats and dolphins in their own zones, animated in stepped pose frames. Phase 7b also gains more small life (dragonflies, drifting leaves, sea-stack spray, campfire sparks, cottage smoke) and full scatter on Medium (D74).
 - 2026-12-08 — 7b.1 chose ground types from a smooth slope instead of each flat-shaded triangle's own, so grass, rock, cliff and snow edges follow the landform rather than the 2 m triangles, with the same world-space ragging as the height bands. Reviewed all four overviews, the peak, the lift trail and the campsite in both cameras, and the beach. Medium overviews still measure 58 draws and 190,021 triangles.
 - 2026-12-08 — 7b.2 reshaped the rocky coast: sea cliffs now rise as a steep 4 m face whose top wanders between 5 and 11 m, grass runs to their edge, and the cliff tile is one shade darker so the faces read as purple-brown rock. Rock is painted only on steep faces and a band at the waterline. 18 seeded sea stacks stand off the rocky coast on hidden shoals the ocean rings with foam. Reviewed all four overviews, the beach, the headland and the east cliff in both cameras. Medium overviews measure 58 draws and 193,099 triangles.
+- 2026-12-08 — 7b.3 reshaped the peak: the summit rises from 55 to 64 m on a concave cone (`peak.profile`), with a wider, taller horn, sharper rock spurs between the gullies, and a snowy 43 m shoulder to the east-northeast behind a shallow saddle (`peak.shoulder`). The lift flats, the campsite and the river's surfaces are unchanged, and the waterfall keeps its drop. Reviewed all four overviews, the peak from the beach and the trail in Explore, and the waterfall in both cameras. Medium overviews measure 58 draws and 190,889 triangles.

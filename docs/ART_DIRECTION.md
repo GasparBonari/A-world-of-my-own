@@ -242,8 +242,10 @@ faces and a wave-washed band at the waterline off the beach. Elsewhere the
 coast is a steep sea cliff, 5 to 11 m tall, with grass running to its edge,
 as in `island-overview`. The `cliff` tile uses the dark end of the `rock`
 ramp (`rock_0` seams, `rock_1` faces, `rock_2` ledges), so faces read as
-purple-brown rock against the lighter `rock` tile on bare high ground. The peak rises to a 55 m snow horn with
-narrow spurs. Broken cliff bands step its upper slopes between about 20 and
+purple-brown rock against the lighter `rock` tile on bare high ground. The peak rises to a 64 m snow horn on a
+concave cone with sharp rock spurs, and a lower snowy shoulder of about 43 m
+stands east-northeast of the horn behind a shallow saddle, so the mountain
+is not a symmetric cone. Broken cliff bands step its upper slopes between about 20 and
 48 m, with pine-covered ledges between bare risers, and tall rock crags stand
 out of the bands and the snow. Bare rock starts about 8 m below the snow
 line or on steep upper slopes. The snow line sits around 35 m, but streaks

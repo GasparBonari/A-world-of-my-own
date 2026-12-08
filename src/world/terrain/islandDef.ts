@@ -54,8 +54,15 @@ export type IslandDefinition = {
     radii: TerrainPoint;
     /** Summit height, including the spire. */
     height: number;
+    /** Dome exponent: higher keeps the foot gentle and steepens the upper slopes. */
+    profile: number;
     /** A steeper horn on top of the dome: radius as a fraction of the peak radii, and its share of the height. */
     spire: { radius: number; rise: number };
+    /**
+     * A lower second summit beside the horn, so the mountain is not a symmetric cone: its offset from the centre
+     * in metres, radius as a fraction of the peak radii, and height above the dome.
+     */
+    shoulder: { offset: TerrainPoint; radius: number; rise: number };
     /** Noise-masked cliff bands: terraces of `step` metres between two heights, with risers `riser` of each step. */
     crags: { from: number; to: number; step: number; riser: number };
     /** Mean snow line. The terrain shader rags it, and scatter dusts what grows near it. */
@@ -98,8 +105,9 @@ export const islandDef = {
     cliff: { height: 8, width: 4, variation: 3 },
   },
   peak: {
-    center: [-46, -50], radii: [88, 85], height: 55,
-    spire: { radius: 0.34, rise: 10 },
+    center: [-46, -50], radii: [88, 85], height: 64, profile: 1.6,
+    spire: { radius: 0.4, rise: 16 },
+    shoulder: { offset: [26, -14], radius: 0.24, rise: 14 },
     crags: { from: 20, to: 48, step: 8, riser: 0.15 },
     snowLine: 35,
   },
