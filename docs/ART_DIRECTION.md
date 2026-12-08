@@ -238,7 +238,11 @@ every surface:
 
 The full island puts sand below about 3.3 m on the gentler southern shore,
 with grass uphill and forest floor starting around 15 m. Cliffs mark steep
-faces and the rest of the coast. The peak rises to a 55 m snow horn with
+faces and a wave-washed band at the waterline off the beach. Elsewhere the
+coast is a steep sea cliff, 5 to 11 m tall, with grass running to its edge,
+as in `island-overview`. The `cliff` tile uses the dark end of the `rock`
+ramp (`rock_0` seams, `rock_1` faces, `rock_2` ledges), so faces read as
+purple-brown rock against the lighter `rock` tile on bare high ground. The peak rises to a 55 m snow horn with
 narrow spurs. Broken cliff bands step its upper slopes between about 20 and
 48 m, with pine-covered ledges between bare risers, and tall rock crags stand
 out of the bands and the snow. Bare rock starts about 8 m below the snow
@@ -254,7 +258,9 @@ resolution.
 
 The island ocean steps from a turquoise shelf into deep blue. A pale foam
 edge follows the wet sand and the foot of the cliffs, with a broken breaker
-just offshore. Keep glints sparse and let them fade in deep water and at
+just offshore. Sea stacks stand off the rocky coast in small clusters: a
+tall stretched crag with a few low rocks at its foot, each in its own
+turquoise shallows ringed with foam. Keep glints sparse and let them fade in deep water and at
 grazing angles. Water motion is slow and uses two-texel blocks at game scale.
 
 At the beach trail, two planted boards with teal and terracotta bands sit

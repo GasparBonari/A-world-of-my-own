@@ -33,6 +33,7 @@ import { bakeHeightField } from "./terrain/heightField";
 import { islandDef, type TerrainPoint } from "./terrain/islandDef";
 import { plantRiverBanks } from "./terrain/riverBanks";
 import { buildScatter } from "./terrain/scatter";
+import { placeSeaStackRocks } from "./terrain/seaStacks";
 import { Terrain } from "./terrain/Terrain";
 import { Ocean } from "./water/Ocean";
 import { River } from "./water/River";
@@ -109,16 +110,19 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   const placements = useMemo(() => {
     const landmarkPlants = placeLandmarkPlants(field);
     const bankPlants = plantRiverBanks(islandDef, field);
+    const stackRocks = placeSeaStackRocks(islandDef, field);
     // Each batch draws a prefix by rank on the lower tiers, so keep one sorted order.
     return [
       ...landmarkPlants,
       ...bankPlants,
+      ...stackRocks,
       ...buildScatter(islandDef, field, [
         ...locations.cabin.colliders,
         ...locations.outdoorColliders,
         ...locations.scatterFootprints,
         ...scatterFootprints(landmarkPlants, 1),
         ...scatterFootprints(bankPlants, 1),
+        ...scatterFootprints(stackRocks, 1),
       ]),
     ].sort((a, b) => a.rank - b.rank);
   }, [field, locations]);

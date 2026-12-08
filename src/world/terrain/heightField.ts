@@ -65,8 +65,8 @@ export function valueNoise(seed: number, x: number, z: number) {
   );
 }
 
-function coastalHeight({ coast, beach, seed }: IslandDefinition, x: number, z: number) {
-  const heading = Math.atan2(z, x);
+/** Distance from the island's centre to the shoreline along a heading (radians, from +X toward +Z). */
+function shoreRadius({ coast, seed }: IslandDefinition, heading: number) {
   const bearing = (heading / (2 * Math.PI) + 1) % 1 * coast.radii.length;
   const sector = Math.floor(bearing);
   const radius = mix(
@@ -76,10 +76,17 @@ function coastalHeight({ coast, beach, seed }: IslandDefinition, x: number, z: n
   );
   const east = Math.cos(heading);
   const south = Math.sin(heading);
-  const irregularity = coast.noise * (
+  return radius + coast.noise * (
     valueNoise(seed, east * 5, south * 5) * 0.7 + valueNoise(seed, east * 12, south * 12) * 0.3
   );
-  const inland = radius + irregularity - Math.hypot(x, z);
+}
+
+function coastalHeight(definition: IslandDefinition, x: number, z: number) {
+  const { coast, beach, seed } = definition;
+  const heading = Math.atan2(z, x);
+  const east = Math.cos(heading);
+  const south = Math.sin(heading);
+  const inland = shoreRadius(definition, heading) - Math.hypot(x, z);
   const beachWeight = smoothstep(...beach.southness, south);
 
   if (inland <= 0) {
@@ -89,8 +96,13 @@ function coastalHeight({ coast, beach, seed }: IslandDefinition, x: number, z: n
     return { height: -Math.min(12, depth), inland };
   }
 
-  const cliffFace = 1 - (1 - Math.min(1, inland / 8)) ** 2;
-  const cliffs = 8 * cliffFace + 3 * smoothstep(8, 44, inland);
+  // A steep face whose height wanders along the coast, so headlands stand over coves. The wander fades inland:
+  // it follows the heading, which would otherwise carve wedges that meet at the island's centre.
+  const { cliff } = coast;
+  const wander = cliff.variation * valueNoise(seed ^ 0x51a, east * 9, south * 9);
+  const cliffTop = cliff.height + wander * (1 - smoothstep(cliff.width, cliff.width * 6, inland));
+  const cliffFace = 1 - (1 - Math.min(1, inland / cliff.width)) ** 2;
+  const cliffs = cliffTop * cliffFace + 3 * smoothstep(cliff.width, 44, inland);
   const beachSlope = 2.5 * Math.min(1, inland / beach.width) + 8.5 * smoothstep(beach.width, beach.width + 34, inland);
   const relief = (valueNoise(seed, x / 24, z / 24) * 1.8 + valueNoise(seed, x / 9, z / 9) * 0.7) *
     smoothstep(5, 38, inland);
@@ -134,10 +146,50 @@ export function cragStrength({ peak, seed }: IslandDefinition, x: number, z: num
   return band && band * smoothstep(-0.2, 0.25, valueNoise(seed ^ 0x6c1, x / 13, z / 13));
 }
 
-function bakeHeight(definition: IslandDefinition, rivers: Rivers, x: number, z: number) {
+export type SeaStack = { x: number; z: number; radius: number };
+
+/**
+ * Seeded sea stack positions: clusters spread around the coast, skipping the beach arc, each a few stacks
+ * set out from the shoreline.
+ */
+export function seaStacks(definition: IslandDefinition): SeaStack[] {
+  const { stacks, beach, seed } = definition;
+  const placed: SeaStack[] = [];
+  for (let cluster = 0; cluster < stacks.clusters; cluster++) {
+    const roll = (lane: number) => latticeValue(seed ^ 0x5eac, cluster, lane) * 0.5 + 0.5;
+    const heading = (cluster + 0.2 + roll(1) * 0.6) / stacks.clusters * Math.PI * 2;
+    const [east, south] = [Math.cos(heading), Math.sin(heading)];
+    if (south > beach.southness[0]) continue;
+    const shore = shoreRadius(definition, heading);
+    const count = 1 + Math.floor(roll(2) * stacks.perCluster);
+    for (let index = 0; index < count; index++) {
+      const offshore = mix(...stacks.offshore, roll(3 + index * 3));
+      const along = (roll(4 + index * 3) - 0.5) * 12;
+      const distance = shore + offshore;
+      placed.push({
+        x: east * distance - south * along,
+        z: south * distance + east * along,
+        radius: mix(...stacks.radius, roll(5 + index * 3)),
+      });
+    }
+  }
+  return placed;
+}
+
+/** The seabed raised by any sea stack shoal: a level top inside 60% of the radius, then a steep drop. */
+function shoalHeight({ stacks }: IslandDefinition, shoals: readonly SeaStack[], x: number, z: number) {
+  let height = -Infinity;
+  for (const { x: stackX, z: stackZ, radius } of shoals) {
+    const reach = Math.hypot(x - stackX, z - stackZ) - radius * 0.6;
+    height = Math.max(height, stacks.top - 1.5 * Math.max(0, reach));
+  }
+  return height;
+}
+
+function bakeHeight(definition: IslandDefinition, rivers: Rivers, shoals: readonly SeaStack[], x: number, z: number) {
   const { flattenZones, spacing } = definition;
   const { height: coastHeight, inland } = coastalHeight(definition, x, z);
-  if (inland <= 0) return coastHeight;
+  if (inland <= 0) return Math.max(coastHeight, shoalHeight(definition, shoals, x, z));
 
   let height = peakHeight(definition, x, z, coastHeight, inland);
 
@@ -160,10 +212,11 @@ export function bakeHeightField(definition: IslandDefinition): HeightField {
   const size = Math.ceil(2 * gridRadius / spacing) + 1;
   const samples = new Float32Array(size * size);
   const rivers = createRivers(definition.rivers);
+  const shoals = seaStacks(definition);
 
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
-      samples[row * size + col] = bakeHeight(definition, rivers, min + col * spacing, min + row * spacing);
+      samples[row * size + col] = bakeHeight(definition, rivers, shoals, min + col * spacing, min + row * spacing);
     }
   }
 

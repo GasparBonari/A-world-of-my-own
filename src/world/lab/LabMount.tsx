@@ -31,6 +31,8 @@ const islandStarts = {
   "world-map": [25.35, 46.2],
   headland: [96, 16],
   lighthouse: [113, 6],
+  // On the sea cliff north of the headland, above a cluster of sea stacks.
+  "east-cliff": [122, 30],
 } as const;
 const islandOutlooks = {
   sea: { initialYaw: 168 * radians, initialPitch: 6 * radians },

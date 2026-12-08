@@ -15,6 +15,6 @@ bbbbbbbbbbbaaaaa
 aaaaaaabbbbccccc
 ccccccaaaaaabbbb
 
-a=rock_1
-b=rock_2
-c=rock_3
+a=rock_0
+b=rock_1
+c=rock_2

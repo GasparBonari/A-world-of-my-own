@@ -124,6 +124,19 @@ describe("island height field", () => {
     expect(countConnectedSamples(0, false)).toBe(samples.length - drySamples);
   });
 
+  it("rises off the beach as a steep sea cliff, topped within the cliff's width", () => {
+    const { cliff } = islandDef.coast;
+    for (let degrees = 0; degrees < 360; degrees += 15) {
+      const heading = degrees * Math.PI / 180;
+      const [east, south] = [Math.cos(heading), Math.sin(heading)];
+      if (south > islandDef.beach.southness[0]) continue;
+      let shore = field.min * -1;
+      while (field.heightAt(east * shore, south * shore) < 0) shore -= 0.25;
+      const top = field.heightAt(east * (shore - cliff.width - 1), south * (shore - cliff.width - 1));
+      expect(top, `${degrees}°`).toBeGreaterThan(cliff.height - cliff.variation - 1);
+    }
+  });
+
   it("samples both faces of the rendered mesh and agrees along their shared diagonal", () => {
     const x = -66;
     const z = -62;

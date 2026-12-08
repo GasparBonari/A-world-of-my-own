@@ -722,11 +722,14 @@ Rules for every step in this phase:
     the 2 m triangles in the four overviews or in Explore on the peak. Draws
     and triangles are unchanged.
 
-- [ ] **7b.2 Coastline**
-  - Files: `materials/worldMaterial.glsl.ts`, `terrain/{islandDef,heightField,scatter}.ts` (+ tests)
+- [x] **7b.2 Coastline**
+  - Files: `materials/worldMaterial.glsl.ts`, `terrain/{islandDef,heightField,seaStacks}.ts` (+ tests),
+    `art/palette/tiles/cliff.tile.txt`, `IslandScene.tsx`, `lab/LabMount.tsx` (`east-cliff` start)
   - Do: paint the cliff tile only on steep faces and right at the
     waterline, so grass reaches the cliff tops around the island. Today any
-    non-beach ground below about 6.3 m is cliff. Add sea stacks off the
+    non-beach ground below about 6.3 m is cliff. Make the sea cliffs a steep
+    face whose height wanders along the coast, and shade the cliff tile one
+    step darker so faces read as rock. Add sea stacks off the
     rocky coast: small seeded shoals in the height field, so the ocean's
     foam rings them, crowned with stretched rocks from the existing models.
   - Accept: the coast matches `island-overview` from the default view, with
@@ -950,3 +953,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7.12 (partial): a high-end phone held a steady 60 fps on High in both cameras at 42 draws and 219k triangles. A mid-range phone, the zoomed-out view, and Low and Auto are still to be measured.
 - 2026-12-08 — 7b.0 decided by the agent on the owner's request: a snow mantle near 30 m, and crabs, rabbits, deer, mountain goats and dolphins in their own zones, animated in stepped pose frames. Phase 7b also gains more small life (dragonflies, drifting leaves, sea-stack spray, campfire sparks, cottage smoke) and full scatter on Medium (D74).
 - 2026-12-08 — 7b.1 chose ground types from a smooth slope instead of each flat-shaded triangle's own, so grass, rock, cliff and snow edges follow the landform rather than the 2 m triangles, with the same world-space ragging as the height bands. Reviewed all four overviews, the peak, the lift trail and the campsite in both cameras, and the beach. Medium overviews still measure 58 draws and 190,021 triangles.
+- 2026-12-08 — 7b.2 reshaped the rocky coast: sea cliffs now rise as a steep 4 m face whose top wanders between 5 and 11 m, grass runs to their edge, and the cliff tile is one shade darker so the faces read as purple-brown rock. Rock is painted only on steep faces and a band at the waterline. 18 seeded sea stacks stand off the rocky coast on hidden shoals the ocean rings with foam. Reviewed all four overviews, the beach, the headland and the east cliff in both cameras. Medium overviews measure 58 draws and 193,099 triangles.

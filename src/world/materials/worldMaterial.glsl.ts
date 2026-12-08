@@ -115,7 +115,8 @@ const worldTerrainSampling = /* glsl */ `
     float snowLine = worldPeak.z - (streak - 0.5) * 14.0;
     // Steep crag faces stay bare rock until high on the horn.
     if (height >= snowLine && (up > snowUp || position.y >= snowLine + 7.0)) return worldSnow;
-    if (up < cliffUp || position.y < 0.0 || (beach < 0.7 && height < 6.3)) return worldCliff;
+    // Off the beach, steep faces and a wave-washed band at the waterline are rock. Grass runs to the cliff tops.
+    if (up < cliffUp || position.y < 0.0 || (beach < 0.7 && height < 1.2)) return worldCliff;
     if (height >= worldPeak.z - 8.0 || (height >= 18.0 && up < rockUp)) return worldRock;
     if (height >= 15.0) return worldForest;
     return worldGrass;

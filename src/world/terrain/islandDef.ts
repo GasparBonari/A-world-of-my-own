@@ -46,6 +46,8 @@ export type IslandDefinition = {
   coast: {
     radii: readonly number[];
     noise: number;
+    /** Sea cliffs off the beach: mean height, the inland depth of the face, and how far the height wanders. */
+    cliff: { height: number; width: number; variation: number };
   };
   peak: {
     center: TerrainPoint;
@@ -60,6 +62,18 @@ export type IslandDefinition = {
     snowLine: number;
   };
   beach: { southness: TerrainPoint; width: number; arrival: TerrainPoint };
+  /**
+   * Sea stacks off the rocky coast: seeded clusters of shoals whose tops stay just under the surface, so the
+   * ocean rings them with foam and the land stays one piece. Tall rocks stand on them (seaStacks.ts).
+   */
+  stacks: {
+    clusters: number;
+    perCluster: number;
+    /** Distance from the shoreline, metres. */
+    offshore: TerrainPoint;
+    radius: TerrainPoint;
+    top: number;
+  };
   flattenZones: readonly FlattenZone[];
   paths: readonly IslandPath[];
   rivers: readonly IslandRiver[];
@@ -81,6 +95,7 @@ export const islandDef = {
     // Equally spaced headings beginning at east (+X), turning toward south (+Z).
     radii: [140, 123, 108, 121, 119, 124, 132, 133, 119, 115, 109, 117],
     noise: 8,
+    cliff: { height: 8, width: 4, variation: 3 },
   },
   peak: {
     center: [-46, -50], radii: [88, 85], height: 55,
@@ -89,6 +104,7 @@ export const islandDef = {
     snowLine: 35,
   },
   beach: { southness: [0.72, 0.92], width: 18, arrival: beachArrival },
+  stacks: { clusters: 14, perCluster: 3, offshore: [5, 13], radius: [2, 3.2], top: -0.3 },
   flattenZones: [
     { id: "cabin", label: "Cabin plateau", center: [22, 50], radii: [15, 13], height: 7, blend: 14 },
     // Reserved for the ski lift's base station (7.10), below the peak's cliff bands. Its wide blend eases the

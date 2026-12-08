@@ -183,6 +183,7 @@ src/
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
                   river.ts  river.test.ts  ✅ river course queries, stations, waterfalls and bed carving
                   riverBanks.ts  riverBanks.test.ts  ✅ seeded reeds, ferns and boulders from each river's data
+                  seaStacks.ts  seaStacks.test.ts  ✅ crags and rocks on the seeded sea stack shoals
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
                   River.tsx  riverMesh.ts  riverMesh.test.ts  ✅ grid-aligned river water with flow and plunge attributes
@@ -702,7 +703,12 @@ The effect runs in both camera modes and on all tiers.
   The static `oceanV1.ts` mesh shares the shore's contour. It paints depth
   and foam with atlas bands and broken ripple strokes.
 - **Procedural, defined in code** (`islandDef.ts`): coastline shape (radial
-  SDF with direction radii and seeded noise), a 55 m northwest peak, a
+  SDF with direction radii and seeded noise), sea cliffs off the beach
+  (`coast.cliff`: a 4 m deep face whose top wanders 8 ± 3 m along the coast
+  and settles to 8 m within 24 m inland, so the variation never reaches the
+  interior), seeded **sea stacks** (`stacks`: clusters of shoals off the
+  rocky coast whose tops stay at −0.3 m, below the drawn terrain, so the
+  ocean rings them with foam and the land stays one piece), a 55 m northwest peak, a
   shallow southern beach, and **flatten zones** for the cabin plateau, west
   campsite, east headland and the reserved ski lift base. **Paths**
   (polylines with widths) link the beach to the cabin and branch to the
@@ -1431,6 +1437,11 @@ frame over 20 ms. The occasional long frames in uncapped runs come from a
 full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
+
+Coastline (7b.2), same setup: all four Medium overviews measure 58 draws and
+193,099 triangles, Low wide 50 draws and 150,301 triangles, and Medium
+Explore across the island 40 draws and 141,601 triangles. The 18 sea stacks
+add about 3,000 triangles to the existing rock batches and no draws.
 
 Smooth biome edges (7b.1), lab at 1280 × 720 on Intel Iris Xe: all four
 Medium overviews still measure 58 draws and 190,021 triangles, Low wide 50
