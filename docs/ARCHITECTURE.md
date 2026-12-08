@@ -467,7 +467,7 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 | Tier | Target area | Pixel size | Shadows | Outlines | Glow | Scatter density | Water | Explore fog distance |
 |---|---|---|---|---|---|---|---|---|
 | low | 480×270 | full | 1024 hard | on | off | 40 % | stepped colour only | 60 |
-| medium | 640×360 | half | 1024 hard | on | on | 70 % | + foam and glints | 90 |
+| medium | 640×360 | half | 1024 hard | on | on | 100 % (7b.9, D72) | + foam and glints | 90 |
 | high | 640×360 | half | 1024 hard | on | on | 100 % | + swell | 120 |
 
 `auto` starts at Low on coarse pointers and Medium elsewhere. It averages
@@ -751,7 +751,9 @@ The effect runs in both camera modes and on all tiers.
   rock → snow). From 12 m up, only risers steeper than an up of 0.6 are
   cliff, and slopes between that and 0.84 are scree. Alpine grass starts
   12 m below the snow line, and bare rock is a 4 m fringe under the streaked
-  snow line (7b.4).
+  snow line (7b.4). Forest floor covers everything from 15 m and, from 5 m,
+  the scatter's groves, from a per-vertex `terrainGrove` attribute holding
+  `groveAt`, with a ragged edge in 2 × 2-texel blocks (7b.9).
   Slope comes from a `terrainUp` vertex attribute on the terrain and path
   meshes: the up component of smooth normals from central differences
   (`smoothTerrainUp`, pure), interpolated on the rendered triangles and
@@ -790,7 +792,17 @@ The effect runs in both camera modes and on all tiers.
   steeper ledges), and rock clusters around the shoreline and exposed
   slopes. Crags are boulder placements scaled 2–3.4× with an extra vertical
   `stretch`, set where the cliff bands are strong and through the snow,
-  but never on the horn itself. Bushes and grass fill the understory. From
+  but never on the horn itself. Bushes and grass fill the understory.
+  **Groves** (7b.9): `groveAt` is two octaves of 28 m noise. Above
+  `groves.grove` the tree layer's chance rises by 1.3×, a 5.4 m infill grid
+  adds broadleaf trees (pines above 16.5 m), and bushes and large ferns
+  fill the understory. Below `groves.clearing` trees thin to 0.12× and the
+  meadows keep sparse tufts and clumped `meadow_flowers` patches from their
+  own 10 m noise. A 5.2 m grid lines the back of the beach with palms and
+  red and gold flowering bushes. Trees from every layer keep their trunks
+  at least half their two canopy radii apart. That check runs before the
+  supplied colliders, so a collider never lets a different tree in. The
+  grove infill ranks from 0.4, so Low keeps none of it. From
   12 m to the snow line a 2.6 m scree grid strews small rocks over the
   broken slopes, and a 4.2 m alpine grid adds boulders, squat dwarf pines
   (`tree_pine` with a `stretch` below 1) and tufts. Within 5 m of the snow
@@ -798,8 +810,8 @@ The effect runs in both camera modes and on all tiers.
   against its uphill side, above every rock's dusting line, so it reads as
   snow. The model footprints clear
   trails, flatten zone cores and supplied colliders. Each base samples the
-  rendered height field. Low and medium keep placements ranked below 0.4
-  and 0.7 respectively, so their transforms are shared with high.
+  rendered height field. Low keeps placements ranked below 0.4 and Medium
+  and High keep all of them, so the tiers share their transforms.
   Explore packs instances into each draw up to the fog plane, retaining any
   instance whose sway-padded bounds still touch the visible side of the plane.
 - **Wind**: `InstancedMesh` batches share the palette material and a
@@ -1510,6 +1522,17 @@ frame over 20 ms. The occasional long frames in uncapped runs come from a
 full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
+
+Groves (7b.9), same setup, now with Medium drawing the full scatter: all
+four Medium overviews measure 71 draws and 446,379 triangles, Low wide 54
+draws and 183,659 triangles, and Medium Explore across the island 47 draws
+and 199,845 triangles. Medium rose from 60 draws and 233,003 triangles,
+about half of that from the full density and half from the groves: 304
+broadleaf trees (was 123), 22 palms, 100 flower clumps and 19 flowering
+bushes. More trees fill more of the 88 m tree batches, and the two
+flowering bushes are one draw each. `meadow_flowers` dropped to 224
+triangles (four-sided stems and pollen). That leaves Medium about 54k
+triangles and Low about 16k for the rest of the phase.
 
 Trail structure (7b.8), same setup: all four Medium overviews measure 60
 draws and 233,003 triangles, Low wide 52 draws and 173,523 triangles, and

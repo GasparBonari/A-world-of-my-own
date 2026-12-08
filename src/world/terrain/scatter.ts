@@ -19,6 +19,8 @@ export const scatterModels = {
   reed_clump: { footprint: 0.75, support: 0.18, wind: 1.8, shadows: false },
   // Planted only along trail verges (pathEdges.ts) until the meadows get theirs.
   meadow_flowers: { footprint: 0.55, support: 0.15, wind: 1.6, shadows: false },
+  bush_flowers_red: { footprint: 1.1, support: 0.46, wind: 1.2, shadows: false },
+  bush_flowers_gold: { footprint: 1.1, support: 0.46, wind: 1.2, shadows: false },
   rock: { footprint: 1.55, support: 0.63, wind: 0, shadows: false },
   rock_round: { footprint: 1.15, support: 0.63, wind: 0, shadows: false },
   rock_slab: { footprint: 1.65, support: 0.70, wind: 0, shadows: false },
@@ -53,13 +55,37 @@ type Site = {
   snow: number;
   /** Strength of the peak's cliff bands at this height (0–1). */
   crag: number;
+  /** The grove mask (`groveAt`): above `groves.grove` in a grove, below `groves.clearing` in a meadow. */
+  grove: number;
+  /** Clumps flower patches within the meadows (−1–1). */
+  flowers: number;
 };
 type Choice = {
   model: ScatterModel; size: number; chance: number; stretch?: number;
   /** Pile a snow drift against the uphill side. */
   drift?: boolean;
+  /** Ranks start here, so tiers below it keep none of this layer. */
+  rankFrom?: number;
 };
 type Layer = { spacing: number; seed: number; choose(site: Site): Choice | undefined };
+
+/** Groves and clearings: two octaves of low-frequency noise, high in the groves and low in the meadows. */
+export const groves = { wavelength: 28, grove: 0.22, clearing: -0.12 } as const;
+
+export function groveAt(seed: number, x: number, z: number) {
+  const { wavelength } = groves;
+  return 0.75 * valueNoise(seed ^ 0x6a0e, x / wavelength, z / wavelength)
+    + 0.25 * valueNoise(seed ^ 0x51c3, x / (wavelength * 0.4), z / (wavelength * 0.4));
+}
+
+/** Trees crowd together in the groves and thin out in the meadows. */
+function groveThinning(grove: number) {
+  return grove >= groves.grove ? 1.3 : grove <= groves.clearing ? 0.12 : 0.7;
+}
+
+const isTree = (model: ScatterModel) => model === "palm" || model.startsWith("tree_");
+/** Trunks keep at least this share of their two canopy radii apart, so grove canopies touch but never merge. */
+const trunkSpacing = 0.5;
 
 /** Pines grow to just above the mean snow line, where the shader dusts them. */
 const pineLimit = 2;
@@ -80,7 +106,7 @@ const drift = { model: "rock_round", size: 0.95, stretch: 0.4 } as const;
 const layers: readonly Layer[] = [
   {
     spacing: 11.7, seed: 163,
-    choose({ height, up, southness, patch, variant, snow }) {
+    choose({ height, up, southness, patch, variant, snow, grove }) {
       // Pines also hold the steeper ledges of the peak.
       if (up < (height > 16.5 ? 0.8 : 0.88)) return;
       if (southness > 0.78 && height >= 1.3 && height < 8.5) {
@@ -92,24 +118,59 @@ const layers: readonly Layer[] = [
           return {
             model: variant < 0.7 ? "tree_pine_spire" : "tree_pine",
             size: alpine ? 0.91 : 1.21,
-            chance: (alpine ? 0.62 : 0.86) + patch * 0.28,
+            chance: alpine ? 0.62 + patch * 0.28 : (0.86 + patch * 0.28) * Math.max(groveThinning(grove), 0.4),
           };
         }
         return {
           model: variant < 0.56 ? "tree_broadleaf_tall" : "tree_broadleaf",
           size: 1.47,
-          chance: 0.68 + patch * 0.56,
+          chance: (0.68 + patch * 0.56) * groveThinning(grove),
         };
       }
     },
   },
   {
     spacing: 6.5, seed: 271,
-    choose({ height, up, southness, patch, roll }) {
+    choose({ height, up, southness, patch, roll, grove }) {
       if (up < 0.89 || height < (southness > 0.78 ? 2.2 : 6.4) || height >= 29) return;
+      // Bushes and ferns fill the groves' understory; the meadows stay open grass.
+      if (grove >= groves.grove) {
+        return roll < 0.5
+          ? { model: "bush", size: 1.15, chance: 0.82 }
+          : { model: "grass_tuft", size: 1.45, chance: 0.82 };
+      }
+      if (grove <= groves.clearing) return { model: "grass_tuft", size: 1.2, chance: 0.32 + patch * 0.2 };
       return roll < 0.23 + patch * 0.14
         ? { model: "bush", size: 1.1, chance: 0.48 + patch * 0.3 }
         : { model: "grass_tuft", size: 1.28, chance: 0.47 + patch * 0.28 };
+    },
+  },
+  {
+    // Grove infill: a denser grid of trees only inside the groves. Low keeps none of it.
+    spacing: 5.4, seed: 821,
+    choose({ height, up, variant, snow, grove }) {
+      if (grove < groves.grove || up < 0.88 || height < 6.7 || snow > -alpineBand) return;
+      const chance = 0.5 + (grove - groves.grove) * 1.6;
+      if (height > 16.5) return { model: variant < 0.7 ? "tree_pine_spire" : "tree_pine", size: 1.1, chance, rankFrom: 0.4 };
+      return { model: variant < 0.5 ? "tree_broadleaf_tall" : "tree_broadleaf", size: 1.32, chance, rankFrom: 0.4 };
+    },
+  },
+  {
+    // Flower patches in the meadows, clumped by their own noise.
+    spacing: 3.4, seed: 853,
+    choose({ height, up, southness, roll, grove, flowers }) {
+      if (grove > groves.clearing + 0.06 || up < 0.9 || height < 2.2 || height > 16 || flowers < 0.3) return;
+      if (southness > 0.78 && height < 4.5) return;
+      return { model: "meadow_flowers", size: 0.95 + roll * 0.3, chance: 0.6 };
+    },
+  },
+  {
+    // The back of the beach: a thicker line of palms, with flowering bushes toward the shore.
+    spacing: 5.2, seed: 907,
+    choose({ height, up, southness, roll, variant }) {
+      if (southness < 0.8 || up < 0.9 || height < 1.8 || height > 7) return;
+      if (height < 5.5 && roll < 0.45) return { model: "palm", size: 1 + variant * 0.15, chance: 0.6 };
+      if (height >= 2.4) return { model: variant < 0.5 ? "bush_flowers_red" : "bush_flowers_gold", size: 1, chance: 0.5 };
     },
   },
   {
@@ -199,18 +260,47 @@ export function buildScatter(
   const nearby = createColliderIndex(colliders);
   const placements: ScatterPlacement[] = [];
 
-  function fits(model: ScatterModel, x: number, z: number, scale: number) {
-    const { footprint, support, wind } = scatterModels[model];
-    const radius = footprint * scale + (wind ? 0.23 : 0);
+  const radiusOf = (model: ScatterModel, scale: number) => scatterModels[model].footprint * scale + (scatterModels[model].wind ? 0.23 : 0);
+
+  /** Trails, rivers and flats: the island's own data, decided before any supplied collider. */
+  function fitsGround(model: ScatterModel, x: number, z: number, scale: number) {
+    const radius = radiusOf(model, scale);
     if (trails.some((trail) => trail.distanceAt(x, z) < radius + 0.18)) return false;
     // Canopies may overhang the water, but every base stays above the bank top.
     const river = rivers.sample(x, z);
-    if (river && river.distance < river.width / 2 + river.river.bank + Math.max(support * scale, radius / 2)) return false;
-    if (flattenZones.some(({ center, radii }) =>
-      Math.hypot((x - center[0]) / radii[0], (z - center[1]) / radii[1]) < 1 + radius / Math.min(...radii),
-    )) return false;
+    const support = scatterModels[model].support * scale;
+    if (river && river.distance < river.width / 2 + river.river.bank + Math.max(support, radius / 2)) return false;
+    return !flattenZones.some(({ center, radii }) =>
+      Math.hypot((x - center[0]) / radii[0], (z - center[1]) / radii[1]) < 1 + radius / Math.min(...radii));
+  }
+
+  function clearOfColliders(model: ScatterModel, x: number, z: number, scale: number) {
+    const radius = radiusOf(model, scale);
     return !(colliders.length && Array.from(nearby({ x, z }, radius))
       .some((collider) => colliderPenetration({ x, z }, radius, collider)));
+  }
+
+  const fits = (model: ScatterModel, x: number, z: number, scale: number) =>
+    fitsGround(model, x, z, scale) && clearOfColliders(model, x, z, scale);
+
+  // Every tree that fits the ground claims its trunk spacing, even one a collider later removes, so supplied
+  // colliders never let a different tree in.
+  const trunkCell = 8;
+  const trunks = new Map<string, { x: number; z: number; canopy: number }[]>();
+  function spaced(model: ScatterModel, x: number, z: number, scale: number) {
+    if (!isTree(model)) return true;
+    const canopy = scatterModels[model].footprint * scale;
+    const [col, row] = [Math.floor(x / trunkCell), Math.floor(z / trunkCell)];
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        for (const other of trunks.get(`${col + dx},${row + dz}`) ?? []) {
+          if (Math.hypot(other.x - x, other.z - z) < trunkSpacing * (canopy + other.canopy)) return false;
+        }
+      }
+    }
+    const key = `${col},${row}`;
+    trunks.set(key, [...trunks.get(key) ?? [], { x, z, canopy }]);
+    return true;
   }
 
   /** Sinks the base to the lowest ground under its support, so no edge floats on a slope. */
@@ -234,12 +324,15 @@ export function buildScatter(
           patch: valueNoise(seed ^ layer.seed, x / 21, z / 21),
           roll: unit(3), variant: unit(4),
           snow: height - peak.snowLine, crag: cragStrength(definition, x, z, height),
+          grove: groveAt(seed, x, z), flowers: valueNoise(seed ^ 0x853f, x / 10, z / 10),
         });
         if (!choice || unit(5) >= choice.chance) continue;
 
         const scale = choice.size * (1 + signed(6) * 0.28);
-        if (!fits(choice.model, x, z, scale)) continue;
-        const rank = unit(8);
+        if (!fitsGround(choice.model, x, z, scale) || !spaced(choice.model, x, z, scale)) continue;
+        if (!clearOfColliders(choice.model, x, z, scale)) continue;
+        const { rankFrom = 0 } = choice;
+        const rank = rankFrom + (1 - rankFrom) * unit(8);
         placements.push({
           model: choice.model, x, y: seat(choice.model, x, z, scale), z, scale,
           ...(choice.stretch && { stretch: choice.stretch }), yaw: unit(7) * Math.PI * 2, rank,

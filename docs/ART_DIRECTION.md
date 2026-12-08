@@ -240,7 +240,10 @@ every surface:
   open sea reads as wallpaper.
 
 The full island puts sand below about 3.3 m on the gentler southern shore,
-with grass uphill and forest floor starting around 15 m. Cliffs mark steep
+with grass uphill and forest floor starting around 15 m and under the
+groves. Trees stand in dense groves with bushes and ferns beneath, between
+open meadows with clumps of meadow flowers. Palms line the back of the
+beach with red and gold flowering bushes toward the shore. Cliffs mark steep
 faces and a wave-washed band at the waterline off the beach. Elsewhere the
 coast is a steep sea cliff, 5 to 11 m tall, with grass running to its edge,
 as in `island-overview`. The `cliff` tile uses the dark end of the `rock`

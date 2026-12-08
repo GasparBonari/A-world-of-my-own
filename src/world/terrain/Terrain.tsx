@@ -8,8 +8,9 @@ import { createWorldMaterial } from "../materials/worldMaterial";
 import { smoothTerrainUp, terrainRidges, type HeightField } from "./heightField";
 import type { IslandDefinition } from "./islandDef";
 import { buildPathPositions } from "./paths";
+import { groveAt } from "./scatter";
 
-function createTerrainGeometry({ min, size, spacing, samples }: HeightField, up: Float32Array, ridges: Float32Array) {
+function createTerrainGeometry({ min, size, spacing, samples }: HeightField, up: Float32Array, ridges: Float32Array, seed: number) {
   const positions = new Float32Array(samples.length * 3);
   const indices = new Uint32Array((size - 1) ** 2 * 6);
   let face = 0;
@@ -38,6 +39,10 @@ function createTerrainGeometry({ min, size, spacing, samples }: HeightField, up:
   // Slope and ridges for choosing the ground type. Lighting keeps the flat-shaded faces.
   geometry.setAttribute("terrainUp", new BufferAttribute(up, 1));
   geometry.setAttribute("terrainRidge", new BufferAttribute(ridges, 1));
+  // The scatter's grove mask, so forest floor shows under the groves.
+  const grove = new Float32Array(samples.length);
+  for (let index = 0; index < grove.length; index++) grove[index] = groveAt(seed, positions[index * 3], positions[index * 3 + 2]);
+  geometry.setAttribute("terrainGrove", new BufferAttribute(grove, 1));
   geometry.setIndex(new BufferAttribute(indices.slice(0, face), 1));
   return geometry;
 }
@@ -49,7 +54,8 @@ export function Terrain({ atlas, field, definition, preset }: {
   preset: TimeOfDayPreset;
 }) {
   const up = useMemo(() => smoothTerrainUp(field), [field]);
-  const terrain = useMemo(() => createTerrainGeometry(field, up.vertices, terrainRidges(field).vertices), [field, up]);
+  const terrain = useMemo(() => createTerrainGeometry(field, up.vertices, terrainRidges(field).vertices, definition.seed),
+    [field, up, definition.seed]);
   const paths = useMemo(() => {
     const { positions, insets } = buildPathPositions(field, definition.paths, definition.seed);
     const geometry = new BufferGeometry();
@@ -61,6 +67,7 @@ export function Terrain({ atlas, field, definition, preset }: {
     geometry.setAttribute("terrainUp", new BufferAttribute(pathUp, 1));
     // Trails take their own tiles before the snow rules, so their ridge stays flat.
     geometry.setAttribute("terrainRidge", new BufferAttribute(new Float32Array(pathUp.length), 1));
+    geometry.setAttribute("terrainGrove", new BufferAttribute(new Float32Array(pathUp.length), 1));
     // Both meshes share WorldMaterial. A UV x of 1 marks the trail; y carries each vertex's inset from the edge.
     const uv = new Float32Array(positions.length / 3 * 2);
     for (let index = 0; index < insets.length; index++) uv.set([1, insets[index]], index * 2);

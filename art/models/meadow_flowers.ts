@@ -13,7 +13,8 @@ export function build() {
 
   for (const [index, [x, z, height, radius, color]] of flowers.entries()) {
     cylinder(root, `stem_${index}`, {
-      at: [x, 0, z], radius: 0.065, height, sides: 6, color: "leaf_2",
+      // Two texels across: four sides read the same as more.
+      at: [x, 0, z], radius: 0.065, height, sides: 4, color: "leaf_2",
     });
     const petals: Point[] = [];
     const faces: Point[] = [];
@@ -31,7 +32,7 @@ export function build() {
     });
     paint(bloom, color === "paper_3" ? "paper_2" : "sky_0", ({ normal }) => normal[1] < 0);
     cylinder(root, `pollen_${index}`, {
-      at: [x, height + 0.095, z], radius: 0.065, height: 0.05, sides: 6, color: "mustard_3",
+      at: [x, height + 0.095, z], radius: 0.065, height: 0.05, sides: 4, color: "mustard_3",
     });
   }
 

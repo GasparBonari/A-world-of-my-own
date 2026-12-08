@@ -803,8 +803,9 @@ Rules for every step in this phase:
     The signpost passes validation and is finished on all sides. Everything
     joins the outdoor merged draw.
 
-- [ ] **7b.9 Groves, clearings & flowers**
-  - Files: `terrain/scatter.ts` (+ test), `materials/worldMaterial{,.glsl}.ts`, `Terrain.tsx`
+- [x] **7b.9 Groves, clearings & flowers**
+  - Files: `terrain/scatter.ts` (+ test), `materials/worldMaterial.glsl.ts`, `Terrain.tsx`, `engine/quality.ts`,
+    `art/models/meadow_flowers.ts` (lighter stems)
   - Do: a low-frequency grove mask makes dense groves of trees with bushes
     and ferns underneath, and open meadows and clearings with flower
     patches (`meadow_flowers`) between them. Forest floor shows under the
@@ -965,3 +966,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.6 added two snow sprite kinds to the ambient batch: a plume of eight wisps streaming west-southwest off the summit and sinking down the lee, which reads beside the horn in the default view, and 28 flakes falling and swaying around the top station. Both hold with reduced motion. The ambient batch stays one draw, and Medium overviews still measure 59 draws.
 - 2026-12-08 — 7b.7 roughened the trails: world-space noise wanders each clip edge by ±0.22 m while the walkable width and colliders keep the trail's own width, a darker rim tile (`path_dirt_rim`, `path_sand_rim`) borders the worn centre, and the outer 0.2 m frays into the grass in 2 × 2-texel blocks. Seeded grass tufts, pebbles and flower clumps line each trail's sides from its data, clear of rivers, the beach, snow and the sites. The flowers join scatter as a new model (D76). Reviewed the bridge, campsite, cabin and overview in the diorama, and the beach, forest and lift trails in Explore. Medium overviews measure 60 draws and 231,585 triangles.
 - 2026-12-08 — 7b.8 gave the trails their own structures, declared on each trail (D77). The lift trail now crosses the scarp below the lift base by one switchback at 15° and 20° instead of climbing it at 39°, with a rope fence along the upper leg's drop, then eight stone steps straight up the scarp's top. The headland steps became the headland trail's flight in the same generalised `trailSteps.ts`. Timber signposts with an arrow board per trail stand at the cabin trailhead, the campsite and the lift base. Reviewed the switchback, the lift base, the campsite, the trailhead and the headland in both cameras. Medium overviews measure 60 draws and 233,003 triangles.
+- 2026-12-08 — 7b.9 grouped the trees: a low-frequency grove mask crowds broadleaf trees and pines into dense groves with bushes and ferns beneath and forest floor under them, and leaves open meadows with clumped meadow flower patches between. Palms thicken along the back of the beach with red and gold flowering bushes. Trees keep their trunks apart across layers. Medium now draws the full scatter, and Low keeps none of the grove infill. Reviewed all four overviews, the zoomed-out and Low overviews, the bridge, the cabin, and the beach, forest trail and headland in Explore. Medium overviews measure 71 draws and 446,379 triangles, and Low 54 draws and 183,659.

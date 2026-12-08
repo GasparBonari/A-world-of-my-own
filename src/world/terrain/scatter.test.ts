@@ -3,7 +3,7 @@ import type { Collider } from "../collision/colliders";
 import { bakeHeightField } from "./heightField";
 import { islandDef } from "./islandDef";
 import { createRivers } from "./river";
-import { beyondScatterFog, buildScatter, driftBand, scatterModels } from "./scatter";
+import { beyondScatterFog, buildScatter, driftBand, groveAt, groves, scatterModels } from "./scatter";
 
 const field = bakeHeightField(islandDef);
 const placements = buildScatter(islandDef, field);
@@ -22,7 +22,7 @@ describe("island scatter", () => {
   it("generates stable quality ranks and transforms from the seed", () => {
     expect(buildScatter(islandDef, field)).toEqual(placements);
     expect(buildScatter({ ...islandDef, seed: islandDef.seed + 1 }, field)).not.toEqual(placements);
-    const bankOnly = new Set(["reed_clump", "meadow_flowers"]);
+    const bankOnly = new Set(["reed_clump"]);
     expect(new Set(placements.map(({ model }) => model)))
       .toEqual(new Set(Object.keys(scatterModels).filter((model) => !bankOnly.has(model))));
     expect(placements.map(({ rank }) => rank)).toEqual(placements.map(({ rank }) => rank).sort((a, b) => a - b));
@@ -112,6 +112,44 @@ describe("island scatter", () => {
     const mountainRocks = placements.filter(({ model, x, z }) =>
       model.startsWith("rock") && field.surfaceHeightAt(x, z) >= 12 && field.surfaceHeightAt(x, z) < snowLine);
     expect(mountainRocks.length).toBeGreaterThanOrEqual(250);
+  });
+
+  it("crowds trees into the groves and leaves the meadows open, with flowers", () => {
+    const grove = ({ x, z }: { x: number; z: number }) => groveAt(islandDef.seed, x, z);
+    const broadleaves = placements.filter(({ model }) => model.startsWith("tree_broadleaf"));
+    const inGroves = broadleaves.filter((tree) => grove(tree) >= groves.grove).length;
+    const inMeadows = broadleaves.filter((tree) => grove(tree) <= groves.clearing).length;
+    expect(broadleaves.length).toBeGreaterThanOrEqual(250);
+    expect(inGroves).toBeGreaterThan(inMeadows * 8);
+    // Groves hold bushes and ferns underneath.
+    expect(placements.filter(({ model, ...at }) => model === "bush" && grove(at) >= groves.grove).length)
+      .toBeGreaterThanOrEqual(60);
+    const flowers = placements.filter(({ model }) => model === "meadow_flowers");
+    expect(flowers.length).toBeGreaterThanOrEqual(60);
+    for (const flower of flowers) expect(grove(flower)).toBeLessThanOrEqual(groves.clearing + 0.06);
+  });
+
+  it("keeps tree trunks apart, even across layers", () => {
+    const trees = placements.filter(({ model }) => model === "palm" || model.startsWith("tree_"));
+    for (const [index, tree] of trees.entries()) {
+      for (const other of trees.slice(index + 1)) {
+        const canopies = scatterModels[tree.model].footprint * tree.scale + scatterModels[other.model].footprint * other.scale;
+        expect(Math.hypot(tree.x - other.x, tree.z - other.z)).toBeGreaterThanOrEqual(canopies * 0.5 - 1e-9);
+      }
+    }
+  });
+
+  it("leaves the grove infill out of the Low tier", () => {
+    const low = placements.filter(({ rank }) => rank < 0.4);
+    const inGroves = (list: typeof placements) =>
+      list.filter(({ model, x, z }) => model.startsWith("tree_") && groveAt(islandDef.seed, x, z) >= groves.grove).length;
+    expect(inGroves(low)).toBeLessThan(inGroves(placements) * 0.25);
+  });
+
+  it("lines the back of the beach with palms and flowering bushes", () => {
+    const beachBack = placements.filter(({ x, z }) => z / Math.hypot(x, z) > 0.8 && field.surfaceHeightAt(x, z) < 7);
+    expect(beachBack.filter(({ model }) => model === "palm").length).toBeGreaterThanOrEqual(18);
+    expect(beachBack.filter(({ model }) => model.startsWith("bush_flowers")).length).toBeGreaterThanOrEqual(12);
   });
 
   it("keeps every base out of the river channel", () => {

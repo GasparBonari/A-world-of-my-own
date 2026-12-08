@@ -1,11 +1,12 @@
 import { normalLightOutput } from "./post.glsl";
+import { groves } from "../terrain/scatter";
 
 export const worldFadeEnabled = "defined(USE_FOG) || defined(WORLD_CUTAWAY) || defined(WORLD_SCATTER)";
 export const worldFadeVarying = /* glsl */ `varying float vWorldFade;\n`;
 export const worldFadeAttribute = /* glsl */ `attribute float worldFade;\n`;
 export const worldFadeVertex = /* glsl */ `vWorldFade = worldFade;`;
 /** Smooth terrain slope and ridges, so ground types follow the landform rather than the flat-shaded triangles. */
-export const worldTerrainAttribute = /* glsl */ `attribute float terrainUp;\nattribute float terrainRidge;\n`;
+export const worldTerrainAttribute = /* glsl */ `attribute float terrainUp;\nattribute float terrainRidge;\nattribute float terrainGrove;\n`;
 export const worldFadeThreshold = /* glsl */ `
   float bayer2(vec2 bits) {
     return 2.0 * abs(bits.x - bits.y) + bits.y;
@@ -27,6 +28,7 @@ export const worldVertexVaryings = /* glsl */ `
     varying vec3 vWorldSurface;
     varying float vTerrainUp;
     varying float vTerrainRidge;
+    varying float vTerrainGrove;
   #endif
   #ifdef WORLD_DUSTED
     varying float vWorldDustY;
@@ -64,6 +66,7 @@ export const worldProjectVertex = /* glsl */ `
     vWorldSurface = (modelMatrix * vec4(transformed, 1.0)).xyz;
     vTerrainUp = terrainUp;
     vTerrainRidge = terrainRidge;
+    vTerrainGrove = terrainGrove;
   #endif
   #ifdef WORLD_DUSTED
     vWorldDustY = (modelMatrix * vec4(transformed, 1.0)).y;
@@ -110,6 +113,9 @@ const worldTerrainSampling = /* glsl */ `
   /** Trails: a darker rim this far in from the edge, and bites of the ground beneath within the fray. */
   const float pathRim = 0.42;
   const float pathFray = 0.2;
+  /** The scatter's grove mask (groves.grove), a little wider so the floor reaches the outer trunks, above the beach. */
+  const float groveFloor = ${(groves.grove - 0.05).toFixed(3)};
+  const float groveFloorFrom = 5.0;
 
   float terrainHash(vec2 point) {
     vec3 hash = fract(vec3(point.xyx) * 0.1031);
@@ -137,7 +143,7 @@ const worldTerrainSampling = /* glsl */ `
     return terrainHash(floor(position * worldCellSize * 0.5));
   }
 
-  vec2 terrainCell(vec3 position, float up, float ridge, bool path, float inset, float variation, float far) {
+  vec2 terrainCell(vec3 position, float up, float ridge, float grove, bool path, float inset, float variation, float far) {
     float height = position.y + (variation - 0.5) * 3.0;
     // The same variation that rags the height contours keeps slope edges from tracing even curves.
     up += (variation - 0.5) * 0.06;
@@ -175,7 +181,9 @@ const worldTerrainSampling = /* glsl */ `
       if (height >= snowLine - 4.0) return worldRock;
       if (height >= worldPeak.z - 12.0) return worldAlpine;
     }
-    if (height >= 15.0) return worldForest;
+    // Forest floor under the groves, with a ragged edge in 2 x 2-texel blocks, and everywhere higher up.
+    bool underGrove = height >= groveFloorFrom && grove > groveFloor + (groundBlockHash(position.xz) - 0.5) * 0.08;
+    if (height >= 15.0 || underGrove) return worldForest;
     return worldGrass;
   }
 
@@ -250,7 +258,7 @@ export const worldSurfaceFragment = /* glsl */ `
     float far = tileFootprint(vWorldSurface.xz);
     // Trails fray into the ground beneath them in 2 x 2-texel bites, unless the bites would be below a pixel.
     if (path && vWorldTileUv.y < pathFray * (1.0 - far) * groundBlockHash(vWorldSurface.xz)) discard;
-    vec2 cell = terrainCell(vWorldSurface, vTerrainUp, vTerrainRidge, path, vWorldTileUv.y, variation, far);
+    vec2 cell = terrainCell(vWorldSurface, vTerrainUp, vTerrainRidge, vTerrainGrove, path, vWorldTileUv.y, variation, far);
     vec2 tileUv = terrainTileUv(vWorldSurface, terrainNormal);
   #else
     vec2 cell = floor(vMapUv + 0.5);
