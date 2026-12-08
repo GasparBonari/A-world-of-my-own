@@ -56,5 +56,7 @@ export function prepareSkiLift(scenes: ReadonlyMap<string, Group>, field: Height
       return { min, max, padding: 0.3 };
     }),
     scatterFootprints: [layout.corridor] satisfies Collider[],
+    /** The top station's deck: snow flurries fall around it. */
+    topStation: stations[layout.stations.findIndex(({ kind }) => kind === "top")].position.clone(),
   };
 }

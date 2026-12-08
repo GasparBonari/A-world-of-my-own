@@ -772,8 +772,9 @@ Rules for every step in this phase:
     snow edge is pixel-stable in all four views and in Explore. No new
     draws.
 
-- [ ] **7b.6 Snow effects**
-  - Files: `environment/{Ambience.tsx,ambientMotion.ts}` (+ test), `materials/ambientSprite.glsl.ts`
+- [x] **7b.6 Snow effects**
+  - Files: `environment/{Ambience.tsx,ambientMotion.ts}` (+ test), `materials/ambientSprite.glsl.ts`,
+    `IslandScene.tsx`, `locations/skiLiftSite.ts` (`topStation`)
   - Do: snow blowing off the summit and light flurries around the top
     station, as sprite kinds in the shared ambient batch.
   - Accept: reads from the default view and in Explore at the top station.
@@ -958,3 +959,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.3 reshaped the peak: the summit rises from 55 to 64 m on a concave cone (`peak.profile`), with a wider, taller horn, sharper rock spurs between the gullies, and a snowy 43 m shoulder to the east-northeast behind a shallow saddle (`peak.shoulder`). The lift flats, the campsite and the river's surfaces are unchanged, and the waterfall keeps its drop. Reviewed all four overviews, the peak from the beach and the trail in Explore, and the waterfall in both cameras. Medium overviews measure 58 draws and 190,889 triangles.
 - 2026-12-08 — 7b.4 replaced the mountain's bare rock: from 12 m up only steep risers stay cliff, broken slopes are a new lighter `scree` tile strewn with loose rocks, gentle ground turns to a new `alpine_grass` tile 12 m below the snow line, and bare rock is a thin fringe under the snow. Scatter adds squat dwarf pines, boulders and tufts, with snow drifts against boulders just under the line. Small rocks keep only their flat tops dusted with snow. Added `top-station`, `downhill` and `uphill` lab views. Reviewed all four overviews, the lift trail, the summit path and the top station in Explore. Medium overviews measure 59 draws and 228,947 triangles.
 - 2026-12-08 — 7b.5 laid a snow mantle over the top third: the snow line drops from 35 to 30 m, snow fills the gullies and ledges while ridge crests (from a new per-vertex ridge measure) and steep faces stay rock as ribs, and the top of the horn is a white cap. A world-space 2 × 2 dither forms the edge and fades to a plain edge below pixel size, and snow patches lie on flat shelves below the line. The snow ramp turns lilac in shade and pink in light. The outdoor props got their own material so roofs above the line, like the top station's, carry snow. Drifts now take the slope across their reach and number 25. Reviewed all four overviews, the summit path, the top station and the lift line. Medium overviews measure 59 draws and 222,297 triangles.
+- 2026-12-08 — 7b.6 added two snow sprite kinds to the ambient batch: a plume of eight wisps streaming west-southwest off the summit and sinking down the lee, which reads beside the horn in the default view, and 28 flakes falling and swaying around the top station. Both hold with reduced motion. The ambient batch stays one draw, and Medium overviews still measure 59 draws.

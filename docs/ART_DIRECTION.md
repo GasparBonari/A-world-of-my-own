@@ -447,6 +447,10 @@ The lighthouse beam is two opposite dithered wedges fixed in the world, a
 flat and an upright quad each, with an `emissive_3` core and an `emissive_2`
 edge that fade into the dither away from the lamp. It turns in 15° steps
 every half second, never smoothly, and holds with reduced motion.
+Snow blows off the summit as a plume of pink-topped, lilac-bellied wisps
+streaming west-southwest and sinking down the lee, and light flurries of
+small pink-white diamonds fall around the top station. Both step at 10 fps
+and hold with reduced motion.
 
 ## UI
 

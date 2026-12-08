@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  advanceAmbience, ambientFrame, beamQuads, campfirePuffs, flameTongues, mistVeils, sampleBeam, sampleButterfly,
-  sampleCampfireSmoke, sampleFlame, sampleSmoke, sampleSpray, smokePuffs, sprayPuffs,
+  advanceAmbience, ambientFrame, beamQuads, campfirePuffs, flameTongues, flurry, flurryFlakes, mistVeils, sampleBeam,
+  sampleButterfly, sampleCampfireSmoke, sampleFlame, sampleFlurry, sampleSmoke, sampleSpindrift, sampleSpray,
+  smokePuffs, spindriftWisps, sprayPuffs,
 } from "./ambientMotion";
 
 describe("cabin ambience", () => {
@@ -91,5 +92,47 @@ describe("cabin ambience", () => {
   it("holds the beam still with reduced motion", () => {
     const time = advanceAmbience(3.2, 0.5, true);
     expect(sampleBeam(ambientFrame(time), 0)).toEqual(sampleBeam(ambientFrame(3.2), 0));
+  });
+});
+
+describe("snow ambience", () => {
+  it("streams wisps downwind off the summit, sinking, widening and fading as they go", () => {
+    for (let frame = 0; frame < 120; frame++) {
+      const wisps = Array.from({ length: spindriftWisps }, (_, index) => sampleSpindrift(frame, index));
+      for (const { along, y, width, height, opacity } of wisps) {
+        expect(along).toBeGreaterThan(0);
+        expect(y).toBeLessThan(0);
+        expect(height).toBeLessThan(width);
+        expect(opacity).toBeGreaterThanOrEqual(0);
+        expect(opacity).toBeLessThanOrEqual(1);
+      }
+      // The plume is never empty: most wisps are visible at once.
+      expect(wisps.filter(({ opacity }) => opacity > 0.5).length).toBeGreaterThanOrEqual(spindriftWisps / 2);
+    }
+    const young = sampleSpindrift(0, 0);
+    const old = sampleSpindrift(30, 0);
+    expect(old.along).toBeGreaterThan(young.along);
+    expect(old.y).toBeLessThan(young.y);
+    expect(old.width).toBeGreaterThan(young.width);
+    expect(sampleSpindrift(37, 0).opacity).toBeLessThan(0.2);
+  });
+
+  it("keeps each flake in the flurry around the station, falling and wrapping to the top", () => {
+    for (let index = 0; index < flurryFlakes; index++) {
+      let falling = 0;
+      for (let frame = 0; frame < 300; frame++) {
+        const { x, y, z, size } = sampleFlurry(frame, index);
+        expect(Math.hypot(x, z)).toBeLessThanOrEqual(flurry.radius + 0.6);
+        expect(y).toBeGreaterThan(0);
+        expect(y).toBeLessThanOrEqual(flurry.height);
+        expect(size).toBeLessThan(0.2);
+        if (sampleFlurry(frame + 1, index).y < y) falling++;
+      }
+      // Only the wrap from the floor back to the top rises.
+      expect(falling).toBeGreaterThan(290);
+    }
+    // Flakes start spread through the cylinder, not in a sheet.
+    const heights = Array.from({ length: flurryFlakes }, (_, index) => sampleFlurry(0, index).y);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(flurry.height * 0.8);
   });
 });

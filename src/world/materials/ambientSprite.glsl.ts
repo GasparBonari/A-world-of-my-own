@@ -20,6 +20,8 @@ export const ambientSpriteVertex = /* glsl */ `
     spriteUv = uv;
     sprite = spriteData;
     distanceFade = 1.0 - smoothstep(25.0, 55.0, -center.z);
+    // Snow off the summit is seen from the lower slopes.
+    if (spriteData.x == 5.0) distanceFade = 1.0 - smoothstep(70.0, 130.0, -center.z);
     // The beam is a landmark seen from across the island.
     if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0) distanceFade = 1.0;
   }
@@ -27,7 +29,7 @@ export const ambientSpriteVertex = /* glsl */ `
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
-  uniform vec2 spriteSwatches[12];
+  uniform vec2 spriteSwatches[15];
   varying vec2 spriteUv;
   varying vec2 sprite;
   varying float distanceFade;
@@ -42,13 +44,18 @@ export const ambientSpriteFragment = /* glsl */ `
     float opacity = distanceFade;
     bool flame = sprite.x == 3.0;
     bool beam = sprite.x == 4.0;
-    // Kind 0 is smoke and kind 2 is spray: the same puff in foam shades.
-    if (sprite.x == 0.0 || sprite.x == 2.0) {
+    // Kind 0 is smoke, kind 2 spray and kind 5 a snow wisp: the same puff in foam or snow shades.
+    if (sprite.x == 0.0 || sprite.x == 2.0 || sprite.x == 5.0) {
       float lobe = min(length((p + vec2(0.3, 0.13)) * vec2(1.05, 1.35)),
         length((p - vec2(0.29, 0.16)) * vec2(1.0, 1.17)));
       if (lobe > 0.69 || length(p) > 0.97) discard;
       opacity *= sprite.y * (1.0 - 0.27 * smoothstep(0.42, 0.69, lobe));
-      shade = int(p.y + 0.24 * p.x > -0.28) + (sprite.x == 2.0 ? 5 : 0);
+      int lit = int(p.y + 0.24 * p.x > -0.28);
+      shade = sprite.x == 5.0 ? 12 + 2 * lit : lit + (sprite.x == 2.0 ? 5 : 0);
+    } else if (sprite.x == 6.0) {
+      // A snowflake: a small diamond, pink on top and pale below.
+      if (abs(p.x) + abs(p.y) > 0.8) discard;
+      shade = p.y > 0.0 ? 14 : 13;
     } else if (beam) {
       // A wedge widening away from the lamp at the quad's left edge, on a finer grid along its length.
       vec2 q = (floor(spriteUv * vec2(48.0, 12.0)) + 0.5) / vec2(24.0, 6.0) - 1.0;

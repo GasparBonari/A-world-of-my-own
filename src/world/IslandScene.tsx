@@ -92,6 +92,10 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       scatterFootprints: [...headland.scatterFootprints, ...skiLift.scatterFootprints],
       campfire: campsite.anchor("campfire", "fx_campfire"),
       lamp: headland.lamp,
+      snow: {
+        summit: new Vector3(islandDef.peak.center[0], islandDef.peak.height, islandDef.peak.center[1]),
+        station: skiLift.topStation,
+      },
     };
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, outdoorMaterial, field]);
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
@@ -165,7 +169,8 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
         snowLine={islandDef.peak.snowLine} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
-        campfire={locations.campfire} lamp={locations.lamp} reducedMotion={reducedMotion} roofFade={locations.cabin.roofFade} />
+        campfire={locations.campfire} lamp={locations.lamp} snow={locations.snow} reducedMotion={reducedMotion}
+        roofFade={locations.cabin.roofFade} />
       <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}

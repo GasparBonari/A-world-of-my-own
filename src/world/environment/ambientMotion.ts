@@ -98,3 +98,47 @@ export function sampleBeam(frame: number, index: number) {
   const yaw = (step / beamSteps + Math.floor(index / 2) / 2) * Math.PI * 2;
   return { yaw, upright: index % 2 === 1 };
 }
+
+/** Wisps streaming off the summit, and flakes falling around the top station. */
+export const spindriftWisps = 8;
+export const flurryFlakes = 28;
+/** The flurry fills a cylinder of this radius and height around the top station. */
+export const flurry = { radius: 7, height: 7 } as const;
+
+/**
+ * A wisp of snow blown off the summit, in local coordinates: `along` runs downwind from the horn, `across` to its
+ * side, `y` down from the tip. Wisps stretch and thin as they stream away, so the plume reads from the overview.
+ */
+export function sampleSpindrift(frame: number, index: number) {
+  const age = (frame / 38 + index / spindriftWisps) % 1;
+  const width = 4 + 12 * age;
+  return {
+    along: 0.6 + 26 * age,
+    across: 2.4 * Math.sin(index * 2.4) * age,
+    // Wisps sink down the lee of the horn as they stream away.
+    y: -1 - 11 * age * age + 0.5 * Math.sin(frame * 0.21 + index),
+    width,
+    height: width * (0.55 - 0.15 * age),
+    opacity: Math.min(age * 9, 1) * (1 - Math.max(0, (age - 0.55) / 0.45) ** 2),
+  };
+}
+
+/** One flake's fixed traits, spread by an irrational step so the flurry has no visible lattice. */
+function flakeSeed(index: number, lane: number) {
+  return (index * 0.618034 + lane * 0.414214) % 1;
+}
+
+/** A flake falling and swaying in the flurry cylinder, wrapping from its floor back to its top. */
+export function sampleFlurry(frame: number, index: number) {
+  const angle = flakeSeed(index, 1) * Math.PI * 2;
+  const reach = flurry.radius * Math.sqrt(flakeSeed(index, 2));
+  // About 0.6 m/s at 10 frames per second, each flake at its own pace.
+  const fall = frame * (0.05 + 0.025 * flakeSeed(index, 3)) + flakeSeed(index, 4) * flurry.height;
+  const sway = Math.sin(frame * 0.17 + index * 1.7) * 0.45;
+  return {
+    x: Math.cos(angle) * reach + sway,
+    y: flurry.height - (fall % flurry.height),
+    z: Math.sin(angle) * reach + sway * 0.5,
+    size: 0.1 + 0.06 * flakeSeed(index, 5),
+  };
+}

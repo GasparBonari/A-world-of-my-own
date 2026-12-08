@@ -176,7 +176,7 @@ src/
       ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire and the lighthouse beam
+                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam and summit snow
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
@@ -695,6 +695,15 @@ The effect runs in both camera modes and on all tiers.
   second (a turn every 12 s) on the shared 10 fps clock, so it stays
   pixel-stable between steps and holds with reduced motion. It skips the
   Explore distance fade and is not flagged for glow; the lamp glass glows.
+- Snow (7b.6): kind 5 is a spindrift wisp, the smoke shape in `snow_1`
+  below and `snow_3` above. Eight wisps stream off the summit toward the
+  west-southwest, 4 to 16 m wide, up to 26 m downwind, sinking 12 m down
+  the lee, so the plume reads beside the horn in the default view. They
+  fade over 70–130 m in Explore instead of the usual 25–55 m. Kind 6 is a
+  flake: a small diamond in `snow_3` over `snow_2`. Twenty-eight fall at
+  about 0.6 m/s with a sway in a 7 m cylinder around the top station
+  (`topStation` from the ski lift site), wrapping from its floor to its top.
+  Both step on the shared clock and hold with reduced motion.
 
 ## Terrain & water (`world/terrain`, `world/water`)
 
@@ -1460,6 +1469,11 @@ frame over 20 ms. The occasional long frames in uncapped runs come from a
 full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
+
+Snow effects (7b.6), same setup: all four Medium overviews measure 59 draws
+and 222,369 triangles, Low wide 51 draws and 166,901 triangles, and Medium
+Explore across the island 41 draws and 146,121 triangles. The 36 snow
+sprites join the ambient batch's draw and add 72 triangles.
 
 Snow cover (7b.5), same setup: all four Medium overviews measure 59 draws
 and 222,297 triangles, Low wide 51 draws and 166,829 triangles, and Medium
