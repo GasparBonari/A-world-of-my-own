@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createColliderIndex } from "../collision/colliders";
+import { createColliderIndex, type Collider } from "../collision/colliders";
 import { bridgeDimensions } from "../locations/bridgeGround";
-import { headlandStepProfile, headlandSteps } from "../locations/headlandSteps";
+import { stepProfile, trailFlights } from "../locations/trailSteps";
 import { createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
 import { bakeHeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef } from "../terrain/islandDef";
@@ -56,37 +56,66 @@ describe("headland layout", () => {
     expect(Math.hypot(door[0] - endX, door[1] - endZ)).toBeLessThan(1);
   });
 
-  it("walks and runs up the steps to the knoll top and back down to the trail", () => {
-    const world = { sampleGround, nearby: createColliderIndex([]) };
-    const { length } = headlandStepProfile((x, z) => field.surfaceHeightAt(x, z));
-    const [footX, footZ] = headlandSteps.foot;
-    const up = [-Math.sin(headlandSteps.yaw), -Math.cos(headlandSteps.yaw)];
-    const below = [footX - up[0] * 1.5, footZ - up[1] * 1.5] as const;
-    const above = [footX + up[0] * (length + 1.5), footZ + up[1] * (length + 1.5)] as const;
-    function move(from: readonly [number, number], to: readonly [number, number], run: boolean) {
-      let player = createPlayerState(islandSpawn(field, false, from));
-      let steepest = 0;
-      for (let frame = 0; frame < 10 * 60; frame++) {
-        const dx = to[0] - player.position.x;
-        const dz = to[1] - player.position.z;
-        const distance = Math.hypot(dx, dz);
-        if (distance < 0.3) break;
-        const before = player.position.y;
-        player = stepPlayer(player, { move: { x: dx / distance, z: dz / distance }, run }, world, 1 / 60);
-        steepest = Math.max(steepest, player.position.y - before);
+  it("walks and runs up each flight to its top and back down to the trail", () => {
+    for (const flight of trailFlights(islandDef.paths)) {
+      const { length, base, treads } = stepProfile(flight, (x, z) => field.surfaceHeightAt(x, z));
+      const [footX, footZ] = flight.foot;
+      const { up } = flight;
+      const below = [footX - up[0] * 1.5, footZ - up[1] * 1.5] as const;
+      const above = [footX + up[0] * (length + 1.5), footZ + up[1] * (length + 1.5)] as const;
+      for (const run of [false, true]) {
+        const climb = walk([below, above], run);
+        expect(Math.hypot(climb.position.x - above[0], climb.position.z - above[1])).toBeLessThan(0.5);
+        expect(climb.position.y).toBeCloseTo(base + treads.at(-1)!.height, 1);
+        expect(climb.steepest).toBeLessThanOrEqual(0.2);
+        const descent = walk([above, below], run);
+        expect(Math.hypot(descent.position.x - below[0], descent.position.z - below[1])).toBeLessThan(0.5);
       }
-      return { position: player.position, steepest };
     }
+  });
+
+  it("climbs the lift trail's switchback and steps at walking speed, between the handrails", () => {
+    const { points } = islandDef.paths.find(({ id }) => id === "lift")!;
+    // The handrail colliders `trail_steps` gives each flight.
+    const rails = trailFlights(islandDef.paths).flatMap((flight): Collider[] => {
+      const { length } = stepProfile(flight, (x, z) => field.surfaceHeightAt(x, z));
+      return [-1, 1].map((side) => ({
+        shape: "box", halfX: 0.1, halfZ: length / 2, yaw: flight.yaw,
+        x: flight.foot[0] + flight.up[0] * length / 2 + flight.across[0] * side * (flight.width / 2 + 0.05),
+        z: flight.foot[1] + flight.up[1] * length / 2 + flight.across[1] * side * (flight.width / 2 + 0.05),
+      }));
+    });
+    const length = points.slice(1).reduce((sum, [x, z], index) =>
+      sum + Math.hypot(x - points[index][0], z - points[index][1]), 0);
     for (const run of [false, true]) {
-      const climb = move(below, above, run);
-      expect(Math.hypot(climb.position.x - above[0], climb.position.z - above[1])).toBeLessThan(0.5);
-      expect(climb.position.y).toBeCloseTo(knoll.height, 1);
-      expect(climb.steepest).toBeLessThanOrEqual(0.2);
-      const descent = move(above, below, run);
-      expect(Math.hypot(descent.position.x - below[0], descent.position.z - below[1])).toBeLessThan(0.5);
+      const climb = walk(points, run, rails);
+      const [endX, endZ] = points.at(-1)!;
+      expect(Math.hypot(climb.position.x - endX, climb.position.z - endZ)).toBeLessThan(0.5);
+      // Nothing blocks or slows the climb beyond turning at the bends.
+      expect(climb.seconds).toBeLessThan(length / (run ? 6.5 : 3.5) * 1.1 + 1);
     }
   });
 });
+
+/** Steers the player through each point in turn at 60 fps. */
+function walk(points: readonly (readonly [number, number])[], run: boolean, colliders: readonly Collider[] = []) {
+  const world = { sampleGround, nearby: createColliderIndex(colliders) };
+  let player = createPlayerState(islandSpawn(field, false, points[0]));
+  let steepest = 0;
+  let frame = 0;
+  for (const [toX, toZ] of points.slice(1)) {
+    for (; frame < 60 * 60; frame++) {
+      const dx = toX - player.position.x;
+      const dz = toZ - player.position.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 0.3) break;
+      const before = player.position.y;
+      player = stepPlayer(player, { move: { x: dx / distance, z: dz / distance }, run }, world, 1 / 60);
+      steepest = Math.max(steepest, player.position.y - before);
+    }
+  }
+  return { position: player.position, steepest, seconds: frame / 60 };
+}
 
 describe("walkable island layout", () => {
   it("starts on the beach trail and samples the actual cabin stair heights", () => {

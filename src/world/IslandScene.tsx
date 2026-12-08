@@ -25,6 +25,7 @@ import { Cabin, prepareCabin } from "./locations/Cabin";
 import { prepareHeadland } from "./locations/headland";
 import { prepareSite } from "./locations/site";
 import { prepareSkiLift, skiLiftModels } from "./locations/skiLiftSite";
+import { prepareTrails, trailModels } from "./locations/trails";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
 import { Player } from "./player/Player";
@@ -41,7 +42,7 @@ import { River } from "./water/River";
 
 const fixedModels = [cabin.model, beach.model, bridge.model, "character"];
 // The cabin takes the trailing files in `cabinPropModels` order.
-const siteModels = [...new Set([...campsiteModels, ...headlandModels, ...skiLiftModels])];
+const siteModels = [...new Set([...campsiteModels, ...headlandModels, ...skiLiftModels, ...trailModels])];
 const modelNames = [...fixedModels, ...siteModels, ...cabinPropModels];
 const campsiteSolid = new Set(["campervan", "tent"]);
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
@@ -78,19 +79,22 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
     const campsite = prepareSite(campsiteLayout.props, scenes, field, campsiteSolid);
     const headland = prepareHeadland(scenes, field);
     const skiLift = prepareSkiLift(scenes, field);
+    const trails = prepareTrails(scenes, field);
     const cabinProps = files.slice(fixedModels.length + siteModels.length).map(({ scene }) => scene);
     return {
       cabin: prepareCabin(cabinFile.scene, cabinProps, cabinMaterial),
       outdoor: prepareOutdoorProps(
-        [beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models], outdoorMaterial,
+        [beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models, ...trails.models],
+        outdoorMaterial,
       ),
       outdoorColliders: [
         ...beach.colliders, ...bridge.colliders, ...campsite.colliders, ...headland.colliders, ...skiLift.colliders,
+        ...trails.colliders,
       ],
       outdoorCameraBounds: [
         ...bridge.cameraBounds, ...campsite.cameraBounds, ...headland.cameraBounds, ...skiLift.cameraBounds,
       ],
-      scatterFootprints: [...headland.scatterFootprints, ...skiLift.scatterFootprints],
+      scatterFootprints: [...trails.scatterFootprints, ...skiLift.scatterFootprints],
       campfire: campsite.anchor("campfire", "fx_campfire"),
       lamp: headland.lamp,
       snow: {

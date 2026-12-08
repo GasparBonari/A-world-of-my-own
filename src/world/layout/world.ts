@@ -8,7 +8,7 @@ import { createRivers } from "../terrain/river";
 import type { ScatterModel, ScatterPlacement } from "../terrain/scatter";
 import { withBridgeGround } from "../locations/bridgeGround";
 import { withCabinGround } from "../locations/cabinGround";
-import { headlandStepProfile, withHeadlandSteps } from "../locations/headlandSteps";
+import { stepProfile, trailFlights, withTrailSteps } from "../locations/trailSteps";
 import { cabinInterior } from "./cabinInterior";
 
 type CabinTravel = { stand: TerrainPoint; view?: DioramaView };
@@ -158,7 +158,7 @@ export const headland = {
   ],
 };
 
-export const headlandModels = [...new Set([...headland.props.map(({ model }) => model), "headland_steps"])];
+export const headlandModels = [...new Set(headland.props.map(({ model }) => model))];
 
 const landmarkPlants = [
   ["palm", beachX - 7.1, beachZ - 3.8, 1.03, -0.75],
@@ -228,6 +228,7 @@ export function islandGround(field: HeightField) {
   const terrain = (x: number, z: number) => ({
     height: field.surfaceHeightAt(x, z), slope: field.slopeAt(x, z), water: islandRivers.surfaceAt(x, z),
   });
-  const steps = headlandStepProfile((x, z) => field.surfaceHeightAt(x, z));
-  return withCabinGround(cabin.position, withBridgeGround(bridge.position, withHeadlandSteps(steps, terrain)));
+  const flights = trailFlights(islandDef.paths)
+    .map((flight) => ({ flight, profile: stepProfile(flight, (x, z) => field.surfaceHeightAt(x, z)) }));
+  return withCabinGround(cabin.position, withBridgeGround(bridge.position, withTrailSteps(flights, terrain)));
 }

@@ -1,7 +1,9 @@
 import type { Params } from "../lib/mw";
 import type { ModelCategory } from "../../scripts/validateGlb";
 import { bridgeDimensions } from "../../src/world/locations/bridgeGround";
-import { headlandStepProfile, headlandSteps } from "../../src/world/locations/headlandSteps";
+import { signpostLayout } from "../../src/world/locations/signposts";
+import { fenceFrame, trailFences } from "../../src/world/locations/trailFences";
+import { stepProfile, trailFlights } from "../../src/world/locations/trailSteps";
 import { skiLift, skiLiftLayout } from "../../src/world/locations/skiLift";
 import { bakeHeightField } from "../../src/world/terrain/heightField";
 import { islandDef } from "../../src/world/terrain/islandDef";
@@ -16,10 +18,22 @@ type ModelEntry = {
 const { deckHeights, ...bridgeParams } = bridgeDimensions;
 // The steps follow the baked terrain, so the runtime derives the same profile from the same field.
 const field = bakeHeightField(islandDef);
-const { treads } = headlandStepProfile((x, z) => field.surfaceHeightAt(x, z));
-const stepParams = Object.fromEntries(treads.flatMap(({ start, end, height, bottom }, index) => [
-  [`start${index}`, start], [`end${index}`, end], [`height${index}`, height], [`bottom${index}`, bottom],
-]));
+const flights = trailFlights(islandDef.paths).map((flight): ModelEntry => {
+  const { treads } = stepProfile(flight, (x, z) => field.surfaceHeightAt(x, z));
+  return { name: flight.name, module: "trail_steps", category: "building", params: {
+    width: flight.width, treads: treads.length,
+    ...Object.fromEntries(treads.flatMap(({ start, end, height, bottom }, index) => [
+      [`start${index}`, start], [`end${index}`, end], [`height${index}`, height], [`bottom${index}`, bottom],
+    ])),
+  } };
+});
+const fences = trailFences(islandDef, (x, z) => field.surfaceHeightAt(x, z)).map((fence): ModelEntry => ({
+  name: fence.name, module: "trail_fence", category: "building", params: fenceFrame(fence).params,
+}));
+const signposts = signpostLayout(islandDef).map(({ name, angles }): ModelEntry => ({
+  name, module: "signpost", category: "prop",
+  params: { boards: angles.length, ...Object.fromEntries(angles.map((angle, index) => [`angle${index}`, angle])) },
+}));
 
 // Each pylon is generated at the height the lift layout computes from the same terrain.
 const liftPylons = skiLiftLayout((x, z) => field.surfaceHeightAt(x, z)).pylons;
@@ -36,9 +50,9 @@ export const manifest: readonly ModelEntry[] = [
   { name: "lighthouse", module: "lighthouse", category: "building", params: {} },
   { name: "keeper_house", module: "keeper_house", category: "building", params: {} },
   { name: "rail_fence", module: "keeper_house", category: "prop", params: { kind: 1 } },
-  { name: "headland_steps", module: "headland_steps", category: "building", params: {
-    width: headlandSteps.width, treads: treads.length, ...stepParams,
-  } },
+  ...flights,
+  ...fences,
+  ...signposts,
   { name: "ski_lift_station", module: "ski_lift_station", category: "building", params: { gauge, cable: stationCable } },
   { name: "ski_lift_station_top", module: "ski_lift_station", category: "building", params: {
     gauge, cable: stationCable, top: 1,

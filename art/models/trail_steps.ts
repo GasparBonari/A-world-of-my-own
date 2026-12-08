@@ -1,12 +1,12 @@
-// art/models/headland_steps.ts: stone steps up the lighthouse knoll with timber handrails.
+// art/models/trail_steps.ts: a stone flight up a steep trail pitch, with timber handrails.
 // The flight climbs along −Z from the origin at its foot. Params: width, treads, and per tread start, end, height
-// and bottom (metres along and above the foot), from src/world/locations/headlandSteps.ts.
+// and bottom (metres along and above the foot), from src/world/locations/trailSteps.ts.
 import { box, colliderBox, merge, model, paint, strut, type Params } from "../lib/mw";
 
 export function build(params: Params) {
   const get = (name: string) => {
     const value = params[name];
-    if (value === undefined) throw new Error(`Headland steps need ${name}`);
+    if (value === undefined) throw new Error(`Trail steps need ${name}`);
     return value;
   };
   const width = get("width");
@@ -15,7 +15,7 @@ export function build(params: Params) {
   }));
   const length = treads[treads.length - 1].end;
 
-  const root = model("headland_steps");
+  const root = model("trail_steps");
   for (const [index, { start, end, height, bottom }] of treads.entries()) {
     const step = box(root, `step_${index}`, {
       size: [width, height - bottom, end - start], at: [0, bottom, -(start + end) / 2], color: index % 2 ? "stone_2" : "stone_1",

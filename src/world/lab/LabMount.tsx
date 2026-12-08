@@ -30,6 +30,8 @@ const islandStarts = {
   "bridge-bank": [-27, 52],
   "bridge-under": [-22.5, 63],
   campsite: [-86.2, 21.6],
+  // Where the beach, porch, forest and headland trails meet, beside the signpost.
+  trailhead: [21, 63.5],
   "world-map": [25.35, 46.2],
   headland: [96, 16],
   lighthouse: [113, 6],

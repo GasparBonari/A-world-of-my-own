@@ -80,7 +80,9 @@ art/                                     ✅ asset SOURCES (not served)
     campervan.ts  tent.ts                ✅ two-tone van with a loaded roof rack; ridge tent with a lantern
     campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
     lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
-    headland_steps.ts                    ✅ stone flight with handrails, shaped by the terrain-derived tread profile
+    trail_steps.ts                       ✅ stone flight with handrails, shaped by the terrain-derived tread profile
+    rope_fence.ts  trail_fence.ts        ✅ cabin rope fence; a trail's rope fences with posts on the ground
+    signpost.ts                          ✅ timber signpost with one arrow board per trail
     ski_lift_station.ts  ski_lift_pylon.ts  ✅ base and top stations with bullwheels and huts; metal pylons at computed heights
     ski_lift_chair.ts  ski_lift_cable.ts ✅ three-seat chair on a hanger; a 1 m cable piece scaled per segment
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
@@ -200,8 +202,11 @@ src/
     locations/    Cabin.tsx  beach.ts    ✅ cabin cutaway and beach gear placement
                   Bridge.tsx             ✅ bridge colliders and merged outdoor mesh
                   site.ts                ✅ layout props on the terrain: colliders, `fx_*` anchors and camera bounds
-                  headland.ts            ✅ headland props, steps, lamp anchor and scatter keep-clear
-                  headlandSteps.ts  headlandSteps.test.ts  ✅ terrain-derived tread profile and walkable flight
+                  headland.ts            ✅ headland props and lamp anchor
+                  trailSteps.ts  trailSteps.test.ts  ✅ each trail's flights: terrain-derived tread profile and walkable treads
+                  trailFences.ts  trailFences.test.ts  ✅ rope fence runs along the drops beside a trail
+                  signposts.ts  signposts.test.ts  ✅ signpost boards aimed along their trails
+                  trails.ts              ✅ places the flights, fences and signposts, their colliders and keep-clears
                   skiLift.ts  skiLift.test.ts  ✅ terrain-derived lift line: stations, pylon heights, sagging cables and chairs
                   skiLiftSite.ts         ✅ places the lift models, colliders, camera bounds and scatter corridor
                   bridgeGround.ts  bridgeGround.test.ts  ✅ shared arch profile, walkable deck and camera clearance
@@ -937,19 +942,40 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   its door turned to the path, the cottage facing the path and flowers on
   the top. Rail fence segments follow the seaward rim at one 3 m chord each,
   derived from the knoll's flatten zone. `locations/site.ts` places both the
-  campsite and the headland props. `locations/headland.ts` adds the steps
-  at their profile's base and the lamp anchor, and gives scatter a
-  keep-clear box over the flight.
-- `headlandSteps.ts` derives the flight from the baked terrain: it splits
-  the climb into risers of at most 0.18 m. Each tread starts where the
-  ground across the flight's width has risen one riser, and its block
-  reaches 0.3 m into the lowest ground beneath it. The model generator reads
-  the same profile through manifest params, and `withHeadlandSteps` stands
-  the player on the treads inside the flight.
+  campsite and the headland props, and `locations/headland.ts` the lamp
+  anchor. The steps are the headland trail's flight (below).
+- **Trail structures** are data on each trail in `islandDef.ts` (7b.8,
+  D77). `steps` declares a flight from a foot toward a head, `fenceDrop`
+  fences the trail's drops, and top-level `signposts` stand at junctions.
+  `locations/trails.ts` places all three, and they join the outdoor merged
+  draw.
+- `trailSteps.ts` derives each flight from the baked terrain: it splits
+  the climb to the head's ground height into risers of at most 0.18 m.
+  Each tread starts where the ground across the flight's width has risen one
+  riser, and its block reaches 0.3 m into the lowest ground beneath it. Treads
+  are at least 0.22 m deep, so a flight runs up the fall line where the
+  slope is under about 39°. The manifest generates one `steps_<trail>_<n>`
+  model per flight from the same profile, `withTrailSteps` stands the player
+  on the treads, and scatter keeps clear of a box over each flight.
+- `trailFences.ts` walks both sides of each trail with `fenceDrop` every
+  0.25 m. Where the ground 2.5 m beyond the fence line, 0.52 m outside the
+  walkable edge, lies at least `fenceDrop` below it, the station joins a
+  run. Runs break at other trails, rivers and flights, runs under 3 m are
+  dropped, and posts stand about 2.4 m apart on the ground. Each fenced
+  trail is one `fence_<trail>` model, so its name is known before the
+  terrain is baked. `fenceFrame` gives the generator and the placement the
+  same origin, at the lowest post's foot sunk 0.15 m.
+- `signposts.ts` aims one board per named trail along it, toward a point 6
+  m from the trail's end nearest the post. Each signpost is its own model
+  with the board angles as params. Its collider is the post. Scatter and
+  verge plants keep 1.1 m clear.
 - The `liftBase` flatten zone on the peak's south-west flank holds the ski
   lift's base station. The `lift` trail reaches it from the campfire
-  clearing in five bends, staying under the 45° trail slope limit. A small
-  `liftTop` shelf at 39 m below the summit holds the top station.
+  clearing by one switchback across the scarp below the flat, at grades of
+  15° and 20°, with a rope fence on the upper leg's drop, then a flight of
+  eight steps straight up the scarp's top. The flight turns 6° east of south
+  to follow the fall line. A small `liftTop` shelf at 39 m below the summit
+  holds the top station.
 - `skiLift.ts` derives the lift from the baked terrain (D69). The line runs
   from the `liftBase` centre to the `liftTop` centre. Pylons stand at fixed
   fractions along it on their lowest ground. They are raised until every
@@ -1485,6 +1511,12 @@ full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
 
+Trail structure (7b.8), same setup: all four Medium overviews measure 60
+draws and 233,003 triangles, Low wide 52 draws and 173,523 triangles, and
+Medium Explore across the island 42 draws and 155,779 triangles. The lift
+flight, the fence and three signposts join the outdoor merged draw and add
+about 1,400 triangles.
+
 Path surface (7b.7), same setup: all four Medium overviews measure 60 draws
 and 231,585 triangles, Low wide 52 draws and 172,221 triangles, and Medium
 Explore across the island 42 draws and 153,521 triangles. The verge adds
@@ -1577,6 +1609,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D77 | **Trail structures are declared on the trails and generated from the terrain.** A trail lists its flights (`steps`) and sets `fenceDrop`, and `signposts` name the trails they point along. The headland steps became the headland trail's flight, so `headlandSteps.ts` and `headland_steps` became `trailSteps.ts` and `trail_steps`. One fence model per fenced trail holds all its runs. | Hard rule 6: a new flight, fence or signpost is data. Deriving treads, fence runs and board angles from the same baked field and trail data keeps the generator and the runtime in step, as for the lift (D69). Fence runs depend on the terrain, but the scene loads its model files before the bake, so it needs a name that the data alone gives. |
 | D76 | **Trail-side flowers are a scatter model, not outdoor merged props.** `meadow_flowers` joins `scatterModels`, and `pathEdges.ts` places it with the tufts and pebbles. | The phase rule puts static props in the outdoor merged draw, but flowers are vegetation: in the scatter batches they sway with the wind and thin by rank on Low like the tufts. 7b.9's meadow flower patches reuse the same batch, so the one draw is paid once. |
 | D75 | **The outdoor merged props get their own WorldMaterial.** It differs only in `dustLine`, which snows shingle faces above the snow line. The player and the other models keep the shared material. | Dusting keyed on world height would also snow the player's head on the summit. A second material costs one shader program and no draw, since the outdoor props are already their own draw. |
 | D74 | **7b.0 choices, made by the agent at the owner's request.** The peak carries a snow mantle over its top third (snow line near 30 m). Wildlife is crabs, rabbits, deer, mountain goats and dolphins, one zone each, animated by per-instance transforms and stepped pose frames swapped at the 10 fps sprite rate. No pets at the cabin. Medium draws the full scatter. | The mantle matches `island-overview`. Each species has its own zone and a silhouette and colour that read at game scale, and dolphins give the sea life in Explore. Stepped frames match the pixel sprites and need no skinning, keeping the fauna code small. A pet would claim a fact about the owner (Hard rule 4). The D72 stress test shows Medium can afford High's density. |

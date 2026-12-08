@@ -301,6 +301,14 @@ stone base under a red shingled roof, with a stone chimney, a plank door
 with a lamp, and warm lit windows on all sides. A two-rail timber fence
 follows the seaward rim.
 
+Trails carry their own structures. Where a trail meets a steep pitch,
+cobbled stone steps with timber handrails climb it straight up the slope.
+Chunky timber posts with sagging sand-coloured rope, like the cabin's
+fence, guard the drops beside a trail. At junctions a timber signpost on a
+stone footing carries one arrow board per trail, light `sand_2` faces on
+`wood_1` edges, with no lettering (text stays HTML). The lift trail crosses
+the scarp below the lift base by one switchback.
+
 At the end of the lift trail, a chairlift climbs the peak's south-west flank
 to a shelf below the snow horn. The base station is an open log frame under
 a red shingled roof, with a plank deck, a mustard boarding line, a dark
