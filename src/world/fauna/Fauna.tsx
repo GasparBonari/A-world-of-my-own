@@ -41,7 +41,7 @@ function prepareFauna(files: ReturnType<typeof useWorldModels>, material: Materi
     return Array.from({ length: count }, (_, index) => ({
       id: mesh.addInstance(poses[0]), poses, zone, motion: species.motion,
       state: createAnimal(zone, population * 127 + (index + 1) * 31),
-      onLow: index % 2 === 0,
+      onLow: index === 0,
     }));
   });
   return { mesh, animals, transform: new Object3D(), time: 0, frame: -1 };

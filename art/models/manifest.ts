@@ -39,12 +39,22 @@ const signposts = signpostLayout(islandDef).map(({ name, angles }): ModelEntry =
 const liftPylons = skiLiftLayout((x, z) => field.surfaceHeightAt(x, z)).pylons;
 const { gauge, stationCable, chairDrop } = skiLift;
 
+const faunaModels = [
+  ["crab", "small", "scuttle_left", "scuttle_right"],
+  ["rabbit", "small", "bound", "tuck"],
+  ["deer", "prop", "gallop_extend", "gallop_gather"],
+  ["mountain_goat", "prop", "leap", "land"],
+  ["dolphin", "prop", "stroke_up", "stroke_down"],
+] as const;
+
 export const manifest: readonly ModelEntry[] = [
   { name: "bench", module: "bench", category: "prop", params: {} },
   { name: "beach_gear", module: "beach_gear", category: "prop", params: {} },
-  { name: "preview_crab_idle", module: "preview_crab", category: "small", params: {} },
-  { name: "preview_crab_step_left", module: "preview_crab", category: "small", params: { pose: -1 } },
-  { name: "preview_crab_step_right", module: "preview_crab", category: "small", params: { pose: 1 } },
+  ...faunaModels.flatMap(([module, category, first, second]): ModelEntry[] => [
+    { name: module, module, category, params: {} },
+    { name: `${module}_${first}`, module, category, params: { pose: -1 } },
+    { name: `${module}_${second}`, module, category, params: { pose: 1 } },
+  ]),
   { name: "bridge", module: "bridge", category: "building", params: {
     ...bridgeParams, deckPoints: deckHeights.length,
     ...Object.fromEntries(deckHeights.map((height, index) => [`height${index}`, height])),

@@ -9,12 +9,42 @@ import { createRivers } from "../terrain/river";
 import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter, groveAt, groves } from "../terrain/scatter";
 import {
-  ambientLife, ambientPlaces, bridge, cabin, campsite, headland, islandGround, islandRivers, islandSpawn,
+  ambientLife, ambientPlaces, bridge, cabin, campsite, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
   placeLandmarkPlants, scatterFootprints,
 } from "./world";
 
 const field = bakeHeightField(islandDef);
 const sampleGround = islandGround(field);
+
+describe("fauna habitats", () => {
+  it("keeps resting points and refuges inside their zones", () => {
+    for (const { zone: { center: [cx, cz], radius, stops, refuge } } of faunaPopulations) {
+      for (const [x, z] of [...(stops ?? []), ...(refuge ? [refuge] : [])]) {
+        expect(Math.hypot(x - cx, z - cz)).toBeLessThan(radius);
+      }
+    }
+  });
+
+  it("lets the crabs escape from dry sand into the surf", () => {
+    const { zone: { stops, refuge } } = faunaPopulations.find(({ species }) => species.poses[0] === "crab")!;
+    for (const point of stops!) expect(field.surfaceHeightAt(...point)).toBeGreaterThan(0);
+    const depth = field.surfaceHeightAt(...refuge!);
+    expect(depth).toBeLessThan(0);
+    expect(depth).toBeGreaterThan(-0.5);
+  });
+
+  it("keeps dolphins above the seabed throughout each swimming circuit", () => {
+    for (const { zone: { stops, height } } of faunaPopulations.filter(({ species }) => species.poses[0] === "dolphin")) {
+      if (!stops || height === undefined) throw new Error("A dolphin circuit needs stops and a swim height.");
+      for (const [index, [x, z]] of stops.entries()) {
+        const [nx, nz] = stops[(index + 1) % stops.length];
+        for (let t = 0; t <= 1; t += 0.125) {
+          expect(field.surfaceHeightAt(x + (nx - x) * t, z + (nz - z) * t)).toBeLessThan(height);
+        }
+      }
+    }
+  });
+});
 
 describe("campsite layout", () => {
   const flat = islandDef.flattenZones.find(({ id }) => id === "campsite")!;

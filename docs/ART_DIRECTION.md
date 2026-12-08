@@ -478,12 +478,20 @@ motion.
 
 ## Wildlife
 
-Land animals are palette-painted geometry with closed undersides. Rest and
-gait poses swap at the same 10 fps as the ambient sprites, with stepped
-turns and hops. Reduced motion holds their current pose and position.
-The beach preview uses a low `roof_2` shell with a `roof_3` cap, dark
-`roof_1` legs and wide split claws. The crabs are oversized so their legs
-and claws read against the sand on Low and still register in the overview.
+Wildlife is palette-painted geometry with closed undersides. Each species
+has a resting pose and two moving poses that swap at the ambient 10 fps.
+Reduced motion holds the current pose and position.
+
+| Animal | Silhouette and palette | Motion |
+|---|---|---|
+| Crab | Low `roof_2` shell with a `roof_3` cap, broad split claws and dark `roof_1` legs | Sideways scuttle from dry sand to the wash |
+| Rabbit | Rounded `wood_3` back, `paper_2` belly, pale tail and long ears | Grazes low, then bounds with tucked feet |
+| Deer | Warm `wood_2` coat, pale throat, dark hooves and forked antlers | Lowers its head on the bank, then raises it for a gallop into cover |
+| Mountain goat | Broad pale `paper_3` shoulders and beard, dark `rock_0` horns and hooves | Short leaps between the rock ledges beside the upper lift station |
+| Dolphin | `cloth_2` back, `metal_2` flanks, pale belly, swept dorsal fin and forked tail | Rises nose-up from the sea and pitches into the dive |
+
+Claws, feet, ears and fins are exaggerated for the 16 texel grid. On the
+wide island view, the animals read as small accents in their habitats.
 
 ## UI
 

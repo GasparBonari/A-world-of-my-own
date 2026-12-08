@@ -77,7 +77,8 @@ art/                                     ✅ asset SOURCES (not served)
     reed_clump.ts                        ✅ riverside reeds with cattails and fern fronds
     bridge.ts                            ✅ timber arch with railings and stone abutments
     beach_gear.ts                        ✅ two surfboards and a low beach chair
-    preview_crab.ts                      ✅ three poses for the beach fauna preview
+    crab.ts  rabbit.ts  deer.ts           ✅ shore, meadow and riverbank fauna pose generators
+    mountain_goat.ts  dolphin.ts          ✅ mountain and offshore fauna pose generators
     campervan.ts  tent.ts                ✅ two-tone van with a loaded roof rack; ridge tent with a lantern
     campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
     lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
@@ -1050,15 +1051,18 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 The species gives an idle GLB followed by its moving poses and supplies
 speed, optional flee radius and speed, a heading offset and an optional arc.
 Zones are discs over the rendered terrain or a fixed height for swimmers.
-`behaviour.ts` advances seeded animals on the ambient 10 fps clock. Each
-rests and wanders to points within its zone, or scurries away from the
-player within its alert radius and returns when its home is clear. An
-animal's origin stays inside its zone throughout.
+`stops` places resting points on navigable ground, ledges or an offshore
+circuit. `refuge` gives a startled animal a spot to run to if the route
+leads away from the player (D79). `behaviour.ts` advances seeded animals on
+the ambient 10 fps clock. Each rests and wanders within its zone, or runs
+from the player and returns when its home is clear. Dolphins travel around
+their circuits without an alert radius.
 
 `Fauna.tsx` combines the pose geometries in one `BatchedMesh` that uses the
 shared WorldMaterial (D78). It sets instance matrices and selects the
 geometry for each pose on the frame clock. Reduced motion freezes that
-clock. Low renders every other animal in each population.
+clock. Low renders one animal in each population, including one dolphin on
+each coast.
 
 ## Player (`world/player`)
 
@@ -1558,6 +1562,15 @@ full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
 
+Wildlife (7b.12), same laptop and viewport: the four Medium overviews
+measure 72 draws and 451,425 triangles. High measures 72 draws and
+469,855 triangles, and Low measures 55 draws and 185,961 triangles. Medium
+Explore from the beach across the island measures 48 draws and 201,559
+triangles. Without `WEBGL_multi_draw`, Medium and High overviews measure
+86 draws and Low measures 60, with the same triangle counts. The 15 pose
+GLBs total 140,972 bytes. World scripts are 258,986 bytes gzipped, leaving
+1,014 bytes under the cap.
+
 Fauna (7b.11), same laptop and viewport: all four Medium overviews measure
 72 draws and 447,925 triangles. The High overview measures 72 draws and
 466,355 triangles, and Low measures 55 draws and 184,613 triangles. Medium
@@ -1682,6 +1695,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D79 | **Wildlife uses authored resting points and refuges.** Crabs retreat into the surf, deer gallop toward the grove at the edge of the river clearing, goats leap between two stops on the crag, and dolphins follow south and east coast circuits at a fixed depth with a breach arc. Low keeps one animal per population. | The resting points keep the wildlife clear of props and place their distinctive poses where visitors can see them. Refuges give the flee reaction a natural destination, and one animal per population keeps Low within 60 draws on the WebGL fallback. |
 | D78 | **Fauna shares a `BatchedMesh` with one geometry per pose.** Land animals follow the rendered terrain and use 10 fps transforms and geometry swaps. The batch culls per animal, receives shadows and contributes no shadow draw. On WebGL without `WEBGL_multi_draw`, Three submits each visible animal separately. | Independent pose geometry lets each species change silhouette without rigging. The fallback stays within the tier budgets for the beach preview. The system uses 5,780 bytes of the remaining world script headroom, with 1,529 bytes left under the 260 KB cap. |
 | D77 | **Trail structures are declared on the trails and generated from the terrain.** A trail lists its flights (`steps`) and sets `fenceDrop`, and `signposts` name the trails they point along. The headland steps became the headland trail's flight, so `headlandSteps.ts` and `headland_steps` became `trailSteps.ts` and `trail_steps`. One fence model per fenced trail holds all its runs. | Hard rule 6: a new flight, fence or signpost is data. Deriving treads, fence runs and board angles from the same baked field and trail data keeps the generator and the runtime in step, as for the lift (D69). Fence runs depend on the terrain, but the scene loads its model files before the bake, so it needs a name that the data alone gives. |
 | D76 | **Trail-side flowers are a scatter model, not outdoor merged props.** `meadow_flowers` joins `scatterModels`, and `pathEdges.ts` places it with the tufts and pebbles. | The phase rule puts static props in the outdoor merged draw, but flowers are vegetation: in the scatter batches they sway with the wind and thin by rank on Low like the tufts. 7b.9's meadow flower patches reuse the same batch, so the one draw is paid once. |

@@ -1,10 +1,14 @@
 import type { PointXZ } from "../collision/colliders";
 import { spriteFps } from "../environment/ambientMotion";
 import { latticeValue } from "../terrain/heightField";
+import type { TerrainPoint } from "../terrain/islandDef";
 
 export type FaunaZone = {
-  center: readonly [x: number, z: number];
+  center: TerrainPoint;
   radius: number;
+  /** Authored resting points for narrow habitats such as ledges or riverbanks. */
+  stops?: readonly [TerrainPoint, ...TerrainPoint[]];
+  refuge?: TerrainPoint;
   /** An absolute base height for swimmers. Land animals follow the rendered terrain. */
   height?: number;
 };
@@ -28,7 +32,11 @@ type Animal = {
   gait: number;
 };
 
-function zonePoint({ center: [x, z], radius }: FaunaZone, seed: number, index: number) {
+function zonePoint({ center: [x, z], radius, stops }: FaunaZone, seed: number, index: number) {
+  if (stops) {
+    const [x, z] = stops[(seed + index) % stops.length];
+    return { x, z };
+  }
   const heading = Math.PI * latticeValue(seed, index, 0);
   const reach = radius * Math.sqrt((1 + latticeValue(seed, index, 1)) / 2);
   return { x: x + reach * Math.sin(heading), z: z + reach * Math.cos(heading) };
@@ -59,12 +67,26 @@ export function stepAnimal(animal: Animal, zone: FaunaZone, motion: FaunaMotion,
   const awayX = position.x - player.x;
   const awayZ = position.z - player.z;
   const abovePlayer = height - player.y;
-  if (motion.flee && Math.hypot(awayX, abovePlayer, awayZ) < motion.flee.radius) {
-    const heading = awayX || awayZ ? Math.atan2(awayX, awayZ) : yaw;
+  if (motion.flee) {
+    const startled = Math.hypot(awayX, abovePlayer, awayZ) < motion.flee.radius;
     const step = motion.flee.speed / spriteFps;
-    const next = insideZone({ x: position.x + Math.sin(heading) * step, z: position.z + Math.cos(heading) * step }, zone);
-    const moving = Math.hypot(next.x - position.x, next.z - position.z) > 1e-6;
-    return { ...animal, mode: "flee", position: next, yaw: heading, gait: moving ? animal.gait + 1 : 0 };
+    if (zone.refuge && (startled || animal.mode === "flee")) {
+      const dx = zone.refuge[0] - position.x;
+      const dz = zone.refuge[1] - position.z;
+      const distance = Math.hypot(dx, dz);
+      // Take cover when the route leads away from the player, and finish the run once clear.
+      if (distance > 1e-6 && (!startled || dx * awayX + dz * awayZ >= 0)) {
+        const progress = Math.min(1, step / distance);
+        const next = insideZone({ x: position.x + dx * progress, z: position.z + dz * progress }, zone);
+        return { ...animal, mode: "flee", position: next, yaw: Math.atan2(dx, dz), gait: animal.gait + 1 };
+      }
+    }
+    if (startled) {
+      const heading = awayX || awayZ ? Math.atan2(awayX, awayZ) : yaw;
+      const next = insideZone({ x: position.x + Math.sin(heading) * step, z: position.z + Math.cos(heading) * step }, zone);
+      const moving = Math.hypot(next.x - position.x, next.z - position.z) > 1e-6;
+      return { ...animal, mode: "flee", position: next, yaw: heading, gait: moving ? animal.gait + 1 : 0 };
+    }
   }
 
   const returning = animal.mode === "flee" || animal.mode === "return";

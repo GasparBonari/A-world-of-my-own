@@ -60,6 +60,30 @@ describe("fauna behaviour", () => {
     });
   });
 
+  it("walks between authored ledges and lands on the next ledge", () => {
+    const ledges: FaunaZone = { center: [4, -2], radius: 5, stops: [[3, -2], [6, -2]] };
+    const start = createAnimal(ledges, 30);
+    let animal = { ...start, wait: 0 };
+    for (let frame = 0; frame < 60; frame++) {
+      animal = stepAnimal(animal, ledges, motion, 0, farAway);
+      if (animal.mode === "idle") break;
+    }
+    expect(animal).toMatchObject({ mode: "idle", position: { x: 6, z: -2 }, gait: 0 });
+  });
+
+  it("runs all the way to cover and evades a player in the way", () => {
+    const home = { x: 4, z: -2 };
+    const sheltered: FaunaZone = { ...zone, stops: [[home.x, home.z]], refuge: [8, -2] };
+    const start = createAnimal(sheltered, 31);
+    const player = { x: 3, y: 0, z: -2 };
+    let animal = start;
+    for (let frame = 0; frame < 20; frame++) animal = stepAnimal(animal, sheltered, motion, 0, player);
+    expect(animal).toMatchObject({ mode: "flee", position: { x: 8, z: -2 }, gait: 0 });
+    expect(stepAnimal(animal, sheltered, motion, 0, farAway).mode).toBe("return");
+    const blocked = stepAnimal(start, sheltered, motion, 0, { x: 5, y: 0, z: -2 });
+    expect(blocked.position.x).toBeLessThan(home.x);
+  });
+
   it("ignores players on another level and lets a species opt out of fleeing", () => {
     const animal = createAnimal(zone, 31);
     expect(stepAnimal(animal, zone, motion, 0, { ...animal.position, y: 4 }).mode).toBe("idle");
