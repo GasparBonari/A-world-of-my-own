@@ -12,7 +12,7 @@ import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import type { RiverFall } from "../terrain/river";
 import {
   advanceAmbience, ambientFrame, beamLength, beamQuads, campfirePuffs, campfireSparks, firefliesPerSwarm, flameTongues,
-  flockBirds, flurry, flurryFlakes, gullsPerFlock, leavesPerTree, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
+  flockBirds, gullsPerFlock, leavesPerTree, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
   sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleFlurry, sampleGull, sampleLeaf, sampleLeap,
   sampleRaptor, sampleSmoke, sampleSpark, sampleSpindrift, sampleSpray, sampleSurf, smokePuffs, spindriftWisps,
   sprayPuffs, surfPuffs,
@@ -37,7 +37,6 @@ const wind = new Vector3(-0.95, 0, 0.3).normalize();
 const noFalls: readonly RiverFall[] = [];
 
 type Position = readonly [number, number, number];
-type Snow = { summit: Vector3; station: Vector3 };
 /** A run of sprites of one kind: `write` places sprite `index` in `matrix` and returns its value (0 hides it). */
 type Emitter = { kind: number; count: number; write(frame: number, index: number, matrix: Matrix4): number };
 
@@ -58,7 +57,7 @@ function hidden(matrix: Matrix4) {
 
 function createSprites(
   atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[], campfire: Vector3 | undefined,
-  lamp: Vector3 | undefined, snow: Snow | undefined, life: AmbientPlaces | undefined, cottageChimney: Vector3 | undefined,
+  lamp: Vector3 | undefined, life: AmbientPlaces | undefined, cottageChimney: Vector3 | undefined,
 ) {
   let roofFade = 0;
   // The billboards turn in the shader, so the batch is bounded by each emitter's whole path.
@@ -129,24 +128,6 @@ function createSprites(
       return beamOpacity;
     }));
   }
-  if (snow) {
-    const { summit, station } = snow;
-    cover(summit.clone().addScaledVector(wind, 12).toArray(), 20);
-    cover([station.x, station.y + flurry.height / 2, station.z], flurry.radius + flurry.height);
-    emitters.push(
-      each([summit], spindriftWisps, kind.wisp, (at, frame, index, matrix) => {
-        const wisp = sampleSpindrift(frame, index);
-        billboard(matrix, at.x + wind.x * wisp.along - wind.z * wisp.across, at.y + wisp.y,
-          at.z + wind.z * wisp.along + wind.x * wisp.across, wisp.width, wisp.height);
-        return wisp.opacity;
-      }),
-      each([station], flurryFlakes, kind.flake, (at, frame, index, matrix) => {
-        const { x, y, z, size } = sampleFlurry(frame, index);
-        billboard(matrix, at.x + x, at.y + y, at.z + z, size);
-        return 1;
-      }),
-    );
-  }
   if (cottageChimney) {
     cover(cottageChimney.toArray(), 5);
     emitters.push(smokeAt(cottageChimney, () => 1));
@@ -159,6 +140,17 @@ function createSprites(
     const flockSide = new Vector3(-flockPath.z, 0, flockPath.x).normalize();
     const flockAhead = flockPath.clone().normalize();
     emitters.push(
+      each([life.summit], spindriftWisps, kind.wisp, ([x, y, z], frame, index, matrix) => {
+        const wisp = sampleSpindrift(frame, index);
+        billboard(matrix, x + wind.x * wisp.along - wind.z * wisp.across, y + wisp.y,
+          z + wind.z * wisp.along + wind.x * wisp.across, wisp.width, wisp.height);
+        return wisp.opacity;
+      }),
+      each(life.snowfall, 1, kind.flake, ([x, y, z], frame, index, matrix) => {
+        const flake = sampleFlurry(frame, index);
+        billboard(matrix, x + flake.x, y + flake.y, z + flake.z, flake.size);
+        return 1;
+      }),
       each(life.gulls, gullsPerFlock, kind.gull, ([x, y, z], frame, index, matrix) => {
         const gull = sampleGull(frame, index);
         billboard(matrix, x + gull.x, y + gull.y, z + gull.z, 1.6, 0.8);
@@ -266,10 +258,10 @@ function createSprites(
 
 /**
  * Every ambient sprite on the island in one batch: chimney smoke, butterflies, waterfall spray, the campfire and its
- * sparks, the lighthouse beam, snow off the summit and around the top station, and the island's small life.
+ * sparks, the lighthouse beam, mountain snowfall and spindrift, and the island's small life.
  */
 export function Ambience({
-  atlas, chimney, origin, falls = noFalls, campfire, lamp, snow, life, cottageChimney, reducedMotion, roofFade,
+  atlas, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, reducedMotion, roofFade,
 }: {
   atlas: Atlas;
   chimney: Vector3;
@@ -277,15 +269,14 @@ export function Ambience({
   falls?: readonly RiverFall[];
   campfire?: Vector3;
   lamp?: Vector3;
-  snow?: Snow;
   life?: AmbientPlaces;
   cottageChimney?: Vector3;
   reducedMotion: () => boolean;
   roofFade?: () => number;
 }) {
   const sprites = useMemo(
-    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, snow, life, cottageChimney),
-    [atlas, chimney, origin, falls, campfire, lamp, snow, life, cottageChimney],
+    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney),
+    [atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney],
   );
   useLayoutEffect(() => sprites.dispose, [sprites]);
 

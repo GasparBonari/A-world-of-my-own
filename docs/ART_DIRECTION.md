@@ -460,9 +460,9 @@ flat and an upright quad each, with an `emissive_3` core and an `emissive_2`
 edge that fade into the dither away from the lamp. It turns in 15° steps
 every half second, never smoothly, and holds with reduced motion.
 Snow blows off the summit as a plume of pink-topped, lilac-bellied wisps
-streaming west-southwest and sinking down the lee, and light flurries of
-small pink-white diamonds fall around the top station. Both step at 10 fps
-and hold with reduced motion.
+streaming west-southwest and sinking down the lee. Flurries of small
+pink-white diamonds fall across the snow mantle and thin out as the slopes
+turn patchy. Both step at 10 fps and hold with reduced motion.
 Small life is drawn the same way and only as large as it needs to read at
 16 texels per metre: every part is at least a texel thick. Gulls are a
 `paper_3` M with `stone_2` undersides and `stone_0` tips that mostly glide
@@ -487,7 +487,7 @@ Reduced motion holds the current pose and position.
 | Crab | Low `roof_2` shell with a `roof_3` cap, broad split claws and dark `roof_1` legs | Sideways scuttle from dry sand to the wash |
 | Rabbit | Rounded `wood_3` back, `paper_2` belly, pale tail and long ears | Grazes in separate clearings, then bounds with tucked feet |
 | Deer | Warm `wood_2` coat, pale throat, dark hooves and forked antlers | Grazes along separate river stretches and gallops into cover |
-| Mountain goat | Broad pale `paper_3` shoulders and beard, dark `rock_0` horns and hooves | Short leaps on ledges near the upper lift station and on the far shoulder |
+| Mountain goat | Broad pale `paper_3` shoulders and beard, dark `rock_0` horns and hooves | Short leaps on the north-face ledges and on the far shoulder |
 | Dolphin | `cloth_2` back, `metal_2` flanks, pale belly, swept dorsal fin and forked tail | Rises nose-up on separate offshore circuits and pitches into the dive |
 
 Claws, feet, ears and fins are exaggerated for the 16 texel grid. On the

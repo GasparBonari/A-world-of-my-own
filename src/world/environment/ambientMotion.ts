@@ -99,11 +99,9 @@ export function sampleBeam(frame: number, index: number) {
   return { yaw, upright: index % 2 === 1 };
 }
 
-/** Wisps streaming off the summit, and flakes falling around the top station. */
+/** Wisps streaming off the summit. */
 export const spindriftWisps = 8;
-export const flurryFlakes = 28;
-/** The flurry fills a cylinder of this radius and height around the top station. */
-export const flurry = { radius: 7, height: 7 } as const;
+export const flurryHeight = 8;
 
 /**
  * A wisp of snow blown off the summit, in local coordinates: `along` runs downwind from the horn, `across` to its
@@ -128,18 +126,16 @@ function trait(index: number, lane: number) {
   return (index * 0.618034 + lane * 0.414214) % 1;
 }
 
-/** A flake falling and swaying in the flurry cylinder, wrapping from its floor back to its top. */
+/** A flake drifting over its terrain sample and wrapping back to the top of its fall. */
 export function sampleFlurry(frame: number, index: number) {
-  const angle = trait(index, 1) * Math.PI * 2;
-  const reach = flurry.radius * Math.sqrt(trait(index, 2));
   // About 0.6 m/s at 10 frames per second, each flake at its own pace.
-  const fall = frame * (0.05 + 0.025 * trait(index, 3)) + trait(index, 4) * flurry.height;
+  const fall = (frame * (0.05 + 0.025 * trait(index, 3)) + trait(index, 4) * flurryHeight) % flurryHeight;
   const sway = Math.sin(frame * 0.17 + index * 1.7) * 0.45;
   return {
-    x: Math.cos(angle) * reach + sway,
-    y: flurry.height - (fall % flurry.height),
-    z: Math.sin(angle) * reach + sway * 0.5,
-    size: 0.1 + 0.06 * trait(index, 5),
+    x: sway - fall * 0.07,
+    y: flurryHeight - fall,
+    z: sway * 0.5 + fall * 0.025,
+    size: 0.16 + 0.08 * trait(index, 5),
   };
 }
 

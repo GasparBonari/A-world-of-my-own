@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createColliderIndex, type Collider } from "../collision/colliders";
+import { colliderPenetration } from "../collision/resolve";
 import { bridgeDimensions } from "../locations/bridgeGround";
+import { skiLiftLayout } from "../locations/skiLift";
 import { stepProfile, trailFlights } from "../locations/trailSteps";
 import { createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
 import { bakeHeightField } from "../terrain/heightField";
@@ -34,6 +36,15 @@ describe("fauna habitats", () => {
       for (const [x, z] of [...(stops ?? []), ...(refuge ? [refuge] : [])]) {
         expect(Math.hypot(x - cx, z - cz)).toBeLessThan(radius);
       }
+    }
+  });
+
+  it("keeps both goat ranges clear of the lift corridor and stations", () => {
+    const goats = faunaPopulations.find(({ poses }) => poses[0] === "mountain_goat")!;
+    const lift = skiLiftLayout(field.surfaceHeightAt);
+    for (const { center: [x, z], radius } of goats.zones) {
+      expect(colliderPenetration({ x, z }, radius, lift.corridor)).toBeUndefined();
+      for (const station of lift.stations) expect(Math.hypot(x - station.x, z - station.z) - radius).toBeGreaterThan(12);
     }
   });
 
@@ -283,6 +294,25 @@ describe("ambient life places", () => {
 
   it("is data: the same island gives the same places", () => {
     expect(ambientPlaces(field, placements)).toEqual(life);
+  });
+
+  it("covers the mountain's snow mantle and thins the snowfall at its edge", () => {
+    const { center: [peakX, peakZ], snowLine } = islandDef.peak;
+    const { taper: [bare, full] } = ambientLife.snowfall;
+    const countAt = (offset: number) => ambientPlaces({ surfaceHeightAt: () => snowLine + offset }, []).snowfall.length;
+    const edge = countAt(bare + 2);
+    expect(countAt(bare)).toBe(0);
+    expect(edge).toBeGreaterThan(0);
+    expect(edge).toBeLessThan(countAt(full) / 4);
+    for (const dx of [-1, 1]) {
+      for (const dz of [-1, 1]) {
+        expect(life.snowfall.some(([x, y, z]) => (x - peakX) * dx > 10 && (z - peakZ) * dz > 10 && y > snowLine)).toBe(true);
+      }
+    }
+    for (const [x, y, z] of life.snowfall) {
+      expect(y).toBeGreaterThan(snowLine + bare);
+      expect(y).toBe(field.surfaceHeightAt(x, z));
+    }
   });
 
   it("puts the fish in the sea and the plunge pools, and the dragonflies over calm river water", () => {

@@ -99,10 +99,6 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       campfire: campsite.anchor("campfire", "fx_campfire"),
       lamp: headland.lamp,
       cottageChimney: headland.chimney,
-      snow: {
-        summit: new Vector3(islandDef.peak.center[0], islandDef.peak.height, islandDef.peak.center[1]),
-        station: skiLift.topStation,
-      },
     };
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, outdoorMaterial, field]);
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
@@ -182,7 +178,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
         snowLine={islandDef.peak.snowLine} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
-        campfire={locations.campfire} lamp={locations.lamp} snow={locations.snow} life={life}
+        campfire={locations.campfire} lamp={locations.lamp} life={life}
         cottageChimney={locations.cottageChimney} reducedMotion={reducedMotion}
         roofFade={locations.cabin.roofFade} />
       <OutdoorProps mesh={locations.outdoor.mesh} />

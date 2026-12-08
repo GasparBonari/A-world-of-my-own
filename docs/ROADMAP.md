@@ -880,6 +880,13 @@ Rules for every step in this phase:
     Dolphin circuits keep clear of the shore and seabed. The existing
     population sizes and rendering budgets hold.
 
+- [x] **7b.15 Mountain snowfall & goat range**
+  - Move the lift-side goat to a separate mountain ledge. Spread falling
+    snow over the mantle, tapering the flurries toward the patchy snow line.
+  - Accept: the goat's whole range clears the ski lift. Snow falls across
+    the cap and shoulder in both cameras and thins toward the lower edge.
+    Reduced motion holds the flakes. The shared batch and tier budgets hold.
+
 ---
 
 ## Later phases (outline; split into steps after Phase 7b)
@@ -983,3 +990,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.12 added the five wildlife species with three poses each. Crabs scuttle into the surf, rabbits hop through the meadow, deer gallop into cover, goats leap between crag ledges, and dolphins breach off the south and east coasts. Reviewed all five species in both cameras and checked the four wide views. Low keeps one animal per population and reaches 60 draws in the overview without WebGL multi-draw. Medium overviews measure 72 draws and 451,425 triangles (D79).
 - 2026-12-08 — 7b.13 reviewed all three tiers across the four wide diorama views and five Explore viewpoints. Low peaks at 60 draws and 185,961 triangles in the wide diorama without multi-draw, so its current scatter density fits. Recorded the measurements, the earlier 7.12 phone reading and the remaining differences from the island reference.
 - 2026-12-08 — 7b.14 separated all 15 wildlife ranges. Four crabs cover different stretches of beach, three rabbits use separate clearings, two deer graze along different parts of the river, and two goats use separate parts of the mountain. Four dolphins use individual offshore circuits. Reviewed the wide views and the wildlife in Explore. Low still shows six animals and reaches 60 draws in the overview without multi-draw.
+- 2026-12-08 — 7b.15 moved the lift-side goat to a north-face ledge and spread flurries across the snow mantle. The terrain-based snowfall thins toward the patchy snow line and shares the existing ambient draw. Reviewed the mountain in all four wide views and checked the ledge, snowy slopes and snow line in Explore. Low reaches 60 draws and 186,987 triangles in the overview without multi-draw.

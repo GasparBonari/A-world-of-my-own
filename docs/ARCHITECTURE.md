@@ -180,7 +180,7 @@ src/
       ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves and sparks
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, summit snow and the island's small life
+                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall and the island's small life
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
@@ -710,10 +710,12 @@ The effect runs in both camera modes and on all tiers.
   west-southwest, 4 to 16 m wide, up to 26 m downwind, sinking 12 m down
   the lee, so the plume reads beside the horn in the default view. They
   fade over 70–130 m in Explore instead of the usual 25–55 m. Kind 6 is a
-  flake: a small diamond in `snow_3` over `snow_2`. Twenty-eight fall at
-  about 0.6 m/s with a sway in a 7 m cylinder around the top station
-  (`topStation` from the ski lift site), wrapping from its floor to its top.
-  Both step on the shared clock and hold with reduced motion.
+  flake, a small diamond in `snow_3` over `snow_2`. The snowfall places in
+  `ambientPlaces` (7b.15) sample the terrain on a seeded, jittered 2 m grid
+  over the peak. Density ramps from 5 m below the snow line to full density
+  8 m above it. Flakes drift down at about 0.6 m/s through 8 m of air above
+  each sample. A minimum screen size keeps some flakes visible in the wide
+  diorama. Both effects step on the shared clock and hold with reduced motion.
 - Small life (7b.10): each source is an emitter, a run of slots with one
   kind and a `write(frame, index, matrix)` that returns the sprite's value,
   0 to hide it. Places come from `ambientPlaces(field, placements)` in
@@ -1618,6 +1620,13 @@ pixel edges. The largest differences are visible in the wide view.
 - The diorama frames the island against open water. The pink-violet sky
   and clouds are visible in Explore, where distant landforms soften into
   peach haze.
+
+Mountain snowfall (7b.15), same laptop and viewport. The 541 flakes share
+the existing ambient draw. The four overviews measure 72 draws on
+Medium and High and 55 on Low, or 86 and 60 without multi-draw. Medium
+draws 452,451 triangles, High 470,881, and Low 186,987. Medium Explore
+across the island from the beach measures 48 draws and 198,619 triangles.
+World scripts are 259,279 bytes gzipped, leaving 721 bytes under the cap.
 
 Wildlife ranges (7b.14), same laptop and viewport. The four overviews all
 measure 72 draws on Medium and High, or 86 without multi-draw. Medium

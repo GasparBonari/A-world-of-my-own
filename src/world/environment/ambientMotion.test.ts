@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceAmbience, ambientFrame, beamQuads, campfirePuffs, campfireSparks, firefliesPerSwarm, flameTongues, flockBirds,
-  flockCrossing, flurry, flurryFlakes, gullsPerFlock, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
+  flockCrossing, flurryHeight, gullsPerFlock, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
   sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleFlurry, sampleGull, sampleLeaf, sampleLeap,
   sampleRaptor, sampleSmoke, sampleSpark, sampleSpindrift, sampleSpray, sampleSurf, smokePuffs, spindriftWisps,
   sprayPuffs, surfPuffs,
@@ -119,23 +119,24 @@ describe("snow ambience", () => {
     expect(sampleSpindrift(37, 0).opacity).toBeLessThan(0.2);
   });
 
-  it("keeps each flake in the flurry around the station, falling and wrapping to the top", () => {
-    for (let index = 0; index < flurryFlakes; index++) {
+  it("keeps each flake near its terrain sample, falling and wrapping to the top", () => {
+    const samples = 28;
+    for (let index = 0; index < samples; index++) {
       let falling = 0;
       for (let frame = 0; frame < 300; frame++) {
         const { x, y, z, size } = sampleFlurry(frame, index);
-        expect(Math.hypot(x, z)).toBeLessThanOrEqual(flurry.radius + 0.6);
+        expect(Math.hypot(x, z)).toBeLessThan(1.2);
         expect(y).toBeGreaterThan(0);
-        expect(y).toBeLessThanOrEqual(flurry.height);
-        expect(size).toBeLessThan(0.2);
+        expect(y).toBeLessThanOrEqual(flurryHeight);
+        expect(size).toBeLessThan(0.25);
         if (sampleFlurry(frame + 1, index).y < y) falling++;
       }
       // Only the wrap from the floor back to the top rises.
       expect(falling).toBeGreaterThan(290);
     }
-    // Flakes start spread through the cylinder, not in a sheet.
-    const heights = Array.from({ length: flurryFlakes }, (_, index) => sampleFlurry(0, index).y);
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(flurry.height * 0.8);
+    // Stagger the initial heights to avoid a visible sheet.
+    const heights = Array.from({ length: samples }, (_, index) => sampleFlurry(0, index).y);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(flurryHeight * 0.8);
   });
 });
 

@@ -3,7 +3,7 @@ import type { DioramaView } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { FaunaMotion, FaunaZone } from "../fauna/behaviour";
 import type { PlayerSpawn } from "../player/controller";
-import { seaStacks, type HeightField } from "../terrain/heightField";
+import { latticeValue, seaStacks, type HeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef, type TerrainPoint } from "../terrain/islandDef";
 import { createRivers, riverStations, waterfallSlope } from "../terrain/river";
 import { groveAt, groves, type ScatterModel, type ScatterPlacement } from "../terrain/scatter";
@@ -110,7 +110,7 @@ export const faunaPopulations: readonly {
     poses: ["mountain_goat", "mountain_goat_leap", "mountain_goat_land"],
     motion: { speed: 3, flee: { radius: 4.2, speed: 4.1 }, arc: { height: 0.78, pitch: 0.15, frames: 13 } },
     zones: [
-      { center: [-65, -41], radius: 3.2, stops: [[-64, -42.5], [-66, -41]], refuge: [-66, -42.5] },
+      { center: [-54, -71.5], radius: 4, stops: [[-56.5, -71.5], [-53.5, -72.6], [-51.5, -71.4]], refuge: [-55, -73.2] },
       { center: [-25, -56], radius: 4, stops: [[-27.5, -56], [-24.5, -55.5], [-22.5, -56.5]], refuge: [-24, -57.5] },
     ],
   },
@@ -302,6 +302,7 @@ type Point3 = readonly [x: number, y: number, z: number];
  * which circles at a fixed height over the summit. The rest is chosen from the scatter and the terrain data.
  */
 export const ambientLife = {
+  snowfall: { spacing: 2, taper: [-5, 8] },
   gulls: [{ at: [6, 112], height: 11 }, { at: [114, 14], height: 9 }],
   raptor: { height: 58 },
   flock: { from: [-180, 95], to: [180, -75], height: 38 },
@@ -315,6 +316,8 @@ export const ambientLife = {
 
 /** The small life's places in world space, for the ambient batch. */
 export type AmbientPlaces = {
+  summit: Point3;
+  snowfall: readonly Point3[];
   gulls: readonly Point3[];
   raptor: Point3;
   flock: { from: Point3; to: Point3 };
@@ -326,6 +329,23 @@ export type AmbientPlaces = {
   surf: readonly { at: Point3; radius: number }[];
 };
 
+function snowfallPlaces(field: Pick<HeightField, "surfaceHeightAt">) {
+  const { seed, peak: { center: [peakX, peakZ], radii: [rx, rz], snowLine } } = islandDef;
+  const { spacing, taper: [bare, full] } = ambientLife.snowfall;
+  const places: Point3[] = [];
+  for (let row = -Math.ceil(rz / spacing); row <= rz / spacing; row++) {
+    for (let col = -Math.ceil(rx / spacing); col <= rx / spacing; col++) {
+      const x = peakX + (col + 0.45 * latticeValue(seed, col, row)) * spacing;
+      const z = peakZ + (row + 0.45 * latticeValue(seed + 1, col, row)) * spacing;
+      const y = field.surfaceHeightAt(x, z);
+      // Cull more columns where the mantle breaks up into patches.
+      const density = (y - snowLine - bare) / (full - bare);
+      if (density > (1 + latticeValue(seed + 2, col, row)) / 2) places.push([x, y, z]);
+    }
+  }
+  return places;
+}
+
 export function ambientPlaces(field: Pick<HeightField, "surfaceHeightAt">, placements: readonly ScatterPlacement[]): AmbientPlaces {
   const ground = ([x, z]: readonly [number, number], above = 0): Point3 => [x, field.surfaceHeightAt(x, z) + above, z];
   const [peakX, peakZ] = islandDef.peak.center;
@@ -334,6 +354,8 @@ export function ambientPlaces(field: Pick<HeightField, "surfaceHeightAt">, place
   const pick = (filter: (placement: ScatterPlacement) => boolean, count: number) =>
     placements.filter(filter).slice(0, count);
   return {
+    summit: [peakX, islandDef.peak.height, peakZ],
+    snowfall: snowfallPlaces(field),
     // Over the sea, gulls keep their height above the water.
     gulls: ambientLife.gulls.map(({ at: [x, z], height: above }): Point3 =>
       [x, Math.max(field.surfaceHeightAt(x, z), 0) + above, z]),

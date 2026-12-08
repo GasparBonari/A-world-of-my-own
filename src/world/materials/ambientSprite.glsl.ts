@@ -14,7 +14,10 @@ export const ambientSpriteVertex = /* glsl */ `
       center = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
     } else {
       center = modelViewMatrix * instanceMatrix[3];
-      center.xy += position.xy * vec2(instanceMatrix[0].x, instanceMatrix[1].y);
+      vec2 size = vec2(instanceMatrix[0].x, instanceMatrix[1].y);
+      // Keep isolated flakes near pixel size in the wide diorama.
+      if (spriteData.x == 6.0 && projectionMatrix[3][3] == 1.0) size = max(size, vec2(0.005 / projectionMatrix[0][0]));
+      center.xy += position.xy * size;
     }
     gl_Position = projectionMatrix * center;
     spriteUv = uv;
