@@ -273,29 +273,6 @@ function porch(root: ModelNode, roof: ModelNode) {
 
 function exteriorDetails(root: ModelNode) {
   const details = group(root, "exterior_details");
-  for (const [id, x, height, accent] of [["tall", 3.1, 2.12, "water_2"], ["short", 3.73, 1.83, "mustard_2"]] as const) {
-    const widths = [0.13, 0.26, 0.31, 0.28, 0.08];
-    const levels = [0, 0.18, 0.47, 0.73, 1];
-    const positions = levels.flatMap((level, index): Point[] => {
-      const w = widths[index];
-      return [[-w, level * height, 0.29 - level * 0.34], [w, level * height, 0.29 - level * 0.34]];
-    });
-    const back = positions.map(([x, y, z]): Point => [x, y, z - 0.125]);
-    const ends: Point[] = [[1, 0, 10], [1, 10, 11], [8, 9, 19], [8, 19, 18]];
-    const strips: Point[][] = [];
-    for (let i = 0; i < 8; i += 2) {
-      strips.push([
-        [i, i + 1, i + 3], [i, i + 3, i + 2], [i + 10, i + 13, i + 11], [i + 10, i + 12, i + 13],
-        [i, i + 2, i + 12], [i, i + 12, i + 10], [i + 1, i + 11, i + 13], [i + 1, i + 13, i + 3],
-      ]);
-    }
-    const board = mesh(details, `surfboard_${id}`, {
-      at: [x, floor + 0.015, halfDepth + 0.58], positions: positions.concat(back),
-      faces: [...strips[2], ...ends, ...strips[0], ...strips[1], ...strips[3]], color: "paper_3",
-    });
-    for (const face of board.faces.slice(0, strips[2].length)) face.finish = { swatch: accent };
-    colliderBox(details, { at: [x, 0, halfDepth + 0.82], size: [0.62, 0.48] });
-  }
   const rack = group(details, "wood_rack", { at: [-halfWidth + 0.57, 0, -2.4], rotY: 90 });
   box(rack, "rack_base", { at: [0, 0, -1.18], size: [1.47, 0.18, 0.74], color: "wood_1" });
   for (const [row, count] of [3, 2, 1].entries()) {

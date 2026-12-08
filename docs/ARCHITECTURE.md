@@ -89,6 +89,7 @@ art/                                     ✅ asset SOURCES (not served)
     ski_lift_chair.ts  ski_lift_cable.ts ✅ three-seat chair on a hanger; a 1 m cable piece scaled per segment
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
+    rain_barrel.ts                      ✅ porch barrel with iron hoops, a brass tap and a timber stand
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
     wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, world map painted with the visited countries, framed landscapes
     worldMapRaster.ts  worldMapRaster.test.ts  ✅ country outlines → the wall map's cell grid
@@ -964,6 +965,8 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - `layout/world.ts` places the cabin on its level plateau, the beach gear
   beside the trail spawn and the bridge across the forest trail crossing
   from `islandDef.ts`. A short trail extension leads to the porch steps.
+  The rain barrel is a porch decoration with a circular collider and
+  joins the cabin's merged draw.
   The campsite lists its props (van, tent, campfire, log seats, crates and
   flowers) by position and yaw on the campsite flat. A wide `campfire` path
   treads a dirt clearing around the fire where the forest trail ends, and
@@ -1620,6 +1623,14 @@ pixel edges. The largest differences are visible in the wide view.
 - The diorama frames the island against open water. The pink-violet sky
   and clouds are visible in Explore, where distant landforms soften into
   peach haze.
+
+Porch barrel (7b.16), same laptop and viewport. The 252-triangle barrel
+replaces 72 triangles of leaning boards in the cabin's merged draw.
+The four overviews measure 72 draws on Medium and High and 55 on Low,
+or 86 and 60 without multi-draw. Medium draws 452,631 triangles, High
+471,061, and Low 187,167. Medium Explore across the island from the beach
+measures 48 draws and 198,799 triangles. World scripts are 259,295 bytes
+gzipped and assets plus fonts are 1,106,157 bytes.
 
 Mountain snowfall (7b.15), same laptop and viewport. The 541 flakes share
 the existing ambient draw. The four overviews measure 72 draws on

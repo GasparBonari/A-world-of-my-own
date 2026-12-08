@@ -52,6 +52,7 @@ export const cabin = {
   // Interactables used from a seat: the player sits on that furnishing's `spawn_seat` and types.
   seats: { computer: "chair" } satisfies Partial<Record<string, string>>,
   decorations: [
+    { model: "rain_barrel", x: 25.65, z: 53.73, height: 0.5, yaw: 0.12 },
     { model: "meadow_flowers", x: 17.45, z: 54.95, yaw: 0.6 },
     { model: "meadow_flowers", x: 20.25, z: 57.42, yaw: 1.8 },
     { model: "meadow_flowers", x: 26.4, z: 56.9, yaw: 1.4 },

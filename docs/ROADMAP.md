@@ -887,6 +887,13 @@ Rules for every step in this phase:
     the cap and shoulder in both cameras and thins toward the lower edge.
     Reduced motion holds the flakes. The shared batch and tier budgets hold.
 
+- [x] **7b.16 Porch rain barrel**
+  - Replace the two leaning surfboards on the cabin's front porch with a
+    wooden rain barrel. Build it as a small prop and merge it with the
+    cabin's existing decorations at runtime.
+  - Accept: the barrel reads from both cameras, the porch and doorway stay
+    walkable, and the model and render budgets hold.
+
 ---
 
 ## Later phases (outline; split into steps after Phase 7b)
@@ -991,3 +998,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.13 reviewed all three tiers across the four wide diorama views and five Explore viewpoints. Low peaks at 60 draws and 185,961 triangles in the wide diorama without multi-draw, so its current scatter density fits. Recorded the measurements, the earlier 7.12 phone reading and the remaining differences from the island reference.
 - 2026-12-08 — 7b.14 separated all 15 wildlife ranges. Four crabs cover different stretches of beach, three rabbits use separate clearings, two deer graze along different parts of the river, and two goats use separate parts of the mountain. Four dolphins use individual offshore circuits. Reviewed the wide views and the wildlife in Explore. Low still shows six animals and reaches 60 draws in the overview without multi-draw.
 - 2026-12-08 — 7b.15 moved the lift-side goat to a north-face ledge and spread flurries across the snow mantle. The terrain-based snowfall thins toward the patchy snow line and shares the existing ambient draw. Reviewed the mountain in all four wide views and checked the ledge, snowy slopes and snow line in Explore. Low reaches 60 draws and 186,987 triangles in the overview without multi-draw.
+- 2026-12-08 — 7b.16 replaced the two leaning porch surfboards with a lidded oak rain barrel with iron hoops and a brass tap. Reviewed the barrel from all four sides and walked through the cabin doorway in both directions. The barrel joins the cabin's merged draw. Medium overviews measure 72 draws and 452,631 triangles.

@@ -60,6 +60,7 @@ export const manifest: readonly ModelEntry[] = [
     ...Object.fromEntries(deckHeights.map((height, index) => [`height${index}`, height])),
   } },
   { name: "cabin", module: "cabin", category: "building", params: {} },
+  { name: "rain_barrel", module: "rain_barrel", category: "small", params: {} },
   { name: "lighthouse", module: "lighthouse", category: "building", params: {} },
   { name: "keeper_house", module: "keeper_house", category: "building", params: {} },
   { name: "rail_fence", module: "keeper_house", category: "prop", params: { kind: 1 } },

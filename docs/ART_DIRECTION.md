@@ -61,7 +61,9 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
   right side, two surfboards and a crate against the front-right wall. A
   rope-and-post fence along a dirt path down to the beach, warm purple-brown
   boulders, palms on the beach side, broadleaf and pines behind, red
-  hibiscus and small white and purple flowers.
+  hibiscus and small white and purple flowers. The game places a lidded
+  oak rain barrel beside the front door in place of the two leaning boards.
+  It has dark iron hoops, a brass tap and a low timber stand.
 - **`island-overview.webp`**: the layout matches SPEC §4: peak back-left,
   waterfall and river with a wooden bridge, campsite (campervan, tent,
   campfire) on the left, cabin centre-right, lighthouse with a keeper's
