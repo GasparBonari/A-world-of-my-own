@@ -732,7 +732,11 @@ The effect runs in both camera modes and on all tiers.
   clamped to the grid edges. `surfaceHeightAt(x, z)` follows the rendered
   triangles for geometry or ground contacts that need the exact surface.
 - The terrain mesh is flat-shaded, with WorldMaterial biome colouring by height
-  and slope in stepped bands (sand → grass → forest floor → rock → snow).
+  and slope in stepped bands (sand → grass → forest floor → alpine grass →
+  rock → snow). From 12 m up, only risers steeper than an up of 0.6 are
+  cliff, and slopes between that and 0.84 are scree. Alpine grass starts
+  12 m below the snow line, and bare rock is a 4 m fringe under the streaked
+  snow line (7b.4).
   Slope comes from a `terrainUp` vertex attribute on the terrain and path
   meshes: the up component of smooth normals from central differences
   (`smoothTerrainUp`, pure), interpolated on the rendered triangles and
@@ -755,7 +759,13 @@ The effect runs in both camera modes and on all tiers.
   steeper ledges), and rock clusters around the shoreline and exposed
   slopes. Crags are boulder placements scaled 2–3.4× with an extra vertical
   `stretch`, set where the cliff bands are strong and through the snow,
-  but never on the horn itself. Bushes and grass fill the understory. The model footprints clear
+  but never on the horn itself. Bushes and grass fill the understory. From
+  12 m to the snow line a 2.6 m scree grid strews small rocks over the
+  broken slopes, and a 4.2 m alpine grid adds boulders, squat dwarf pines
+  (`tree_pine` with a `stretch` below 1) and tufts. Within 5 m of the snow
+  line, boulders dominate and each gets a drift: a squat `rock_round`
+  against its uphill side, above every rock's dusting line, so it reads as
+  snow. The model footprints clear
   trails, flatten zone cores and supplied colliders. Each base samples the
   rendered height field. Low and medium keep placements ranked below 0.4
   and 0.7 respectively, so their transforms are shared with high.
@@ -769,7 +779,7 @@ The effect runs in both camera modes and on all tiers.
   peak's stands don't split across four corner cells.
 - **Snow dusting**: the scatter material receives `peak.snowLine`. Within
   about 11 m of it, upward faces of the `pine` tile switch to `pine_snow`
-  and rock tops to `snow_ground`. Each instance hashes its own threshold
+  and flat rock tops (up above 0.85) to `snow_ground`. Each instance hashes its own threshold
   from its root position, so the dusted line is ragged. This needs no
   model variant and no extra draw (D68).
 - **Ocean**: one large plane centred at sea level with an atlas shader that
@@ -1441,6 +1451,12 @@ frame over 20 ms. The occasional long frames in uncapped runs come from a
 full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
+
+Mountain ground (7b.4), same setup: all four Medium overviews measure 59
+draws and 228,947 triangles, Low wide 51 draws and 170,215 triangles, and
+Medium Explore across the island 41 draws and 145,977 triangles. The scree
+and alpine layers add about 450 instances, mostly 36-triangle rocks, and
+the dwarf pines fill one more tree batch.
 
 Peak shape (7b.3), same setup: all four Medium overviews measure 58 draws
 and 190,889 triangles, Low wide 50 draws and 149,223 triangles, and Medium

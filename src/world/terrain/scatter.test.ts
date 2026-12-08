@@ -3,7 +3,7 @@ import type { Collider } from "../collision/colliders";
 import { bakeHeightField } from "./heightField";
 import { islandDef } from "./islandDef";
 import { createRivers } from "./river";
-import { beyondScatterFog, buildScatter, scatterModels } from "./scatter";
+import { beyondScatterFog, buildScatter, driftBand, scatterModels } from "./scatter";
 
 const field = bakeHeightField(islandDef);
 const placements = buildScatter(islandDef, field);
@@ -78,7 +78,7 @@ describe("island scatter", () => {
     // Enough pines stand within 10 m below the snow line for the shader's dusting to read.
     expect(pines.filter(({ y }) => y > snowLine - 10).length).toBeGreaterThanOrEqual(10);
 
-    const crag = placements.filter(({ stretch }) => stretch !== undefined);
+    const crag = placements.filter(({ stretch }) => (stretch ?? 1) > 1);
     expect(crag.length).toBeGreaterThanOrEqual(15);
     for (const { model, x, z, stretch } of crag) {
       expect(model.startsWith("rock")).toBe(true);
@@ -88,6 +88,30 @@ describe("island scatter", () => {
       // The horn stays a clean snow cone.
       expect(height).toBeLessThanOrEqual(snowLine + 6);
     }
+  });
+
+  it("strews scree, boulders, drifts and dwarf pines over the mountain below the snow line", () => {
+    const { snowLine } = islandDef.peak;
+    const dwarfs = placements.filter(({ model, stretch }) => model === "tree_pine" && stretch !== undefined);
+    expect(dwarfs.length).toBeGreaterThanOrEqual(30);
+    for (const { x, z, stretch } of dwarfs) {
+      expect(stretch).toBeLessThan(1);
+      expect(field.surfaceHeightAt(x, z)).toBeGreaterThanOrEqual(18);
+      expect(field.surfaceHeightAt(x, z)).toBeLessThan(snowLine);
+    }
+    const drifts = placements.filter(({ stretch, model }) => model.startsWith("rock") && (stretch ?? 1) < 1);
+    expect(drifts.length).toBeGreaterThanOrEqual(3);
+    for (const drift of drifts) {
+      // Above every rock's dusting line in the scatter shader, so the whole drift reads as snow.
+      expect(drift.y).toBeGreaterThan(snowLine - driftBand - 1);
+      // Each leans on the uphill side of a boulder of the same rank.
+      const boulder = placements.find((other) => other !== drift && other.rank === drift.rank)!;
+      expect(Math.hypot(boulder.x - drift.x, boulder.z - drift.z)).toBeLessThan(boulder.scale * 1.5);
+      expect(field.surfaceHeightAt(drift.x, drift.z)).toBeGreaterThan(field.surfaceHeightAt(boulder.x, boulder.z));
+    }
+    const mountainRocks = placements.filter(({ model, x, z }) =>
+      model.startsWith("rock") && field.surfaceHeightAt(x, z) >= 12 && field.surfaceHeightAt(x, z) < snowLine);
+    expect(mountainRocks.length).toBeGreaterThanOrEqual(250);
   });
 
   it("keeps every base out of the river channel", () => {

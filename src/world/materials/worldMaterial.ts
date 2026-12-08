@@ -26,6 +26,8 @@ const terrainCells = {
   worldForest: "tile_forest_floor",
   worldCliff: "tile_cliff",
   worldRock: "tile_rock",
+  worldScree: "tile_scree",
+  worldAlpine: "tile_alpine_grass",
   worldSnow: "tile_snow_ground",
   worldDirtPath: "tile_path_dirt",
   worldSandPath: "tile_path_sand",

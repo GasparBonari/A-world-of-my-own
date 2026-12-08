@@ -215,8 +215,10 @@ every surface:
 | `sand` | beaches |
 | `path_sand`, `path_dirt` | trails, with packed sand a shade darker than the open beach |
 | `forest_floor` | muted green ground beneath the forest |
+| `alpine_grass` | dark alpine turf above the forest: `grass_1` with `grass_2` tufts, `olive_3` dry blades and the odd pebble |
 | `cliff`, `cliff_lit` | terrain cliffs: stepped ledges, dark seam over a lit lip |
-| `rock` | boulders and exposed high ground |
+| `scree` | loose rock on the mountain's broken slopes: `rock_2` with grey `stone_2` and dark `rock_1` pebbles |
+| `rock` | boulders and a thin fringe of bare ground under the snow |
 | `snow_ground` | snow cap with subtle blue-white scuffs |
 | `leaf` | leaf clumps, bushes and palm fronds |
 | `pine` | conifer boughs |
@@ -242,17 +244,22 @@ faces and a wave-washed band at the waterline off the beach. Elsewhere the
 coast is a steep sea cliff, 5 to 11 m tall, with grass running to its edge,
 as in `island-overview`. The `cliff` tile uses the dark end of the `rock`
 ramp (`rock_0` seams, `rock_1` faces, `rock_2` ledges), so faces read as
-purple-brown rock against the lighter `rock` tile on bare high ground. The peak rises to a 64 m snow horn on a
+purple-brown rock against the lighter scree and bare rock above them. The peak rises to a 64 m snow horn on a
 concave cone with sharp rock spurs, and a lower snowy shoulder of about 43 m
 stands east-northeast of the horn behind a shallow saddle, so the mountain
 is not a symmetric cone. Broken cliff bands step its upper slopes between about 20 and
 48 m, with pine-covered ledges between bare risers, and tall rock crags stand
-out of the bands and the snow. Bare rock starts about 8 m below the snow
-line or on steep upper slopes. The snow line sits around 35 m, but streaks
+out of the bands and the snow. From about 12 m up, only the steep risers are
+cliff; the broken slopes below and between them are lighter `scree` strewn
+with loose rocks. Gentle ground turns from forest floor to `alpine_grass`
+about 12 m below the snow line, with squat dwarf pines and boulders on it,
+and only a thin fringe about 4 m under the ragged snow line stays bare
+`rock`. Just under the line, snow drifts lean on the uphill side of the
+boulders. The snow line sits around 35 m, but streaks
 run up to 7 m above or below it, down the gullies, and steep crag faces stay
 bare until high on the horn. Pines climb to just above the snow line. Within
 about 11 m of it, snow settles on the upward faces of pines (`pine_snow`)
-and on the tops of rocks, each with its own threshold so the line stays
+and on the flat tops of rocks, each with its own threshold so the line stays
 ragged.
 World-space variation breaks up the height contours and shades the meadow.
 The overview blends out detail tiles as their repeat falls below screen

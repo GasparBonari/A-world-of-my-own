@@ -29,7 +29,7 @@ export type ScatterPlacement = {
   y: number;
   z: number;
   scale: number;
-  /** Extra vertical scale, for crags drawn from the boulder models. */
+  /** Extra vertical scale: tall crags and squat drifts from the boulder models, and dwarf pines. */
   stretch?: number;
   yaw: number;
   rank: number;
@@ -52,13 +52,28 @@ type Site = {
   /** Strength of the peak's cliff bands at this height (0–1). */
   crag: number;
 };
-type Choice = { model: ScatterModel; size: number; chance: number; stretch?: number };
+type Choice = {
+  model: ScatterModel; size: number; chance: number; stretch?: number;
+  /** Pile a snow drift against the uphill side. */
+  drift?: boolean;
+};
 type Layer = { spacing: number; seed: number; choose(site: Site): Choice | undefined };
 
 /** Pines grow to just above the mean snow line, where the shader dusts them. */
 const pineLimit = 2;
 /** Within this many metres below the snow line, pines are smaller and hold steeper ground. */
 const alpineBand = 10;
+/** Loose rocks lie on the mountain's broken slopes from here, where the terrain shader starts its scree. */
+const screeFrom = 12;
+/** Boulders and dwarf pines grow from here to the snow line. */
+const alpineFrom = 18;
+/**
+ * Snow drifts pile against boulders within this many metres below the snow line, above the highest line where the
+ * scatter shader dusts rocks, so every drift reads white.
+ */
+export const driftBand = 5;
+/** A drift is a squat boulder: the scatter shader whitens its upward faces above the dusting line. */
+const drift = { model: "rock_round", size: 0.95, stretch: 0.4 } as const;
 
 const layers: readonly Layer[] = [
   {
@@ -123,6 +138,40 @@ const layers: readonly Layer[] = [
     },
   },
   {
+    // Scree: loose rocks strewn over the mountain's broken slopes under the risers.
+    spacing: 2.6, seed: 739,
+    choose({ height, up, patch, roll, variant, snow }) {
+      if (height < screeFrom || snow >= 0 || up < 0.62 || up >= 0.84) return;
+      return { model: variant < 0.7 ? "rock_round" : "rock", size: 0.5 + roll * 0.45, chance: 0.55 + patch * 0.3 };
+    },
+  },
+  {
+    // Alpine ground: boulders with snow drifted against them near the line, and squat dwarf pines and tufts that
+    // cling to the turf and the scree alike.
+    spacing: 4.2, seed: 733,
+    choose({ height, up, patch, roll, variant, snow }) {
+      if (height < screeFrom || snow >= 0 || up < 0.62) return;
+      const turf = up >= 0.84;
+      if (height >= alpineFrom) {
+        // Just under the snow line, boulders with drifts take over from the pines.
+        const drifted = snow > -driftBand;
+        if (roll < (drifted ? 0.65 : turf ? 0.3 : 0.15)) {
+          return {
+            model: variant < 0.5 ? "rock" : "rock_round", size: 1.05 + variant * 0.55,
+            chance: 0.5 + patch * 0.3, drift: drifted,
+          };
+        }
+        if (snow < -2 && roll < 0.8) {
+          return {
+            model: "tree_pine", size: 0.5 + variant * 0.14, stretch: 0.72,
+            chance: (turf ? 0.55 : 0.35) + patch * 0.35,
+          };
+        }
+      }
+      if (height < 29) return { model: "grass_tuft", size: 1.1, chance: 0.45 + patch * 0.3 };
+    },
+  },
+  {
     spacing: 6.8, seed: 463,
     choose({ height, up, southness, patch, variant }) {
       if (height < -1.65 || height > 38 || up < 0.46) return;
@@ -148,6 +197,27 @@ export function buildScatter(
   const nearby = createColliderIndex(colliders);
   const placements: ScatterPlacement[] = [];
 
+  function fits(model: ScatterModel, x: number, z: number, scale: number) {
+    const { footprint, support, wind } = scatterModels[model];
+    const radius = footprint * scale + (wind ? 0.23 : 0);
+    if (trails.some((trail) => trail.distanceAt(x, z) < radius + 0.18)) return false;
+    // Canopies may overhang the water, but every base stays above the bank top.
+    const river = rivers.sample(x, z);
+    if (river && river.distance < river.width / 2 + river.river.bank + Math.max(support * scale, radius / 2)) return false;
+    if (flattenZones.some(({ center, radii }) =>
+      Math.hypot((x - center[0]) / radii[0], (z - center[1]) / radii[1]) < 1 + radius / Math.min(...radii),
+    )) return false;
+    return !(colliders.length && Array.from(nearby({ x, z }, radius))
+      .some((collider) => colliderPenetration({ x, z }, radius, collider)));
+  }
+
+  /** Sinks the base to the lowest ground under its support, so no edge floats on a slope. */
+  function seat(model: ScatterModel, x: number, z: number, scale: number) {
+    const base = scatterModels[model].support * scale;
+    return Math.min(field.surfaceHeightAt(x, z), field.surfaceHeightAt(x - base, z), field.surfaceHeightAt(x + base, z),
+      field.surfaceHeightAt(x, z - base), field.surfaceHeightAt(x, z + base)) - 0.045;
+  }
+
   for (const layer of layers) {
     const cells = Math.floor(2 * gridRadius / layer.spacing);
     for (let row = 0; row < cells; row++) {
@@ -166,24 +236,26 @@ export function buildScatter(
         if (!choice || unit(5) >= choice.chance) continue;
 
         const scale = choice.size * (1 + signed(6) * 0.28);
-        const { footprint, support, wind } = scatterModels[choice.model];
-        const radius = footprint * scale + (wind ? 0.23 : 0);
-        if (trails.some((trail) => trail.distanceAt(x, z) < radius + 0.18)) continue;
-        // Canopies may overhang the water, but every base stays above the bank top.
-        const river = rivers.sample(x, z);
-        if (river && river.distance < river.width / 2 + river.river.bank + Math.max(support * scale, radius / 2)) continue;
-        if (flattenZones.some(({ center, radii }) =>
-          Math.hypot((x - center[0]) / radii[0], (z - center[1]) / radii[1]) < 1 + radius / Math.min(...radii),
-        )) continue;
-        if (colliders.length && Array.from(nearby({ x, z }, radius))
-          .some((collider) => colliderPenetration({ x, z }, radius, collider))) continue;
-
-        const base = support * scale;
-        const y = Math.min(height, field.surfaceHeightAt(x - base, z), field.surfaceHeightAt(x + base, z),
-          field.surfaceHeightAt(x, z - base), field.surfaceHeightAt(x, z + base)) - 0.045;
+        if (!fits(choice.model, x, z, scale)) continue;
+        const rank = unit(8);
         placements.push({
-          model: choice.model, x, y, z, scale, ...(choice.stretch && { stretch: choice.stretch }),
-          yaw: unit(7) * Math.PI * 2, rank: unit(8),
+          model: choice.model, x, y: seat(choice.model, x, z, scale), z, scale,
+          ...(choice.stretch && { stretch: choice.stretch }), yaw: unit(7) * Math.PI * 2, rank,
+        });
+        if (!choice.drift) continue;
+        // Wind piles snow against the uphill face, so the drift leans on the boulder from above.
+        const normal = field.normalAt(x, z);
+        const across = Math.hypot(normal.x, normal.z);
+        if (across < 0.05) continue;
+        const driftScale = drift.size * scale;
+        // Overlap the two bases by half the drift's, so the snow buries the boulder's foot.
+        const reach = scatterModels[choice.model].support * scale + scatterModels[drift.model].support * driftScale * 0.5;
+        const driftX = x - normal.x / across * reach;
+        const driftZ = z - normal.z / across * reach;
+        if (!fits(drift.model, driftX, driftZ, driftScale)) continue;
+        placements.push({
+          model: drift.model, x: driftX, y: seat(drift.model, driftX, driftZ, driftScale), z: driftZ, scale: driftScale,
+          stretch: drift.stretch, yaw: unit(9) * Math.PI * 2, rank,
         });
       }
     }

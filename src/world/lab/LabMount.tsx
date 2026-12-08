@@ -21,6 +21,8 @@ const islandStarts = {
   "lift-trail": [-76.4, 5],
   "lift-base": [-80, -12],
   "lift-top": [-60, -39.5],
+  // Beside the top station on its flat, outside the roof.
+  "top-station": [-54.5, -38.8],
   waterfall: [-15.5, 4],
   bridge: [-15.5, 56.4],
   "bridge-west": [-29.5, 55.25],
@@ -39,6 +41,9 @@ const islandOutlooks = {
   peak: { initialYaw: -9 * radians, initialPitch: 5 * radians },
   summit: { initialYaw: 20 * radians, initialPitch: 5 * radians },
   lift: { initialYaw: -29 * radians, initialPitch: 5 * radians },
+  // From the top station: down the lift line, and up toward the horn and the shoulder.
+  downhill: { initialYaw: 137 * radians, initialPitch: 24 * radians },
+  uphill: { initialYaw: -40 * radians, initialPitch: 3 * radians },
   across: { initialYaw: -21 * radians, initialPitch: 9 * radians },
   waterfall: { initialYaw: 33 * radians, initialPitch: 10 * radians },
   bridge: { initialYaw: 90 * radians, initialPitch: 12 * radians },

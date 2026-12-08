@@ -74,15 +74,19 @@ const worldTerrainSampling = /* glsl */ `
   uniform vec2 worldForest;
   uniform vec2 worldCliff;
   uniform vec2 worldRock;
+  uniform vec2 worldScree;
+  uniform vec2 worldAlpine;
   uniform vec2 worldSnow;
   uniform vec2 worldDirtPath;
   uniform vec2 worldSandPath;
 
-  // Limits on the smooth terrain up: sand and lowland, snow cover, cliff and bare rock.
+  // Limits on the smooth terrain up: sand and lowland, snow cover, cliff, and the mountain's risers.
   const float sandUp = 0.87;
   const float snowUp = 0.6;
   const float cliffUp = 0.84;
-  const float rockUp = 0.87;
+  const float riserUp = 0.6;
+  /** Where the mountain's ground starts: above it only risers are cliff, and broken slopes are scree. */
+  const float mountainFrom = 12.0;
 
   float terrainHash(vec2 point) {
     vec3 hash = fract(vec3(point.xyx) * 0.1031);
@@ -116,8 +120,14 @@ const worldTerrainSampling = /* glsl */ `
     // Steep crag faces stay bare rock until high on the horn.
     if (height >= snowLine && (up > snowUp || position.y >= snowLine + 7.0)) return worldSnow;
     // Off the beach, steep faces and a wave-washed band at the waterline are rock. Grass runs to the cliff tops.
-    if (up < cliffUp || position.y < 0.0 || (beach < 0.7 && height < 1.2)) return worldCliff;
-    if (height >= worldPeak.z - 8.0 || (height >= 18.0 && up < rockUp)) return worldRock;
+    bool mountain = height >= mountainFrom;
+    if (up < (mountain ? riserUp : cliffUp) || position.y < 0.0 || (beach < 0.7 && height < 1.2)) return worldCliff;
+    if (mountain) {
+      if (up < cliffUp) return worldScree;
+      // Only a thin fringe under the ragged snow line stays bare rock. Alpine turf runs up to it.
+      if (height >= snowLine - 4.0) return worldRock;
+      if (height >= worldPeak.z - 12.0) return worldAlpine;
+    }
     if (height >= 15.0) return worldForest;
     return worldGrass;
   }
@@ -195,7 +205,7 @@ export const worldSurfaceFragment = /* glsl */ `
     float dustLine = worldSnowLine - 11.0 + 6.0 * fract(sin(dot(floor(vScatterRoot.xz), vec2(12.9898, 78.233))) * 43758.5453);
     if (vScatterRoot.y > dustLine && dustUp > 0.4) {
       if (all(equal(cell, worldPineCell))) cell = worldPineSnowCell;
-      else if (all(equal(cell, worldRockCell)) && dustUp > 0.6) cell = worldSnowCell;
+      else if (all(equal(cell, worldRockCell)) && dustUp > 0.85) cell = worldSnowCell;
     }
   #endif
   vec3 albedo = worldAtlasSample(cell, tileUv);
