@@ -42,6 +42,9 @@ const { gauge, stationCable, chairDrop } = skiLift;
 export const manifest: readonly ModelEntry[] = [
   { name: "bench", module: "bench", category: "prop", params: {} },
   { name: "beach_gear", module: "beach_gear", category: "prop", params: {} },
+  { name: "preview_crab_idle", module: "preview_crab", category: "small", params: {} },
+  { name: "preview_crab_step_left", module: "preview_crab", category: "small", params: { pose: -1 } },
+  { name: "preview_crab_step_right", module: "preview_crab", category: "small", params: { pose: 1 } },
   { name: "bridge", module: "bridge", category: "building", params: {
     ...bridgeParams, deckPoints: deckHeights.length,
     ...Object.fromEntries(deckHeights.map((height, index) => [`height${index}`, height])),

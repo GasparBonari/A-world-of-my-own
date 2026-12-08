@@ -697,9 +697,9 @@ Rules for every step in this phase:
 - Budgets per tier (D72): Medium and High ≤ 120 draws and ≤ 500k triangles,
   Low ≤ 60 draws and ≤ 200k. Each step records its Medium overview, Low
   overview and Medium Explore numbers in ARCHITECTURE.
-- The world scripts keep their 15 KB of headroom for Phase 8. A lazy
-  `import()` inside world code cost 3.8 KB before (7.11), so measure before
-  adding one.
+- Keep the world scripts under their 260 KB budget and record how much of
+  the 15 KB of headroom from 7.11 remains for Phase 8. A lazy `import()`
+  inside world code cost 3.8 KB before (7.11), so measure before adding one.
 
 - [x] **7b.0 Snow, animals & references** *(the owner delegated these choices
   to the agent, D74)*
@@ -832,7 +832,7 @@ Rules for every step in this phase:
   - Accept: everything reads in both cameras and shares the one ambient
     draw. Reduced motion holds every sprite.
 
-- [ ] **7b.11 Fauna system**
+- [x] **7b.11 Fauna system**
   - Files: `src/world/fauna/{behaviour.ts (+ test),Fauna.tsx}`, `layout/world.ts`, `IslandScene.tsx`
   - Do: one batch for all animal models on WorldMaterial (`BatchedMesh`,
     or instanced meshes per species if that is simpler and stays within
@@ -969,3 +969,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.8 gave the trails their own structures, declared on each trail (D77). The lift trail now crosses the scarp below the lift base by one switchback at 15° and 20° instead of climbing it at 39°, with a rope fence along the upper leg's drop, then eight stone steps straight up the scarp's top. The headland steps became the headland trail's flight in the same generalised `trailSteps.ts`. Timber signposts with an arrow board per trail stand at the cabin trailhead, the campsite and the lift base. Reviewed the switchback, the lift base, the campsite, the trailhead and the headland in both cameras. Medium overviews measure 60 draws and 233,003 triangles.
 - 2026-12-08 — 7b.9 grouped the trees: a low-frequency grove mask crowds broadleaf trees and pines into dense groves with bushes and ferns beneath and forest floor under them, and leaves open meadows with clumped meadow flower patches between. Palms thicken along the back of the beach with red and gold flowering bushes. Trees keep their trunks apart across layers. Medium now draws the full scatter, and Low keeps none of the grove infill. Reviewed all four overviews, the zoomed-out and Low overviews, the bridge, the cabin, and the beach, forest trail and headland in Explore. Medium overviews measure 71 draws and 446,379 triangles, and Low 54 draws and 183,659.
 - 2026-12-08 — 7b.10 filled the island with small life, all in the one ambient draw: gulls looping over the beach and the headland, a raptor circling the peak, a nine-bird V that crosses the island once every 90 s, silver fish leaping offshore and in the plunge pool with a splash where they leave and land, blinking fireflies at the campsite and the forest edge, butterflies over meadow flowers, red dragonflies over the river, golden leaves falling downwind out of grove crowns, surf thrown up on the sea stacks, sparks over the campfire and smoke from the keeper's cottage. Each kind has a pure, tested sample function, and its places come from `ambientLife` and the scatter (`ambientPlaces`). Reduced motion holds them all. Reviewed the lighthouse, the waterfall pool, the river, the meadow, a grove, the campsite, a sea stack and the overview in the diorama, and the beach and waterfall in Explore. Medium overviews measure 71 draws and 446,741 triangles.
+- 2026-12-08 — 7b.11 added the shared fauna batch and four placeholder beach crabs, two on Low. They idle, wander, scuttle away from the player, and return home when clear. Three pose geometries swap at 10 fps and hold with reduced motion. Reviewed the beach in both cameras and the four overviews. Medium overviews measure 72 draws and 447,925 triangles. World scripts are 258,471 bytes gzipped (D78).

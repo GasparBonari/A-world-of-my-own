@@ -476,6 +476,15 @@ so they read against the canopy, carried clear of the crown by the breeze.
 Surf on the sea stacks reuses the foam puff. All of it holds with reduced
 motion.
 
+## Wildlife
+
+Land animals are palette-painted geometry with closed undersides. Rest and
+gait poses swap at the same 10 fps as the ambient sprites, with stepped
+turns and hops. Reduced motion holds their current pose and position.
+The beach preview uses a low `roof_2` shell with a `roof_3` cap, dark
+`roof_1` legs and wide split claws. The crabs are oversized so their legs
+and claws read against the sand on Low and still register in the overview.
+
 ## UI
 
 The UI is HTML at native resolution, a warm "field journal / wooden cabin"

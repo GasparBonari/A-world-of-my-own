@@ -13,6 +13,7 @@ import { Ambience } from "./environment/Ambience";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
+import { Fauna } from "./fauna/Fauna";
 import { useCabinInteractions } from "./interaction/useCabinInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
 import {
@@ -188,6 +189,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}
         perform={(player, delta, reduce) => travel.perform(player, delta, reduce) ?? interactions.perform(player, delta, reduce)} />
+      <Fauna material={material} heightAt={field.surfaceHeightAt} quality={quality} reducedMotion={reducedMotion} />
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
         travelFocus={travel.focus}

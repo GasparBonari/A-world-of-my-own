@@ -77,6 +77,7 @@ art/                                     ✅ asset SOURCES (not served)
     reed_clump.ts                        ✅ riverside reeds with cattails and fern fronds
     bridge.ts                            ✅ timber arch with railings and stone abutments
     beach_gear.ts                        ✅ two surfboards and a low beach chair
+    preview_crab.ts                      ✅ three poses for the beach fauna preview
     campervan.ts  tent.ts                ✅ two-tone van with a loaded roof rack; ridge tent with a lantern
     campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
     lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
@@ -199,6 +200,8 @@ src/
                   cabinCameraBounds.ts  cabinCameraBounds.test.ts  ✅ cabin bounds with the porch and doorway open
     props/        InstancedProps.tsx      ✅ scatter batches, quality density and explore occlusion fades
                   Prop.tsx               🔲
+    fauna/        Fauna.tsx              ✅ shared wildlife batch and quality thinning
+                  behaviour.ts  behaviour.test.ts  ✅ seeded wander, idle, flight, return and stepped poses
     locations/    Cabin.tsx  beach.ts    ✅ cabin cutaway and beach gear placement
                   Bridge.tsx             ✅ bridge colliders and merged outdoor mesh
                   site.ts                ✅ layout props on the terrain: colliders, `fx_*` anchors and camera bounds
@@ -1041,6 +1044,22 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 - **A new location = a model + a layout entry (+ a small component only if
   it has unique behaviour).** No engine changes.
 
+## Fauna (`world/fauna`)
+
+`layout/world.ts` declares `{ species, zone, count }` for each population.
+The species gives an idle GLB followed by its moving poses and supplies
+speed, optional flee radius and speed, a heading offset and an optional arc.
+Zones are discs over the rendered terrain or a fixed height for swimmers.
+`behaviour.ts` advances seeded animals on the ambient 10 fps clock. Each
+rests and wanders to points within its zone, or scurries away from the
+player within its alert radius and returns when its home is clear. An
+animal's origin stays inside its zone throughout.
+
+`Fauna.tsx` combines the pose geometries in one `BatchedMesh` that uses the
+shared WorldMaterial (D78). It sets instance matrices and selects the
+geometry for each pose on the frame clock. Reduced motion freezes that
+clock. Low renders every other animal in each population.
+
 ## Player (`world/player`)
 
 - **Input** (`engine/input.ts`) reads keyboard and touch into
@@ -1539,6 +1558,15 @@ full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
 
+Fauna (7b.11), same laptop and viewport: all four Medium overviews measure
+72 draws and 447,925 triangles. The High overview measures 72 draws and
+466,355 triangles, and Low measures 55 draws and 184,613 triangles. Medium
+Explore from the beach looking across the island measures 48 draws and
+201,391 triangles. When `WEBGL_multi_draw` is unavailable, the overviews
+are 75 draws on Medium and High and 56 on Low, with the same triangle
+counts. The world scripts are 258,471 bytes gzipped, leaving 1,529 bytes
+under the cap. The three crab poses add 28,380 bytes of model assets.
+
 Small life (7b.10), same setup: all four Medium overviews measure 71 draws
 and 446,741 triangles, Low wide 54 draws and 184,021 triangles, and Medium
 Explore across the island 47 draws and 200,207 triangles. The 181 new
@@ -1654,6 +1682,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D78 | **Fauna shares a `BatchedMesh` with one geometry per pose.** Land animals follow the rendered terrain and use 10 fps transforms and geometry swaps. The batch culls per animal, receives shadows and contributes no shadow draw. On WebGL without `WEBGL_multi_draw`, Three submits each visible animal separately. | Independent pose geometry lets each species change silhouette without rigging. The fallback stays within the tier budgets for the beach preview. The system uses 5,780 bytes of the remaining world script headroom, with 1,529 bytes left under the 260 KB cap. |
 | D77 | **Trail structures are declared on the trails and generated from the terrain.** A trail lists its flights (`steps`) and sets `fenceDrop`, and `signposts` name the trails they point along. The headland steps became the headland trail's flight, so `headlandSteps.ts` and `headland_steps` became `trailSteps.ts` and `trail_steps`. One fence model per fenced trail holds all its runs. | Hard rule 6: a new flight, fence or signpost is data. Deriving treads, fence runs and board angles from the same baked field and trail data keeps the generator and the runtime in step, as for the lift (D69). Fence runs depend on the terrain, but the scene loads its model files before the bake, so it needs a name that the data alone gives. |
 | D76 | **Trail-side flowers are a scatter model, not outdoor merged props.** `meadow_flowers` joins `scatterModels`, and `pathEdges.ts` places it with the tufts and pebbles. | The phase rule puts static props in the outdoor merged draw, but flowers are vegetation: in the scatter batches they sway with the wind and thin by rank on Low like the tufts. 7b.9's meadow flower patches reuse the same batch, so the one draw is paid once. |
 | D75 | **The outdoor merged props get their own WorldMaterial.** It differs only in `dustLine`, which snows shingle faces above the snow line. The player and the other models keep the shared material. | Dusting keyed on world height would also snow the player's head on the summit. A second material costs one shader program and no draw, since the outdoor props are already their own draw. |

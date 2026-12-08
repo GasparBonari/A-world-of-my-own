@@ -1,6 +1,7 @@
 import { worldMapPanel, type PanelId } from "../../state/uiStore";
 import type { DioramaView } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
+import type { FaunaMotion, FaunaZone } from "../fauna/behaviour";
 import type { PlayerSpawn } from "../player/controller";
 import { seaStacks, type HeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef, type TerrainPoint } from "../terrain/islandDef";
@@ -69,6 +70,22 @@ export const beach = {
   position: [beachX - 4.1, beachZ - 1.8],
   yaw: 0.3,
 } as const;
+
+export const faunaPopulations: readonly {
+  species: { poses: readonly string[]; motion: FaunaMotion };
+  zone: FaunaZone;
+  count: number;
+}[] = [
+  {
+    species: {
+      poses: ["preview_crab_idle", "preview_crab_step_left", "preview_crab_step_right"],
+      motion: { speed: 0.8, flee: { radius: 3.2, speed: 2.8 }, yawOffset: Math.PI / 2,
+        arc: { height: 0.09, frames: 4 } },
+    },
+    zone: { center: [beachX + 5, beachZ + 1], radius: 5 },
+    count: 4,
+  },
+];
 
 export const bridge = {
   model: "bridge",

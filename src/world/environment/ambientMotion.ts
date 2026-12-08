@@ -1,4 +1,4 @@
-const spriteFps = 10;
+export const spriteFps = 10;
 
 export const smokePuffs = 5;
 /** Spray puffs and mist veils per waterfall. */

@@ -204,6 +204,14 @@ j_root (ground, between feet)
   attached to `j_hand_*` or `j_root` at runtime.
 - Joint names are a contract with `src/world/player/poses`. Don't rename them.
 
+### Fauna pose frames
+
+Use the same generator for all poses of a species. Register each pose as
+its own model in the manifest, with a matching origin, scale and +Z front.
+In `layout/world.ts`, list the resting pose first, then the moving poses in
+cycle order. `Fauna` loads these as separate geometries and applies the
+animal's travel, yaw and lift at the instance level.
+
 ## 8. Generator template
 
 ```ts
