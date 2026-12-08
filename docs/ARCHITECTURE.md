@@ -1562,6 +1562,62 @@ full GPU queue and don't appear with vsync on. Low with 4× CPU throttling (a
 CPU-only stand-in for a phone) takes 3.1 ms today, 4.6 ms at 322 draws and
 4.1 ms at 403k triangles. Phone GPUs were not measured.
 
+**Phase 7b review (7b.13).**
+
+Measured in `/lab?scene=island` at 1920 × 1080 on the D72 laptop (Intel
+Iris Xe, headless Chromium with ANGLE OpenGL and vsync). Each entry gives
+draws with `WEBGL_multi_draw` available, draws with it disabled, and the
+highest sampled triangle count across both runs. The wide diorama used
+`overview=1&zoom=out` and matched in all four camera rotations.
+
+| View | Low | Medium | High |
+|---|---:|---:|---:|
+| Wide diorama, views 0–3 | 55 / 60 draws, 185,961 tris | 72 / 86 draws, 451,425 tris | 72 / 86 draws, 469,855 tris |
+| Explore, beach across the island (far) | 34 / 35 draws, 126,245 tris | 48 / 53 draws, 197,237 tris | 51 / 56 draws, 288,695 tris |
+| Explore, campsite | 40 / 40 draws, 145,933 tris | 54 / 54 draws, 279,183 tris | 55 / 55 draws, 352,551 tris |
+| Explore, top station looking downhill (far) | 40 / 40 draws, 155,765 tris | 52 / 53 draws, 324,149 tris | 55 / 56 draws, 359,965 tris |
+| Explore, inside the cabin | 41 / 42 draws, 184,771 tris | 48 / 53 draws, 348,249 tris | 48 / 53 draws, 366,679 tris |
+| Explore, lighthouse | 29 / 29 draws, 149,288 tris | 43 / 43 draws, 321,280 tris | 43 / 43 draws, 340,052 tris |
+
+The measured views fit all three tiers' draw and triangle budgets. Low
+reaches its 60-draw limit in the wide diorama without multi-draw and has
+14,039 triangles to spare in that view. With multi-draw disabled, additional
+Low Explore orbits at the beach, trailhead, cabin, east grove and top
+station peaked at 47 draws and 185,009 triangles.
+
+On the same laptop, Medium held 60 fps in the production export with a
+17 ms worst frame over a 10-second sample in each camera. The beach's
+zoomed-out diorama measured 39 draws and 275,673 triangles. Explore from
+the beach measured 47 draws and 205,693 triangles.
+
+The static export uses 258,986 gzipped bytes for the deferred world scripts.
+Of the 15,170 bytes of script headroom available after 7.11, 1,014 remain.
+The assets and fonts total 1,089,085 bytes, and the content pages ship zero
+JavaScript.
+
+The owner's earlier 7.12 reading (2026-12-08) came from a high-end phone
+(model to confirm), with a 1206 × 2052 render canvas at 3×. The production
+export held 60 fps, the browser's cap, in both cameras on High at 42 draws
+and 219k triangles. The current review covers the laptop. The zoomed-out,
+Low and Auto readings and the mid-range phone check remain part of 7.12.
+
+The four diorama views and ground-level Explore screenshots show continuous
+terrain from beach to snowy summit, clear paths, warm shadows and crisp
+pixel edges. The largest differences are visible in the wide view.
+[Island reference](art-references/island-overview.webp) · [Art direction checklist](ART_DIRECTION.md#review-checklist-visual-steps)
+
+- The island has a rounder, broader footprint and a narrower summit closer
+  to the centre of the frame. The cabin, bridge, campsite and lighthouse
+  take up less of the composition.
+- The clearings and trail verges are more open, especially on Low, and the
+  groves have less undergrowth and fewer visible flowers around landmarks.
+- The coast has longer runs of low, continuous cliff, fewer large boulders
+  in the foreground surf and thinner foam bands. The waterfall reads as a
+  smaller part of a longer, more exposed river.
+- The diorama frames the island against open water. The pink-violet sky
+  and clouds are visible in Explore, where distant landforms soften into
+  peach haze.
+
 Wildlife (7b.12), same laptop and viewport: the four Medium overviews
 measure 72 draws and 451,425 triangles. High measures 72 draws and
 469,855 triangles, and Low measures 55 draws and 185,961 triangles. Medium
@@ -1641,13 +1697,6 @@ Medium overviews still measure 58 draws and 190,021 triangles, Low wide 50
 draws and 147,413 triangles, and Medium Explore across the island 40 draws
 and 140,533 triangles. The `terrainUp` attribute adds 4 bytes per terrain
 and path vertex.
-
-First phone reading (7.12, owner, 2026-12-08): a high-end phone with a
-1206 × 2052 viewport at 3× (model to confirm) ran the production export on
-High at a steady 60 fps, the browser's cap, in both cameras. The readout
-showed 42 draws and 219k triangles. The zoomed-out overview, the Low tier
-and a mid-range phone are still to be measured, so the Low budget is
-unchanged.
 
 Techniques: low-res rendering, one material, merged static geometry per
 location, `InstancedMesh` for scatter, frustum culling, lazy model loading per

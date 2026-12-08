@@ -861,7 +861,7 @@ Rules for every step in this phase:
     species reads from the default view and in Explore, and its reaction to
     the player is clear. Budgets hold.
 
-- [ ] **7b.13 Phase review & Low tier**
+- [x] **7b.13 Phase review & Low tier**
   - Files: `docs/ARCHITECTURE.md`, `props/InstancedProps.tsx` and tree generators if needed
   - Do: measure the four overviews, Explore and the Low tier, and compare
     the island with `island-overview`. If Low exceeds 60 draws or 200k
@@ -869,6 +869,7 @@ Rules for every step in this phase:
     thin Low further. Fold in the phone numbers from 7.12 if they exist.
   - Accept: every tier is within its budget, the numbers are recorded, and
     the remaining differences from the reference are listed.
+  - Results in [ARCHITECTURE → Performance budgets](ARCHITECTURE.md#performance-budgets).
 
 ---
 
@@ -971,3 +972,4 @@ Rules for every step in this phase:
 - 2026-12-08 — 7b.10 filled the island with small life, all in the one ambient draw: gulls looping over the beach and the headland, a raptor circling the peak, a nine-bird V that crosses the island once every 90 s, silver fish leaping offshore and in the plunge pool with a splash where they leave and land, blinking fireflies at the campsite and the forest edge, butterflies over meadow flowers, red dragonflies over the river, golden leaves falling downwind out of grove crowns, surf thrown up on the sea stacks, sparks over the campfire and smoke from the keeper's cottage. Each kind has a pure, tested sample function, and its places come from `ambientLife` and the scatter (`ambientPlaces`). Reduced motion holds them all. Reviewed the lighthouse, the waterfall pool, the river, the meadow, a grove, the campsite, a sea stack and the overview in the diorama, and the beach and waterfall in Explore. Medium overviews measure 71 draws and 446,741 triangles.
 - 2026-12-08 — 7b.11 added the shared fauna batch and four placeholder beach crabs, two on Low. They idle, wander, scuttle away from the player, and return home when clear. Three pose geometries swap at 10 fps and hold with reduced motion. Reviewed the beach in both cameras and the four overviews. Medium overviews measure 72 draws and 447,925 triangles. World scripts are 258,471 bytes gzipped (D78).
 - 2026-12-08 — 7b.12 added the five wildlife species with three poses each. Crabs scuttle into the surf, rabbits hop through the meadow, deer gallop into cover, goats leap between crag ledges, and dolphins breach off the south and east coasts. Reviewed all five species in both cameras and checked the four wide views. Low keeps one animal per population and reaches 60 draws in the overview without WebGL multi-draw. Medium overviews measure 72 draws and 451,425 triangles (D79).
+- 2026-12-08 — 7b.13 reviewed all three tiers across the four wide diorama views and five Explore viewpoints. Low peaks at 60 draws and 185,961 triangles in the wide diorama without multi-draw, so its current scatter density fits. Recorded the measurements, the earlier 7.12 phone reading and the remaining differences from the island reference.
