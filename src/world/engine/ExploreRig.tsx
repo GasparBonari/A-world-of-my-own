@@ -10,7 +10,6 @@ import {
   clearExplorePosition, createExploreOrbit, exploreDistances, exploreFocusHeight, explorePosition,
   placeExploreCamera, stepExploreOrbit, type CameraBounds,
 } from "./exploreCamera";
-import { shortestYawDelta } from "./cameraPresets";
 import type { WorldInput } from "./input";
 
 export type ExploreRigOptions = {
@@ -24,7 +23,6 @@ export type ExploreRigOptions = {
 
 const minimumArm = 0.95;
 const minimumRoomArm = 1.8;
-const headingStep = Math.PI / 90;
 const frameStep = (delta: number) => Math.max(0, Math.min(delta, 0.05));
 
 export function ExploreRig({ camera, focus, buildings, interior, heightAt, input, initialYaw, initialPitch, reducedMotion }:
@@ -58,10 +56,6 @@ export function ExploreRig({ camera, focus, buildings, interior, heightAt, input
       stepExploreOrbit(angles, orbitInput, facing, movingForward, frameStep(delta), reducedMotion());
     }
     if (smoothedArm.current === null) camera.rotation.set(-angles.pitch, angles.yaw, 0, "YXZ");
-    // The compass only needs coarse steps, so the store changes a few times per turn rather than per frame.
-    if (Math.abs(shortestYawDelta(useWorldStore.getState().heading, angles.yaw)) >= headingStep) {
-      useWorldStore.setState({ heading: angles.yaw });
-    }
   }, -4);
 
   useFrame(({ camera: active }, delta) => {

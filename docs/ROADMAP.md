@@ -1077,6 +1077,12 @@ Rules for every step in this phase:
   - Accept: the pack and straps read clearly from behind and in front
     at play scale. The asset and draw budgets hold.
 
+- [x] **7c.6f Compass removal** *(owner request)*
+  - Do: remove the compass from the island HUD and remove the heading
+    updates it consumed.
+  - Accept: the compass is absent on desktop and phone layouts in both
+    camera modes. The camera buttons still work.
+
 - [ ] **7c.7 First-visit review**
   - Files: `docs/ARCHITECTURE.md`
   - Do: walk a cold first visit (cleared storage) on desktop and in phone
@@ -1227,3 +1233,4 @@ Rules for every step in this phase:
 - 2026-12-09 — Running now uses the relaxed expression at the owner's request (7c.6c). Verified the run pose in the character lab and Explore.
 - 2026-12-09 — 7c.6e recoloured the backpack deep teal with a lighter teal pocket. Checked the colour contrast in Explore and the Low turntable. The GLB stays at 1,198 triangles and the character takes one draw per pass.
 - 2026-12-09 — Matched the shoulder straps to the deep teal backpack (7c.6e). Checked strap contrast against the cream shirt in Explore and the Low turntable.
+- 2026-12-09 — 7c.6f removed the compass and its Explore heading updates (D95). Verified both cameras and their buttons on desktop and phone layouts in the static export. The landing concept still depicts a compass.

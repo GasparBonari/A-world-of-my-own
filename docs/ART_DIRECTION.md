@@ -563,7 +563,7 @@ portfolio.
 The first screen is the island as a map with the hero beside it, after
 `island-overview` and `landing-concept` (owner, 2026-12-09). Take the
 layout ideas from that concept: whole island, a card beside it, a controls
-bar, a cabin callout and a compass. Leave out its painted foreground, its
+bar and a cabin callout. Leave out its painted foreground, its
 over-the-shoulder close-up and its sunset grade, which fight the diorama.
 
 - **Hero card.** Paper with `--mw-frame`, at most 25 rem wide, on the left
@@ -583,10 +583,6 @@ over-the-shoulder close-up and its sunset grade, which fight the diorama.
   Prompt is up (D85).
   Interact is **Enter**, never E (E rotates the view). It fades in over
   250 ms, 300 ms after landing.
-- **Compass.** A 3 rem paper disc with the wood frame, an ink "N" and a
-  two-tone needle (accent north, ink south). The "N" stays upright.
-  Bottom-left on fine pointers. On touch and below 900 px it starts the
-  camera buttons' row, clear of the joystick.
 - **Cabin marker.** A wood pin with an accent dot above a paper label: "The
   cabin" in the pixel font and "About, projects & CV" in Inter,
   `--mw-ink-soft`. The pin is a pushpin holding the label, and a stepped

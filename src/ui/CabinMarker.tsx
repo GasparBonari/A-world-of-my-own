@@ -12,7 +12,7 @@ type Rect = { left: number; top: number; right: number; bottom: number };
 // Room for the pin and label above the door.
 const labelAbove = 5;
 const labelHalfWidth = 6;
-// The controls hint and compass on wide screens.
+// Room for the controls hint on wide screens.
 const bottomBar = 4.5;
 
 /** Where the door may be for the label to show: clear of the menu and of the camera buttons, wherever the layout put them. */

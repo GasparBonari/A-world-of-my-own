@@ -145,8 +145,6 @@ src/
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
     ControlsHint.tsx  ControlsHint.module.css  ✅ first-landing controls for the current camera and pointer, and the shared list Settings shows (7c.4)
-    Compass.tsx  Compass.module.css      ✅ decorative heading for the diorama view and Explore orbit (7c.4)
-    compassTurn.ts  compassTurn.test.ts  ✅ pure compass angle: north on screen per camera, shortest turn (7c.4)
     CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
@@ -649,12 +647,6 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   render loop. The hint is a Hero child, so on compact layouts it sits in
   the column under Settings, and it hides while the Prompt is up (D85).
   Settings lists the controls at any time.
-- **`Compass`**: decorative. It turns with the diorama `view` and with the
-  Explore orbit yaw, which `ExploreRig` publishes to `worldStore.heading`
-  only when it changes by at least 2°. A store subscription writes a CSS
-  variable, so heading changes never re-render React. The angle maths is
-  pure (`ui/compassTurn.ts`). It rides in the camera controls group, so on
-  compact layouts it starts their row, clear of the joystick (D85).
 - **`CabinMarker`**: a pin above the cabin door anchor from landing until the
   player first enters the cabin or opens any panel
   (`settingsStore.cabinFound`). The world writes the projected point to
@@ -1960,8 +1952,8 @@ and pausing when the tab is hidden.
   ambient motion, no screen dissolves. On `/` the overview behind the hero
   is a still frame and Explore cuts straight to the landed view.
 - First visit (7c): the controls hint is a labelled region with a close
-  button and is also listed in Settings. The compass and cabin marker are
-  decorative (`aria-hidden`). The hint names the cabin as the place for the
+  button and is also listed in Settings. The cabin marker is decorative
+  (`aria-hidden`). The hint names the cabin as the place for the
   portfolio, and the menu still reaches every section.
 - When the world can't run (Lite, no WebGL2, failed or lost), the hero shows
   the island share image behind it as a decorative still (`alt=""`), with
@@ -2000,6 +1992,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D95 | **Remove the decorative compass from the island HUD** (7c.6f, owner request). | The compass was the only consumer of the published Explore heading. The camera keeps its yaw in the orbit rig. |
 | D94 | **Bind the facial expressions to the head and draw the face that matches the pose** (7c.6c). Relaxed is the default, including while running, and the interact clip uses a grin. The lab can also preview the focused face. | Each face can have its own outline and triangle count. Updating the end of the index buffer preserves the single skinned draw in the scene, shadow and player depth passes. |
 | D93 | **Auto starts at High on fine pointers** (owner, 2026-12-09); touch devices still start at Low. | High differs from Medium only by Explore's 120 m fog distance and the water swell. Auto reached High only at 75 FPS, which 60 Hz screens never report, so almost every desktop stayed on Medium. A desktop that can't hold 55 FPS drops to Medium after its first 10 s sample, and that downshift caps the session. |
 | D92 | **Explore is the default camera** (owner, 2026-12-09). New visitors land in Explore through the D87 descent, and the diorama is one press of V away. Settings stored before this move to Explore once (store version 1, `migrateSettings`). Supersedes D21's default. | The owner wants the video-game feel first. Version 0 wrote `diorama` on every first visit, so a saved diorama wasn't a choice; a diorama chosen after the change is kept. |
@@ -2009,7 +2002,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D88 | **The cabin world map returns, painted with Asia without Russia, South America and Canada** (owner, 2026-12-09). The `world_map` generator rasterises `art/maps/world.svg` (Natural Earth, public domain) onto 7.5° cells. Samples vote by colour, so neighbouring painted countries add up, and a painted country too thin for a cell (Japan, Taiwan) colours the sea cell at its position. The painted list lives in the generator, not in `content/`: the map is decoration with no `ix_*` anchor, panel or route, and it says nothing about why those regions are painted. The SVG lives in `art/` because nothing serves it. Generators reading it is the one exception to importing only `art/lib/mw`. Supersedes D80. | The owner wants the wall map back with those regions painted. Keeping it as decoration publishes no list, places or dates. Voting by colour keeps the painted regions whole at 1/32 m per cell, where the old vote by country lost Japan, Korea and Thailand. |
 | D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
 | D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
-| D85 | **Compact layouts place the controls hint under Settings and the compass beside the camera buttons, and the hint hides while the Prompt is up** (7c.4). On fine pointers at least 900 px wide they sit bottom centre and bottom left, as ART_DIRECTION specifies. The touch line for Explore says "Drag the right side to look around" in place of "Twist to rotate". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint and the compass follow the layout's flow rather than fixed offsets. The Prompt follows objects anywhere on screen, and it already names its key. In Explore, twisting does nothing on touch, and a right-side drag orbits. |
+| D85 | **Compact layouts place the controls hint under Settings, and the hint hides while the Prompt is up** (7c.4). On fine pointers above 900 px it sits bottom centre. The touch line for Explore says "Drag the right side to look around". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint follows the layout's flow. The Prompt follows objects anywhere on screen, and it already names its key. A right-side drag orbits in Explore. |
 | D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
 | D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Water, smoke and wildlife show movement on the map. Rendering half as often reduces GPU use for visitors who only read the hero. |

@@ -39,8 +39,6 @@ type WorldState = {
   exploreFar: boolean;
   orbitButton: -1 | 0 | 1;
   orbitStep: number;
-  /** Explore camera yaw in radians, published in steps of at least 2° for the compass. */
-  heading: number;
   resetArrival: () => void;
   startArrival: (reducedMotion: boolean) => boolean;
   land: (skipped?: boolean) => boolean;
@@ -56,7 +54,6 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   status: "idle",
   progress: 0,
   autoQuality: "high",
-  heading: 0,
   ...overviewStart,
   resetArrival: () => set(overviewStart),
   startArrival: (reducedMotion) => {
