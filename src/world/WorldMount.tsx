@@ -67,12 +67,18 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
   const viewport = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
   const progress = useWorldStore((state) => lab ? state.progress : 0);
-  const dismissed = useUiStore((state) => state.heroDismissed);
+  const landed = useWorldStore((state) => state.arrival === "landed");
   const home = !lab;
   const lite = useSettingsStore((state) => home && state.lite);
   const active = !lite && (status === "loading" || status === "ready" || status === "lost");
-  const interactive = !home || (dismissed && status === "ready");
+  const interactive = home ? landed && status === "ready" : !lab.island || landed;
   const previewName = lab?.island ? "island" : lab?.diorama ? "diorama" : lab?.terrain ? "terrain" : lab?.model;
+
+  useEffect(() => {
+    if (!home) return;
+    useWorldStore.getState().resetArrival();
+    useUiStore.setState({ heroDismissed: false });
+  }, [home]);
 
   useEffect(() => {
     window.__mwReady = false;
@@ -84,8 +90,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
         const settings = useSettingsStore.getState();
         if (settings.lite) return;
         const autoQuality = window.matchMedia("(pointer: coarse)").matches ? "low" : "medium";
-        useWorldStore.setState({ view: 0, zoom: 0, exploreFar: false, autoQuality });
-        useWorldStore.getState().setCameraMode(settings.preferredCamera);
+        useWorldStore.setState({ autoQuality });
       }
       useWorldStore.setState({ status: supportsWebGL2() ? "loading" : "unsupported", progress: 0 });
     }
@@ -107,7 +112,6 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
       cancelIdle?.();
       window.__mwReady = false;
       useWorldStore.setState({ status: "idle", progress: 0 });
-      if (home) useUiStore.setState({ heroDismissed: false });
     };
   }, [home, lite]);
 

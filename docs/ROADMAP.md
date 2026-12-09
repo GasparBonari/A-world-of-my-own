@@ -953,7 +953,7 @@ Rules for every step in this phase:
     and Explore from the beach measure the same draws and triangles as
     before, and before/after screenshots match.
 
-- [ ] **7c.1 Overview camera**
+- [x] **7c.1 Overview camera**
   - Files: `src/world/engine/{arrival.ts,arrival.test.ts,cameraPresets.ts,CameraRig.tsx,PixelPipeline.tsx}`,
     `src/state/worldStore.ts`, `src/world/{IslandScene,WorldCanvas,WorldMount}.tsx`,
     `src/world/lab/LabMount.tsx`, `src/ui/Menu.tsx`
@@ -1171,3 +1171,4 @@ Rules for every step in this phase:
 - 2026-12-08 — Owner request: project cards show a short summary instead of tech tags. Summaries for SkyGrid, Vertexa Labs, ExoAstroverse and SwiftCart are drafted from the live sites and old portfolio labels, pending the owner's check. Project pages still list the tech.
 - 2026-12-09 — Planned Phase 7c (first impression): the home opens on the whole-island overview beside the hero and Explore flies down to the character, with a controls hint, compass and cabin marker on landing (D81–D84). Specs in SPEC §7, ARCHITECTURE → Camera → Arrival and ART_DIRECTION → UI → First visit. Added the owner's `landing-concept` reference.
 - 2026-12-09 — 7c.0 trimmed lab-only code and terrain shader comments from the production world scripts, saving 547 gzipped bytes. The old cap left 1,285 bytes, 2,715 short of the target, so D83 raises the cap to 265,000 bytes. The export has 6,285 bytes free, and the four Medium lab overviews and beach Explore match their previous screenshots and render counts.
+- 2026-12-09 — 7c.1 opens home on the fitted, snapped island overview. Explore cuts to the beach in the saved camera, and portfolio panels open over the overview without travel. The lab shares the projection and can preview left and bottom insets. Low and Medium meet their draw and triangle budgets at all three checked sizes. World scripts use 259,266 gzipped bytes, leaving 5,734.

@@ -96,7 +96,7 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
 
   useFrame(({ camera, scene }, delta) => {
     const explore = camera instanceof PerspectiveCamera;
-    scene.background = explore ? null : backdrop;
+    scene.background = explore || camera.userData.pixelsPerUnit !== undefined ? null : backdrop;
     scene.fog = explore ? fog : null;
     if (sky.current) sky.current.visible = explore;
     if (explore && cloudLayer.current) {

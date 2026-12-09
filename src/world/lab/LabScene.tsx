@@ -147,7 +147,7 @@ export function LabScene({ children, diorama, cabinInterior, terrain, inputPrevi
   return (
     <>
       <Sun preset={preset} focus={focus} />
-      {terrain && <TerrainPreview {...shared} {...terrain} quality={preview.quality} view={view} />}
+      {terrain && <TerrainPreview {...shared} {...terrain} quality={preview.quality} scaleOverride={preview.scaleOverride} view={view} />}
       {material && diorama && (
         <Diorama {...shared} material={material}
           initialExploreYaw={perspective ? (26 + 90 * view) * Math.PI / 180 : undefined}

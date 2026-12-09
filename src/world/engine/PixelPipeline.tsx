@@ -64,6 +64,8 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
     playerDepth: { value: playerDepth },
     sceneNormalLight: { value: normalLight },
     atlas: { value: atlas.texture },
+    overview: { value: false },
+    deepWaterUv: { value: atlasSampleUv(atlas, "water_0") },
     colorLut: { value: lut },
     outlineUv: { value: atlasSampleUv(atlas, "outline_0") },
     highlightUv: { value: atlasSampleUv(atlas, "paper_3") },
@@ -129,7 +131,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
     uniforms,
     bloom,
     updateView(view: string, width: number, height: number, time: number, animate: boolean) {
-      if (!animate || lastWidth !== width || lastHeight !== height) {
+      if (!animate || lastView === "overview" || lastWidth !== width || lastHeight !== height) {
         dissolveStart = -Infinity;
         lastWidth = width;
         lastHeight = height;
@@ -148,8 +150,9 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
       lastView = view;
       uniforms.dissolve.value = Math.max(0, Math.min(1, (time - dissolveStart) / dissolveDuration));
     },
-    render(gl: WebGLRenderer, world: Scene, camera: Camera, pixelScale: number) {
+    render(gl: WebGLRenderer, world: Scene, camera: Camera, pixelScale: number, overview: boolean) {
       uniforms.pixelScale.value = pixelScale;
+      postUniforms.overview.value = overview;
       postUniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);
       gl.setRenderTarget(target);
       gl.render(world, camera);
@@ -302,14 +305,13 @@ type PixelPipelineProps = {
   quality?: QualityTier;
   grade?: TimeOfDayPreset["lut"];
   labSky?: boolean;
-  orthographicFit?: readonly [width: number, height: number];
   interiorFitWidth?: number;
   preset?: TimeOfDayPreset;
 };
 
 export function PixelPipeline({
   scaleOverride, cameraReducedMotion, quality = "medium", grade, labSky = false,
-  orthographicFit, interiorFitWidth, preset = goldenHour,
+  interiorFitWidth, preset = goldenHour,
 }: PixelPipelineProps) {
   const atlas = useAtlas();
   const tier = qualityTiers[quality];
@@ -343,18 +345,20 @@ export function PixelPipeline({
 
     let scaleOffset = 0;
     const world = useWorldStore.getState();
-    const interior = camera instanceof OrthographicCamera && world.interior;
+    const projection: unknown = camera.userData.pixelsPerUnit;
+    const overview = typeof projection === "number";
+    const interior = !overview && camera instanceof OrthographicCamera && world.interior;
     if (cameraReducedMotion) {
       const explore = camera instanceof PerspectiveCamera;
       const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, labScale);
       if (available !== world.zoomAvailable) useWorldStore.setState({ zoomAvailable: available });
       const zoomedOut = !explore && available && world.zoom === -1;
       pass.updateView(
-        explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close",
+        world.arrival === "overview" ? "overview" : explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close",
         deviceWidth, deviceHeight, performance.now() / 1000, world.status === "ready" && !cameraReducedMotion(),
       );
       if (pass.uniforms.dissolve.value < 1 && frameloop === "demand") invalidate();
-      scaleOffset = zoomedOut ? 0 : 1;
+      scaleOffset = zoomedOut || overview ? 0 : 1;
     }
 
     const { scale, width, height, pixelsPerUnit } = selectWorldBuffer(
@@ -368,9 +372,9 @@ export function PixelPipeline({
     let remainderX = 0;
     let remainderY = 0;
     if (camera instanceof OrthographicCamera) {
-      const ppu = development && orthographicFit && !interior
-        ? Math.min(width / orthographicFit[0], height / orthographicFit[1]) : pixelsPerUnit;
-      const snapped = snapOrthographicCamera(camera, width, height, ppu, cameraDissolve && world.rotating);
+      const ppu = overview ? projection : pixelsPerUnit;
+      const unsnapped = camera.userData.unsnapped === true || (cameraDissolve && world.rotating);
+      const snapped = snapOrthographicCamera(camera, width, height, ppu, unsnapped);
       renderCamera = snapped.camera;
       remainderX = snapped.remainder.x;
       remainderY = snapped.remainder.y;
@@ -389,7 +393,7 @@ export function PixelPipeline({
     gl.info.autoReset = false;
     gl.info.reset();
     try {
-      pass.render(gl, scene, renderCamera, scale);
+      pass.render(gl, scene, renderCamera, scale, overview);
     } finally {
       gl.setRenderTarget(null);
       gl.info.autoReset = autoReset;

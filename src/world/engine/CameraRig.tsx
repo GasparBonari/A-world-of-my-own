@@ -1,14 +1,17 @@
 "use client";
 
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree, type RootState } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { OrthographicCamera, PerspectiveCamera, Vector3, type Camera } from "three";
 import { usePlayerStore } from "../../state/playerStore";
-import { useWorldStore } from "../../state/worldStore";
+import { useWorldStore, type OverviewInset } from "../../state/worldStore";
+import { fitOverview } from "./arrival";
 import { dampPlayerFocus, keepTrackedInFrame } from "./cameraFollow";
-import { dimetric, shortestYawDelta, yawForView } from "./cameraPresets";
+import { dimetric, dioramaFar, overviewAnchor, overviewDistance, overviewFar, shortestYawDelta, yawForView } from "./cameraPresets";
 import { ExploreRig, type ExploreRigOptions } from "./ExploreRig";
+import { selectWorldBuffer } from "./pixelMath";
+import { qualityTiers, type QualityTier } from "./quality";
 
 type CameraRigProps = {
   focus: Vector3;
@@ -16,15 +19,41 @@ type CameraRigProps = {
   interiorFocus?: Vector3;
   travelFocus?: RefObject<Vector3 | null>;
   panOffset: Vector3;
-  distance?: number;
+  overview?: { quality: QualityTier; scaleOverride?: number; preview?: boolean };
   reducedMotion: () => boolean;
   explore: ExploreRigOptions & { far?: number };
 };
 
 const elevation = dimetric.elevationDeg * Math.PI / 180;
 const spinDuration = 0.35;
+const playDistance = 33;
 // World units between the player and the frame edge when the room is wider than the screen.
 const interiorEdgeMargin = 2;
+
+function setFarPlane(camera: OrthographicCamera, far: number) {
+  if (camera.far === far) return;
+  camera.far = far;
+  camera.updateProjectionMatrix();
+}
+
+export function setOverviewProjection(
+  camera: OrthographicCamera, { size, gl }: Pick<RootState, "size" | "gl">, quality: QualityTier,
+  inset: OverviewInset, scaleOverride?: number, frame?: readonly [number, number],
+) {
+  const { width, height } = gl.domElement;
+  const { targetArea, pixelSize } = qualityTiers[quality];
+  const { scale } = selectWorldBuffer(width, height, targetArea, pixelSize, scaleOverride);
+  const bufferWidth = width / scale;
+  const bufferHeight = height / scale;
+  const fit = fitOverview(bufferWidth, bufferHeight, {
+    left: inset.left * bufferWidth / size.width,
+    bottom: inset.bottom * bufferHeight / size.height,
+    top: (inset.top ?? 0) * bufferHeight / size.height,
+  }, frame);
+  camera.userData.pixelsPerUnit = fit.pixelsPerUnit;
+  setFarPlane(camera, overviewFar);
+  return fit;
+}
 
 export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   const get = useThree((state) => state.get);
@@ -47,7 +76,7 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   );
 }
 
-function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, panOffset, reducedMotion, distance = 33 }:
+function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, panOffset, reducedMotion, overview }:
   Omit<CameraRigProps, "explore"> & { camera: Camera }) {
   const tracked = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => new Vector3(), []);
@@ -57,14 +86,20 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
   const initialized = useRef(false);
   const settlingTravel = useRef(false);
   const spin = useRef({ view: 0, yaw: yawForView(0), start: yawForView(0), arc: 0, progress: 1 });
+  const invalidate = useThree((state) => state.invalidate);
 
   useLayoutEffect(() => {
     Object.assign(camera.userData, { dioramaFraming: framing });
+    const unsubscribe = useWorldStore.subscribe((state, previous) => {
+      if (state.overviewInset !== previous.overviewInset) invalidate();
+    });
     return () => {
+      unsubscribe();
       Reflect.deleteProperty(camera.userData, "dioramaFraming");
+      Reflect.deleteProperty(camera.userData, "pixelsPerUnit");
       useWorldStore.setState({ rotating: false });
     };
-  }, [camera, framing]);
+  }, [camera, framing, invalidate]);
 
   // Movement uses this frame's heading, including the first frame after a cut.
   useFrame(({ camera: active, frameloop, invalidate }, delta) => {
@@ -89,7 +124,9 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
   }, -4);
 
   // Follow the resolved position before the sun updates and the render camera snaps.
-  useFrame(({ camera: active, frameloop, invalidate }, delta) => {
+  useFrame((state, delta) => {
+    const { camera: active, frameloop, invalidate } = state;
+    const world = useWorldStore.getState();
     const player = usePlayerStore.getState();
     const reduceMotion = reducedMotion();
     if (initialized.current) {
@@ -98,6 +135,19 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
       tracked.copy(player.position);
       initialized.current = true;
     }
+    if (camera instanceof OrthographicCamera && overview) {
+      if (active === camera && (world.arrival === "overview" || (process.env.NODE_ENV === "development" && overview.preview))) {
+        const fit = setOverviewProjection(camera, state, overview.quality, world.overviewInset, overview.scaleOverride);
+        focus.set(...overviewAnchor);
+        framing.set(fit.x, fit.y, 0).applyQuaternion(camera.quaternion);
+        camera.position.set(0, 0, overviewDistance).applyQuaternion(camera.quaternion).add(focus);
+        return;
+      }
+      if (camera.far === overviewFar) {
+        setFarPlane(camera, dioramaFar);
+        Reflect.deleteProperty(camera.userData, "pixelsPerUnit");
+      }
+    }
     if (active !== camera) {
       settlingTravel.current = false;
       return;
@@ -105,7 +155,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
     const { progress } = spin.current;
     if (progress === 1) panAtStart.set(0, 0, 0);
     // The lens frames the cabin independently of the camera's orbit around the player.
-    if (interiorFocus && useWorldStore.getState().interior) {
+    if (interiorFocus && world.interior) {
       framing.copy(interiorFocus).sub(tracked);
       // A narrow screen can't fit the whole room, so keep the player in view instead.
       if (camera instanceof OrthographicCamera) {
@@ -128,7 +178,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
       framing.set(0, 0, 0);
       centre = focus;
     } else focus.copy(tracked).add(framing);
-    camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(centre);
+    camera.position.set(0, 0, playDistance).applyQuaternion(camera.quaternion).add(centre);
   }, -2);
 
   return null;

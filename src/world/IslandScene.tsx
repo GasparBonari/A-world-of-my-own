@@ -3,6 +3,7 @@
 import { useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Vector3 } from "three";
+import { useWorldStore } from "../state/worldStore";
 import { useWorldModels } from "./assets/useWorldModels";
 import { createColliderIndex } from "./collision/colliders";
 import { CameraRig } from "./engine/CameraRig";
@@ -48,11 +49,11 @@ const modelNames = [...fixedModels, ...siteModels, ...cabinPropModels];
 const campsiteSolid = new Set(["campervan", "tent"]);
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
 
-export function IslandScene({ quality, reducedMotion, behindHero, overview, atCabin, door, start, initialYaw, initialPitch, onInput }: {
+export function IslandScene({ quality, reducedMotion, overview, scaleOverride, atCabin, door, start, initialYaw, initialPitch, onInput }: {
   quality: QualityTier;
   reducedMotion: () => boolean;
-  behindHero: boolean;
   overview?: boolean;
+  scaleOverride?: number;
   atCabin?: boolean;
   door?: "inside" | "outside";
   start?: TerrainPoint;
@@ -61,6 +62,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   onInput?: (intent: InputIntent) => void;
 }) {
   const canvas = useThree((state) => state.gl.domElement);
+  const landed = useWorldStore((state) => state.arrival === "landed");
   const input = useRef<WorldInput>(null);
   const development = process.env.NODE_ENV === "development";
 
@@ -105,13 +107,14 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
   const interactions = useCabinInteractions(locations.cabin);
   useLayoutEffect(() => {
-    const binding = bindInput(canvas, behindHero, interactions);
+    if (!landed) return;
+    const binding = bindInput(canvas, interactions);
     input.current = binding;
     return () => {
       input.current = null;
       binding.dispose();
     };
-  }, [canvas, behindHero, interactions]);
+  }, [canvas, interactions, landed]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => cabinMaterial.dispose(), [cabinMaterial]);
   useLayoutEffect(() => () => outdoorMaterial.dispose(), [outdoorMaterial]);
@@ -148,7 +151,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   const spawn = useMemo(() => {
     if (!development) return islandSpawn(field);
     return door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start);
-  }, [door, locations, field, atCabin, start]);
+  }, [development, door, locations, field, atCabin, start]);
   const density = qualityTiers[quality].scatterDensity;
   const world = useMemo(() => ({
     sampleGround: islandGround(field),
@@ -163,13 +166,8 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
 
   const focus = useMemo(() => new Vector3(), []);
   const panOffset = useMemo(() => new Vector3(), []);
-  const framing = useMemo(() => {
-    if (development && overview) {
-      const { x, y, z } = spawn.position;
-      return new Vector3(-x, 12 - y, -z);
-    }
-    return development && atCabin && !door ? new Vector3(-1, 2.8, -5.8) : new Vector3(-1.5, 1.8, -1.5);
-  }, [atCabin, door, overview, spawn]);
+  const framing = useMemo(() => development && atCabin && !door ? new Vector3(-1, 2.8, -5.8) : new Vector3(-1.5, 1.8, -1.5),
+    [development, atCabin, door]);
   return (
     <>
       <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
@@ -194,7 +192,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
         travelFocus={travel.focus}
-        distance={development && overview ? 350 : undefined}
+        overview={{ quality, preview: development && overview, scaleOverride: development ? scaleOverride : undefined }}
         explore={{
           far: islandExploreFar,
           initialYaw,

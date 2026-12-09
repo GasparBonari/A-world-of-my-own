@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useSyncExt
 import { useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
-import { dimetric, yawForView } from "./engine/cameraPresets";
+import { dimetric, dioramaFar, overviewFar, yawForView } from "./engine/cameraPresets";
 import type { InputIntent } from "./engine/inputIntent";
 import { IslandCanvas } from "./engine/IslandCanvas";
 import { PerfReadout } from "./engine/PerfReadout";
@@ -35,7 +35,7 @@ const dioramaCamera = {
     distance * Math.cos(elevation) * Math.cos(yaw),
   ] as [number, number, number],
   near: 0.1,
-  far: 100,
+  far: dioramaFar,
 };
 const perspectiveCamera = {
   position: [2.4, 1.55, 3.8] as [number, number, number],
@@ -43,7 +43,7 @@ const perspectiveCamera = {
   near: 0.3,
   far: 100,
 };
-const terrainOrthographicCamera = { ...dioramaCamera, far: 800 };
+const terrainOrthographicCamera = { ...dioramaCamera, far: overviewFar };
 const terrainPerspectiveCamera = { ...perspectiveCamera, far: islandExploreFar };
 
 function FirstFrame() {
@@ -122,14 +122,12 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const live = !hidden && ((development && Boolean(lab)) || playing);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
   const perspective = development && lab?.perspective && !lab.diorama && !island;
-  const orthographicOptions = development && (lab?.terrain || lab?.island?.overview)
-    ? terrainOrthographicCamera : dioramaCamera;
+  const orthographicOptions = development && lab?.terrain ? terrainOrthographicCamera : dioramaCamera;
   const perspectiveOptions = development && lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
   const previewPipeline = development && lab ? {
     scaleOverride: lab.scaleOverride,
     grade: lab.grade,
     labSky: lab.diorama,
-    orthographicFit: lab.island?.overview ? [365, 205] as const : lab.terrain?.overview ? [400, 225] as const : undefined,
   } : undefined;
   const reducedMotion = useMemo(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -138,7 +136,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
     };
   }, []);
-  const stats = useMemo(() => (!development || !lab) && new URLSearchParams(location.search).has("stats"), [lab]);
+  const stats = useMemo(() => (!development || !lab) && new URLSearchParams(location.search).has("stats"), [development, lab]);
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
 
   const SceneCanvas = development && lab ? Canvas : IslandCanvas;
@@ -169,8 +167,9 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
               />
               {island ? (
                 <>
-                  <IslandScene quality={quality} reducedMotion={reducedMotion} behindHero={!development || !lab}
+                  <IslandScene quality={quality} reducedMotion={reducedMotion}
                     {...(development ? lab?.island : undefined)}
+                    scaleOverride={development ? lab?.scaleOverride : undefined}
                     onInput={development && lab?.inputPreview ? (intent) => inputReadout.current?.(intent) : undefined} />
                   {(!development || !lab) && (
                     <AutoQuality active={preference === "auto" && live && status === "ready"} />

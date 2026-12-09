@@ -161,7 +161,7 @@ src/
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
                                          ✅ low-res target, snapping, post effects, nearest upscale
       cameraPresets.ts  cameraPresets.test.ts  ✅ dimetric preset and four view angles
-      arrival.ts  arrival.test.ts         🔲 overview fit with the hero inset, flight curves and arrival stages (7c.1, 7c.3)
+      arrival.ts  arrival.test.ts         ✅ overview fit with hero insets (7c.1), flight curves planned for 7c.3
       CameraRig.tsx  cameraFollow.ts  cameraFollow.test.ts
                                          ✅ camera selection, damped diorama follow, rotation and menu flights
       ExploreRig.tsx                      ✅ third-person follow and obstruction response
@@ -295,7 +295,9 @@ selector adjusts scatter density alongside the water detail and pixel scale.
 `/lab?scene=island` runs the same playable scene as `/` with the render
 overlay. Use `cam=ortho` or `cam=persp`, `view=0…3`, `zoom=out`, and the
 Quality selector. `overview=1` fits the full island in a 365 × 205 m
-orthographic frame for review. `at=cabin` starts the player on the porch
+orthographic frame for review. `arrival=overview` previews the home
+backdrop with view 0 and input disabled. `inset=<left>,<bottom>` reserves
+space in CSS pixels. `at=cabin` starts the player on the porch
 approach. `at=inside` and `at=outside` use the cabin model's doorway spawns,
 and `input=1` enables the input and position readout.
 Use `cam=persp&look=sea` from the beach, `cam=persp&at=peak-trail&look=peak`
@@ -553,19 +555,24 @@ world error or context loss before landing → hero returns, stage resets to ove
 - **Start.** `/` starts in `overview` with view 0, zoom 0 and the diorama
   camera, whatever `preferredCamera` says. The lab island starts `landed`
   unless `arrival=overview` is set. `flight=<0…1>` holds the flight at that
-  progress for repeatable screenshots.
+  progress for repeatable screenshots once 7c.3 lands. Until then Explore
+  cuts directly to `landed` in the saved camera.
 - **Overview frame** (`engine/arrival.ts`, pure). The camera centres on the
   island anchor `(0, 12, 0)` at a distance of 350 m and fits a
   365 × 205 m camera-space frame (the lab's former `overview=1` fit, now one
   `overviewFrame` constant in `cameraPresets.ts`) into the part of the
   screen the hero leaves free. `ui/Hero` publishes the part it covers as
   `worldStore.overviewInset = { left, bottom }` in CSS pixels (the card on
-  wide screens, the sheet on phones, 0 without a hero). Pixels per unit are
+  wide screens, the sheet on phones, 0 without a hero). In 7c.1 the hero
+  measures its existing layout on load and window resize. It reserves a
+  left inset in landscape and a top inset in portrait until the bottom
+  sheet is built. Pixels per unit are
   `min(freeW / 365, freeH / 205)` in buffer pixels, which is fractional. The
   centre shifts by half the inset in world units so the island sits in the
   middle of the free area. The blit scale stays the integer fitted scale
   (ART_DIRECTION → Pixel rules 1–2), and the settled overview is
-  pixel-snapped like any diorama view.
+  pixel-snapped like any diorama view. The post pass fills pixels beyond
+  the ocean mesh with the deep-water atlas swatch.
 - **PPU override path.** The rig publishes the frame's pixels per unit on
   `camera.userData.pixelsPerUnit` and an `unsnapped` flag on
   `camera.userData`. `PixelPipeline` uses them in place of the tier's pixels
@@ -1651,6 +1658,22 @@ looking across the island measures 48 draws and 199,613 triangles. Before
 and after captures match pixel for pixel at fixed scene time. This
 includes the default lab overview and the production Explore canvas at
 1920 × 1080, 1280 × 720 and 390 × 844, with reduced motion on and off.
+
+Home overview (7c.1), measured in the lab with headless Chromium and
+SwiftShader. Each tier gives draws with multi-draw available, draws with
+it disabled, and triangles. The production export uses 259,266 gzipped
+bytes for world scripts, leaving 5,734 under D83.
+
+| Viewport and lab inset | Low | Medium |
+|---|---:|---:|
+| 1920 × 1080 | 55 / 60 draws, 187,749 tris | 72 / 86 draws, 453,213 tris |
+| 1280 × 720, left 385 px | 55 / 60 draws, 187,749 tris | 72 / 86 draws, 453,213 tris |
+| 390 × 844, bottom 350 px | 55 / 60 draws, 187,749 tris | 72 / 86 draws, 453,213 tris |
+
+Production captures at all three sizes with reduced motion on and off
+show the whole island alongside or below the current hero. The landmarks
+are smaller and the clearings broader than in the island reference. The
+surrounding deep water replaces the painted sunset background of the concept.
 
 Budget stress test (D72), dev build at 1920 × 1080 in headless Chromium on
 the target laptop iGPU (Intel Iris Xe, i7-1355U, ANGLE on Mesa), vsync off

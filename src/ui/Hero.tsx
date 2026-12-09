@@ -22,6 +22,7 @@ export function Hero({ name, role, pitch, world, children }: {
   children: ReactNode;
 }) {
   const main = useRef<HTMLElement>(null);
+  const foreground = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
   const dismissed = useUiStore((state) => state.heroDismissed);
   const lite = useSettingsStore((state) => state.lite);
@@ -32,14 +33,31 @@ export function Hero({ name, role, pitch, world, children }: {
     : null;
 
   useEffect(() => {
+    const element = foreground.current;
+    if (!element || dismissed || lite) return;
+
+    function fitAroundHero() {
+      if (!element || useWorldStore.getState().arrival !== "overview") return;
+      const { right, bottom } = element.getBoundingClientRect();
+      const wide = window.innerWidth > window.innerHeight;
+      useWorldStore.setState({ overviewInset: wide
+        ? { left: right, bottom: 0 }
+        : { left: 0, bottom: 0, top: bottom } });
+    }
+
+    fitAroundHero();
+    window.addEventListener("resize", fitAroundHero);
+    return () => window.removeEventListener("resize", fitAroundHero);
+  }, [dismissed, lite, status]);
+
+  useEffect(() => {
     if ((status !== "failed" && status !== "lost") || !dismissed) return;
-    useUiStore.setState({ heroDismissed: false });
     if (document.activeElement === document.body) main.current?.focus();
   }, [status, dismissed]);
 
   return (
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
-      <div className={styles.foreground}>
+      <div className={styles.foreground} ref={foreground}>
         {playing ? <h1 className="mw-sr">{name}&apos;s island</h1> : (
           <section className={styles.hero} aria-labelledby="hero-title">
             <h1 id="hero-title">{name}</h1>
@@ -48,6 +66,7 @@ export function Hero({ name, role, pitch, world, children }: {
             <div className={styles.actions}>
               {!note && (
                 <button type="button" className={styles.explore} disabled={status !== "ready"} onClick={() => {
+                  if (!useWorldStore.getState().land()) return;
                   main.current?.focus();
                   useUiStore.setState({ heroDismissed: true });
                 }}>

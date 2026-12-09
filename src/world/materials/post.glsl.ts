@@ -10,6 +10,8 @@ export const postFragmentShader = /* glsl */ `
   uniform sampler2D sceneDepth;
   uniform sampler2D sceneNormalLight;
   uniform sampler2D atlas;
+  uniform bool overview;
+  uniform vec2 deepWaterUv;
   uniform sampler3D colorLut;
   uniform vec2 outlineUv;
   uniform vec2 highlightUv;
@@ -50,6 +52,8 @@ export const postFragmentShader = /* glsl */ `
   vec4 addOutlines(ivec2 pixel, vec4 color) {
     ivec2 size = textureSize(sceneColor, 0);
     float depth = texelFetch(sceneDepth, pixel, 0).r;
+    // A tall overview sees beyond the ocean geometry. Keep its silhouette out of the map.
+    if (overview && depth >= 1.0) return vec4(texture(atlas, deepWaterUv).rgb, 1.0);
     vec4 surface = texelFetch(sceneNormalLight, pixel, 0);
     bool background = depth >= 1.0 || (surface.a == 0.0 && surface.r == 1.0);
     if (!background && surface.a == 0.0) return color;

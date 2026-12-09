@@ -7,7 +7,7 @@ import { mergeInput, movementKeys, type CameraForward } from "./inputIntent";
 const heldKeys = new Set([...Object.values(movementKeys).flat(), "shift"]);
 const interactKeys = new Set(["enter", " "]);
 
-export function bindInput(canvas: HTMLCanvasElement, behindHero = false, actions?: {
+export function bindInput(canvas: HTMLCanvasElement, actions?: {
   cycle: () => boolean;
   tap: (x: number, y: number) => void;
 }) {
@@ -23,9 +23,7 @@ export function bindInput(canvas: HTMLCanvasElement, behindHero = false, actions
     keys.delete("q");
     keys.delete("e");
   });
-  const blocked = ({ panel, settingsOpen, heroDismissed }: ReturnType<typeof useUiStore.getState>) =>
-    Boolean(panel || settingsOpen || (behindHero && !heroDismissed));
-  // The keyboard belongs to the landing page or dialog until the visitor starts playing.
+  const blocked = ({ panel, settingsOpen }: ReturnType<typeof useUiStore.getState>) => Boolean(panel || settingsOpen);
   const unsubscribePanel = useUiStore.subscribe((state, previous) => {
     if (blocked(state) && !blocked(previous)) clear();
   });
