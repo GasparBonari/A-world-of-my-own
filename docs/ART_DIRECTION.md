@@ -561,12 +561,16 @@ over-the-shoulder close-up and its sunset grade, which fight the diorama.
   and labels use the pixel font. Diorama: "WASD / arrows · Move", "Shift ·
   Run", "Enter · Interact", "Q E · Rotate", "V · Camera". Explore replaces
   Rotate with "Drag · Look around" and "Wheel · Zoom". Touch shows one line:
-  "Stick to move · Interact button near objects · Twist to rotate".
+  "Stick to move · Interact button near objects · Twist to rotate", and in
+  Explore "… · Drag the right side to look around". On touch and below
+  900 px it sits in the column under Settings, and it hides while the
+  Prompt is up (D85).
   Interact is **Enter**, never E (E rotates the view). It fades in over
   250 ms, 300 ms after landing.
 - **Compass.** A 3 rem paper disc with the wood frame, an ink "N" and a
-  two-tone needle (ink and `--mw-accent`). Bottom-left on fine pointers. On
-  touch it sits clear of the joystick.
+  two-tone needle (accent north, ink south). The "N" stays upright.
+  Bottom-left on fine pointers. On touch and below 900 px it starts the
+  camera buttons' row, clear of the joystick.
 - **Cabin marker.** A wood pin with an accent dot above a paper label: "The
   cabin" in the pixel font and "Projects, experience & CV" in Inter,
   `--mw-ink-soft`. Built from CSS steps or an inline SVG with

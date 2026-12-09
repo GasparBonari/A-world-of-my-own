@@ -1005,7 +1005,7 @@ Rules for every step in this phase:
     `flight=0.25`, `0.5` and `0.75`. Works with Explore saved and with
     reduced motion.
 
-- [ ] **7c.4 Controls hint & compass**
+- [x] **7c.4 Controls hint & compass**
   - Files: `src/ui/{ControlsHint,Compass}.tsx` (+ CSS modules), `src/ui/Settings.tsx`,
     `src/state/{settingsStore,worldStore}.ts`, `src/world/engine/ExploreRig.tsx`,
     `src/app/page.tsx`
@@ -1173,3 +1173,4 @@ Rules for every step in this phase:
 - 2026-12-09 — 7c.1 opens home on the fitted, snapped island overview. Explore cuts to the beach in the saved camera, and portfolio panels open over the overview without travel. The lab shares the projection and can preview left and bottom insets. Low and Medium meet their draw and triangle budgets at all three checked sizes. World scripts use 259,266 gzipped bytes, leaving 5,734.
 - 2026-12-09 — 7c.2 set the hero beside the island on wide screens and below it on compact screens. The overview reframes around the card or sheet, and the canvas fades in while the hero still paints before world JavaScript. Medium and High ran at 30 fps. Low and reduced motion held one frame, and the covered or hidden overview made zero steady-state draws. Desktop and phone Axe scans found zero violations, and tab order matched 7c.1. World scripts use 259,471 gzipped bytes, leaving 5,529.
 - 2026-12-09 — 7c.3 added the two-second flight from the map to the beach. The camera pans ahead of the zoom and draws the snapped play frame before handing off to the saved camera. Keyboard, pointer, wheel and touch can skip with a dither dissolve, and menu travel waits for one beach frame. Medium measured 60 fps with a 16.8 ms worst frame on Iris Xe. World scripts use 259,977 gzipped bytes, leaving 5,023.
+- 2026-12-09 — 7c.4 added the controls hint and compass. The hint shows the keyboard or touch controls for the current camera 300 ms after landing. It leaves after 4 s of movement, its close button or 15 s, and doesn't return once seen. Settings lists the controls. The compass follows the diorama view and the Explore heading through a CSS variable. Compact layouts move both into the page flow, and the hint hides under the Prompt (D85). Neither overlaps the menu, camera buttons, touch controls or Prompt at the three sizes, and Axe found zero violations. World scripts use 259,983 gzipped bytes, leaving 5,017.

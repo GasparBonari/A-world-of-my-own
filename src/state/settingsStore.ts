@@ -13,10 +13,13 @@ type SettingsState = {
   quality: QualityPreference;
   lite: boolean;
   preferredCamera: CameraMode;
+  /** The first-landing controls hint has been shown and dismissed (7c.4). */
+  controlsSeen: boolean;
   setReducedMotion: (reducedMotion: ReducedMotion) => void;
   setQuality: (quality: QualityPreference) => void;
   setLite: (lite: boolean) => void;
   setPreferredCamera: (preferredCamera: CameraMode) => void;
+  setControlsSeen: () => void;
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -26,10 +29,12 @@ export const useSettingsStore = create<SettingsState>()(
       quality: "auto",
       lite: false,
       preferredCamera: "diorama",
+      controlsSeen: false,
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
       setQuality: (quality) => set({ quality }),
       setLite: (lite) => set({ lite }),
       setPreferredCamera: (preferredCamera) => set({ preferredCamera }),
+      setControlsSeen: () => set({ controlsSeen: true }),
     }),
     { name: "my-world-settings" },
   ),

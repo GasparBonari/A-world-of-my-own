@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { profile } from "../content/profile";
 import { shown } from "../content/types";
 import { CameraControls } from "../ui/CameraControls";
+import { Compass } from "../ui/Compass";
+import { ControlsHint } from "../ui/ControlsHint";
 import { Hero } from "../ui/Hero";
 import { PanelHost } from "../ui/PanelHost";
 import { Prompt } from "../ui/Prompt";
@@ -46,13 +48,14 @@ export default function HomePage() {
         pitch={pitch}
         world={
           <WorldMount
-            cameraControls={<CameraControls />}
+            cameraControls={<><Compass /><CameraControls /></>}
             touchControls={<TouchControls interaction="nearby" />}
             prompt={<Prompt />}
           />
         }
       >
         <Settings />
+        <ControlsHint />
       </Hero>
       <PanelHost />
     </>

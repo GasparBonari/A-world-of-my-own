@@ -140,10 +140,11 @@ src/
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
     Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions
     Loader.tsx  Loader.module.css        ✅ island asset progress
-    Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion and lite mode
+    Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
-    ControlsHint.tsx  ControlsHint.module.css  🔲 first-landing controls for the current camera and pointer (7c.4)
-    Compass.tsx  Compass.module.css      🔲 decorative heading for the diorama view and Explore orbit (7c.4)
+    ControlsHint.tsx  ControlsHint.module.css  ✅ first-landing controls for the current camera and pointer, and the shared list Settings shows (7c.4)
+    Compass.tsx  Compass.module.css      ✅ decorative heading for the diorama view and Explore orbit (7c.4)
+    compassTurn.ts  compassTurn.test.ts  ✅ pure compass angle: north on screen per camera, shortest turn (7c.4)
     CabinMarker.tsx  CabinMarker.module.css  🔲 first-visit pin over the cabin, clamped to the screen edge (7c.5)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
@@ -626,11 +627,16 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
 - **`ControlsHint`**: after landing, the controls for the current camera and
   pointer type. It hides after 4 s of cumulative movement, its close button
   or 15 s, and isn't shown again once seen (`settingsStore.controlsSeen`).
+  Movement is sampled from `playerStore.state` every 250 ms, outside the
+  render loop. The hint is a Hero child, so on compact layouts it sits in
+  the column under Settings, and it hides while the Prompt is up (D85).
   Settings lists the controls at any time.
 - **`Compass`**: decorative. It turns with the diorama `view` and with the
   Explore orbit yaw, which `ExploreRig` publishes to `worldStore.heading`
   only when it changes by at least 2°. A store subscription writes a CSS
-  variable, so heading changes never re-render React.
+  variable, so heading changes never re-render React. The angle maths is
+  pure (`ui/compassTurn.ts`). It rides in the camera controls group, so on
+  compact layouts it starts their row, clear of the joystick (D85).
 - **`CabinMarker`**: a pin above the cabin door anchor from landing until the
   player first enters the cabin or opens any panel
   (`settingsStore.cabinFound`). The world writes the projected point to
@@ -1950,6 +1956,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D85 | **Compact layouts place the controls hint under Settings and the compass beside the camera buttons, and the hint hides while the Prompt is up** (7c.4). On fine pointers at least 900 px wide they sit bottom centre and bottom left, as ART_DIRECTION specifies. The touch line for Explore says "Drag the right side to look around" in place of "Twist to rotate". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint and the compass follow the layout's flow rather than fixed offsets. The Prompt follows objects anywhere on screen, and it already names its key. In Explore, twisting does nothing on touch, and a right-side drag orbits. |
 | D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
 | D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Water, smoke and wildlife show movement on the map. Rendering half as often reduces GPU use for visitors who only read the hero. |

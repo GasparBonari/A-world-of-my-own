@@ -3,11 +3,13 @@
 import { motionOptions, qualityOptions, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
+import { ControlList, keyboardControls, touchControls, useCoarsePointer } from "./ControlsHint";
 import { Panel } from "./Panel";
 import styles from "./Settings.module.css";
 
 const qualityLabels = { auto: "Auto", low: "Low", medium: "Medium", high: "High" };
 const motionLabels = { system: "Use system setting", on: "On", off: "Off" };
+const cameraLabels = { diorama: "Diorama camera", explore: "Explore camera" };
 
 function SettingsFields() {
   const { quality, reducedMotion, lite, setQuality, setReducedMotion, setLite } = useSettingsStore();
@@ -47,6 +49,21 @@ function SettingsFields() {
   );
 }
 
+function Controls() {
+  const coarse = useCoarsePointer();
+  return (
+    <section className={styles.controls} aria-labelledby="settings-controls">
+      <h3 id="settings-controls">Controls</h3>
+      {(["diorama", "explore"] as const).map((camera) => (
+        <div key={camera}>
+          <h4>{cameraLabels[camera]}</h4>
+          {coarse ? <p>{touchControls[camera]}</p> : <ControlList controls={keyboardControls[camera]} />}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function Settings() {
   const open = useUiStore((state) => state.settingsOpen);
 
@@ -61,6 +78,7 @@ export function Settings() {
           onClose={() => useUiStore.setState({ settingsOpen: false })}>
           <h2 className={styles.title}>Settings</h2>
           <SettingsFields />
+          <Controls />
         </Panel>
       )}
     </>
