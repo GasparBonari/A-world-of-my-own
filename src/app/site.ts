@@ -17,7 +17,7 @@ export const siteName = profile.name;
 
 const islandImage = {
   url: "/content/island-share.png",
-  alt: "Pixel-art island with a sandy beach, a log cabin and a snow-capped peak",
+  alt: "Pixel-art island with a sandy beach, a log cabin, a river, a lighthouse and a snow-capped peak",
   width: 1200,
   height: 630,
   type: "image/png",

@@ -6,6 +6,14 @@
   pointer-events: none;
 }
 
+/* The island as a still image when the world can't run: above any lost canvas, below the hero. */
+.still {
+  z-index: 1;
+  object-fit: cover;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
 .main:focus {
   outline: none;
 }
@@ -98,6 +106,11 @@
 }
 
 @media (min-width: 900px) and (orientation: landscape) {
+  /* The card sits on the left, so any crop comes off the left of the island. */
+  .still {
+    object-position: 100% 50%;
+  }
+
   .hero {
     position: static;
     max-block-size: calc(100dvh - var(--mw-menu-block) - 5rem);

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
@@ -75,6 +76,8 @@ export function Hero({ name, role, pitch, world, children }: {
 
   return (
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
+      {/* Only without a running world, so the normal path never requests it. */}
+      {note && <Image className={styles.still} src="/content/island-share.png" alt="" fill sizes="100vw" />}
       <div className={styles.foreground} ref={foreground}>
         {playing && <h1 className="mw-sr">{name}&apos;s island</h1>}
         <section ref={card} className={styles.hero} aria-labelledby="hero-title" inert={playing}

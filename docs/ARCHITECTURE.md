@@ -112,7 +112,7 @@ public/
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   content/projects/*                     ✅ project screenshots (owner content, committed)
-  content/island-share.png               ✅ 1200 × 630 island screenshot for social cards
+  content/island-share.png               ✅ 1200 × 630 island screenshot for social cards and the still island behind the hero (lab overview on High, 256 colours)
   cv.pdf                                 🔲 owner
 src/
   app/
@@ -138,7 +138,7 @@ src/
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
-    Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions
+    Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions, and the still island when the world can't run (7c.6)
     Loader.tsx  Loader.module.css        ✅ island asset progress
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
@@ -1932,6 +1932,10 @@ and pausing when the tab is hidden.
   button and is also listed in Settings. The compass and cabin marker are
   decorative (`aria-hidden`). The hint names the cabin as the place for the
   portfolio, and the menu still reaches every section.
+- When the world can't run (Lite, no WebGL2, failed or lost), the hero shows
+  the island share image behind it as a decorative still (`alt=""`), with
+  `object-fit: cover` and `image-rendering: pixelated`. Only those states
+  render it, so the normal path never requests it.
 - Missing WebGL2 skips the import. Context loss or a world error brings back
   the hero and shows a short note in place of Explore, with the portfolio
   still available. A world error unmounts the canvas. On context loss the
