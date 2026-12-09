@@ -97,23 +97,23 @@ const worldTerrainSampling = /* glsl */ `
   const float snowUp = 0.6;
   const float cliffUp = 0.84;
   const float riserUp = 0.6;
-  /** Where the mountain's ground starts: above it only risers are cliff, and broken slopes are scree. */
+  // Where the mountain's ground starts: above it only risers are cliff, and broken slopes are scree.
   const float mountainFrom = 12.0;
   // The snow mantle: crests stronger than this ridge stay bare, and the bar rises with height above the line, so
   // near the summit the snow buries all but the sharpest ribs.
   const float crestRidge = 1.2;
   const float crestRise = 0.12;
-  /** Above this height over the line, the horn is a white cap: its own convexity would otherwise bare it. */
+  // Above this height over the line, the horn is a white cap: its own convexity would otherwise bare it.
   const float crestTop = 20.0;
-  /** Depth of the dithered band under the snow line. */
+  // Depth of the dithered band under the snow line.
   const float snowEdge = 2.5;
-  /** Flat shelves this far below the line hold patches of snow, fewer the lower they lie. */
+  // Flat shelves this far below the line hold patches of snow, fewer the lower they lie.
   const float shelfDepth = 9.0;
   const float shelfUp = 0.93;
-  /** Trails: a darker rim this far in from the edge, and bites of the ground beneath within the fray. */
+  // Trails: a darker rim this far in from the edge, and bites of the ground beneath within the fray.
   const float pathRim = 0.42;
   const float pathFray = 0.2;
-  /** The scatter's grove mask (groves.grove), a little wider so the floor reaches the outer trunks, above the beach. */
+  // The scatter's grove mask (groves.grove), a little wider so the floor reaches the outer trunks, above the beach.
   const float groveFloor = ${(groves.grove - 0.05).toFixed(3)};
   const float groveFloorFrom = 5.0;
 
@@ -132,13 +132,13 @@ const worldTerrainSampling = /* glsl */ `
     );
   }
 
-  /** A 2 x 2 Bayer threshold on 2 x 2-texel blocks fixed in world space, so the snow edge never swims. */
+  // A 2 x 2 Bayer threshold on 2 x 2-texel blocks fixed in world space, so the snow edge never swims.
   float snowDither(vec2 position) {
     vec2 bits = mod(floor(position * worldCellSize * 0.5), 2.0);
     return (2.0 * abs(bits.x - bits.y) + bits.y + 0.5) / 4.0;
   }
 
-  /** One value per 2 x 2-texel block of ground, for pixel-scale breakup fixed in world space. */
+  // One value per 2 x 2-texel block of ground, for pixel-scale breakup fixed in world space.
   float groundBlockHash(vec2 position) {
     return terrainHash(floor(position * worldCellSize * 0.5));
   }
@@ -205,7 +205,7 @@ export const worldAtlasSampling = /* glsl */ `
   uniform float worldEmissiveBoost;
   uniform vec2 worldShadowCell;
   uniform vec2 worldWarmCell;
-  /** Snow ground: shaded toward the lilac swatch instead of a darker copy of itself. */
+  // Snow ground: shaded toward the lilac swatch instead of a darker copy of itself.
   uniform vec2 worldSnowTile;
   uniform vec2 worldSnowShade;
   #ifdef USE_FOG

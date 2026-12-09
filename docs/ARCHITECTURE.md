@@ -1232,7 +1232,7 @@ paused and kept in memory, so the player returns to the same spot.
 | Budget | Limit |
 |---|---|
 | JS on content pages | ≤ 100 KB gz |
-| World chunk (three + R3F + world code) | ≤ 260 KB gz (260,000 bytes at gzip level 9, D61) |
+| World chunk (three + R3F + world code) | ≤ 265 KB gz (265,000 bytes at gzip level 9, D83) |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
 | Draw calls (island) | Medium and High: ≤ 120. Low: ≤ 60. Measured in the worst case: zoomed-out diorama or explore looking across the island (D72) |
 | Triangles in view | Medium and High: ≤ 500k. Low: ≤ 200k. Same worst case (explore relies on fog distance and distance culling of scatter) |
@@ -1637,6 +1637,21 @@ split three.js into a shared chunk and added 3.8 KB, so measure before adding
 one. Phase 8's games must load as their own dynamic import. The four Medium
 island overviews still measure 58 draws and 190,021 triangles.
 
+World script room (7c.0): source maps attribute about 141 KB to Three.js,
+50 KB to React Three Fiber and 7 KB to the mesh decoder when each module is
+gzipped on its own. Excluding lab-only camera, render and input branches
+and letting the existing compactor strip terrain shader comments saved 547
+bytes. The export measures 258,715 bytes gzipped, leaving 1,285 bytes under
+the old cap, 2,715 bytes short of the 4,000-byte target. The D83 fallback
+raises the cap to 265,000 bytes, leaving 6,285 bytes of headroom.
+
+In headless Chromium with SwiftShader, the four Medium lab overviews
+still measure 72 draws and 453,213 triangles each. Explore from the beach
+looking across the island measures 48 draws and 199,613 triangles. Before
+and after captures match pixel for pixel at fixed scene time. This
+includes the default lab overview and the production Explore canvas at
+1920 × 1080, 1280 × 720 and 390 × 844, with reduced motion on and off.
+
 Budget stress test (D72), dev build at 1920 × 1080 in headless Chromium on
 the target laptop iGPU (Intel Iris Xe, i7-1355U, ANGLE on Mesa), vsync off
 unless noted. A temporary hook duplicated the scatter (triangles without new
@@ -1881,7 +1896,7 @@ Deliberate choices. Change them here first if you change your mind.
 | # | Decision | Why |
 |---|---|---|
 | D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
-| D83 | **Make room in the world scripts before Phase 7c** (owner, 2026-12-09). 7c.0 trims the world chunk to free at least 4,000 bytes. If trimming falls short, the cap rises from 260,000 to 265,000 bytes (amending D61), recorded with the measured shortfall. | The world scripts measure 259,262 bytes on 2026-12-09, leaving 738 bytes. The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
+| D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
 | D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Moving water, smoke and clouds make the first impression feel alive. Half rate halves the GPU cost for visitors who only read the hero, and Low keeps phones cool. |
 | D81 | **Home opens on the whole-island overview and a smooth flight lands on the character** (owner, 2026-12-09). The overview uses a fitted, fractional pixels-per-unit at the integer blit scale. During the 2 s flight pixels per unit change continuously and snapping is off, an exception to "zoom only in integer steps" like the shimmer allowed during a spin. Snapping resumes on landing. Reduced motion cuts. | The first view shows the island as a place to explore, not a corner of a beach. A continuous zoom reads as one camera move. Stepped zooms with dissolves were considered and rejected as choppy for a 15× change in scale. |
 | D80 | **Remove the world map and the countries visited** (owner, 2026-12-08). The owner does not want to share the countries he has visited. `content/travel.ts`, the `world-map` close-up panel and `?s=world-map`, the Natural Earth SVG and the wall map's rasteriser are gone. An empty `wall_frame` hangs where the map was, with no `ix_*` anchor. Supersedes D66. | Personal travel information stays private. Keeping the frame preserves the wall's composition against the reference without publishing anything. |
@@ -1903,7 +1918,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D64 | *(Superseded by D66.)* **Travel paints visited countries; it lists no places or dates, and it opens from the campervan** (owner, 2026-12-05). The cabin's world map stays decoration. | The owner prefers not to publish where and when he travelled. The campsite stands for life outside work (SPEC) and the cabin for the professional portfolio. The menu and `/travel` reach the section before the campsite exists. |
 | D63 | **Share the forest bridge's arch profile between the generator and runtime.** The deck replaces the ford's walkable ground. The bridge and beach gear share a static draw, with shadow culling against the two locations' individual bounds. | The landings, foot height and Explore clearance follow the same span. Individual shadow bounds prevent the empty space inside the merged mesh's bounding sphere from adding a draw in the wide island views. |
 | D62 | **Plant river banks from the river data and add spray to the existing ambient batch.** Bank reeds, ferns and boulders are seeded placements of scatter models instead of hand-placed layout entries, and spray reuses the smoke puff in foam shades. | Any river gets matching banks without new layout data. The island had one draw to spare: rocks, bushes and grass reuse their batches, the spray shares the smoke and butterfly draw, and only the new reed model adds one. |
-| D61 | **Raise the world chunk budget to 260 KB gzipped** (owner, 2026-12-05), counted in bytes at gzip level 9 over the world chunk and React's scheduler chunk. | The world reached 249,725 of 250,000 bytes at the end of Phase 6, and the river alone adds 2.2 KB. Phase 7 adds four locations and generalised interactions. Shader compaction (D58) already applies, and the extra 10 KB is still small next to three.js. |
+| D61 | **Raise the world chunk budget to 260 KB gzipped for Phase 7** (owner, 2026-12-05), counted in bytes at gzip level 9 over the world chunk and React's scheduler chunk. D83 raises the cap to 265,000 bytes after trimming leaves a 2,715-byte shortfall against 7c.0's headroom target. | The world reached 249,725 of 250,000 bytes at the end of Phase 6, and the river alone adds 2.2 KB. Phase 7 adds four locations and generalised interactions. Shader compaction (D58) already applies, and the extra 10 KB is still small next to three.js. |
 | D60 | **Carve rivers into the height field and draw their water on the terrain grid.** A river is a polyline of surface, width and depth. The bake cuts the bed and builds banks with a level crest at least one grid cell wide. The water mesh reuses the grid vertices and diagonal, keeps triangles with a wet corner inside the banks, and shares the ocean's height texture and noise. Waterfalls are steep reaches, not separate meshes. Ground samples carry the river surface for the wading rule. | Matching triangulation makes the terrain hide every water edge without clipping or z-fighting, which a free ribbon could not guarantee on a 2 m grid. One mesh and one draw cover the river, waterfall and plunge pool, and the course stays data in `islandDef`. |
 | D59 | **Render on demand behind the hero, behind dialogs and while hidden.** Visible menu travel and dissolves request frames until they finish. After context loss keep the canvas and release the scene, then rebuild it when WebGL is restored. Auto starts from the primary pointer type and uses sustained frame rate to change tiers. | This cuts idle GPU work, preserves the menu flight and avoids retrying a tier that missed its frame-rate threshold. Recreating the scene lets its GPU resources be released while the context is lost, and keeps portfolio access independent of recovery. |
 | D58 | **Batch procedural 2D cabin sprites and compact world shader source in production.** The sprite shapes sample the existing atlas, and the production loader strips standalone comments and leading whitespace while preserving GLSL line breaks. | Smoke and butterflies share one draw and require no new texture or model. The shader sources stay readable in the repository while the exported world stays within its JavaScript budget. |

@@ -2,7 +2,7 @@
 
 import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei/core/Progress";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
@@ -119,7 +119,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const status = useWorldStore((state) => state.status);
   const playing = useUiStore((state) => state.heroDismissed && !state.panel && !state.settingsOpen);
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
-  const live = !hidden && (Boolean(lab) || playing);
+  const live = !hidden && ((development && Boolean(lab)) || playing);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
   const perspective = development && lab?.perspective && !lab.diorama && !island;
   const orthographicOptions = development && (lab?.terrain || lab?.island?.overview)
@@ -138,9 +138,8 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
       return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
     };
   }, []);
-  const stats = useMemo(() => !lab && new URLSearchParams(location.search).has("stats"), [lab]);
+  const stats = useMemo(() => (!development || !lab) && new URLSearchParams(location.search).has("stats"), [lab]);
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
-  const reportInput = useCallback((intent: InputIntent) => inputReadout.current?.(intent), []);
 
   const SceneCanvas = development && lab ? Canvas : IslandCanvas;
 
@@ -164,7 +163,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
             <Suspense fallback={null}>
               <PixelPipeline
                 {...previewPipeline}
-                cameraReducedMotion={island || lab?.diorama ? reducedMotion : undefined}
+                cameraReducedMotion={island || (development && lab?.diorama) ? reducedMotion : undefined}
                 quality={quality}
                 interiorFitWidth={island ? cabin.interiorFitWidth : undefined}
               />
@@ -172,7 +171,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
                 <>
                   <IslandScene quality={quality} reducedMotion={reducedMotion} behindHero={!development || !lab}
                     {...(development ? lab?.island : undefined)}
-                    onInput={development && lab?.inputPreview ? reportInput : undefined} />
+                    onInput={development && lab?.inputPreview ? (intent) => inputReadout.current?.(intent) : undefined} />
                   {(!development || !lab) && (
                     <AutoQuality active={preference === "auto" && live && status === "ready"} />
                   )}

@@ -62,6 +62,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
 }) {
   const canvas = useThree((state) => state.gl.domElement);
   const input = useRef<WorldInput>(null);
+  const development = process.env.NODE_ENV === "development";
 
   const atlas = useAtlas();
   const files = useWorldModels(urls);
@@ -144,8 +145,10 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
     ].sort((a, b) => a.rank - b.rank);
   }, [field, locations]);
   const life = useMemo(() => ambientPlaces(field, placements), [field, placements]);
-  const spawn = useMemo(() => door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start),
-    [door, locations, field, atCabin, start]);
+  const spawn = useMemo(() => {
+    if (!development) return islandSpawn(field);
+    return door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start);
+  }, [door, locations, field, atCabin, start]);
   const density = qualityTiers[quality].scatterDensity;
   const world = useMemo(() => ({
     sampleGround: islandGround(field),
@@ -161,9 +164,11 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
   const focus = useMemo(() => new Vector3(), []);
   const panOffset = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => {
-    const { x, y, z } = spawn.position;
-    if (overview) return new Vector3(-x, 12 - y, -z);
-    return atCabin && !door ? new Vector3(-1, 2.8, -5.8) : new Vector3(-1.5, 1.8, -1.5);
+    if (development && overview) {
+      const { x, y, z } = spawn.position;
+      return new Vector3(-x, 12 - y, -z);
+    }
+    return development && atCabin && !door ? new Vector3(-1, 2.8, -5.8) : new Vector3(-1.5, 1.8, -1.5);
   }, [atCabin, door, overview, spawn]);
   return (
     <>
@@ -189,7 +194,7 @@ export function IslandScene({ quality, reducedMotion, behindHero, overview, atCa
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
         travelFocus={travel.focus}
-        distance={overview ? 350 : undefined}
+        distance={development && overview ? 350 : undefined}
         explore={{
           far: islandExploreFar,
           initialYaw,

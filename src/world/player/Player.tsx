@@ -65,7 +65,7 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
     if (player !== previous) usePlayerStore.setState(player, true);
     group.current.position.set(player.position.x, player.position.y, player.position.z);
     group.current.rotation.y = player.facing;
-    onInput?.(intent);
+    if (process.env.NODE_ENV === "development") onInput?.(intent);
 
     const clock = playback.current;
     if (player.state !== previous.state) {

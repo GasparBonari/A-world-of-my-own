@@ -939,7 +939,7 @@ Rules for every step in this phase:
 - Visual steps check 1920 × 1080, 1280 × 720 and 390 × 844, with reduced
   motion off and on.
 
-- [ ] **7c.0 World script room**
+- [x] **7c.0 World script room**
   - Files: world code as found, `scripts/check-budgets.ts` only if the cap
     changes, `docs/ARCHITECTURE.md` (Performance budgets, D83)
   - Do: per D83, free at least 4,000 bytes of world-script headroom
@@ -1170,3 +1170,4 @@ Rules for every step in this phase:
 - 2026-12-08 — Owner provided the SkyGrid repo link (github.com/GasparBonari/skygrid).
 - 2026-12-08 — Owner request: project cards show a short summary instead of tech tags. Summaries for SkyGrid, Vertexa Labs, ExoAstroverse and SwiftCart are drafted from the live sites and old portfolio labels, pending the owner's check. Project pages still list the tech.
 - 2026-12-09 — Planned Phase 7c (first impression): the home opens on the whole-island overview beside the hero and Explore flies down to the character, with a controls hint, compass and cabin marker on landing (D81–D84). Specs in SPEC §7, ARCHITECTURE → Camera → Arrival and ART_DIRECTION → UI → First visit. Added the owner's `landing-concept` reference.
+- 2026-12-09 — 7c.0 trimmed lab-only code and terrain shader comments from the production world scripts, saving 547 gzipped bytes. The old cap left 1,285 bytes, 2,715 short of the target, so D83 raises the cap to 265,000 bytes. The export has 6,285 bytes free, and the four Medium lab overviews and beach Explore match their previous screenshots and render counts.

@@ -314,11 +314,14 @@ export function PixelPipeline({
   const atlas = useAtlas();
   const tier = qualityTiers[quality];
   const { glow } = tier;
-  const lut = grade ?? preset.lut;
+  const development = process.env.NODE_ENV === "development";
+  const labScale = development ? scaleOverride : undefined;
+  const labBackdrop = development && labSky;
+  const lut = (development ? grade : undefined) ?? preset.lut;
   const cameraDissolve = cameraReducedMotion !== undefined;
   const pass = useMemo(
-    () => createPass(atlas, { glow, grade: lut, preset, labSky, cameraDissolve }),
-    [atlas, glow, lut, preset, labSky, cameraDissolve],
+    () => createPass(atlas, { glow, grade: lut, preset, labSky: labBackdrop, cameraDissolve }),
+    [atlas, glow, lut, preset, labBackdrop, cameraDissolve],
   );
   const snapOrthographicCamera = useMemo(() => createCameraSnap(), []);
   const deviceSize = useMemo(() => new Vector2(), []);
@@ -343,7 +346,7 @@ export function PixelPipeline({
     const interior = camera instanceof OrthographicCamera && world.interior;
     if (cameraReducedMotion) {
       const explore = camera instanceof PerspectiveCamera;
-      const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, scaleOverride);
+      const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, labScale);
       if (available !== world.zoomAvailable) useWorldStore.setState({ zoomAvailable: available });
       const zoomedOut = !explore && available && world.zoom === -1;
       pass.updateView(
@@ -355,7 +358,7 @@ export function PixelPipeline({
     }
 
     const { scale, width, height, pixelsPerUnit } = selectWorldBuffer(
-      deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, scaleOverride,
+      deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, labScale,
       scaleOffset, interior ? { scaleBoost: 1, fitWidth: interiorFitWidth } : undefined,
     );
     pass.target.setSize(width, height);
@@ -365,7 +368,7 @@ export function PixelPipeline({
     let remainderX = 0;
     let remainderY = 0;
     if (camera instanceof OrthographicCamera) {
-      const ppu = orthographicFit && !interior
+      const ppu = development && orthographicFit && !interior
         ? Math.min(width / orthographicFit[0], height / orthographicFit[1]) : pixelsPerUnit;
       const snapped = snapOrthographicCamera(camera, width, height, ppu, cameraDissolve && world.rotating);
       renderCamera = snapped.camera;
