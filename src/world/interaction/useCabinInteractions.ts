@@ -5,6 +5,7 @@ import { useLayoutEffect, useMemo } from "react";
 import { Raycaster, Vector2, Vector3 } from "three";
 import { useInteractionStore } from "../../state/interactionStore";
 import { usePlayerStore, type PlayerState } from "../../state/playerStore";
+import { useSettingsStore } from "../../state/settingsStore";
 import { useUiStore } from "../../state/uiStore";
 import { useWorldStore } from "../../state/worldStore";
 import { createColliderIndex, type PointXZ } from "../collision/colliders";
@@ -226,6 +227,24 @@ export function useCabinInteractions(location: CabinLocation) {
     const visible = point.z >= -1 && point.z <= 1 && x >= 0 && x <= 100 && y >= 0 && y <= 100;
     if (visible && (previous?.x !== x || previous.y !== y)) useInteractionStore.setState({ point: { x, y } });
     else if (!visible && previous) useInteractionStore.setState({ point: null });
+  }, 2);
+
+  const view = useMemo(() => new Vector3(), []);
+  // The first-visit marker over the door, published only when it moves by 0.5 % of the viewport.
+  useFrame(({ camera }) => {
+    const { marker } = useInteractionStore.getState();
+    const { arrival, interior } = useWorldStore.getState();
+    if (arrival !== "landed" || interior || useSettingsStore.getState().cabinFound) {
+      if (marker) useInteractionStore.setState({ marker: null });
+      return;
+    }
+    const behind = view.copy(location.door).applyMatrix4(camera.matrixWorldInverse).z > 0;
+    view.copy(location.door).project(camera);
+    const x = (1 + view.x) * 50;
+    const y = (1 - view.y) * 50;
+    if (!marker || marker.behind !== behind || Math.abs(marker.x - x) >= 0.5 || Math.abs(marker.y - y) >= 0.5) {
+      useInteractionStore.setState({ marker: { x, y, behind } });
+    }
   }, 2);
 
   return interactions;

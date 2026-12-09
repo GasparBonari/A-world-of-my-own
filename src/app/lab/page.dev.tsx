@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CabinMarker } from "../../ui/CabinMarker";
 import { CameraControls } from "../../ui/CameraControls";
 import { PanelHost } from "../../ui/PanelHost";
 import { Prompt } from "../../ui/Prompt";
@@ -9,7 +10,7 @@ export default function LabPage() {
   return (
     <main>
       <Suspense fallback={null}>
-        <LabMount cameraControls={<CameraControls />} touchControls={<TouchControls />} prompt={<Prompt />} />
+        <LabMount cameraControls={<CameraControls />} touchControls={<TouchControls />} prompt={<><Prompt /><CabinMarker /></>} />
       </Suspense>
       <PanelHost />
     </main>

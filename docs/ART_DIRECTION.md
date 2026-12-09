@@ -573,10 +573,13 @@ over-the-shoulder close-up and its sunset grade, which fight the diorama.
   camera buttons' row, clear of the joystick.
 - **Cabin marker.** A wood pin with an accent dot above a paper label: "The
   cabin" in the pixel font and "Projects, experience & CV" in Inter,
-  `--mw-ink-soft`. Built from CSS steps or an inline SVG with
-  `shape-rendering: crispEdges`. It bobs 2 px in two steps once a second
-  (stepped motion), and holds still with reduced motion. Off screen it becomes an
-  arrow chip on the viewport edge pointing toward the cabin.
+  `--mw-ink-soft`. The pin is a pushpin holding the label, and a stepped
+  paper tail with a wood edge points down at the door. Built from CSS steps
+  or an inline SVG with `shape-rendering: crispEdges`. It bobs 2 px in two
+  steps once a second (stepped motion), and holds still with reduced motion.
+  Off screen it becomes an arrow chip on the viewport edge pointing toward
+  the cabin: a wood pixel arrow in one of eight directions, and pointing
+  down from the bottom edge when the cabin is behind the camera (D86).
 - Colours come from the `--mw-*` tokens only. These pieces add no new hex.
 
 ## Review checklist (visual steps)

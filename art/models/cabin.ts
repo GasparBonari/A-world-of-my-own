@@ -327,6 +327,8 @@ export function build(p: Params) {
 
   const inside = [halfWidth * 2 - thickness, wallTop - floor, halfDepth * 2 - thickness] as const;
   zone(root, "interior", { at: [0, floor + inside[1] / 2, 0], size: inside });
+  // The first-visit marker points here: the top of the door header, on its outer face.
+  fx(root, "door", { at: [(door.left + door.right) / 2, floor + door.height + 0.1875, halfDepth + 0.36] });
   spawn(root, "door_outside", { at: [1.82, floor, halfDepth + 0.7], facingDeg: 180 });
   spawn(root, "door_inside", { at: [1.82, floor, halfDepth - 1.15], facingDeg: 0 });
   return root;

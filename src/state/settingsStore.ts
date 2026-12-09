@@ -15,11 +15,14 @@ type SettingsState = {
   preferredCamera: CameraMode;
   /** The first-landing controls hint has been shown and dismissed (7c.4). */
   controlsSeen: boolean;
+  /** The visitor has entered the cabin or opened a panel, so the cabin marker is done (7c.5). */
+  cabinFound: boolean;
   setReducedMotion: (reducedMotion: ReducedMotion) => void;
   setQuality: (quality: QualityPreference) => void;
   setLite: (lite: boolean) => void;
   setPreferredCamera: (preferredCamera: CameraMode) => void;
   setControlsSeen: () => void;
+  setCabinFound: () => void;
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -30,11 +33,13 @@ export const useSettingsStore = create<SettingsState>()(
       lite: false,
       preferredCamera: "diorama",
       controlsSeen: false,
+      cabinFound: false,
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
       setQuality: (quality) => set({ quality }),
       setLite: (lite) => set({ lite }),
       setPreferredCamera: (preferredCamera) => set({ preferredCamera }),
       setControlsSeen: () => set({ controlsSeen: true }),
+      setCabinFound: () => set({ cabinFound: true }),
     }),
     { name: "my-world-settings" },
   ),
