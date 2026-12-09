@@ -1,6 +1,6 @@
 // art/models/campervan.ts: two-tone retro campervan with a loaded roof rack.
 // Length runs along X with the nose at +X, so the default view sees the sliding-door side and the front.
-import { box, colliderBox, extrude, merge, model, strut, tile, type ModelNode } from "../lib/mw";
+import { box, colliderBox, merge, model, strut, tile, uprightBoard, type BoardArt, type ModelNode } from "../lib/mw";
 
 const halfLength = 2.25;
 const halfWidth = 0.95;
@@ -8,6 +8,14 @@ const wheelRadius = 0.36;
 const proud = 0.011;
 
 type Side = 1 | -1;
+
+// Broad diagonal bands stay legible on the roof at diorama scale.
+const roofBoardArt: BoardArt = ({ x, y }) => {
+  const stripe = y - 0.9 * x;
+  if (stripe < 0.59) return "water_1";
+  if (stripe < 0.82) return "water_2";
+  if (stripe > 0.94 && stripe < 1.15) return "mustard_2";
+};
 
 function wheel(root: ModelNode, name: string, x: number, side: Side) {
   const inner = side * 0.72;
@@ -92,12 +100,11 @@ export function build() {
   for (const [index, x] of [-1.5, 0, 1.5].entries()) {
     box(root, `rack_bar_${index}`, { size: [0.13, 0.13, 1.57], at: [x, 2.43, 0], color: "metal_1" });
   }
-  const board = [
-    [-1.12, -0.2], [-1.06, -0.27], [0.35, -0.28], [0.85, -0.19], [1.12, 0],
-    [0.85, 0.19], [0.35, 0.28], [-1.06, 0.27], [-1.12, 0.2],
-  ] as const;
-  extrude(root, "rack_surfboard", { polygon: board, height: 0.09, at: [0.2, 2.56, 0.3], color: "paper_3" });
-  box(root, "rack_surfboard_stripe", { size: [1.9, 0.02, 0.13], at: [0.15, 2.65, 0.3], color: "water_2" });
+  const board = uprightBoard(root, "rack_surfboard", {
+    style: "shortboard", length: 2.42, art: roofBoardArt, at: [-1.65, 2.58, 0.3],
+  });
+  // Lay the deck face up across the rear and middle bars, nose toward +X.
+  board.rotation.set(-0.5, -0.5, -0.5, 0.5);
   strut(root, "rack_bag", { from: [-1.15, 2.73, -0.78], to: [-1.15, 2.73, -0.08], radius: 0.17, sides: 8, color: "cloth_2" });
   const crate = box(root, "rack_crate", { size: [0.62, 0.4, 0.55], at: [0.62, 2.56, -0.42], color: "wood_2" });
   tile(crate, "planks", ({ normal }) => Math.abs(normal[1]) < 0.5);

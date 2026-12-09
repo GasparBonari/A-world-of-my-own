@@ -1083,6 +1083,18 @@ Rules for every step in this phase:
   - Accept: the compass is absent on desktop and phone layouts in both
     camera modes. The camera buttons still work.
 
+- [x] **7c.6g Beach surfboard colours** *(owner request)*
+  - Do: give the midlength board diagonal teal and cream colour blocks
+    on both faces.
+  - Accept: the colour blocks read at play scale. The model and world stay
+    within budget.
+
+- [x] **7c.6h Campervan surfboard** *(owner request)*
+  - Do: use the shared shortboard profile on the campervan rack and give
+    the deck its own artwork.
+  - Accept: the board sits on the rack and reads from above and in Explore.
+    The model and world stay within budget.
+
 - [ ] **7c.7 First-visit review**
   - Files: `docs/ARCHITECTURE.md`
   - Do: walk a cold first visit (cleared storage) on desktop and in phone
@@ -1234,3 +1246,6 @@ Rules for every step in this phase:
 - 2026-12-09 — 7c.6e recoloured the backpack deep teal with a lighter teal pocket. Checked the colour contrast in Explore and the Low turntable. The GLB stays at 1,198 triangles and the character takes one draw per pass.
 - 2026-12-09 — Matched the shoulder straps to the deep teal backpack (7c.6e). Checked strap contrast against the cream shirt in Explore and the Low turntable.
 - 2026-12-09 — 7c.6f removed the compass and its Explore heading updates (D95). Verified both cameras and their buttons on desktop and phone layouts in the static export. The landing concept still depicts a compass.
+- 2026-12-09 — 7c.6g painted a coral sun and curling teal wave on both cream decks of the beach midlength. The beach gear uses 696 of 1,500 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,331 triangles on Low and 72 draws and 452,795 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
+- 2026-12-09 — 7c.6h put a shortboard with a curved nose, a teal tail and an ochre stripe on the campervan rack. Reviewed both world cameras and all four lab angles. The van uses 1,146 of 3,000 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,477 triangles on Low and 72 draws and 452,941 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
+- 2026-12-09 — Replaced the beach midlength's wave and sun with diagonal deep teal, cream and seafoam colour blocks on both faces (7c.6g, owner request). Beach gear uses 668 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,449 triangles on Low and 72 draws and 452,913 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.

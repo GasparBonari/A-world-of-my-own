@@ -297,9 +297,11 @@ tall stretched crag with a few low rocks at its foot, each in its own
 turquoise shallows ringed with foam. Keep glints sparse and let them fade in deep water and at
 grazing angles. Water motion is slow and uses two-texel blocks at game scale.
 
-At the beach trail, a longer, round-nosed surfboard with a teal band and
-a pointed shortboard with a squash tail and two terracotta pinlines from
-tail to nose sit beside a low blue chair. The cabin rack uses the same
+At the beach trail, two boards sit beside a low blue chair. The round-nosed
+midlength board has a deep teal nose and a seafoam tail with a turquoise
+accent, separated by a diagonal cream band.
+The pointed shortboard has a squash tail and two terracotta pinlines from
+tail to nose. The cabin rack uses the same
 surfboard shapes with pixel artwork: a framed sunset on the long board and
 hot-rod flames rising from the shortboard's tail. Beside them hangs a teal
 snowboard with a narrower waist, raised rounded tips, two bindings and a
@@ -310,7 +312,8 @@ terracotta planters mark the cabin approach on the plateau.
 
 At the end of the forest trail, the campsite gathers around a stone-ringed
 fire on a trodden dirt clearing. A sage-and-cream campervan carries a
-surfboard, a bedroll and a crate on its roof rack. An orange ridge tent has
+pointed shortboard with a teal tail and a diagonal ochre stripe, a bedroll
+and a crate on its roof rack. An orange ridge tent has
 a dark doorway, a red hem and a lantern by the door. Log seats ring the fire
 with the trail side left open, and crates, bushes and meadow flowers fill
 the flat.
