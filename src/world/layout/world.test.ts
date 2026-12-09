@@ -11,7 +11,7 @@ import { createRivers } from "../terrain/river";
 import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter, groveAt, groves } from "../terrain/scatter";
 import {
-  ambientLife, ambientPlaces, bridge, cabin, campsite, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
+  ambientLife, ambientPlaces, bridge, cloudBase, cabin, campsite, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
   placeLandmarkPlants, scatterFootprints,
 } from "./world";
 
@@ -296,22 +296,36 @@ describe("ambient life places", () => {
     expect(ambientPlaces(field, placements)).toEqual(life);
   });
 
-  it("covers the mountain's snow mantle and thins the snowfall at its edge", () => {
-    const { center: [peakX, peakZ], snowLine } = islandDef.peak;
-    const { taper: [bare, full] } = ambientLife.snowfall;
-    const countAt = (offset: number) => ambientPlaces({ surfaceHeightAt: () => snowLine + offset }, []).snowfall.length;
-    const edge = countAt(bare + 2);
-    expect(countAt(bare)).toBe(0);
-    expect(edge).toBeGreaterThan(0);
-    expect(edge).toBeLessThan(countAt(full) / 4);
-    for (const dx of [-1, 1]) {
-      for (const dz of [-1, 1]) {
-        expect(life.snowfall.some(([x, y, z]) => (x - peakX) * dx > 10 && (z - peakZ) * dz > 10 && y > snowLine)).toBe(true);
+  it("hangs the summit's clouds around the upper horn and snows only from under them", () => {
+    const { center: [peakX, peakZ], height, snowLine } = islandDef.peak;
+    const [windX, windZ] = life.summit.wind;
+    const topStation = skiLiftLayout(field.surfaceHeightAt).stations.find(({ kind }) => kind === "top")!;
+    const { perCloud, spread } = ambientLife.summit.snow;
+    expect(Math.hypot(windX, windZ)).toBeCloseTo(1);
+    expect(life.summit.clouds).toHaveLength(ambientLife.summit.clouds.length);
+    for (const { at: [x, y, z], width, flakes, shaft } of life.summit.clouds) {
+      // At the top, over the snow, with the horn's tip above it.
+      expect(y + width * 0.14).toBeLessThan(height - 2);
+      expect(Math.hypot(x - peakX, z - peakZ)).toBeLessThan(20);
+      // Clear of the lift's top station, where Explore looks up the slope.
+      expect(Math.hypot(x - topStation.x, z - topStation.z)).toBeGreaterThan(14);
+      const base = cloudBase(y, width);
+      expect(flakes.length).toBeGreaterThan(perCloud / 2);
+      // The shaft hangs from the cloud's base to the middle of the ground its flakes land on.
+      const grounds = flakes.map(({ at: [, ground] }) => ground);
+      expect(shaft.top).toBe(base);
+      expect(shaft.bottom).toBeGreaterThanOrEqual(Math.min(...grounds));
+      expect(shaft.bottom).toBeLessThanOrEqual(Math.max(...grounds));
+      expect(shaft.top - shaft.bottom).toBeGreaterThan(4);
+      for (const { at: [fx, ground, fz], drop, reach } of flakes) {
+        expect(ground).toBe(field.surfaceHeightAt(fx, fz));
+        expect(ground + drop).toBeCloseTo(base);
+        expect(drop).toBeGreaterThan(2);
+        // Under the cloud, and landing on the snow.
+        expect(Math.hypot(fx - x, fz - z)).toBeLessThanOrEqual(reach * width * spread + 1e-9);
+        expect(reach).toBeLessThanOrEqual(1);
+        expect(ground).toBeGreaterThan(snowLine - 1);
       }
-    }
-    for (const [x, y, z] of life.snowfall) {
-      expect(y).toBeGreaterThan(snowLine + bare);
-      expect(y).toBe(field.surfaceHeightAt(x, z));
     }
   });
 

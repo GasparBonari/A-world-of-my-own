@@ -99,43 +99,36 @@ export function sampleBeam(frame: number, index: number) {
   return { yaw, upright: index % 2 === 1 };
 }
 
-/** Wisps streaming off the summit. */
-export const spindriftWisps = 8;
-export const flurryHeight = 8;
-
-/**
- * A wisp of snow blown off the summit, in local coordinates: `along` runs downwind from the horn, `across` to its
- * side, `y` down from the tip. Wisps stretch and thin as they stream away, so the plume reads from the overview.
- */
-export function sampleSpindrift(frame: number, index: number) {
-  const age = (frame / 38 + index / spindriftWisps) % 1;
-  const width = 4 + 12 * age;
-  return {
-    along: 0.6 + 26 * age,
-    across: 2.4 * Math.sin(index * 2.4) * age,
-    // Wisps sink down the lee of the horn as they stream away.
-    y: -1 - 11 * age * age + 0.5 * Math.sin(frame * 0.21 + index),
-    width,
-    height: width * (0.55 - 0.15 * age),
-    opacity: Math.min(age * 9, 1) * (1 - Math.max(0, (age - 0.55) / 0.45) ** 2),
-  };
-}
-
 /** One sprite's fixed traits (0–1), spread by an irrational step so a crowd shows no visible lattice. */
 function trait(index: number, lane: number) {
   return (index * 0.618034 + lane * 0.414214) % 1;
 }
 
-/** A flake drifting over its terrain sample and wrapping back to the top of its fall. */
-export function sampleFlurry(frame: number, index: number) {
-  // About 0.6 m/s at 10 frames per second, each flake at its own pace.
-  const fall = (frame * (0.05 + 0.025 * trait(index, 3)) + trait(index, 4) * flurryHeight) % flurryHeight;
+/**
+ * A flake falling from its cloud's base to the ground `drop` metres below at 0.6–0.9 m/s, swaying, then starting
+ * again at the base. `fall` is how far it has come, and `born` the frame it left the cloud.
+ */
+export function sampleSnowfall(frame: number, index: number, drop: number) {
+  const speed = 0.06 + 0.03 * trait(index, 3);
+  const period = drop / speed;
+  const time = frame + trait(index, 4) * period;
+  const since = time - Math.floor(time / period) * period;
   const sway = Math.sin(frame * 0.17 + index * 1.7) * 0.45;
+  return { fall: since * speed, born: frame - since, x: sway, z: sway * 0.5, size: 0.16 + 0.08 * trait(index, 5) };
+}
+
+/**
+ * A summit cloud over its minute: it forms upwind, swells and shrinks away downwind. `drift` runs along the wind in
+ * metres, small enough that its snow still falls from under it, and `y` bobs about its height. It stays solid and
+ * dithers only while it is smallest, so it never reads as a screen of dots. `growth` (0–1) is how far it has swelled.
+ */
+export function sampleSummitCloud(frame: number, index: number, count: number) {
+  const age = (frame / 600 + (index + 0.5) / count) % 1;
+  const life = Math.sin(Math.PI * age);
+  const growth = Math.min(1, 1.6 * life);
   return {
-    x: sway - fall * 0.07,
-    y: flurryHeight - fall,
-    z: sway * 0.5 + fall * 0.025,
-    size: 0.16 + 0.08 * trait(index, 5),
+    drift: -2 + 4 * age, y: 0.5 * Math.sin(frame * 0.02 + index * 1.3), scale: 0.35 + 0.65 * growth, growth,
+    opacity: Math.min(1, 5 * life),
   };
 }
 

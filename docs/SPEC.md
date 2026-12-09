@@ -95,10 +95,13 @@ phone, surfboards, travel decorations and personal objects.
 |---|---|
 | Computer | **Projects** (list → project detail) |
 | Bookshelf | **Skills** |
-| Notebook | **Experience** |
-| Documents | **CV & education** (with PDF download) |
+| Notebook | **About** |
+| Documents | **CV** (PDF download) |
 | Phone | **Contact** |
-| Photos, surfboards, decorations | **About** |
+| Photos, surfboards, decorations | Decoration only |
+
+There is no separate Experience section (owner, 2026-12-09, D91): the CV
+carries the work history.
 
 Interacting opens a **polished, readable panel** (proper typography, layout,
 images), not a small retro dialogue box. The panel shows the same component as
@@ -151,11 +154,11 @@ GitHub link, live link. Every project is presented the same way. There is no
   hint and a marker over the cabin show a first-time visitor how to move
   and where the portfolio is. Both stay out of the way once they've done
   their job.
-- A compact **menu** is always visible: About, Experience, Skills, Projects,
-  Contact, CV. Choosing a section opens its panel immediately.
+- A compact **menu** is always visible: About, Skills, Projects, Contact,
+  CV. Choosing a section opens its panel immediately.
   If the world is running and the section has an island object, the camera
   travels to it behind the panel.
-- Every section has a route (`/about`, `/experience`, `/skills`,
+- Every section has a route (`/about`, `/skills`,
   `/projects`, `/projects/<slug>`, `/contact`, `/cv`)
   that renders as a normal, fast page. It's server-rendered, shareable and
   works without WebGL or JS.

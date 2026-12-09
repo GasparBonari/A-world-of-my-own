@@ -115,7 +115,7 @@ public/
   assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
   content/projects/*                     ✅ project screenshots (owner content, committed)
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards and the still island behind the hero (lab overview on High, 256 colours)
-  cv.pdf                                 🔲 owner
+  cv.pdf                                 ✅ owner CV, downloaded as "Gaspar Bonari.pdf" from /cv and the cabin documents
 src/
   app/
     layout.tsx  globals.css              ✅ fonts, tokens, metadata, skip link and <Menu/> on every page
@@ -123,19 +123,19 @@ src/
     site.ts  site.test.ts                ✅ NEXT_PUBLIC_SITE_URL origin and shared page metadata (canonical, Open Graph)
     not-found.tsx                        ✅ 404 page
     (content)/layout.tsx  ContentLayout.module.css  ✅ route group (no URL segment): <main> and footer back to the island
-    (content)/about/ experience/ skills/ contact/ cv/ projects/ projects/[slug]/   ✅ content pages
+    (content)/about/ skills/ contact/ cv/ projects/ projects/[slug]/   ✅ content pages
     lab/page.dev.tsx                      ✅ dev-only model, cabin interior, diorama, heightmap, terrain and playable island previews (404 in production)
     sitemap.ts  robots.ts                ✅
   content/                               ✅ typed data only, imports nothing from world/ui/games
-    types.ts  profile.ts  projects.ts  experience.ts  skills.ts  education.ts  contact.ts
+    types.ts  profile.ts  projects.ts  skills.ts  contact.ts
     sections.ts                          ✅ section ids, titles, routes (shared by menu, panels, world)
     content.test.ts                      ✅ schema, placeholder, link, image and uniqueness checks
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
-    sections/                            ✅ About, Experience, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
-      parts.tsx  format.ts  format.test.ts  sections.module.css  ✅ shared header, tags, notes, dates and styles
+    sections/                            ✅ About, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
+      parts.tsx  sections.module.css  ✅ shared header, tags, notes and styles
     panelTitle.ts                        ✅ panel titles for sections
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
@@ -262,7 +262,7 @@ src/
 | Route | Renders |
 |---|---|
 | `/` | Hero (prerendered HTML) + Settings + `WorldMount` + `PanelHost`. `/?s=<sectionId>` opens that panel on load. |
-| `/about` `/experience` `/skills` `/contact` `/cv` | Section component as a full page |
+| `/about` `/skills` `/contact` `/cv` | Section component as a full page |
 | `/projects` | Project list. `/projects/[slug]` = project detail (`generateStaticParams`, `dynamicParams = false`). |
 | `/lab` | Dev-only viewer. `?model=<name>` renders one model on a ground plane sized to its rotating footprint (minimum 4 × 4 m). `grid=1` shows its unit grid, and `spin=1` shows each side in two-second steps. Arrow keys or pointer drag pan the camera. The Quality selector changes tiers in place and `quality=low`, `medium` or `high` sets the initial tier. `scale=<integer>` overrides the fitted scale, `cam=persp` selects the perspective camera, and `atlas=1` previews repeating planks on the ground plane. `lut=identity` previews the neutral grade. The static export omits the route. |
 
@@ -346,7 +346,7 @@ background so empty pixels stay out of the glow pass.
   player travel when the section has a matching object. Inside a panel, links
   to another section's route open that panel. While a panel is open the world
   ignores the keyboard, so arrows and Space scroll the panel.
-- Section ids: `about`, `experience`, `skills`, `projects`,
+- Section ids: `about`, `skills`, `projects`,
   `projects/<slug>`, `contact`, `cv`. Defined once in
   `content/sections.ts` with title and route. Panels show sections only
   (D80).
@@ -376,10 +376,7 @@ type Project = { slug: string; title: string; summary: string; period: string;
   role: string; description: string[]; responsibilities: string[];
   challenges: { title: string; body: string }[]; tech: string[];
   images: Image[]; repo?: string; live?: string };
-type Experience = { company: string; role: string; start: string; end?: string;
-  location?: string; summary: string; highlights: string[]; tech: string[] };
 type SkillGroup = { name: string; skills: { name: string; level?: 1 | 2 | 3 }[] };
-type Education = { institution: string; title: string; start: string; end?: string };
 type Contact = { email?: string; links: Link[]; availability?: string };
 ```
 
@@ -542,7 +539,7 @@ dissolve, or an instant cut with reduced motion.
 - No free rotation in this mode (D20). Other presets (mini-game cams, vista
   points) can be added later without engine changes.
 - Menu travel keeps the current view unless the destination names a preferred
-  `view`. The workstation, bookshelf and photo frames use view 0 to keep
+  `view`. The workstation, bookshelf and documents use view 0 to keep
   their wall visible.
 
 ### Arrival (home, D81–D84)
@@ -831,17 +828,29 @@ The effect runs in both camera modes and on all tiers.
   second (a turn every 12 s) on the shared 10 fps clock, so it stays
   pixel-stable between steps and holds with reduced motion. It skips the
   Explore distance fade and is not flagged for glow; the lamp glass glows.
-- Snow (7b.6): kind 5 is a spindrift wisp, the smoke shape in `snow_1`
-  below and `snow_3` above. Eight wisps stream off the summit toward the
-  west-southwest, 4 to 16 m wide, up to 26 m downwind, sinking 12 m down
-  the lee, so the plume reads beside the horn in the default view. They
-  fade over 70–130 m in Explore instead of the usual 25–55 m. Kind 6 is a
-  flake, a small diamond in `snow_3` over `snow_2`. The snowfall places in
-  `ambientPlaces` (7b.15) sample the terrain on a seeded, jittered 2 m grid
-  over the peak. Density ramps from 5 m below the snow line to full density
-  8 m above it. Flakes drift down at about 0.6 m/s through 8 m of air above
-  each sample. A minimum screen size keeps some flakes visible in the wide
-  diorama. Both effects step on the shared clock and hold with reduced motion.
+- Summit weather (7c.6b, D90): `ambientLife.summit` holds the wind, five
+  cloud anchors around the upper horn (bearing from the peak's centre,
+  distance, height, width) and how many flakes fall from each. Snow falls
+  only from the clouds. `ambientPlaces` gives each cloud its flake columns,
+  spread on a sunflower spiral over a disc under it. Each column has its
+  ground point, its `drop` from the cloud base (`cloudBase`) and its
+  `reach` out from the middle; columns that would start inside the horn are
+  dropped. It also gives the cloud its snow shaft, from the base down to the
+  middle of that ground. Kind 5 is a summit cloud, a flat-bottomed lobe
+  shape on a 40 × 12 grid. The integer part of its value picks one of three
+  shapes and the fraction is its opacity. It drifts 2 m either way along
+  the wind, so its snow still falls from under it. Kind 14 is the snow
+  shaft: in each of 12 columns, short dashes scroll down at half a row a
+  frame through a `spriteFrame` uniform, thinning toward the ground and the
+  sides. Both are drawn 10 m nearer along their view ray at the same screen
+  size, so the horn's slopes don't cut through the sprite, and neither
+  fades with distance in Explore. Kind 6 flakes fall from the base at
+  0.6–0.9 m/s, slanting downwind. A flake leaves only if its `reach` is
+  within the cloud's growth at the moment it sets off, so a shrinking cloud
+  stops snowing from its edge first. A minimum screen size keeps flakes
+  visible in the wide diorama. Everything steps on the shared clock and
+  holds with reduced motion. This replaced the spindrift plume, which read
+  as smoke (D89), and the 7b.6 snowfall over the whole snow mantle.
 - Small life (7b.10): each source is an emitter, a run of slots with one
   kind and a `write(frame, index, matrix)` that returns the sprite's value,
   0 to hide it. Places come from `ambientPlaces(field, placements)` in
@@ -856,7 +865,7 @@ The effect runs in both camera modes and on all tiers.
   fish (tilt from the leap's phase), 10 firefly and 13 spark (glowing
   dots), 11 dragonfly (wing pose) and 12 leaf (the value turns it edge-on
   and picks the face). Fish splashes and surf reuse the spray puff. Birds
-  fade over 70–130 m in Explore like the wisps. The batch's bounds cover
+  fade over 70–130 m in Explore instead of the usual 25–55 m. The batch's bounds cover
   the whole island once small life is on. 181 sprites join the draw.
 
 ## Terrain & water (`world/terrain`, `world/water`)
@@ -1237,8 +1246,9 @@ dolphin zones, one circuit on each coast.
 ## Interaction (`world/interaction`)
 
 - The cabin combines transformed `ix_*` anchors and their authored radii with
-  panel ids from the layout. The photo frames open About. The world map
-  is decoration and opens nothing (D88).
+  panel ids from the layout. The notebook on the coffee table opens About
+  (D91). The photo frames and the world map are decoration and open nothing
+  (D88).
 - Inside the cabin, distance is measured on the floor plane. Focus favours
   reachable objects in front of the player, then falls back to the closest
   reachable object. Tab cycles while playing, and Shift+Tab uses native
@@ -1840,6 +1850,8 @@ Medium and High and 55 on Low, or 86 and 60 without multi-draw. Medium
 draws 452,451 triangles, High 470,881, and Low 186,987. Medium Explore
 across the island from the beach measures 48 draws and 198,619 triangles.
 World scripts are 259,279 bytes gzipped, leaving 721 bytes under the cap.
+7c.6b replaced these flakes with 67 falling from five summit clouds, plus
+five cloud and five shaft sprites in the same draw (D90).
 
 Wildlife ranges (7b.14), same laptop and viewport. The four overviews all
 measure 72 draws on Medium and High, or 86 without multi-draw. Medium
@@ -1983,6 +1995,9 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D91 | **No Experience section; the notebook opens About** (owner, 2026-12-09). `content/experience.ts`, `/experience`, its panel, menu entry and `ExperienceSection` are gone, and the CV carries the work history. The coffee-table notebook opens About, and the photo frames lose their `ix_photo_frames` anchor and become decoration. | The owner wants a shorter portfolio. Each section travels to one object in the cabin, so About moves from the frames to the notebook instead of being opened by both. |
+| D90 | **Summit weather: snowing clouds at the top of the horn, drawn as ambient sprites** (7c.6b; owner, 2026-12-09: snow comes only from the clouds). Five clouds ring the upper horn with its tip above them. Each drops flakes from its base onto the slope beneath and hangs a scrolling snow shaft. The 7b.6 snowfall over the whole mantle and the crest streaks are gone. Clouds and shafts are drawn 10 m nearer the camera along their view ray, grow and shrink instead of dithering, and don't fade with distance in Explore. | Snow with no cloud above it read as dust or smoke around the peak. They add no draw: the ambient batch already covers the island. Single flakes are a pixel in the overview, so the shaft carries the snowfall there. A flat billboard hugging a narrow spire is cut by its slopes from some side. Pulling it nearer along the view ray keeps its size and screen position while the horn behind no longer hides it. A dithered cloud looked like a screen of dots. |
+| D89 | **No spindrift plume on the summit** (owner, 2026-12-09). The eight `wisp` sprites (kind 5) are gone, with their motion, test and shader branch. The falling flakes stay. Summit clouds and blowing snow replace it in 7c.6b (D90). | Wisps used the chimney smoke's puff, rose off the horn and read as a volcano's smoke. |
 | D88 | **The cabin world map returns, painted with Asia without Russia, South America and Canada** (owner, 2026-12-09). The `world_map` generator rasterises `art/maps/world.svg` (Natural Earth, public domain) onto 7.5° cells. Samples vote by colour, so neighbouring painted countries add up, and a painted country too thin for a cell (Japan, Taiwan) colours the sea cell at its position. The painted list lives in the generator, not in `content/`: the map is decoration with no `ix_*` anchor, panel or route, and it says nothing about why those regions are painted. The SVG lives in `art/` because nothing serves it. Generators reading it is the one exception to importing only `art/lib/mw`. Supersedes D80. | The owner wants the wall map back with those regions painted. Keeping it as decoration publishes no list, places or dates. Voting by colour keeps the painted regions whole at 1/32 m per cell, where the old vote by country lost Japan, Korea and Thailand. |
 | D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
 | D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |

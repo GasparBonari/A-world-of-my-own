@@ -80,7 +80,7 @@ function Marker() {
         <span className={styles.head} />
         <span className={styles.label}>
           <span className={styles.name}>The cabin</span>
-          <span className={styles.sections}>Projects, experience &amp; CV</span>
+          <span className={styles.sections}>About, projects &amp; CV</span>
         </span>
         {/* A stepped paper tail with a wood edge, joined to the label like a speech bubble. */}
         <svg className={styles.tail} viewBox="0 0 12 6" shapeRendering="crispEdges">

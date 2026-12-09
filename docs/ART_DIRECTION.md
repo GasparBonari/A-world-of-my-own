@@ -479,10 +479,16 @@ The lighthouse beam is two opposite dithered wedges fixed in the world, a
 flat and an upright quad each, with an `emissive_3` core and an `emissive_2`
 edge that fade into the dither away from the lamp. It turns in 15° steps
 every half second, never smoothly, and holds with reduced motion.
-Snow blows off the summit as a plume of pink-topped, lilac-bellied wisps
-streaming west-southwest and sinking down the lee. Flurries of small
-pink-white diamonds fall across the snow mantle and thin out as the slopes
-turn patchy. Both step at 10 fps and hold with reduced motion.
+Snow falls only from clouds. Five flat-bottomed clouds hang around the top
+of the snow horn, with its tip above them, in the sky banks' colours:
+`cloud_3` tops, `cloud_2` bodies and `cloud_1` bellies. Each forms upwind,
+swells and shrinks away downwind over a minute, staying solid instead of
+dithering. Under each, a shaft of short falling dashes thins toward the
+slope, and single flakes, small diamonds in `snow_3` with `snow_1` bellies
+so they show against the snow, drift down from its base and slant downwind.
+A shrinking cloud stops snowing from its edge first. Everything steps at
+10 fps and holds with reduced motion. Never use the smoke puff shape on the
+mountain (D89).
 Small life is drawn the same way and only as large as it needs to read at
 16 texels per metre: every part is at least a texel thick. Gulls are a
 `paper_3` M with `stone_2` undersides and `stone_0` tips that mostly glide
@@ -573,7 +579,7 @@ over-the-shoulder close-up and its sunset grade, which fight the diorama.
   Bottom-left on fine pointers. On touch and below 900 px it starts the
   camera buttons' row, clear of the joystick.
 - **Cabin marker.** A wood pin with an accent dot above a paper label: "The
-  cabin" in the pixel font and "Projects, experience & CV" in Inter,
+  cabin" in the pixel font and "About, projects & CV" in Inter,
   `--mw-ink-soft`. The pin is a pushpin holding the label, and a stepped
   paper tail with a wood edge points down at the door. Built from CSS steps
   or an inline SVG with `shape-rendering: crispEdges`. It bobs 2 px in two

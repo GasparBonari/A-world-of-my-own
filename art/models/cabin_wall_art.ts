@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { box, extrude, group, interact, merge, mesh, model, type Params } from "../lib/mw";
+import { box, extrude, group, merge, mesh, model, type Params } from "../lib/mw";
 import { parseCountryMap, rasterizeMap } from "./worldMapRaster";
 
 // 7.5° cells from 82.5° N to 60° S: the inhabited world without Antarctica, at 1/32 m per cell.
@@ -71,7 +71,6 @@ function photoFrames() {
     }
     merge(frame, `landscape_photo_${index}`, [rim, mount, picture, landscape]);
   }
-  interact(root, "photo_frames", { at: [0, 0.27, 0.48], radius: 1.2 });
   return root;
 }
 

@@ -31,21 +31,8 @@ export type Project = {
   live?: string;
 };
 
-/** Dates are `YYYY` or `YYYY-MM`. A missing `end` means "present". */
-export type Experience = {
-  company: string;
-  role: string;
-  start: string;
-  end?: string;
-  location?: string;
-  summary: string;
-  highlights: string[];
-  tech: string[];
-};
-
 export type SkillGroup = { name: string; skills: { name: string; level?: 1 | 2 | 3 }[] };
 
-export type Education = { institution: string; title: string; start: string; end?: string };
 
 export type Contact = { email?: string; links: Link[]; availability?: string };
 

@@ -13,27 +13,27 @@ import type { RiverFall } from "../terrain/river";
 import {
   advanceAmbience, ambientFrame, beamLength, beamQuads, campfirePuffs, campfireSparks, firefliesPerSwarm, flameTongues,
   flockBirds, gullsPerFlock, leavesPerTree, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
-  sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleFlurry, sampleGull, sampleLeaf, sampleLeap,
-  sampleRaptor, sampleSmoke, sampleSpark, sampleSpindrift, sampleSpray, sampleSurf, smokePuffs, spindriftWisps,
+  sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleGull, sampleLeaf, sampleLeap,
+  sampleRaptor, sampleSmoke, sampleSnowfall, sampleSpark, sampleSpray, sampleSummitCloud, sampleSurf, smokePuffs,
   sprayPuffs, surfPuffs,
 } from "./ambientMotion";
 
 // Each sprite kind's colours, by index into this list (ambientSprite.glsl.ts): smoke 0–1, butterflies 2–4, spray
-// 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 12–14,
-// gulls 15–17, the dark birds 18, silver fish 19 and 6, red dragonflies 3, 6 and 18, and golden leaves 2 and 7.
+// 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 13–14,
+// gulls 15–17, the dark birds 18, silver fish 19 and 6, red dragonflies 3, 6 and 18, golden leaves 2 and 7, and summit
+// clouds 12, 20 and 21 from belly to lit top, and snow shade 22 under flakes and shaft dashes.
 const swatches = [
   "stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3",
   "mustard_2", "emissive_0", "emissive_1", "emissive_2", "emissive_3",
-  "snow_1", "snow_2", "snow_3",
+  "cloud_1", "snow_2", "snow_3",
   "paper_3", "stone_2", "stone_0", "wood_0", "metal_2",
+  "cloud_2", "cloud_3", "snow_1",
 ];
 /** Sprite kinds, matched in ambientSprite.glsl.ts. */
 const kind = {
-  smoke: 0, butterfly: 1, spray: 2, flame: 3, beam: 4, wisp: 5, flake: 6, gull: 7, bird: 8, fish: 9, firefly: 10,
-  dragonfly: 11, leaf: 12, spark: 13,
+  smoke: 0, butterfly: 1, spray: 2, flame: 3, beam: 4, cloud: 5, flake: 6, gull: 7, bird: 8, fish: 9, firefly: 10,
+  dragonfly: 11, leaf: 12, spark: 13, shaft: 14,
 } as const;
-/** The prevailing wind over the summit, toward the west-southwest: the plume streams beside the horn in the default view. */
-const wind = new Vector3(-0.95, 0, 0.3).normalize();
 const noFalls: readonly RiverFall[] = [];
 
 type Position = readonly [number, number, number];
@@ -60,6 +60,7 @@ function createSprites(
   lamp: Vector3 | undefined, life: AmbientPlaces | undefined, cottageChimney: Vector3 | undefined,
 ) {
   let roofFade = 0;
+  const [windX, windZ] = life?.summit.wind ?? [1, 0];
   // The billboards turn in the shader, so the batch is bounded by each emitter's whole path.
   const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
   const cover = ([x, y, z]: Position, radius: number) => bounds.union(new Sphere(new Vector3(x, y, z), radius));
@@ -139,16 +140,31 @@ function createSprites(
     const flockPath = new Vector3(...life.flock.to).sub(flockFrom);
     const flockSide = new Vector3(-flockPath.z, 0, flockPath.x).normalize();
     const flockAhead = flockPath.clone().normalize();
+    const { clouds } = life.summit;
+    const flakes = clouds.flatMap(({ flakes: column }, cloud) => column.map((flake) => ({ ...flake, cloud })));
     emitters.push(
-      each([life.summit], spindriftWisps, kind.wisp, ([x, y, z], frame, index, matrix) => {
-        const wisp = sampleSpindrift(frame, index);
-        billboard(matrix, x + wind.x * wisp.along - wind.z * wisp.across, y + wisp.y,
-          z + wind.z * wisp.along + wind.x * wisp.across, wisp.width, wisp.height);
-        return wisp.opacity;
+      each(clouds, 1, kind.cloud, ({ at: [x, y, z], width }, frame, index, matrix) => {
+        const cloud = sampleSummitCloud(frame, index, clouds.length);
+        const wide = width * cloud.scale;
+        billboard(matrix, x + windX * cloud.drift, y + cloud.y, z + windZ * cloud.drift, wide, wide * 0.28);
+        // The whole part picks one of three cloud shapes; the fraction is the opacity.
+        return index % 3 + Math.min(cloud.opacity, 0.999);
       }),
-      each(life.snowfall, 1, kind.flake, ([x, y, z], frame, index, matrix) => {
-        const flake = sampleFlurry(frame, index);
-        billboard(matrix, x + flake.x, y + flake.y, z + flake.z, flake.size);
+      // A shaft of falling snow under each cloud reads from the overview, where single flakes are a pixel.
+      each(clouds, 1, kind.shaft, ({ at: [x, , z], width, shaft: { top, bottom } }, frame, index, matrix) => {
+        const { growth, scale } = sampleSummitCloud(frame, index, clouds.length);
+        if (top - bottom < 2) return hidden(matrix);
+        billboard(matrix, x, (top + bottom) / 2, z, width * 0.5 * scale, top - bottom);
+        return growth;
+      }),
+      // Snow falls only from a cloud: a flake leaves only while its column is under the cloud as it was then, so
+      // a shrinking cloud stops snowing at its edge first.
+      each(flakes, 1, kind.flake, ({ at: [x, ground, z], drop, reach, cloud }, frame, index, matrix) => {
+        const flake = sampleSnowfall(frame, index, drop);
+        if (reach > sampleSummitCloud(flake.born, cloud, clouds.length).growth) return hidden(matrix);
+        // It slants downwind as it falls.
+        const slant = flake.fall * 0.15;
+        billboard(matrix, x + flake.x + windX * slant, ground + drop - flake.fall, z + flake.z + windZ * slant, flake.size);
         return 1;
       }),
       each(life.gulls, gullsPerFlock, kind.gull, ([x, y, z], frame, index, matrix) => {
@@ -221,6 +237,8 @@ function createSprites(
     uniforms: {
       atlasTexture: { value: atlas.texture },
       spriteSwatches: { value: swatches.map((name) => atlasSampleUv(atlas, name)) },
+      // The shared 10 fps frame, for patterns that scroll inside a sprite.
+      spriteFrame: { value: 0 },
     },
   });
   const mesh = new InstancedMesh(geometry, material, count);
@@ -230,6 +248,7 @@ function createSprites(
   const matrix = new Matrix4();
   let time = 0;
   let frame = -1;
+  const frameUniform = material.uniforms.spriteFrame;
 
   return {
     mesh,
@@ -239,6 +258,7 @@ function createSprites(
       if (nextFrame === frame && fade === roofFade) return;
       frame = nextFrame;
       roofFade = fade;
+      frameUniform.value = frame;
       let slot = 0;
       for (const emitter of emitters) {
         for (let index = 0; index < emitter.count; index++, slot++) {
@@ -258,7 +278,7 @@ function createSprites(
 
 /**
  * Every ambient sprite on the island in one batch: chimney smoke, butterflies, waterfall spray, the campfire and its
- * sparks, the lighthouse beam, mountain snowfall and spindrift, and the island's small life.
+ * sparks, the lighthouse beam, summit clouds and the snow falling from them, and the island's small life.
  */
 export function Ambience({
   atlas, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, reducedMotion, roofFade,

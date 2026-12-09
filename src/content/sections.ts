@@ -2,7 +2,7 @@ import { getProject } from "./projects";
 
 // One registry for the menu, panels (`?s=`), pages and world interactables.
 
-export const topSectionIds = ["about", "experience", "skills", "projects", "contact", "cv"] as const;
+export const topSectionIds = ["about", "skills", "projects", "contact", "cv"] as const;
 
 export type TopSectionId = (typeof topSectionIds)[number];
 export type SectionId = TopSectionId | `projects/${string}`;
@@ -10,7 +10,6 @@ export type Section = { id: SectionId; title: string; route: string };
 
 const titles: Record<TopSectionId, string> = {
   about: "About",
-  experience: "Experience",
   skills: "Skills",
   projects: "Projects",
   contact: "Contact",

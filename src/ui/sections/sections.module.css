@@ -115,36 +115,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Experience and education */
-
-.timeline {
-  display: grid;
-  gap: 1.5rem;
-  max-inline-size: var(--text);
-  margin-inline: 0;
-  margin-block-end: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.entry {
-  padding-inline-start: 1.25rem;
-  border-inline-start: 2px solid var(--mw-wood);
-}
-
-.entry > * {
-  margin: 0 0 0.5rem;
-}
-
-.entryTitle {
-  font-size: 1.25rem;
-  line-height: 1.3;
-}
-
-.meta {
-  color: var(--mw-ink-soft);
-  font-size: 0.9375rem;
-}
+/* Project responsibilities */
 
 .bullets {
   max-inline-size: var(--text);

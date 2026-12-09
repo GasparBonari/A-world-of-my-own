@@ -3,7 +3,7 @@ import type { DioramaView } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { FaunaMotion, FaunaZone } from "../fauna/behaviour";
 import type { PlayerSpawn } from "../player/controller";
-import { latticeValue, seaStacks, type HeightField } from "../terrain/heightField";
+import { seaStacks, type HeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef, type TerrainPoint } from "../terrain/islandDef";
 import { createRivers, riverStations, waterfallSlope } from "../terrain/river";
 import { groveAt, groves, type ScatterModel, type ScatterPlacement } from "../terrain/scatter";
@@ -23,10 +23,9 @@ const cabinSetback = 1.2;
 const cabinInteractions = {
   computer: "projects",
   bookshelf: "skills",
-  notebook: "experience",
+  notebook: "about",
   documents: "cv",
   phone: "contact",
-  photo_frames: "about",
 } satisfies Record<string, PanelId>;
 
 export const cabin = {
@@ -45,7 +44,6 @@ export const cabin = {
     notebook: { stand: [-0.5, 0.5] },
     documents: { stand: [-3.45, -0.5], view: 0 },
     phone: { stand: [2.6, -0.52] },
-    photo_frames: { stand: [-3.8, 2.45], view: 0 },
   } satisfies Record<keyof typeof cabinInteractions, CabinTravel>,
   // Interactables used from a seat: the player sits on that furnishing's `spawn_seat` and types.
   seats: { computer: "chair" } satisfies Partial<Record<string, string>>,
@@ -301,7 +299,15 @@ type Point3 = readonly [x: number, y: number, z: number];
  * which circles at a fixed height over the summit. The rest is chosen from the scatter and the terrain data.
  */
 export const ambientLife = {
-  snowfall: { spacing: 2, taper: [-5, 8] },
+  summit: {
+    // The prevailing wind over the summit (x, z), toward the southwest: clouds drift and snow slants along it.
+    wind: [-0.6, 0.8],
+    // Clouds around the upper horn, its tip above them and clear of the top station: bearing from the peak's centre
+    // (0° south, 90° east), distance, height and width in metres.
+    clouds: [[45, 8, 56, 22], [135, 12, 54, 20], [215, 9, 57, 24], [235, 13, 55, 18], [180, 16, 54, 20]],
+    // Snow falls only from the clouds: flakes per cloud, spread over a disc of this fraction of its width.
+    snow: { perCloud: 16, spread: 0.3 },
+  },
   gulls: [{ at: [6, 112], height: 11 }, { at: [114, 14], height: 9 }],
   raptor: { height: 58 },
   flock: { from: [-180, 95], to: [180, -75], height: 38 },
@@ -315,8 +321,20 @@ export const ambientLife = {
 
 /** The small life's places in world space, for the ambient batch. */
 export type AmbientPlaces = {
-  summit: Point3;
-  snowfall: readonly Point3[];
+  summit: {
+    wind: readonly [x: number, z: number];
+    /**
+     * Each cloud and the flakes falling from its base: a flake's ground point, its `drop` from the cloud base to
+     * that ground, and its `reach` (0–1) out from the middle, so a shrinking cloud stops snowing at its edge first.
+     */
+    clouds: readonly {
+      at: Point3;
+      width: number;
+      flakes: readonly { at: Point3; drop: number; reach: number }[];
+      /** The snow shaft under the cloud, from its base down to the middle ground height beneath it. */
+      shaft: { top: number; bottom: number };
+    }[];
+  };
   gulls: readonly Point3[];
   raptor: Point3;
   flock: { from: Point3; to: Point3 };
@@ -328,21 +346,30 @@ export type AmbientPlaces = {
   surf: readonly { at: Point3; radius: number }[];
 };
 
-function snowfallPlaces(field: Pick<HeightField, "surfaceHeightAt">) {
-  const { seed, peak: { center: [peakX, peakZ], radii: [rx, rz], snowLine } } = islandDef;
-  const { spacing, taper: [bare, full] } = ambientLife.snowfall;
-  const places: Point3[] = [];
-  for (let row = -Math.ceil(rz / spacing); row <= rz / spacing; row++) {
-    for (let col = -Math.ceil(rx / spacing); col <= rx / spacing; col++) {
-      const x = peakX + (col + 0.45 * latticeValue(seed, col, row)) * spacing;
-      const z = peakZ + (row + 0.45 * latticeValue(seed + 1, col, row)) * spacing;
-      const y = field.surfaceHeightAt(x, z);
-      // Cull more columns where the mantle breaks up into patches.
-      const density = (y - snowLine - bare) / (full - bare);
-      if (density > (1 + latticeValue(seed + 2, col, row)) / 2) places.push([x, y, z]);
-    }
-  }
-  return places;
+/** The flat base of a summit cloud of `width` hanging at `height`: the cloud sprite is 0.28 of its width tall. */
+export function cloudBase(height: number, width: number) {
+  return height - width * 0.14;
+}
+
+function summitClouds(field: Pick<HeightField, "surfaceHeightAt">) {
+  const [peakX, peakZ] = islandDef.peak.center;
+  const { clouds, snow: { perCloud, spread } } = ambientLife.summit;
+  return clouds.map(([bearing, distance, height, width]) => {
+    const angle = bearing * Math.PI / 180;
+    const [x, z] = [peakX + Math.sin(angle) * distance, peakZ + Math.cos(angle) * distance];
+    const base = cloudBase(height, width);
+    // Columns on a sunflower spiral fill the disc evenly; those that would start inside the horn are dropped.
+    const flakes = Array.from({ length: perCloud }, (_, index) => {
+      const reach = Math.sqrt((index + 0.5) / perCloud);
+      const turn = index * 2.39996;
+      const [fx, fz] = [x + Math.cos(turn) * reach * width * spread, z + Math.sin(turn) * reach * width * spread];
+      const ground = field.surfaceHeightAt(fx, fz);
+      return { at: [fx, ground, fz] as Point3, drop: base - ground, reach };
+    }).filter(({ drop }) => drop > 2);
+    const grounds = flakes.map(({ at: [, ground] }) => ground).sort((a, b) => a - b);
+    const bottom = grounds[Math.floor(grounds.length / 2)] ?? base;
+    return { at: [x, height, z] as Point3, width, flakes, shaft: { top: base, bottom } };
+  });
 }
 
 export function ambientPlaces(field: Pick<HeightField, "surfaceHeightAt">, placements: readonly ScatterPlacement[]): AmbientPlaces {
@@ -352,9 +379,10 @@ export function ambientPlaces(field: Pick<HeightField, "surfaceHeightAt">, place
   // Placements are sorted by rank, so the first ones show on every tier.
   const pick = (filter: (placement: ScatterPlacement) => boolean, count: number) =>
     placements.filter(filter).slice(0, count);
+  const [windX, windZ] = ambientLife.summit.wind;
+  const windLength = Math.hypot(windX, windZ);
   return {
-    summit: [peakX, islandDef.peak.height, peakZ],
-    snowfall: snowfallPlaces(field),
+    summit: { wind: [windX / windLength, windZ / windLength], clouds: summitClouds(field) },
     // Over the sea, gulls keep their height above the water.
     gulls: ambientLife.gulls.map(({ at: [x, z], height: above }): Point3 =>
       [x, Math.max(field.surfaceHeightAt(x, z), 0) + above, z]),

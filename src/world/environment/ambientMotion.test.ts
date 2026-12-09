@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceAmbience, ambientFrame, beamQuads, campfirePuffs, campfireSparks, firefliesPerSwarm, flameTongues, flockBirds,
-  flockCrossing, flurryHeight, gullsPerFlock, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
-  sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleFlurry, sampleGull, sampleLeaf, sampleLeap,
-  sampleRaptor, sampleSmoke, sampleSpark, sampleSpindrift, sampleSpray, sampleSurf, smokePuffs, spindriftWisps,
+  flockCrossing, gullsPerFlock, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
+  sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleGull, sampleLeaf, sampleLeap,
+  sampleRaptor, sampleSmoke, sampleSnowfall, sampleSpark, sampleSpray, sampleSummitCloud, sampleSurf, smokePuffs,
   sprayPuffs, surfPuffs,
 } from "./ambientMotion";
 
@@ -98,45 +98,50 @@ describe("cabin ambience", () => {
 });
 
 describe("snow ambience", () => {
-  it("streams wisps downwind off the summit, sinking, widening and fading as they go", () => {
-    for (let frame = 0; frame < 120; frame++) {
-      const wisps = Array.from({ length: spindriftWisps }, (_, index) => sampleSpindrift(frame, index));
-      for (const { along, y, width, height, opacity } of wisps) {
-        expect(along).toBeGreaterThan(0);
-        expect(y).toBeLessThan(0);
-        expect(height).toBeLessThan(width);
-        expect(opacity).toBeGreaterThanOrEqual(0);
-        expect(opacity).toBeLessThanOrEqual(1);
+  it("keeps most of the summit's clouds solid, growing and shrinking them instead of dithering", () => {
+    const clouds = 5;
+    for (let frame = 0; frame < 1200; frame += 7) {
+      const collar = Array.from({ length: clouds }, (_, index) => sampleSummitCloud(frame, index, clouds));
+      expect(collar.filter(({ opacity }) => opacity === 1).length).toBeGreaterThanOrEqual(3);
+      for (const { drift, scale, growth, opacity } of collar) {
+        expect(Math.abs(drift)).toBeLessThanOrEqual(2);
+        expect(scale).toBeCloseTo(0.35 + 0.65 * growth);
+        expect(growth).toBeGreaterThanOrEqual(0);
+        expect(growth).toBeLessThanOrEqual(1);
+        // Only a cloud near its smallest is see-through.
+        if (opacity < 1) expect(scale).toBeLessThan(0.6);
       }
-      // The plume is never empty: most wisps are visible at once.
-      expect(wisps.filter(({ opacity }) => opacity > 0.5).length).toBeGreaterThanOrEqual(spindriftWisps / 2);
     }
-    const young = sampleSpindrift(0, 0);
-    const old = sampleSpindrift(30, 0);
-    expect(old.along).toBeGreaterThan(young.along);
-    expect(old.y).toBeLessThan(young.y);
-    expect(old.width).toBeGreaterThan(young.width);
-    expect(sampleSpindrift(37, 0).opacity).toBeLessThan(0.2);
+    // It forms upwind and leaves downwind.
+    expect(sampleSummitCloud(0, 0, 1).drift).toBeLessThan(sampleSummitCloud(150, 0, 1).drift);
+    // Every cloud shows in the held frame of reduced motion.
+    for (let index = 0; index < clouds; index++) expect(sampleSummitCloud(0, index, clouds).opacity).toBeGreaterThan(0.5);
   });
 
-  it("keeps each flake near its terrain sample, falling and wrapping to the top", () => {
-    const samples = 28;
-    for (let index = 0; index < samples; index++) {
+  it("drops each flake from its cloud's base to the ground and starts it again at the base", () => {
+    const flakes = 24;
+    const drop = 12;
+    for (let index = 0; index < flakes; index++) {
       let falling = 0;
-      for (let frame = 0; frame < 300; frame++) {
-        const { x, y, z, size } = sampleFlurry(frame, index);
-        expect(Math.hypot(x, z)).toBeLessThan(1.2);
-        expect(y).toBeGreaterThan(0);
-        expect(y).toBeLessThanOrEqual(flurryHeight);
+      for (let frame = 0; frame < 400; frame++) {
+        const { fall, born, x, z, size } = sampleSnowfall(frame, index, drop);
+        expect(fall).toBeGreaterThanOrEqual(0);
+        expect(fall).toBeLessThan(drop);
+        expect(born).toBeLessThanOrEqual(frame);
+        expect(Math.hypot(x, z)).toBeLessThan(0.6);
         expect(size).toBeLessThan(0.25);
-        if (sampleFlurry(frame + 1, index).y < y) falling++;
+        const next = sampleSnowfall(frame + 1, index, drop);
+        if (next.fall > fall) {
+          falling++;
+          expect(next.born).toBeCloseTo(born);
+        }
       }
-      // Only the wrap from the floor back to the top rises.
-      expect(falling).toBeGreaterThan(290);
+      // Only the return to the cloud base, every 13–20 s, breaks the fall.
+      expect(falling).toBeGreaterThan(395);
     }
-    // Stagger the initial heights to avoid a visible sheet.
-    const heights = Array.from({ length: samples }, (_, index) => sampleFlurry(0, index).y);
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(flurryHeight * 0.8);
+    // Staggered, so the flakes never fall as one sheet.
+    const falls = Array.from({ length: flakes }, (_, index) => sampleSnowfall(0, index, drop).fall);
+    expect(Math.max(...falls) - Math.min(...falls)).toBeGreaterThan(drop * 0.8);
   });
 });
 

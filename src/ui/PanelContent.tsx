@@ -1,8 +1,6 @@
 "use client";
 
 import { contact } from "../content/contact";
-import { education } from "../content/education";
-import { experience } from "../content/experience";
 import { linkedin, profile } from "../content/profile";
 import { projects } from "../content/projects";
 import { skillGroups } from "../content/skills";
@@ -10,7 +8,6 @@ import type { PanelId } from "../state/uiStore";
 import { AboutSection } from "./sections/AboutSection";
 import { ContactSection } from "./sections/ContactSection";
 import { CvSection } from "./sections/CvSection";
-import { ExperienceSection } from "./sections/ExperienceSection";
 import { ProjectDetail } from "./sections/ProjectDetail";
 import { ProjectsSection } from "./sections/ProjectsSection";
 import { SkillsSection } from "./sections/SkillsSection";
@@ -20,8 +17,6 @@ export function PanelContent({ id }: { id: PanelId }) {
   switch (id) {
     case "about":
       return <AboutSection profile={profile} />;
-    case "experience":
-      return <ExperienceSection experience={experience} elsewhere={linkedin} />;
     case "skills":
       return <SkillsSection groups={skillGroups} />;
     case "projects":
@@ -29,7 +24,7 @@ export function PanelContent({ id }: { id: PanelId }) {
     case "contact":
       return <ContactSection contact={contact} />;
     case "cv":
-      return <CvSection cv={profile.cv} education={education} elsewhere={linkedin} />;
+      return <CvSection cv={profile.cv} fileName={`${profile.name}.pdf`} elsewhere={linkedin} />;
     default: {
       const index = projects.findIndex((project) => `projects/${project.slug}` === id);
       return <ProjectDetail project={projects[index]} previous={projects[index - 1]} next={projects[index + 1]} />;

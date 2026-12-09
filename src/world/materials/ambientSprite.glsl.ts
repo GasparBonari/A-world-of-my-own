@@ -15,6 +15,18 @@ export const ambientSpriteVertex = /* glsl */ `
     } else {
       center = modelViewMatrix * instanceMatrix[3];
       vec2 size = vec2(instanceMatrix[0].x, instanceMatrix[1].y);
+      if (spriteData.x == 5.0 || spriteData.x == 14.0) {
+        // A summit cloud and its snow shaft are drawn 10 m nearer along their view ray, at the same size on screen,
+        // so the slopes of the narrow horn behind them don't cut through the flat sprite from any side.
+        float depth = -center.z;
+        float pull = min(10.0, depth * 0.5);
+        if (projectionMatrix[3][3] == 1.0) {
+          center.z += pull;
+        } else {
+          center.xyz *= (depth - pull) / depth;
+          size *= (depth - pull) / depth;
+        }
+      }
       // Keep isolated flakes near pixel size in the wide diorama.
       if (spriteData.x == 6.0 && projectionMatrix[3][3] == 1.0) size = max(size, vec2(0.005 / projectionMatrix[0][0]));
       center.xy += position.xy * size;
@@ -23,16 +35,19 @@ export const ambientSpriteVertex = /* glsl */ `
     spriteUv = uv;
     sprite = spriteData;
     distanceFade = 1.0 - smoothstep(25.0, 55.0, -center.z);
-    // Snow off the summit and birds in the sky are seen from far below.
-    if (spriteData.x == 5.0 || spriteData.x == 7.0 || spriteData.x == 8.0) distanceFade = 1.0 - smoothstep(70.0, 130.0, -center.z);
-    // The beam is a landmark seen from across the island.
-    if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0) distanceFade = 1.0;
+    // Birds in the sky are seen from far below.
+    if (spriteData.x == 7.0 || spriteData.x == 8.0) distanceFade = 1.0 - smoothstep(70.0, 130.0, -center.z);
+    // The beam and the summit's clouds belong to landmarks seen from across the island.
+    if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0 || spriteData.x == 5.0 || spriteData.x == 14.0) {
+      distanceFade = 1.0;
+    }
   }
 `;
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
-  uniform vec2 spriteSwatches[20];
+  uniform vec2 spriteSwatches[23];
+  uniform float spriteFrame;
   varying vec2 spriteUv;
   varying vec2 sprite;
   varying float distanceFade;
@@ -47,18 +62,49 @@ export const ambientSpriteFragment = /* glsl */ `
     float opacity = distanceFade;
     bool flame = sprite.x == 3.0;
     bool beam = sprite.x == 4.0;
-    // Kind 0 is smoke, kind 2 spray and kind 5 a snow wisp: the same puff in foam or snow shades.
-    if (sprite.x == 0.0 || sprite.x == 2.0 || sprite.x == 5.0) {
+    // Kind 0 is smoke and kind 2 spray: the same puff in foam shades.
+    if (sprite.x == 0.0 || sprite.x == 2.0) {
       float lobe = min(length((p + vec2(0.3, 0.13)) * vec2(1.05, 1.35)),
         length((p - vec2(0.29, 0.16)) * vec2(1.0, 1.17)));
       if (lobe > 0.69 || length(p) > 0.97) discard;
       opacity *= sprite.y * (1.0 - 0.27 * smoothstep(0.42, 0.69, lobe));
       int lit = int(p.y + 0.24 * p.x > -0.28);
-      shade = sprite.x == 5.0 ? 12 + 2 * lit : lit + (sprite.x == 2.0 ? 5 : 0);
+      shade = lit + (sprite.x == 2.0 ? 5 : 0);
+    } else if (sprite.x == 5.0) {
+      // A summit cloud: flat-bottomed with rounded ends, lobes heaped on top, on a grid of near-square cells. The
+      // whole part of sprite.y mirrors or shifts the lobes; its fraction is the opacity.
+      vec2 q = (floor(spriteUv * vec2(40.0, 12.0)) + 0.5) / vec2(20.0, 6.0) - 1.0;
+      float variant = floor(sprite.y);
+      if (variant == 1.0) q.x = -q.x;
+      if (variant == 2.0) q.x = q.x * 1.15 + 0.12;
+      const vec4 lobes[5] = vec4[5](vec4(-0.62, -0.35, 0.36, 0.55), vec4(-0.18, -0.1, 0.38, 1.0),
+        vec4(0.3, -0.3, 0.34, 0.75), vec4(0.7, -0.5, 0.28, 0.45), vec4(-0.9, -0.6, 0.14, 0.3));
+      float top = -2.0;
+      for (int i = 0; i < 5; i++) {
+        float dx = (q.x - lobes[i].x) / lobes[i].z;
+        if (abs(dx) < 1.0) top = max(top, lobes[i].y + lobes[i].w * sqrt(1.0 - dx * dx));
+      }
+      float bottom = -0.8 + 0.7 * pow(abs(q.x), 8.0);
+      if (q.y > top || q.y < bottom) discard;
+      opacity *= fract(sprite.y);
+      // Gold-lit tops leaning toward the sun's side and rose bellies, as on the sky's cloud banks.
+      shade = q.y > top - 0.26 + 0.1 * q.x ? 21 : q.y < bottom + 0.28 ? 12 : 20;
+    } else if (sprite.x == 14.0) {
+      // A snow shaft: in each of 12 columns, short dashes fall half a row a frame, one every 6–9 rows. The veil thins
+      // toward the ground and its sides, and fades in with its cloud (sprite.y). Each dash is pale over lilac so it
+      // shows against sky and snow alike.
+      vec2 cell = floor(spriteUv * vec2(12.0, 40.0));
+      float seed = fract(sin(cell.x * 12.9898 + 4.1) * 43758.5453);
+      float row = 39.0 - cell.y - floor(spriteFrame * 0.5) + floor(seed * 40.0);
+      float dash = mod(row, 6.0 + floor(seed * 4.0));
+      if (dash >= 2.0) discard;
+      float edge = abs(spriteUv.x - 0.5) * 2.0;
+      opacity *= sprite.y * (1.0 - 0.7 * (1.0 - spriteUv.y)) * (1.0 - edge * edge);
+      shade = dash < 1.0 ? 14 : 22;
     } else if (sprite.x == 6.0) {
-      // A snowflake: a small diamond, pink on top and pale below.
+      // A snowflake: a small diamond, pale on top with a lilac belly so it shows against the snow.
       if (abs(p.x) + abs(p.y) > 0.8) discard;
-      shade = p.y > 0.0 ? 14 : 13;
+      shade = p.y > 0.0 ? 14 : 22;
     } else if (beam) {
       // A wedge widening away from the lamp at the quad's left edge, on a finer grid along its length.
       vec2 q = (floor(spriteUv * vec2(48.0, 12.0)) + 0.5) / vec2(24.0, 6.0) - 1.0;

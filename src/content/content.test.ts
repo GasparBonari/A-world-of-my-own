@@ -2,15 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { contact } from "./contact";
-import { education } from "./education";
-import { experience } from "./experience";
 import { profile } from "./profile";
 import { getProject, projects } from "./projects";
 import { getSection, isSectionId, projectSectionId, sectionForPath, sectionIdForPath, sections } from "./sections";
 import { skillGroups } from "./skills";
 import { filled, isTodo, shown, todo, type Image, type Link } from "./types";
 
-const content = { profile, projects, experience, skillGroups, education, contact };
+const content = { profile, projects, skillGroups, contact };
 const publicDir = join(process.cwd(), "public");
 
 function strings(value: unknown, path: string): [string, string][] {
@@ -107,22 +105,11 @@ describe("content", () => {
       expect(image.alt.length, image.src).toBeGreaterThan(10);
     }
   });
-
-  it("writes dates as YYYY or YYYY-MM, with end after start", () => {
-    for (const entry of [...experience, ...education]) {
-      for (const date of [entry.start, entry.end]) {
-        if (date !== undefined && !isTodo(date)) expect(date).toMatch(/^\d{4}(-(0[1-9]|1[0-2]))?$/);
-      }
-      if (entry.end && !isTodo(entry.start) && !isTodo(entry.end)) {
-        expect(entry.end >= entry.start, `${entry.start} → ${entry.end}`).toBe(true);
-      }
-    }
-  });
 });
 
 describe("sections", () => {
   it("lists each top-level section once with its own route", () => {
-    expect(sections.map((s) => s.id)).toEqual(["about", "experience", "skills", "projects", "contact", "cv"]);
+    expect(sections.map((s) => s.id)).toEqual(["about", "skills", "projects", "contact", "cv"]);
     expect(new Set(sections.map((s) => s.route)).size).toBe(sections.length);
     for (const section of sections) expect(section.route).toBe(`/${section.id}`);
   });

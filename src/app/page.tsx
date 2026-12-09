@@ -18,7 +18,7 @@ const title = `${profile.name} · ${profile.role}`;
 export const metadata: Metadata = {
   ...pageMetadata({
     title,
-    description: `Portfolio of ${profile.name}, ${profile.role}. Explore a pixel-art island or browse projects, experience, skills and contact details.`,
+    description: `Portfolio of ${profile.name}, ${profile.role}. Explore a pixel-art island or browse projects, skills and contact details.`,
     path: "/",
   }),
   title: { absolute: title },
