@@ -118,6 +118,8 @@ GitHub link, live link. Every project is presented the same way. There is no
   model; his look is described by him in ART_DIRECTION.md → Character).
 - Animations: idle, walk, run, interact, sit, type at the computer. Later:
   surf, snowboard, emotes.
+- The character looks relaxed at rest and in motion, and grins during the
+  reach animation.
 - **Desktop:** WASD / arrow keys to move, Shift to run, Enter / Space to
   interact, Esc to close, Tab to cycle nearby interactables. Clicking an
   interactable walks there and opens it.

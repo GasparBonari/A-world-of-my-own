@@ -1055,6 +1055,28 @@ Rules for every step in this phase:
     overview, the four diorama views and Explore from the lift's top
     station. Draw and world script budgets hold.
 
+- [x] **7c.6c Character straps and expressions** *(owner request)*
+  - Do: wrap the backpack straps around the shoulders and connect them to
+    the pack. Refine the eye, brow and mouth shapes at play scale. Use a
+    relaxed face by default, including while running, and a grin during
+    interactions. Preview each expression in the character lab.
+  - Accept: the pack and face read from the relevant turntable views and
+    close Explore camera. Expression changes follow the pose, including
+    with reduced motion. The GLB stays within 1,200 triangles, and the
+    character stays one draw per pass.
+
+- [x] **7c.6d Character mullet** *(owner request)*
+  - Do: review alternate mullet silhouettes and restore the original
+    hairstyle with the strap and expression updates from 7c.6c.
+  - Accept: the original crown, fringe and mullet geometry is visible in
+    the character lab. The character asset and draw budgets hold.
+
+- [x] **7c.6e Backpack colour** *(owner request)*
+  - Do: match the backpack body and straps, and give the pocket a lighter
+    teal using the existing palette.
+  - Accept: the pack and straps read clearly from behind and in front
+    at play scale. The asset and draw budgets hold.
+
 - [ ] **7c.7 First-visit review**
   - Files: `docs/ARCHITECTURE.md`
   - Do: walk a cold first visit (cleared storage) on desktop and in phone
@@ -1197,3 +1219,11 @@ Rules for every step in this phase:
 - 2026-12-09 — Owner request: added the CV as `public/cv.pdf`, downloaded as "Gaspar Bonari.pdf" from the CV section and the cabin documents. The CV section shows only the download: education, its content file and the date formatter are gone. About now matches the CV: "Senior Full Stack Developer" (also in the hero and page titles), more than six years of experience, and the CV's expertise line.
 - 2026-12-09 — Owner request (D92): Explore is now the default camera. The arrival flight descends into it on a first visit, and settings saved before the change move to Explore once (settings store version 1).
 - 2026-12-09 — Owner request (D93): Auto quality now starts at High on desktops (fine pointers) instead of Medium, and still at Low on touch devices. A desktop below 55 FPS steps down to Medium after 10 s and stays there for the session.
+- 2026-12-09 — 7c.6c wrapped and buckled the backpack straps and added relaxed, focused and grinning expressions (D94). Reviewed four lab views, pose and expression changes with reduced motion, and idle and running in Explore. The GLB is 1,198 triangles and the active character remains one draw per pass. The pack is slimmer and the face and buckles read in fewer pixels than in the reference.
+- 2026-12-09 — 7c.6d rebuilt the mullet as one tapered shape with two uneven nape tips and shallow swept locks. Reviewed all four lab views and the rear and side in Explore. The nape sits closer to the neck than in the reference. The GLB is 1,190 triangles and the character still takes one draw per pass.
+- 2026-12-09 — Widened the 7c.6d nape at the owner's request. The ends flare behind both ears in the turntable and Explore views. They form two broad sweeps with fewer individual tufts than in the reference. The model stays at 1,190 triangles.
+- 2026-12-09 — Restored the narrower 7c.6d mullet at the owner's request. The rebuilt GLB and the character in the lab capture match the tapered version from before the widening pass.
+- 2026-12-09 — Restored the original crown, fringe and mullet from the committed model after the owner clarified which version they wanted. Reviewed the four lab views with the 7c.6c straps and expressions. The GLB is 1,198 triangles.
+- 2026-12-09 — Running now uses the relaxed expression at the owner's request (7c.6c). Verified the run pose in the character lab and Explore.
+- 2026-12-09 — 7c.6e recoloured the backpack deep teal with a lighter teal pocket. Checked the colour contrast in Explore and the Low turntable. The GLB stays at 1,198 triangles and the character takes one draw per pass.
+- 2026-12-09 — Matched the shoulder straps to the deep teal backpack (7c.6e). Checked strap contrast against the cream shirt in Explore and the Low turntable.

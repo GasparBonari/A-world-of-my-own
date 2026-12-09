@@ -8,7 +8,7 @@ import { useWorldStore } from "../state/worldStore";
 import { initialAutoQuality, type QualityTier } from "./engine/quality";
 import type { TimeOfDayPreset } from "./environment/timeOfDay";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
-import type { CharacterPoseName } from "./player/poses";
+import type { CharacterExpression, CharacterPoseName } from "./player/poses";
 import type { TerrainPoint } from "./terrain/islandDef";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import styles from "./WorldMount.module.css";
@@ -45,6 +45,7 @@ export type LabOptions = {
   jointPose?: CharacterJointPose;
   pose?: CharacterPoseName;
   poseFrame?: number;
+  expression?: CharacterExpression;
 };
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas").then((module) => module.WorldCanvas), {

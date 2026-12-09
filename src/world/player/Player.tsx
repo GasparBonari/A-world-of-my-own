@@ -9,7 +9,7 @@ import type { InputIntent } from "../engine/inputIntent";
 import { createCharacter } from "./character";
 import { createPlayerState, stepPlayer, type PlayerSpawn, type PlayerWorld } from "./controller";
 import { mixPoses, poseFrameAt, samplePose, type CharacterPose } from "./poseSampler";
-import { characterPoses } from "./poses";
+import { characterPoses, expressionForPose } from "./poses";
 
 // Clip changes ease over two 12 fps frames instead of cutting between poses.
 const blendFrames = 2;
@@ -90,6 +90,7 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
     if (blending === blendFrames) clock.from = null;
     clock.pose = pose;
     character.setPose(pose);
+    character.setExpression(expressionForPose(player.state));
   }, -3);
 
   return (

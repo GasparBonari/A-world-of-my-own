@@ -172,7 +172,8 @@ j_root (ground, between feet)
    ├─ j_spine
    │  ├─ torso (mesh)
    │  ├─ j_head
-   │  │  └─ head (mesh, including hair)
+   │  │  ├─ head (mesh, including hair)
+   │  │  └─ face_neutral, face_grin, face_focused (one mesh per expression)
    │  ├─ j_arm_upper_l
    │  │  ├─ arm_upper_l (mesh)
    │  │  └─ j_arm_lower_l
@@ -198,8 +199,10 @@ j_root (ground, between feet)
   rotating ±60°. Use the joint sliders in `/lab?model=character` to check the
   extrema, and the low tier for the 16 px/unit framing.
 - Colours from `skin`, `hair`, `cloth`, `mustard`, `outline`… per the
-  owner's description in ART_DIRECTION → Character. Face details are small
-  painted faces (eyes = `outline` swatch, 0.06–0.08 units).
+  owner's description in ART_DIRECTION → Character. Expression meshes contain
+  the painted marks above the cheek plane (eyes = `outline` swatch,
+  0.06–0.08 units). The runtime draws one expression at a time under `j_head`.
+  The asset triangle budget counts every expression.
 - Accessories (`board_surf`, `board_snow`, `laptop`) are separate small models
   attached to `j_hand_*` or `j_root` at runtime.
 - Joint names are a contract with `src/world/player/poses`. Don't rename them.

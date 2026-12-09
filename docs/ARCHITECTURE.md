@@ -324,7 +324,9 @@ lowest point of the posed model at ground level when a slider is active.
 Choose Idle, Walk, Run, Interact, Sit or Type in the pose picker or use `?model=character&pose=walk`.
 Add `&frame=3` to hold a zero-based frame for repeatable screenshots. Changing
 the picker resumes playback for the selected pose. Reduced motion holds the
-first frame during playback. The character preview uses the page's paper
+first frame during playback. The expression picker can match the pose or hold
+a face for inspection. Use `&expression=neutral`, `grin` or `focused` for
+repeatable screenshots. The character preview uses the page's paper
 background so empty pixels stay out of the glow pass.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
@@ -1225,7 +1227,10 @@ dolphin zones, one circuit on each coast.
 - **Character** (`character.ts`): takes the decoded `character.glb` scene,
   builds a bone hierarchy from `j_*` nodes and merges the rigid parts into
   one `SkinnedMesh` with both atlas UV sets. Each vertex is weighted 1.0 to
-  its nearest parent joint. The character takes one draw per pass.
+  its nearest parent joint. The `face_*` meshes bind to the head joint. On
+  expression changes the runtime replaces the face indices at the end of the
+  body index buffer and sets the draw range to cover the active face (D94).
+  The character takes one draw per pass.
 - **Poses** (`poses/*.ts`): looping keyframes are indexed by frame and carry
   local Euler angles in degrees and an optional vertical root offset.
   `poseSampler.ts` interpolates the authored keys and holds each sample for
@@ -1995,6 +2000,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D94 | **Bind the facial expressions to the head and draw the face that matches the pose** (7c.6c). Relaxed is the default, including while running, and the interact clip uses a grin. The lab can also preview the focused face. | Each face can have its own outline and triangle count. Updating the end of the index buffer preserves the single skinned draw in the scene, shadow and player depth passes. |
 | D93 | **Auto starts at High on fine pointers** (owner, 2026-12-09); touch devices still start at Low. | High differs from Medium only by Explore's 120 m fog distance and the water swell. Auto reached High only at 75 FPS, which 60 Hz screens never report, so almost every desktop stayed on Medium. A desktop that can't hold 55 FPS drops to Medium after its first 10 s sample, and that downshift caps the session. |
 | D92 | **Explore is the default camera** (owner, 2026-12-09). New visitors land in Explore through the D87 descent, and the diorama is one press of V away. Settings stored before this move to Explore once (store version 1, `migrateSettings`). Supersedes D21's default. | The owner wants the video-game feel first. Version 0 wrote `diorama` on every first visit, so a saved diorama wasn't a choice; a diorama chosen after the change is kept. |
 | D91 | **No Experience section; the notebook opens About** (owner, 2026-12-09). `content/experience.ts`, `/experience`, its panel, menu entry and `ExperienceSection` are gone, and the CV carries the work history. The coffee-table notebook opens About, and the photo frames lose their `ix_photo_frames` anchor and become decoration. | The owner wants a shorter portfolio. Each section travels to one object in the cabin, so About moves from the frames to the notebook instead of being opened by both. |

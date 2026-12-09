@@ -11,7 +11,7 @@ const perimeter = [
 const hexagon = [[-0.58, 1], [0.58, 1], [1, 0], [0.58, -1], [-0.58, -1], [-1, 0]] as const;
 
 function shape(parent: ModelNode, name: string, sections: readonly Section[], color: Swatch,
-  { hem, sides = 8 }: { hem?: readonly number[]; sides?: 6 | 8 } = {}) {
+  { hem, sides = 8, open }: { hem?: readonly number[]; sides?: 6 | 8; open?: "top" | "bottom" } = {}) {
   const profile = sides === 6 ? hexagon : perimeter;
   const size = profile.length;
   const positions = sections.flatMap(([y, w, d, x = 0, z = 0], layer) =>
@@ -28,7 +28,8 @@ function shape(parent: ModelNode, name: string, sections: readonly Section[], co
   }
   const last = positions.length - size;
   for (let i = 1; i < size - 1; i++) {
-    faces.push([0, i + 1, i], [last, last + i, last + i + 1]);
+    if (open !== "bottom") faces.push([0, i + 1, i]);
+    if (open !== "top") faces.push([last, last + i, last + i + 1]);
   }
   return mesh(parent, name, { positions, faces, color });
 }
@@ -71,12 +72,56 @@ function lock(head: ModelNode, name: string, [root, bend, tip]: readonly [Point,
   }));
 }
 
+function addExpressions(head: ModelNode) {
+  for (const expression of ["neutral", "grin", "focused"] as const) {
+    const firstMark = head.children.length;
+    for (const [side, sign] of [["l", -1], ["r", 1]] as const) {
+      const x = sign * 0.109;
+      const offset = expression === "focused" ? sign * 0.022 : 0;
+      if (expression === "grin") {
+        facialMark(head, `eye_${side}_outer`, [
+          [x - 0.044, 0.214], [x, 0.249], [x, 0.286], [x - 0.037, 0.255],
+        ], "outline_0");
+        facialMark(head, `eye_${side}_inner`, [
+          [x, 0.249], [x + 0.044, 0.214], [x + 0.037, 0.255], [x, 0.286],
+        ], "outline_0");
+      } else {
+        const bottom = expression === "focused" ? 0.212 : 0.181;
+        facialMark(head, `eye_${side}`, [
+          [x - 0.021, bottom], [x + 0.021, bottom], [x + 0.034, bottom + 0.016],
+          [x + 0.034, 0.281 + offset], [x - 0.034, 0.281 - offset], [x - 0.034, bottom + 0.016],
+        ], "outline_0");
+      }
+      facialMark(head, `brow_${side}`, [
+        [x - 0.044, 0.311 - offset], [x + 0.044, 0.311 + offset],
+        [x + 0.034, 0.345 + offset], [x - 0.034, 0.345 - offset],
+      ], "hair_0");
+    }
+
+    if (expression === "grin") {
+      facialMark(head, "mouth", [
+        [-0.08, 0.171], [-0.053, 0.12], [0.053, 0.12], [0.08, 0.171],
+      ], "outline_0");
+    } else if (expression === "focused") {
+      facialMark(head, "mouth", [
+        [-0.05, 0.128], [0.05, 0.128], [0.041, 0.154], [-0.041, 0.154],
+      ], "skin_0");
+    } else {
+      facialMark(head, "mouth", [[-0.042, 0.122], [0.042, 0.122], [0.042, 0.148], [-0.042, 0.148]], "skin_0");
+      facialMark(head, "mouth_l", [[-0.071, 0.154], [-0.042, 0.122], [-0.042, 0.148], [-0.065, 0.174]], "skin_0");
+      facialMark(head, "mouth_r", [[0.042, 0.122], [0.071, 0.154], [0.065, 0.174], [0.042, 0.148]], "skin_0");
+    }
+    merge(head, `face_${expression}`, head.children.slice(firstMark));
+  }
+}
+
 function addHead(head: ModelNode) {
-  const face = smooth(shape(head, "cheeks", cheeks, "skin_3"));
+  // The crown and cheeks enclose the top of the head and neck respectively.
+  const face = smooth(shape(head, "cheeks", cheeks, "skin_3", { open: "top" }));
   paint(face, "skin_2", ({ normal }) => normal[1] < -0.3);
   smooth(shape(head, "neck", [
     [-0.125, 0.103, 0.085], [0.116, 0.117, 0.105],
-  ], "skin_2", { sides: 6 }));
+  ], "skin_2", { sides: 6, open: "top" }));
 
   for (const [side, sign] of [["l", -1], ["r", 1]] as const) {
     const x = sign * 0.297;
@@ -85,18 +130,7 @@ function addHead(head: ModelNode) {
       [0.177, 0.07, 0.059, x + sign * 0.01, 0.124],
       [0.238, 0.036, 0.04, x, 0.111],
     ], "skin_3", { sides: 6 }));
-    const eye = sign * 0.108;
-    facialMark(head, `eye_${side}`, [
-      [eye - 0.028, 0.191], [eye + 0.028, 0.191], [eye + 0.028, 0.286], [eye - 0.028, 0.286],
-    ], "outline_0");
-    facialMark(head, `brow_${side}`, [
-      [eye - 0.039, 0.314], [eye + 0.039, 0.315], [eye + 0.033, 0.346], [eye - 0.032, 0.346],
-    ], "hair_1");
   }
-
-  facialMark(head, "smile", [[-0.035, 0.126], [0.035, 0.126], [0.035, 0.149], [-0.035, 0.149]], "skin_0");
-  facialMark(head, "smile_l", [[-0.057, 0.155], [-0.035, 0.126], [-0.035, 0.149], [-0.052, 0.165]], "skin_0");
-  facialMark(head, "smile_r", [[0.035, 0.126], [0.057, 0.155], [0.052, 0.165], [0.035, 0.149]], "skin_0");
 
   smooth(shape(head, "crown", [
     [0.208, 0.33, 0.24, 0, -0.034], [0.463, 0.351, 0.277, 0, -0.016],
@@ -118,6 +152,53 @@ function addHead(head: ModelNode) {
   lock(head, "mullet_l", [[-0.186, 0.241, -0.219], [-0.255, 0.107, -0.24], [-0.318, 0.032, -0.276]], [0.06, -0.012], "hair_1");
   lock(head, "mullet_r", [[0.205, 0.24, -0.221], [0.256, 0.119, -0.246], [0.321, 0.061, -0.28]], [0.064, 0.007], "hair_1");
   merge(head, "head", head.children);
+  addExpressions(head);
+}
+
+const backpackColor = "water_1";
+
+// Each section gives the centre and half-width vector of the padded webbing.
+const strapSections = [
+  [0.111, 0.321, -0.212, 0.035, 0],
+  [0.125, 0.411, -0.098, 0.047, 0],
+  [0.130, 0.436, 0.078, 0.046, 0],
+  [0.143, 0.350, 0.164, 0.046, 0],
+  [0.164, 0.123, 0.175, 0.043, 0.009],
+  [0.218, 0.043, 0.063, 0.020, 0.032],
+  [0.148, 0.085, -0.203, 0.018, 0.025],
+] as const;
+
+function addStrap(spine: ModelNode, side: string, sign: number) {
+  const positions = strapSections.flatMap(([x, y, z, width, rise], i): Point[] => {
+    const [prevX, prevY, prevZ] = strapSections[Math.max(0, i - 1)];
+    const [nextX, nextY, nextZ] = strapSections[Math.min(strapSections.length - 1, i + 1)];
+    const dy = nextY - prevY;
+    const dz = nextZ - prevZ;
+    // The width rolls upright as the lower webbing turns around the ribcage.
+    const nx = -dz * rise * sign;
+    const ny = dz * width;
+    const nz = (nextX - prevX) * rise - dy * width;
+    const thickness = 0.020 / Math.hypot(nx, ny, nz);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) =>
+      [x * sign + u * width + v * nx * thickness,
+        y + u * rise * sign + v * ny * thickness, z + v * nz * thickness]);
+  });
+  const last = positions.length - 4;
+  const faces: Point[] = [[0, 2, 1], [0, 3, 2], [last, last + 1, last + 2], [last, last + 2, last + 3]];
+  for (let ring = 0; ring < last; ring += 4) {
+    for (let i = 0; i < 4; i++) {
+      const next = (i + 1) % 4;
+      faces.push([ring + i, ring + next, ring + next + 4], [ring + i, ring + next + 4, ring + i + 4]);
+    }
+  }
+  smooth(mesh(spine, `strap_${side}`, { positions, faces, color: backpackColor }));
+
+  const x = sign * 0.157;
+  mesh(spine, `buckle_${side}`, {
+    positions: [[x - 0.041, 0.193, 0.205], [x + 0.041, 0.193, 0.205],
+      [x + 0.041, 0.251, 0.201], [x - 0.041, 0.251, 0.201]],
+    faces: [[0, 1, 2], [0, 2, 3]], color: "paper_0",
+  });
 }
 
 function addTorso(spine: ModelNode) {
@@ -128,20 +209,13 @@ function addTorso(spine: ModelNode) {
   smooth(shape(spine, "backpack", [
     [-0.026, 0.139, 0.083, 0, -0.188], [0.04, 0.191, 0.128, 0, -0.209],
     [0.292, 0.181, 0.125, 0, -0.202], [0.371, 0.13, 0.088, 0, -0.174],
-  ], "hair_1"));
+  ], backpackColor, { sides: 6 }));
   smooth(shape(spine, "pack_pocket", [
     [0.034, 0.131, 0.044, 0, -0.319], [0.185, 0.124, 0.036, 0, -0.326],
-  ], "metal_0", { sides: 6 }));
+  ], "water_2", { sides: 6 }));
 
   for (const [side, sign] of [["l", -1], ["r", 1]] as const) {
-    smooth(shape(spine, `strap_${side}`, [
-      [0.088, 0.035, 0.023, sign * 0.142, 0.151],
-      [0.346, 0.044, 0.064, sign * 0.15, 0.095],
-      [0.424, 0.038, 0.078, sign * 0.124, -0.004],
-    ], "hair_0", { sides: 6 }));
-    box(spine, `buckle_${side}`, {
-      at: [sign * 0.151, 0.205, 0.174], size: [0.079, 0.046, 0.024], color: "paper_0",
-    });
+    addStrap(spine, side, sign);
   }
   merge(spine, "torso", spine.children);
 }
@@ -187,9 +261,10 @@ function addLeg(hips: ModelNode, side: "l" | "r", sign: number) {
   });
   merge(thigh, `leg_upper_${side}`, thigh.children);
   const knee = joint(thigh, `leg_lower_${side}`, { at: [sign * 0.01, -0.199, 0] });
+  // The socks and soles already close the hidden ends of the calf and shoe.
   smooth(shape(knee, `calf_${side}`, [
     [-0.298, 0.063, 0.066], [0.065, 0.079, 0.072],
-  ], "skin_3", { sides: 6 }));
+  ], "skin_3", { sides: 6, open: "bottom" }));
   shape(knee, `sock_${side}`, [
     [-0.306, 0.066, 0.074], [-0.187, 0.076, 0.079, 0, -0.005],
   ], "paper_3", { sides: 6 });
@@ -202,7 +277,7 @@ function addLeg(hips: ModelNode, side: "l" | "r", sign: number) {
   const shoe = smooth(shape(ankle, `sneaker_${side}`, [
     [-0.083, 0.111, 0.178, toe, 0.065], [-0.037, 0.108, 0.171, toe, 0.069],
     [0.026, 0.083, 0.114, toe, 0.035], [0.066, 0.07, 0.083],
-  ], "hair_0"));
+  ], "hair_0", { open: "bottom" }));
   paint(shoe, "paper_3", ({ normal }) => normal[1] > 0.56 && normal[2] > 0.36);
   merge(ankle, `foot_${side}`, ankle.children);
 }

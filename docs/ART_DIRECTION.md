@@ -416,6 +416,12 @@ cheeks, a swept fringe with distinct tapered locks, a small smile, short legs,
 and chunky feet and hands. At game scale the fringe, cream tee and dark
 backpack should anchor the silhouette.
 
+Give the backpack two broad straps with warm grey buckles across the chest.
+The padded sections should follow the shoulders, with narrower webbing
+turning back into the bottom of the pack. Keep the face to simple, dark
+shapes. The relaxed face has open eyes and a small smile, including when
+running. The interaction grin lifts the eyes into arcs and opens the mouth.
+
 ### Character Appearance
 
 - **Hair:** Dark brown, straight, with a messy textured top and a short mullet.
@@ -425,7 +431,7 @@ backpack should anchor the silhouette.
 - **Top:** Relaxed, oversized off-white T-shirt.
 - **Bottoms:** Dark olive or beige shorts.
 - **Shoes:** Black-and-white Nike Air Max 90-style sneakers.
-- **Accessories:** Black wristwatch, small black travel backpack and optional sunglasses.
+- **Accessories:** Black wristwatch, small teal travel backpack and optional sunglasses.
 
 ### Environment-Specific Outfits
 
@@ -434,7 +440,8 @@ backpack should anchor the silhouette.
 - Off-white T-shirt.
 - Olive shorts.
 - Black-and-white sneakers.
-- Black backpack.
+- Deep teal backpack and matching straps (`water_1`) with a lighter teal
+  pocket (`water_2`).
 
 #### Surfing Outfit
 
