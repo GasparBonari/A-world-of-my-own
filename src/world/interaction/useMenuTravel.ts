@@ -49,8 +49,8 @@ export function useMenuTravel(
   }, [invalidate]);
 
   useFrame(() => {
-    const { travelTarget, view } = useWorldStore.getState();
-    if (!travelTarget) return;
+    const { travelTarget, arrivalSkipped, view } = useWorldStore.getState();
+    if (!travelTarget || arrivalSkipped) return;
     useWorldStore.setState({ travelTarget: null });
 
     const item = items.find(({ target }) => target === travelTarget);

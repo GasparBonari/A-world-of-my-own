@@ -42,6 +42,8 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
   useLayoutEffect(() => {
     playback.current = { elapsed: 0, key: -1, from: null, pose: null };
     usePlayerStore.setState(createPlayerState(spawn), true);
+    group.current?.position.copy(spawn.position);
+    group.current?.rotation.set(0, spawn.facing, 0);
   }, [spawn]);
 
   useLayoutEffect(() => {

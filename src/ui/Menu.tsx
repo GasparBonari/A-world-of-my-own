@@ -19,8 +19,10 @@ export function Menu({ name }: { name: string }) {
   function openPanel(event: MouseEvent, id: SectionId) {
     if (!onIsland || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    const world = useWorldStore.getState();
+    if (world.arrival === "flight") world.land(true);
     useUiStore.getState().open(id);
-    useWorldStore.getState().travelTo(id);
+    world.travelTo(id);
   }
 
   return (

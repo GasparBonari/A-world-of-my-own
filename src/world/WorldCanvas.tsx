@@ -132,7 +132,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
   const overview = (!development || !lab) && arrival === "overview" && !dismissed;
-  const paused = hidden || status === "lost" || (overview && covered && status === "ready");
+  const paused = hidden || status === "lost" || ((overview || arrival === "flight") && covered && status === "ready");
   const playing = dismissed && !covered && !paused;
   const live = !paused && ((development && Boolean(lab)) || playing);
   const reduceMotion = useReducedMotion() || (overview && quality === "low");

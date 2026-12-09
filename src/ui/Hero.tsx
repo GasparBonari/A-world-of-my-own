@@ -65,9 +65,13 @@ export function Hero({ name, role, pitch, world, children }: {
   }, [dismissed, lite]);
 
   useEffect(() => {
-    if ((status !== "failed" && status !== "lost") || !dismissed) return;
+    if ((!lite && status !== "failed" && status !== "lost") || !dismissed) return;
+    if (useWorldStore.getState().arrival === "flight") {
+      useWorldStore.getState().resetArrival();
+      useUiStore.setState({ heroDismissed: false });
+    }
     if (document.activeElement === document.body) main.current?.focus();
-  }, [status, dismissed]);
+  }, [status, dismissed, lite]);
 
   return (
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
@@ -81,7 +85,7 @@ export function Hero({ name, role, pitch, world, children }: {
           <div className={styles.actions}>
             {!note && (
               <button type="button" className={styles.explore} disabled={status !== "ready"} onClick={() => {
-                if (!useWorldStore.getState().land()) return;
+                if (!useWorldStore.getState().startArrival(reducedMotion)) return;
                 main.current?.focus();
                 useUiStore.setState({ heroDismissed: true });
               }}>

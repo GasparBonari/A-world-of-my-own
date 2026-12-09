@@ -78,6 +78,10 @@ function WorldLab({
   const diorama = scene === "diorama";
   const island = scene === "island";
   const arrivalOverview = island && searchParams.get("arrival") === "overview";
+  const requestedFlight = searchParams.get("flight")?.trim();
+  const progress = requestedFlight ? Number(requestedFlight) : NaN;
+  const flightPreview = island && progress >= 0 && progress <= 1 ? progress : undefined;
+  const arrivalPreview = arrivalOverview || flightPreview !== undefined;
   const [leftInset, bottomInset] = (searchParams.get("inset") ?? "").split(",").map(Number);
   const cabinInterior = scene === "cabin-interior";
   const at = searchParams.get("at");
@@ -115,21 +119,22 @@ function WorldLab({
     if (!playable) return;
     const preference = useSettingsStore.getState().preferredCamera;
     useWorldStore.setState({
-      arrival: arrivalOverview ? "overview" : "landed",
+      arrival: flightPreview !== undefined ? "flight" : arrivalOverview ? "overview" : "landed",
+      arrivalSkipped: false,
       overviewInset: {
         left: Number.isFinite(leftInset) ? Math.max(0, leftInset) : 0,
         bottom: Number.isFinite(bottomInset) ? Math.max(0, bottomInset) : 0,
       },
-      view: arrivalOverview ? 0 : viewFromUrl,
-      zoom: !arrivalOverview && zoomFromUrl ? -1 : 0,
-      exploreFar: !arrivalOverview && zoomFromUrl,
+      view: arrivalPreview ? 0 : viewFromUrl,
+      zoom: !arrivalPreview && zoomFromUrl ? -1 : 0,
+      exploreFar: !arrivalPreview && zoomFromUrl,
     });
-    useWorldStore.getState().setCameraMode(arrivalOverview || camera === "ortho" ? "diorama" : perspective ? "explore" : preference);
+    useWorldStore.getState().setCameraMode(arrivalPreview || camera === "ortho" ? "diorama" : perspective ? "explore" : preference);
     return () => {
       useWorldStore.getState().setCameraMode("diorama");
       useWorldStore.setState({ zoomAvailable: false });
     };
-  }, [arrivalOverview, bottomInset, camera, leftInset, playable, perspective, viewFromUrl, zoomFromUrl]);
+  }, [arrivalOverview, arrivalPreview, bottomInset, camera, flightPreview, leftInset, playable, perspective, viewFromUrl, zoomFromUrl]);
 
   useEffect(() => {
     if (!rotatePreview) return;
@@ -159,6 +164,7 @@ function WorldLab({
           cabinInterior,
           island: island ? {
             overview: searchParams.get("overview") === "1",
+            flightPreview,
             atCabin: at === "cabin",
             door: at === "inside" || at === "outside" ? at : undefined,
             start: islandStart(at),
@@ -198,7 +204,7 @@ function WorldLab({
           onModeChange={setSelectedPose}
         />
       )}
-      {(rotatePreview || (playable && ready && !arrivalOverview)) && (
+      {(rotatePreview || (playable && ready && !arrivalPreview)) && (
         <div
           className={playable ? `${styles.camera} ${styles.dioramaCamera}` : styles.camera}
           role="group"
@@ -212,7 +218,7 @@ function WorldLab({
           )}
         </div>
       )}
-      {playable && ready && !arrivalOverview && <div className={styles.inputTouchControls}>{touchControls}</div>}
+      {playable && ready && !arrivalPreview && <div className={styles.inputTouchControls}>{touchControls}</div>}
     </>
   );
 }

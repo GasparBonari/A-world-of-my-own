@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitOverview } from "./arrival";
+import { arrivalPan, fitOverview, geometricZoom, smootherstep } from "./arrival";
 import { overviewFrame } from "./cameraPresets";
 
 describe("overview fit", () => {
@@ -29,5 +29,28 @@ describe("overview fit", () => {
     const { pixelsPerUnit, y } = fitOverview(390, 844, { left: 0, bottom: 0, top: 470 });
     expect(pixelsPerUnit).toBe(390 / 365);
     expect(844 / 2 + y * pixelsPerUnit).toBeCloseTo((844 + 470) / 2);
+  });
+});
+
+describe("arrival flight", () => {
+  it("zooms from the overview to the play scale monotonically", () => {
+    const zoom = (time: number) => geometricZoom(3, 32, smootherstep(time));
+    const samples = [0, 0.25, 0.5, 0.75, 1].map(zoom);
+    expect(samples[0]).toBe(3);
+    expect(samples[4]).toBeCloseTo(32);
+    expect(samples.slice(1).every((sample, index) => sample > samples[index])).toBe(true);
+  });
+
+  it("changes scale by the same ratio for equal steps of eased progress", () => {
+    const samples = [0, 0.25, 0.5, 0.75, 1].map((eased) => geometricZoom(2, 32, eased));
+    samples.slice(1).forEach((sample, index) => expect(sample / samples[index]).toBeCloseTo(2));
+  });
+
+  it("moves the centre ahead of the zoom and holds it for the last 30 percent", () => {
+    expect(arrivalPan(0)).toBe(0);
+    expect(arrivalPan(0.35)).toBeCloseTo(0.5);
+    expect(arrivalPan(0.5)).toBeGreaterThan(smootherstep(0.5));
+    expect(arrivalPan(0.7)).toBe(1);
+    expect(arrivalPan(1)).toBe(1);
   });
 });

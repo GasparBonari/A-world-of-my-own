@@ -1,6 +1,20 @@
 import type { OverviewInset } from "../../state/worldStore";
 import { overviewFrame } from "./cameraPresets";
 
+export const arrivalSeconds = 2;
+
+export function smootherstep(progress: number) {
+  return progress ** 3 * (progress * (6 * progress - 15) + 10);
+}
+
+export function geometricZoom(start: number, end: number, eased: number) {
+  return start * (end / start) ** eased;
+}
+
+export function arrivalPan(progress: number) {
+  return smootherstep(Math.min(1, progress / 0.7));
+}
+
 /** Fit a camera-space frame to the drawable buffer. The inset is in buffer pixels. */
 export function fitOverview(
   width: number, height: number, inset: OverviewInset, frame: readonly [number, number] = overviewFrame,

@@ -7,6 +7,19 @@ import { mergeInput, movementKeys, type CameraForward } from "./inputIntent";
 const heldKeys = new Set([...Object.values(movementKeys).flat(), "shift"]);
 const interactKeys = new Set(["enter", " "]);
 
+export function bindArrivalSkip(canvas: HTMLCanvasElement) {
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal, passive: true };
+  const skip = () => useWorldStore.getState().land(true);
+  window.addEventListener("keydown", (event) => {
+    if (!event.repeat) skip();
+  }, options);
+  canvas.addEventListener("pointerdown", skip, options);
+  canvas.addEventListener("wheel", skip, options);
+  canvas.addEventListener("touchstart", skip, options);
+  return () => listeners.abort();
+}
+
 export function bindInput(canvas: HTMLCanvasElement, actions?: {
   cycle: () => boolean;
   tap: (x: number, y: number) => void;
@@ -32,6 +45,8 @@ export function bindInput(canvas: HTMLCanvasElement, actions?: {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     if (blocked(useUiStore.getState())) return;
     const key = event.key.toLowerCase();
+    // A held skip key must be released before it can start moving the player.
+    if (event.repeat && !keys.has(key)) return;
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;
     if (key === "tab" || interactKeys.has(key)) {

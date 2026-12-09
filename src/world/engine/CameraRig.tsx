@@ -6,7 +6,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "reac
 import { OrthographicCamera, PerspectiveCamera, Vector3, type Camera } from "three";
 import { usePlayerStore } from "../../state/playerStore";
 import { useWorldStore, type OverviewInset } from "../../state/worldStore";
-import { fitOverview } from "./arrival";
+import { arrivalPan, arrivalSeconds, fitOverview, geometricZoom, smootherstep } from "./arrival";
 import { dampPlayerFocus, keepTrackedInFrame } from "./cameraFollow";
 import { dimetric, dioramaFar, overviewAnchor, overviewDistance, overviewFar, shortestYawDelta, yawForView } from "./cameraPresets";
 import { ExploreRig, type ExploreRigOptions } from "./ExploreRig";
@@ -19,7 +19,7 @@ type CameraRigProps = {
   interiorFocus?: Vector3;
   travelFocus?: RefObject<Vector3 | null>;
   panOffset: Vector3;
-  overview?: { quality: QualityTier; scaleOverride?: number; preview?: boolean };
+  overview?: { quality: QualityTier; scaleOverride?: number; preview?: boolean; flightPreview?: number };
   reducedMotion: () => boolean;
   explore: ExploreRigOptions & { far?: number };
 };
@@ -36,21 +36,29 @@ function setFarPlane(camera: OrthographicCamera, far: number) {
   camera.updateProjectionMatrix();
 }
 
-export function setOverviewProjection(
-  camera: OrthographicCamera, { size, gl }: Pick<RootState, "size" | "gl">, quality: QualityTier,
-  inset: OverviewInset, scaleOverride?: number, frame?: readonly [number, number],
+type Viewport = Pick<RootState, "size" | "gl">;
+
+function overviewAtScale(
+  { size, gl }: Viewport, scale: number, inset: OverviewInset, frame?: readonly [number, number],
 ) {
-  const { width, height } = gl.domElement;
-  const { targetArea, pixelSize } = qualityTiers[quality];
-  const { scale } = selectWorldBuffer(width, height, targetArea, pixelSize, scaleOverride);
-  const bufferWidth = width / scale;
-  const bufferHeight = height / scale;
-  const fit = fitOverview(bufferWidth, bufferHeight, {
+  const bufferWidth = gl.domElement.width / scale;
+  const bufferHeight = gl.domElement.height / scale;
+  return fitOverview(bufferWidth, bufferHeight, {
     left: inset.left * bufferWidth / size.width,
     bottom: inset.bottom * bufferHeight / size.height,
     top: (inset.top ?? 0) * bufferHeight / size.height,
   }, frame);
-  camera.userData.pixelsPerUnit = fit.pixelsPerUnit;
+}
+
+export function setOverviewProjection(
+  camera: OrthographicCamera, viewport: Viewport, quality: QualityTier,
+  inset: OverviewInset, scaleOverride?: number, frame?: readonly [number, number],
+) {
+  const { width, height } = viewport.gl.domElement;
+  const { targetArea, pixelSize } = qualityTiers[quality];
+  const { scale } = selectWorldBuffer(width, height, targetArea, pixelSize, scaleOverride);
+  const fit = overviewAtScale(viewport, scale, inset, frame);
+  Object.assign(camera.userData, { pixelsPerUnit: fit.pixelsPerUnit, unsnapped: false });
   setFarPlane(camera, overviewFar);
   return fit;
 }
@@ -60,8 +68,20 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   const [orthographic] = useState(() => get().camera);
   const { far = 180, ...orbit } = explore;
   const perspective = useMemo(() => new PerspectiveCamera(50, 1, 0.3, far), [far]);
+  const flight = useRef<number | null>(null);
 
-  useFrame(({ camera, set }) => {
+  useFrame(({ camera, set }, delta) => {
+    const world = useWorldStore.getState();
+    if (world.arrival !== "flight") flight.current = null;
+    else if (process.env.NODE_ENV === "development" && diorama.overview?.flightPreview !== undefined) {
+      flight.current = diorama.overview.flightPreview;
+    } else if (diorama.reducedMotion() || flight.current === 1) {
+      // Hand over on the frame after the snapped diorama endpoint has rendered.
+      world.land();
+      flight.current = null;
+    } else {
+      flight.current = flight.current === null ? 0 : Math.min(1, flight.current + delta / arrivalSeconds);
+    }
     const active = useWorldStore.getState().cameraMode === "explore" ? perspective : orthographic;
     if (camera !== active) set({ camera: active });
   }, -5);
@@ -70,14 +90,14 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
 
   return (
     <>
-      <DioramaRig {...diorama} camera={orthographic} />
+      <DioramaRig {...diorama} camera={orthographic} flight={flight} />
       <ExploreRig {...orbit} camera={perspective} focus={diorama.focus} reducedMotion={diorama.reducedMotion} />
     </>
   );
 }
 
-function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, panOffset, reducedMotion, overview }:
-  Omit<CameraRigProps, "explore"> & { camera: Camera }) {
+function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, panOffset, reducedMotion, overview, flight }:
+  Omit<CameraRigProps, "explore"> & { camera: Camera; flight: RefObject<number | null> }) {
   const tracked = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => new Vector3(), []);
   const panAtStart = useMemo(() => new Vector3(), []);
@@ -97,6 +117,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
       unsubscribe();
       Reflect.deleteProperty(camera.userData, "dioramaFraming");
       Reflect.deleteProperty(camera.userData, "pixelsPerUnit");
+      Reflect.deleteProperty(camera.userData, "unsnapped");
       useWorldStore.setState({ rotating: false });
     };
   }, [camera, framing, invalidate]);
@@ -136,16 +157,35 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
       initialized.current = true;
     }
     if (camera instanceof OrthographicCamera && overview) {
-      if (active === camera && (world.arrival === "overview" || (process.env.NODE_ENV === "development" && overview.preview))) {
+      const progress = flight.current;
+      if (active === camera && progress !== null && progress < 1) {
+        const { width, height } = state.gl.domElement;
+        const { targetArea, pixelSize } = qualityTiers[overview.quality];
+        const play = selectWorldBuffer(width, height, targetArea, pixelSize, overview.scaleOverride, 1);
+        const start = overviewAtScale(state, play.scale, world.overviewInset);
+        const zoom = smootherstep(progress);
+        const pan = arrivalPan(progress);
+        const distance = overviewDistance + (playDistance - overviewDistance) * zoom;
+        Object.assign(camera.userData, { pixelsPerUnit: geometricZoom(start.pixelsPerUnit, play.pixelsPerUnit, zoom), unsnapped: true });
+        setFarPlane(camera, overviewFar + (dioramaFar - overviewFar) * zoom);
+        focus.set(...overviewAnchor).lerp(tracked, pan);
+        camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(focus);
+        framing.set(start.x, start.y, 0).applyQuaternion(camera.quaternion).lerp(framingOffset, pan);
+        focus.addScaledVector(framingOffset, pan);
+        return;
+      }
+      if (active === camera && (world.arrival === "overview" ||
+        (process.env.NODE_ENV === "development" && overview.preview && progress === null))) {
         const fit = setOverviewProjection(camera, state, overview.quality, world.overviewInset, overview.scaleOverride);
         focus.set(...overviewAnchor);
         framing.set(fit.x, fit.y, 0).applyQuaternion(camera.quaternion);
         camera.position.set(0, 0, overviewDistance).applyQuaternion(camera.quaternion).add(focus);
         return;
       }
-      if (camera.far === overviewFar) {
+      if (camera.userData.pixelsPerUnit !== undefined) {
         setFarPlane(camera, dioramaFar);
         Reflect.deleteProperty(camera.userData, "pixelsPerUnit");
+        Reflect.deleteProperty(camera.userData, "unsnapped");
       }
     }
     if (active !== camera) {

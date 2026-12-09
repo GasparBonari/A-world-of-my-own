@@ -919,9 +919,8 @@ Rules for every step in this phase:
 ## Phase 7c — First impression
 
 Goal: the first screen shows the whole island, and Explore carries the
-visitor into it with one camera move (D81–D84). Today `/` opens on a
-close-up of the beach behind the hero, which reads as sand rather than an
-island. Specs: [SPEC §7](SPEC.md#7-navigation--the-30-second-path),
+visitor into it with one camera move (D81–D84).
+Specs: [SPEC §7](SPEC.md#7-navigation--the-30-second-path),
 [ARCHITECTURE → Camera → Arrival](ARCHITECTURE.md#arrival-home-d81d84) and
 [ART_DIRECTION → UI → First visit](ART_DIRECTION.md#first-visit-phase-7c).
 References: `island-overview` and `landing-concept`.
@@ -989,7 +988,7 @@ Rules for every step in this phase:
     after the first frame. Axe passes on `/` and the keyboard focus order
     is unchanged.
 
-- [ ] **7c.3 Arrival flight**
+- [x] **7c.3 Arrival flight**
   - Files: `src/world/engine/{arrival.ts,arrival.test.ts,CameraRig.tsx,input.ts}`,
     `src/world/IslandScene.tsx`, `src/world/lab/LabMount.tsx`
   - Do: per ARCHITECTURE → Camera → Arrival: the 2.0 s flight with a
@@ -999,7 +998,7 @@ Rules for every step in this phase:
     binds input and switches to Explore when that's the saved camera.
     Reduced motion cuts. Add the lab parameter `flight=<0…1>`.
   - Accept: unit tests cover `ppu(t)` (endpoints, monotonic, the same ratio
-    per equal time step), the pan weight, skip and completion. The flight
+    per equal step of eased progress), the pan weight, skip and completion. The flight
     reads as one continuous move at 60 fps on Medium on the D72 laptop,
     with its worst frame recorded. The last flight frame and the first
     landed frame match. Skipping never moves the player. Screenshots at
@@ -1173,3 +1172,4 @@ Rules for every step in this phase:
 - 2026-12-09 — 7c.0 trimmed lab-only code and terrain shader comments from the production world scripts, saving 547 gzipped bytes. The old cap left 1,285 bytes, 2,715 short of the target, so D83 raises the cap to 265,000 bytes. The export has 6,285 bytes free, and the four Medium lab overviews and beach Explore match their previous screenshots and render counts.
 - 2026-12-09 — 7c.1 opens home on the fitted, snapped island overview. Explore cuts to the beach in the saved camera, and portfolio panels open over the overview without travel. The lab shares the projection and can preview left and bottom insets. Low and Medium meet their draw and triangle budgets at all three checked sizes. World scripts use 259,266 gzipped bytes, leaving 5,734.
 - 2026-12-09 — 7c.2 set the hero beside the island on wide screens and below it on compact screens. The overview reframes around the card or sheet, and the canvas fades in while the hero still paints before world JavaScript. Medium and High ran at 30 fps. Low and reduced motion held one frame, and the covered or hidden overview made zero steady-state draws. Desktop and phone Axe scans found zero violations, and tab order matched 7c.1. World scripts use 259,471 gzipped bytes, leaving 5,529.
+- 2026-12-09 — 7c.3 added the two-second flight from the map to the beach. The camera pans ahead of the zoom and draws the snapped play frame before handing off to the saved camera. Keyboard, pointer, wheel and touch can skip with a dither dissolve, and menu travel waits for one beach frame. Medium measured 60 fps with a 16.8 ms worst frame on Iris Xe. World scripts use 259,977 gzipped bytes, leaving 5,023.

@@ -8,6 +8,7 @@ type Zoom = -1 | 0;
 
 const overviewStart = {
   arrival: "overview",
+  arrivalSkipped: false,
   overviewInset: { left: 0, bottom: 0 },
   view: 0,
   zoom: 0,
@@ -25,7 +26,8 @@ type WorldState = {
   status: "idle" | "loading" | "ready" | "lost" | "failed" | "unsupported";
   progress: number;
   autoQuality: Exclude<QualityPreference, "auto">;
-  arrival: "overview" | "landed";
+  arrival: "overview" | "flight" | "landed";
+  arrivalSkipped: boolean;
   overviewInset: OverviewInset;
   view: DioramaView;
   zoom: Zoom;
@@ -38,7 +40,8 @@ type WorldState = {
   orbitButton: -1 | 0 | 1;
   orbitStep: number;
   resetArrival: () => void;
-  land: () => boolean;
+  startArrival: (reducedMotion: boolean) => boolean;
+  land: (skipped?: boolean) => boolean;
   rotate: (step: -1 | 1) => void;
   setZoom: (zoom: Zoom) => void;
   setCameraMode: (cameraMode: CameraMode) => void;
@@ -53,11 +56,19 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   autoQuality: "medium",
   ...overviewStart,
   resetArrival: () => set(overviewStart),
-  land: () => {
+  startArrival: (reducedMotion) => {
     const { status, arrival } = get();
     if (status !== "ready" || arrival !== "overview") return false;
+    if (reducedMotion) return get().land();
+    set({ arrival: "flight" });
+    return true;
+  },
+  land: (skipped = false) => {
+    const { status, arrival } = get();
+    if (status !== "ready" || arrival === "landed" || (skipped && arrival !== "flight")) return false;
     set({
       arrival: "landed",
+      arrivalSkipped: skipped,
       overviewInset: overviewStart.overviewInset,
       cameraMode: useSettingsStore.getState().preferredCamera,
     });

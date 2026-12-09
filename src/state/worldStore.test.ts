@@ -39,24 +39,30 @@ it("keeps the exterior diorama view and zoom through a doorway crossing", () => 
 });
 
 it("accepts menu travel requests only after landing in a ready world", () => {
-  const { land, travelTo } = useWorldStore.getState();
+  const { startArrival, land, travelTo } = useWorldStore.getState();
   useWorldStore.setState({ status: "loading" });
   travelTo("skills");
   expect(useWorldStore.getState().travelTarget).toBeNull();
   useWorldStore.setState({ status: "ready" });
   travelTo("skills");
   expect(useWorldStore.getState().travelTarget).toBeNull();
-  land();
+  startArrival(false);
+  travelTo("skills");
+  expect(useWorldStore.getState().travelTarget).toBeNull();
+  land(true);
   travelTo("contact");
   expect(useWorldStore.getState().travelTarget).toBe("contact");
 });
 
 it.each(["diorama", "explore"] as const)("starts on the overview and lands in the saved %s camera", (preferredCamera) => {
   useSettingsStore.getState().setPreferredCamera(preferredCamera);
-  const { land, resetArrival } = useWorldStore.getState();
-  expect(land()).toBe(false);
+  const { startArrival, land, resetArrival } = useWorldStore.getState();
+  expect(startArrival(false)).toBe(false);
   useWorldStore.setState({ status: "ready" });
   expect(useWorldStore.getState()).toMatchObject({ arrival: "overview", view: 0, zoom: 0, cameraMode: "diorama" });
+  expect(startArrival(false)).toBe(true);
+  expect(startArrival(false)).toBe(false);
+  expect(useWorldStore.getState()).toMatchObject({ arrival: "flight", cameraMode: "diorama" });
   expect(land()).toBe(true);
   expect(land()).toBe(false);
   expect(useWorldStore.getState()).toMatchObject({ arrival: "landed", cameraMode: preferredCamera });
@@ -67,4 +73,25 @@ it.each(["diorama", "explore"] as const)("starts on the overview and lands in th
     arrival: "overview", view: 0, zoom: 0, cameraMode: "diorama", overviewInset: { left: 0, bottom: 0 },
   });
   expect(useSettingsStore.getState().preferredCamera).toBe(preferredCamera);
+});
+
+it("preserves the overview inset in flight and clears it on a skipped landing", () => {
+  const overviewInset = { left: 400, bottom: 0 };
+  useWorldStore.setState({ status: "ready", overviewInset });
+  const { land, startArrival } = useWorldStore.getState();
+  expect(land(true)).toBe(false);
+  startArrival(false);
+  expect(useWorldStore.getState().overviewInset).toBe(overviewInset);
+  expect(land(true)).toBe(true);
+  expect(useWorldStore.getState()).toMatchObject({
+    arrival: "landed", arrivalSkipped: true, overviewInset: { left: 0, bottom: 0 },
+  });
+  expect(land(true)).toBe(false);
+});
+
+it("cuts directly to the saved camera with reduced motion", () => {
+  useSettingsStore.getState().setPreferredCamera("explore");
+  useWorldStore.setState({ status: "ready" });
+  expect(useWorldStore.getState().startArrival(true)).toBe(true);
+  expect(useWorldStore.getState()).toMatchObject({ arrival: "landed", arrivalSkipped: false, cameraMode: "explore" });
 });

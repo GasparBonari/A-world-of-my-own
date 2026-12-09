@@ -131,7 +131,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
     uniforms,
     bloom,
     updateView(view: string, width: number, height: number, time: number, animate: boolean) {
-      if (!animate || lastView === "overview" || lastWidth !== width || lastHeight !== height) {
+      if (!animate || lastWidth !== width || lastHeight !== height) {
         dissolveStart = -Infinity;
         lastWidth = width;
         lastHeight = height;
@@ -345,6 +345,7 @@ export function PixelPipeline({
 
     let scaleOffset = 0;
     const world = useWorldStore.getState();
+    const flying = world.arrival === "flight";
     const projection: unknown = camera.userData.pixelsPerUnit;
     const overview = typeof projection === "number";
     const interior = !overview && camera instanceof OrthographicCamera && world.interior;
@@ -353,12 +354,13 @@ export function PixelPipeline({
       const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, labScale);
       if (available !== world.zoomAvailable) useWorldStore.setState({ zoomAvailable: available });
       const zoomedOut = !explore && available && world.zoom === -1;
+      const playView = explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close";
       pass.updateView(
-        world.arrival === "overview" ? "overview" : explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close",
-        deviceWidth, deviceHeight, performance.now() / 1000, world.status === "ready" && !cameraReducedMotion(),
+        world.arrival === "overview" ? "overview" : flying && overview ? "flight" : playView,
+        deviceWidth, deviceHeight, performance.now() / 1000, world.status === "ready" && !flying && !cameraReducedMotion(),
       );
       if (pass.uniforms.dissolve.value < 1 && frameloop === "demand") invalidate();
-      scaleOffset = zoomedOut || overview ? 0 : 1;
+      scaleOffset = zoomedOut || (overview && !flying) ? 0 : 1;
     }
 
     const { scale, width, height, pixelsPerUnit } = selectWorldBuffer(
@@ -397,6 +399,10 @@ export function PixelPipeline({
     } finally {
       gl.setRenderTarget(null);
       gl.info.autoReset = autoReset;
+    }
+    if (world.arrivalSkipped) {
+      useWorldStore.setState({ arrivalSkipped: false });
+      if (world.travelTarget) invalidate();
     }
   }, 1);
 

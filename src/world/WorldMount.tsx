@@ -25,6 +25,7 @@ export type LabOptions = {
   cabinInterior?: boolean;
   island?: {
     overview: boolean;
+    flightPreview?: number;
     atCabin: boolean;
     door?: "inside" | "outside";
     start?: TerrainPoint;
@@ -67,12 +68,12 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
   const viewport = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
   const progress = useWorldStore((state) => lab ? state.progress : 0);
-  const landed = useWorldStore((state) => state.arrival === "landed");
+  const arrival = useWorldStore((state) => state.arrival);
   const home = !lab;
   const reducedMotion = useReducedMotion();
   const lite = useSettingsStore((state) => home && state.lite);
   const active = !lite && (status === "loading" || status === "ready" || status === "lost");
-  const interactive = home ? landed && status === "ready" : !lab.island || landed;
+  const interactive = home ? arrival === "landed" && status === "ready" : !lab.island || arrival === "landed";
   const previewName = lab?.island ? "island" : lab?.diorama ? "diorama" : lab?.terrain ? "terrain" : lab?.model;
 
   useEffect(() => {
@@ -168,7 +169,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
   if (!active) return null;
 
   return (
-    <div ref={viewport} className={styles.viewport} data-interactive={interactive}
+    <div ref={viewport} className={styles.viewport} data-interactive={interactive || (home && arrival === "flight")}
       data-ready={home ? status === "ready" : undefined} data-reduced-motion={reducedMotion}>
       <WorldErrorBoundary>
         <WorldCanvas lab={lab} />

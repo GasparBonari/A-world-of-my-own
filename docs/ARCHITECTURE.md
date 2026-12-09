@@ -161,7 +161,7 @@ src/
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
                                          ✅ low-res target, snapping, post effects, nearest upscale
       cameraPresets.ts  cameraPresets.test.ts  ✅ dimetric preset and four view angles
-      arrival.ts  arrival.test.ts         ✅ overview fit with hero insets (7c.1), flight curves planned for 7c.3
+      arrival.ts  arrival.test.ts         ✅ overview fit with hero insets and arrival flight curves (7c.1, 7c.3)
       CameraRig.tsx  cameraFollow.ts  cameraFollow.test.ts
                                          ✅ camera selection, damped diorama follow, rotation and menu flights
       ExploreRig.tsx                      ✅ third-person follow and obstruction response
@@ -296,8 +296,9 @@ selector adjusts scatter density alongside the water detail and pixel scale.
 overlay. Use `cam=ortho` or `cam=persp`, `view=0…3`, `zoom=out`, and the
 Quality selector. `overview=1` fits the full island in a 365 × 205 m
 orthographic frame for review. `arrival=overview` previews the home
-backdrop with view 0 and input disabled. `inset=<left>,<bottom>` reserves
-space in CSS pixels. `at=cabin` starts the player on the porch
+backdrop with view 0 and input disabled. `flight=<0…1>` holds a frame of
+the arrival flight, and `inset=<left>,<bottom>` reserves space in CSS
+pixels at the start. `at=cabin` starts the player on the porch
 approach. `at=inside` and `at=outside` use the cabin model's doorway spawns,
 and `input=1` enables the input and position readout.
 Use `cam=persp&look=sea` from the beach, `cam=persp&at=peak-trail&look=peak`
@@ -554,9 +555,8 @@ world error or context loss before landing → hero returns, stage resets to ove
 
 - **Start.** `/` starts in `overview` with view 0, zoom 0 and the diorama
   camera, whatever `preferredCamera` says. The lab island starts `landed`
-  unless `arrival=overview` is set. `flight=<0…1>` holds the flight at that
-  progress for repeatable screenshots once 7c.3 lands. Until then Explore
-  cuts directly to `landed` in the saved camera.
+  unless `arrival=overview` or `flight=<0…1>` is set. The latter holds
+  the flight at that progress for repeatable screenshots.
 - **Overview frame** (`engine/arrival.ts`, pure). The camera centres on the
   island anchor `(0, 12, 0)` at a distance of 350 m and fits a
   365 × 205 m camera-space frame (the lab's former `overview=1` fit, now one
@@ -581,8 +581,8 @@ world error or context loss before landing → hero returns, stage resets to ove
 - **Flight.** Explore sets `heroDismissed` and the rig moves from
   `overview` to `flight`. Over 2.0 s *(tune)*, with `e` = smootherstep:
   - zoom: pixels per unit interpolate geometrically,
-    `ppu(t) = ppuStart · (ppuEnd / ppuStart)^e(t)`, so every moment zooms by
-    the same ratio and the end doesn't rush;
+    `ppu(t) = ppuStart · (ppuEnd / ppuStart)^e(t)`. Equal increments of
+    eased progress have the same zoom ratio;
   - pan: the focus moves from the overview centre to the play focus
     (tracked player plus framing offset) with weight `e(min(1, t / 0.7))`,
     so the player is centred before the last third of the zoom;
@@ -591,13 +591,16 @@ world error or context loss before landing → hero returns, stage resets to ove
     framing, so a resize or quality change during the flight still lands
     correctly.
 
-  Snapping is off during the flight, as during a spin, and shimmer is
-  accepted. At `t = 1` the frame equals the snapped play frame, so landing
-  shows no jump. The sun's shadow focus follows the camera focus.
+  The flight uses the play buffer's integer scale throughout, with its
+  starting pixels per unit fitted to the overview in that buffer. Snapping
+  is off during the move, as during a spin. At `t = 1` the rig draws the
+  normal snapped diorama play frame before handing off to gameplay. The
+  sun's shadow focus follows the camera focus.
 - **Skip.** During the flight, any key, pointer down on the canvas, wheel or
   touch ends it: the rig jumps to the landed frame with the 200 ms dither
-  dissolve. A menu click completes the flight before its own travel starts.
-  These inputs never move the player.
+  dissolve. A menu click opens its panel immediately and waits for the
+  first landed frame before starting cabin travel. Skip inputs themselves
+  leave the player at the beach.
 - **Landing.** `arrival` becomes `landed` and world input is bound. When the
   saved preference is Explore, the camera switches with the usual mode
   dissolve. The controls hint and cabin marker appear (below). A restored
@@ -1687,6 +1690,23 @@ and with reduced motion. Auto stayed on Medium after more than 10 seconds
 behind the hero. The world scripts are 259,471 gzipped bytes, leaving
 5,529 under D83.
 
+Arrival flight (7c.3): the Medium production flight averaged 60 fps in
+Chromium on the same laptop with Intel Iris Xe and ANGLE OpenGL. The
+worst sampled flight frame was 16.8 ms at 1280 × 720 and 1920 × 1080 in
+Diorama, and at 1280 × 720 with Explore saved. The fixed lab endpoint at
+`flight=1` matched the beach play frame pixel for pixel at fixed scene time.
+Keyboard, pointer, wheel and touch skips kept the character at the beach
+spawn. Menu travel started after the first landed frame, and forced
+WebGL loss during flight restored the hero and overview.
+
+The production overviews at 1280 × 720 and 390 × 844 still measure 60
+draws and 187,749 triangles on Low, and 86 draws and 453,213 triangles on
+Medium with multi-draw disabled. Captures covered all three viewport
+sizes with reduced motion on and off. The descent holds the dimetric
+angle down to the beach. Landmarks are smaller and the beach
+broader than in the painted landing concept. World scripts total 259,977
+gzipped bytes, leaving 5,023 under D83.
+
 Budget stress test (D72), dev build at 1920 × 1080 in headless Chromium on
 the target laptop iGPU (Intel Iris Xe, i7-1355U, ANGLE on Mesa), vsync off
 unless noted. A temporary hook duplicated the scatter (triangles without new
@@ -1933,7 +1953,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
 | D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Water, smoke and wildlife show movement on the map. Rendering half as often reduces GPU use for visitors who only read the hero. |
-| D81 | **Home opens on the whole-island overview and a smooth flight lands on the character** (owner, 2026-12-09). The overview uses a fitted, fractional pixels-per-unit at the integer blit scale. During the 2 s flight pixels per unit change continuously and snapping is off, an exception to "zoom only in integer steps" like the shimmer allowed during a spin. Snapping resumes on landing. Reduced motion cuts. | The first view shows the island as a place to explore, not a corner of a beach. A continuous zoom reads as one camera move. Stepped zooms with dissolves were considered and rejected as choppy for a 15× change in scale. |
+| D81 | **Home opens on the whole-island overview and a smooth flight lands on the character** (owner, 2026-12-09). The overview uses a fitted, fractional pixels-per-unit at the integer blit scale. The 2 s flight starts at the same camera-space framing in the play buffer and interpolates pixels per unit with snapping off. Snapping resumes on the last flight frame. Reduced motion cuts. | Continuous zoom reads as one camera move. Using the play buffer throughout lets the snapped endpoint share the landing's pixel scale. Stepped zooms with dissolves were rejected as choppy for a large scale change. |
 | D80 | **Remove the world map and the countries visited** (owner, 2026-12-08). The owner does not want to share the countries he has visited. `content/travel.ts`, the `world-map` close-up panel and `?s=world-map`, the Natural Earth SVG and the wall map's rasteriser are gone. An empty `wall_frame` hangs where the map was, with no `ix_*` anchor. Supersedes D66. | Personal travel information stays private. Keeping the frame preserves the wall's composition against the reference without publishing anything. |
 | D79 | **Wildlife uses authored resting points and refuges, with a separate range per animal.** Crabs retreat into the surf, deer gallop toward groves by the river, goats leap between mountain ledges, and dolphins follow separate south and east offshore circuits at a fixed depth with a breach arc. | The resting points keep the wildlife clear of props and make it visible while exploring. Separate ranges keep animals apart even when fleeing. Low keeps six animals to fit within 60 draws on the WebGL fallback. |
 | D78 | **Fauna shares a `BatchedMesh` with one geometry per pose.** Land animals follow the rendered terrain and use 10 fps transforms and geometry swaps. The batch culls per animal, receives shadows and contributes no shadow draw. On WebGL without `WEBGL_multi_draw`, Three submits each visible animal separately. | Independent pose geometry lets each species change silhouette without rigging. The fallback stays within the tier budgets for the beach preview. The system uses 5,780 bytes of the remaining world script headroom, with 1,529 bytes left under the 260 KB cap. |

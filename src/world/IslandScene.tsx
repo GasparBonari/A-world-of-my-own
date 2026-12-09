@@ -7,7 +7,7 @@ import { useWorldStore } from "../state/worldStore";
 import { useWorldModels } from "./assets/useWorldModels";
 import { createColliderIndex } from "./collision/colliders";
 import { CameraRig } from "./engine/CameraRig";
-import { bindInput, type WorldInput } from "./engine/input";
+import { bindArrivalSkip, bindInput, type WorldInput } from "./engine/input";
 import type { InputIntent } from "./engine/inputIntent";
 import { qualityTiers, type QualityTier } from "./engine/quality";
 import { Ambience } from "./environment/Ambience";
@@ -49,10 +49,11 @@ const modelNames = [...fixedModels, ...siteModels, ...cabinPropModels];
 const campsiteSolid = new Set(["campervan", "tent"]);
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
 
-export function IslandScene({ quality, reducedMotion, overview, scaleOverride, atCabin, door, start, initialYaw, initialPitch, onInput }: {
+export function IslandScene({ quality, reducedMotion, overview, flightPreview, scaleOverride, atCabin, door, start, initialYaw, initialPitch, onInput }: {
   quality: QualityTier;
   reducedMotion: () => boolean;
   overview?: boolean;
+  flightPreview?: number;
   scaleOverride?: number;
   atCabin?: boolean;
   door?: "inside" | "outside";
@@ -106,6 +107,10 @@ export function IslandScene({ quality, reducedMotion, overview, scaleOverride, a
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, outdoorMaterial, field]);
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
   const interactions = useCabinInteractions(locations.cabin);
+  useLayoutEffect(() => {
+    if (process.env.NODE_ENV === "development" && flightPreview !== undefined) return;
+    return bindArrivalSkip(canvas);
+  }, [canvas, flightPreview]);
   useLayoutEffect(() => {
     if (!landed) return;
     const binding = bindInput(canvas, interactions);
@@ -192,7 +197,12 @@ export function IslandScene({ quality, reducedMotion, overview, scaleOverride, a
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
         travelFocus={travel.focus}
-        overview={{ quality, preview: development && overview, scaleOverride: development ? scaleOverride : undefined }}
+        overview={{
+          quality,
+          preview: development && overview,
+          flightPreview: development ? flightPreview : undefined,
+          scaleOverride: development ? scaleOverride : undefined,
+        }}
         explore={{
           far: islandExploreFar,
           initialYaw,
