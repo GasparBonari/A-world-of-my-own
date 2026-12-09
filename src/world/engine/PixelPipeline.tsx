@@ -356,7 +356,8 @@ export function PixelPipeline({
       const zoomedOut = !explore && available && world.zoom === -1;
       const playView = explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close";
       pass.updateView(
-        world.arrival === "overview" ? "overview" : flying && overview ? "flight" : playView,
+        // The whole flight is one view, so skipping either leg dissolves into the landed camera.
+        world.arrival === "overview" ? "overview" : flying ? "flight" : playView,
         deviceWidth, deviceHeight, performance.now() / 1000, world.status === "ready" && !flying && !cameraReducedMotion(),
       );
       if (pass.uniforms.dissolve.value < 1 && frameloop === "demand") invalidate();

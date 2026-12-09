@@ -9,6 +9,7 @@ import {
 import palette from "../../../art/palette/palette.json";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { useWorldModels } from "../assets/useWorldModels";
+import { fogOffset } from "../engine/arrival";
 import { qualityTiers, type QualityTier } from "../engine/quality";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import { skyFragmentShader, skyVertexShader } from "../materials/sky.glsl";
@@ -98,6 +99,8 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
     const explore = camera instanceof PerspectiveCamera;
     scene.background = explore || camera.userData.pixelsPerUnit !== undefined ? null : backdrop;
     scene.fog = explore ? fog : null;
+    const offset = fogOffset(camera);
+    Object.assign(fog, { near: exploreFogNear + offset, far: qualityTiers[quality].exploreFogFar + offset });
     if (sky.current) sky.current.visible = explore;
     if (explore && cloudLayer.current) {
       const rotation = cloudLayer.current.rotation;

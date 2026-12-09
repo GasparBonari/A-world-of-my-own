@@ -549,7 +549,7 @@ The home page opens on the whole island and flies down to the character
 when the visitor presses Explore. `worldStore.arrival` holds the stage:
 
 ```
-overview ──Explore──► flight (2.0 s) ──► landed
+overview ──Explore──► flight (2.0 s, or 3.0 s into Explore) ──► landed
                         │ any key, pointer down, wheel or touch: skip to landed
 world error or context loss before landing → hero returns, stage resets to overview
 ```
@@ -597,14 +597,29 @@ world error or context loss before landing → hero returns, stage resets to ove
   is off during the move, as during a spin. At `t = 1` the rig draws the
   normal snapped diorama play frame before handing off to gameplay. The
   sun's shadow focus follows the camera focus.
+- **Descent into Explore (D87).** When the saved camera is Explore, the
+  flight takes 3.0 s *(tune)* and carries on into the third-person camera.
+  One smootherstep progress drives both legs (`arrivalLegs`). The
+  orthographic zoom and pan run up to a split, chosen so both legs shrink
+  the frame at the same geometric rate (`arrivalSplit`). Then the
+  perspective camera takes over as a 0.5° telephoto that frames the
+  diorama play frame exactly. Over the descent it widens to 50° and
+  dollies in, keeping the frame height on its geometric path
+  (`descentLens`), while yaw, pitch and the look point ease onto the pose
+  `ExploreRig` computes that frame. The last descent frame is the first
+  Explore frame. Near and far track the distance, so clipping starts like
+  the diorama camera and ends like Explore. `camera.userData.fogOffset`
+  pushes the fog, the terrain detail fade and scatter culling out with the
+  camera, plus a margin that eases to zero, so nothing fogs or pops at the
+  handoff.
 - **Skip.** During the flight, any key, pointer down on the canvas, wheel or
   touch ends it: the rig jumps to the landed frame with the 200 ms dither
   dissolve. A menu click opens its panel immediately and waits for the
   first landed frame before starting cabin travel. Skip inputs themselves
   leave the player at the beach.
 - **Landing.** `arrival` becomes `landed` and world input is bound. When the
-  saved preference is Explore, the camera switches with the usual mode
-  dissolve. The controls hint and cabin marker appear (below). A restored
+  saved preference is Explore, the descent has already put the Explore
+  camera in place. A skip during either leg dissolves straight into it. The controls hint and cabin marker appear (below). A restored
   context or a remounted scene after landing starts `landed`.
 - **Reduced motion.** No flight: Explore cuts straight to the landed frame.
   The overview is a still frame.
@@ -1966,6 +1981,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
 | D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
 | D85 | **Compact layouts place the controls hint under Settings and the compass beside the camera buttons, and the hint hides while the Prompt is up** (7c.4). On fine pointers at least 900 px wide they sit bottom centre and bottom left, as ART_DIRECTION specifies. The touch line for Explore says "Drag the right side to look around" in place of "Twist to rotate". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint and the compass follow the layout's flow rather than fixed offsets. The Prompt follows objects anywhere on screen, and it already names its key. In Explore, twisting does nothing on touch, and a right-side drag orbits. |
 | D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |

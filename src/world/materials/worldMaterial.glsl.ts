@@ -282,7 +282,8 @@ export const worldSurfaceFragment = /* glsl */ `
   #if defined(USE_FOG) || defined(WORLD_TERRAIN) || defined(WORLD_SCATTER)
     float detailFade = tileFootprint(tileUv);
     #ifdef USE_FOG
-      detailFade = max(detailFade, smoothstep(18.0, 30.0, vFogDepth));
+      // Measured from the fog start (24 m), which the arrival descent pushes out with the camera.
+      detailFade = max(detailFade, smoothstep(18.0, 30.0, vFogDepth - fogNear + 24.0));
     #endif
     if (cell.y > worldEmissiveRow) {
       albedo = mix(albedo, texelFetch(worldTileAverages, ivec2(cell), 0).rgb, detailFade);

@@ -5,10 +5,15 @@ import { damp3 } from "maath/easing";
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { OrthographicCamera, PerspectiveCamera, Vector3, type Camera } from "three";
 import { usePlayerStore } from "../../state/playerStore";
+import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore, type OverviewInset } from "../../state/worldStore";
-import { arrivalPan, arrivalSeconds, fitOverview, geometricZoom, smootherstep } from "./arrival";
+import {
+  arrivalLegs, arrivalSeconds, arrivalSplit, descentLens, exploreArrivalSeconds, exploreFov, exploreFrameHeight, fitOverview,
+  geometricZoom, smootherstep,
+} from "./arrival";
 import { dampPlayerFocus, keepTrackedInFrame } from "./cameraFollow";
 import { dimetric, dioramaFar, overviewAnchor, overviewDistance, overviewFar, shortestYawDelta, yawForView } from "./cameraPresets";
+import { exploreDistances } from "./exploreCamera";
 import { ExploreRig, type ExploreRigOptions } from "./ExploreRig";
 import { selectWorldBuffer } from "./pixelMath";
 import { qualityTiers, type QualityTier } from "./quality";
@@ -27,6 +32,11 @@ type CameraRigProps = {
 const elevation = dimetric.elevationDeg * Math.PI / 180;
 const spinDuration = 0.35;
 const playDistance = 33;
+// Fog starts this much further out at the top of the descent, where the diorama frame has none.
+const descentFogPush = 300;
+
+/** The flight's legs this frame (null when not flying), and the diorama frame height the descent starts from. */
+type Legs = ReturnType<typeof arrivalLegs> & { playHeight: number };
 // World units between the player and the frame edge when the room is wider than the screen.
 const interiorEdgeMargin = 2;
 
@@ -67,11 +77,18 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   const get = useThree((state) => state.get);
   const [orthographic] = useState(() => get().camera);
   const { far = 180, ...orbit } = explore;
-  const perspective = useMemo(() => new PerspectiveCamera(50, 1, 0.3, far), [far]);
+  const perspective = useMemo(() => new PerspectiveCamera(exploreFov, 1, 0.3, far), [far]);
   const flight = useRef<number | null>(null);
+  const legs = useRef<Legs | null>(null);
+  const toExplore = useRef(false);
 
-  useFrame(({ camera, set }, delta) => {
+  useFrame((state, delta) => {
+    const { camera, set } = state;
     const world = useWorldStore.getState();
+    // With Explore saved, the flight carries on down into the third-person camera.
+    if (world.arrival === "flight" && flight.current === null) {
+      toExplore.current = useSettingsStore.getState().preferredCamera === "explore";
+    }
     if (world.arrival !== "flight") flight.current = null;
     else if (process.env.NODE_ENV === "development" && diorama.overview?.flightPreview !== undefined) {
       flight.current = diorama.overview.flightPreview;
@@ -80,9 +97,28 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
       world.land();
       flight.current = null;
     } else {
-      flight.current = flight.current === null ? 0 : Math.min(1, flight.current + delta / arrivalSeconds);
+      const seconds = toExplore.current ? exploreArrivalSeconds : arrivalSeconds;
+      flight.current = flight.current === null ? 0 : Math.min(1, flight.current + delta / seconds);
     }
-    const active = useWorldStore.getState().cameraMode === "explore" ? perspective : orthographic;
+    const overview = diorama.overview;
+    if (flight.current !== null && overview) {
+      const { width, height } = state.gl.domElement;
+      const { targetArea, pixelSize } = qualityTiers[overview.quality];
+      const play = selectWorldBuffer(width, height, targetArea, pixelSize, overview.scaleOverride, 1);
+      const playHeight = play.height / play.pixelsPerUnit;
+      const split = toExplore.current ? arrivalSplit(
+        overviewAtScale(state, play.scale, world.overviewInset).pixelsPerUnit, play.pixelsPerUnit, playHeight,
+        exploreFrameHeight(exploreDistances[world.exploreFar ? 1 : 0]),
+      ) : null;
+      legs.current = { ...arrivalLegs(flight.current, split), playHeight };
+    } else legs.current = null;
+    const descending = (legs.current?.descent ?? null) !== null;
+    if (!descending && perspective.userData.fogOffset !== undefined) {
+      Reflect.deleteProperty(perspective.userData, "fogOffset");
+      Object.assign(perspective, { fov: exploreFov, near: 0.3, far });
+      perspective.updateProjectionMatrix();
+    }
+    const active = useWorldStore.getState().cameraMode === "explore" || descending ? perspective : orthographic;
     if (camera !== active) set({ camera: active });
   }, -5);
 
@@ -90,14 +126,54 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
 
   return (
     <>
-      <DioramaRig {...diorama} camera={orthographic} flight={flight} />
+      <DioramaRig {...diorama} camera={orthographic} legs={legs} />
       <ExploreRig {...orbit} camera={perspective} focus={diorama.focus} reducedMotion={diorama.reducedMotion} />
+      <DescentRig camera={perspective} focus={diorama.focus} framingOffset={diorama.framingOffset} legs={legs} far={far} />
     </>
   );
 }
 
-function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, panOffset, reducedMotion, overview, flight }:
-  Omit<CameraRigProps, "explore"> & { camera: Camera; flight: RefObject<number | null> }) {
+/**
+ * Overrides the Explore camera during the descent. It starts as a near-orthographic telephoto on the
+ * diorama frame and dollies in while widening, onto the pose ExploreRig computed this frame, so the
+ * last descent frame is the first Explore frame.
+ */
+function DescentRig({ camera, focus, framingOffset, legs, far }: {
+  camera: PerspectiveCamera; focus: Vector3; framingOffset: Vector3; legs: RefObject<Legs | null>; far: number;
+}) {
+  const look = useMemo(() => new Vector3(), []);
+  const arm = useMemo(() => new Vector3(), []);
+
+  useFrame(({ camera: active }) => {
+    const leg = legs.current;
+    if (!leg || leg.descent === null || active !== camera) return;
+    // ExploreRig has just aimed the camera at the focus.
+    arm.copy(camera.position).sub(focus);
+    const distance = arm.length();
+    const endYaw = Math.atan2(arm.x, arm.z);
+    const endPitch = Math.asin(arm.y / distance);
+    const turn = smootherstep(leg.descent);
+    const { position } = usePlayerStore.getState();
+    look.set(position.x, position.y, position.z).add(framingOffset).lerp(focus, turn);
+    const lens = descentLens(leg.descent, turn, leg.playHeight, distance);
+    const startYaw = yawForView(useWorldStore.getState().view);
+    const yaw = startYaw + shortestYawDelta(startYaw, endYaw) * turn;
+    const pitch = elevation + (endPitch - elevation) * turn;
+    camera.rotation.set(-pitch, yaw, 0, "YXZ");
+    camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
+      .multiplyScalar(lens.distance).add(look);
+    // Clip like the diorama camera at the start, and like Explore at the end.
+    Object.assign(camera, { fov: lens.fov, near: Math.max(0.3, lens.distance - playDistance), far: far + lens.distance - distance });
+    camera.updateProjectionMatrix();
+    Object.assign(camera.userData, { fogOffset: lens.distance - distance + (1 - turn) * descentFogPush });
+    focus.copy(look);
+  }, -1.5);
+
+  return null;
+}
+
+function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, panOffset, reducedMotion, overview, legs }:
+  Omit<CameraRigProps, "explore"> & { camera: Camera; legs: RefObject<Legs | null> }) {
   const tracked = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => new Vector3(), []);
   const panAtStart = useMemo(() => new Vector3(), []);
@@ -157,14 +233,13 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
       initialized.current = true;
     }
     if (camera instanceof OrthographicCamera && overview) {
-      const progress = flight.current;
-      if (active === camera && progress !== null && progress < 1) {
+      const leg = legs.current;
+      if (active === camera && leg && leg.zoom < 1) {
         const { width, height } = state.gl.domElement;
         const { targetArea, pixelSize } = qualityTiers[overview.quality];
         const play = selectWorldBuffer(width, height, targetArea, pixelSize, overview.scaleOverride, 1);
         const start = overviewAtScale(state, play.scale, world.overviewInset);
-        const zoom = smootherstep(progress);
-        const pan = arrivalPan(progress);
+        const { zoom, pan } = leg;
         const distance = overviewDistance + (playDistance - overviewDistance) * zoom;
         Object.assign(camera.userData, { pixelsPerUnit: geometricZoom(start.pixelsPerUnit, play.pixelsPerUnit, zoom), unsnapped: true });
         setFarPlane(camera, overviewFar + (dioramaFar - overviewFar) * zoom);
@@ -175,7 +250,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
         return;
       }
       if (active === camera && (world.arrival === "overview" ||
-        (process.env.NODE_ENV === "development" && overview.preview && progress === null))) {
+        (process.env.NODE_ENV === "development" && overview.preview && leg === null))) {
         const fit = setOverviewProjection(camera, state, overview.quality, world.overviewInset, overview.scaleOverride);
         focus.set(...overviewAnchor);
         framing.set(fit.x, fit.y, 0).applyQuaternion(camera.quaternion);

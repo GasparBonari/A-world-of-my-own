@@ -10,6 +10,7 @@ import { usePlayerStore } from "../../state/playerStore";
 import { useWorldStore } from "../../state/worldStore";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { useWorldModels } from "../assets/useWorldModels";
+import { fogOffset } from "../engine/arrival";
 import { exploreClearance, exploreFocusHeight, segmentBoundsEntry } from "../engine/exploreCamera";
 import { qualityTiers, type QualityTier } from "../engine/quality";
 import type { TimeOfDayPreset } from "../environment/timeOfDay";
@@ -210,7 +211,7 @@ export function InstancedProps({
     } : null;
     const frame = {
       camera: explore ? camera.position : null,
-      forward, occlusion, density: scatterDensity, fogFar: exploreFogFar,
+      forward, occlusion, density: scatterDensity, fogFar: exploreFogFar + fogOffset(camera),
       fadeStep: instant || world.status !== "ready" || !occlusion ? Infinity : (room ? delta : Math.min(delta, 0.05)) * 7,
     };
     for (const batch of batches) {

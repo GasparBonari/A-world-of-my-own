@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { arrivalPan, fitOverview, geometricZoom, smootherstep } from "./arrival";
+import {
+  arrivalLegs, arrivalPan, arrivalSplit, descentLens, exploreFov, exploreFrameHeight, fitOverview, geometricZoom, smootherstep,
+} from "./arrival";
 import { overviewFrame } from "./cameraPresets";
 
 describe("overview fit", () => {
@@ -52,5 +54,59 @@ describe("arrival flight", () => {
     expect(arrivalPan(0.5)).toBeGreaterThan(smootherstep(0.5));
     expect(arrivalPan(0.7)).toBe(1);
     expect(arrivalPan(1)).toBe(1);
+  });
+});
+
+describe("descent into Explore", () => {
+  const playHeight = 22.5;
+  const ppu = [3.5, 16] as const;
+
+  it("splits where both legs zoom at the same geometric rate", () => {
+    const explore = exploreFrameHeight(7);
+    const split = arrivalSplit(ppu[0], ppu[1], playHeight, explore);
+    const rate = (from: number, to: number, share: number) => Math.log(to / from) / share;
+    expect(rate(ppu[0], ppu[1], split)).toBeCloseTo(rate(explore, playHeight, 1 - split));
+    expect(arrivalSplit(3, 3, playHeight, explore)).toBe(0.4);
+  });
+
+  it("keeps the diorama-only flight as it was", () => {
+    expect(arrivalLegs(0, null)).toEqual({ zoom: 0, pan: 0, descent: null });
+    expect(arrivalLegs(0.5, null)).toEqual({ zoom: smootherstep(0.5), pan: arrivalPan(0.5), descent: null });
+    expect(arrivalLegs(1, null)).toEqual({ zoom: 1, pan: 1, descent: null });
+  });
+
+  it("hands over from the zoom to the descent without a jump", () => {
+    const split = 0.6;
+    let low = 0;
+    let high = 1;
+    for (let step = 0; step < 50; step++) {
+      const middle = (low + high) / 2;
+      if (smootherstep(middle) < split) low = middle;
+      else high = middle;
+    }
+    const before = arrivalLegs(low - 1e-9, split);
+    const after = arrivalLegs(high + 1e-9, split);
+    expect(before.descent).toBeNull();
+    expect(before.zoom).toBeCloseTo(1, 6);
+    expect(before.pan).toBe(1);
+    expect(after.descent).toBeCloseTo(0, 6);
+    expect(arrivalLegs(1, split)).toEqual({ zoom: 1, pan: 1, descent: 1 });
+  });
+
+  it("starts on the diorama frame with a near-orthographic lens and ends on the Explore camera", () => {
+    const start = descentLens(0, 0, playHeight, 7);
+    expect(start.height).toBe(playHeight);
+    expect(start.fov).toBeCloseTo(0.5);
+    // Far enough that ±30 m of depth changes the scale by under 2 percent.
+    expect(30 / start.distance).toBeLessThan(0.02);
+
+    const end = descentLens(1, 1, playHeight, 7);
+    expect(end.fov).toBeCloseTo(exploreFov);
+    expect(end.distance).toBeCloseTo(7);
+  });
+
+  it("moves in monotonically", () => {
+    const distances = [0, 0.25, 0.5, 0.75, 1].map((t) => descentLens(t, smootherstep(t), playHeight, 9.5).distance);
+    expect(distances.slice(1).every((distance, index) => distance < distances[index])).toBe(true);
   });
 });
