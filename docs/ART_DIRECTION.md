@@ -577,9 +577,7 @@ over-the-shoulder close-up and its sunset grade, which fight the diorama.
   paper tail with a wood edge points down at the door. Built from CSS steps
   or an inline SVG with `shape-rendering: crispEdges`. It bobs 2 px in two
   steps once a second (stepped motion), and holds still with reduced motion.
-  Off screen it becomes an arrow chip on the viewport edge pointing toward
-  the cabin: a wood pixel arrow in one of eight directions, and pointing
-  down from the bottom edge when the cabin is behind the camera (D86).
+  Off screen it hides. There is no edge indicator (D86).
 - Colours come from the `--mw-*` tokens only. These pieces add no new hex.
 
 ## Review checklist (visual steps)

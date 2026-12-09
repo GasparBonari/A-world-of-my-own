@@ -145,8 +145,7 @@ src/
     ControlsHint.tsx  ControlsHint.module.css  ✅ first-landing controls for the current camera and pointer, and the shared list Settings shows (7c.4)
     Compass.tsx  Compass.module.css      ✅ decorative heading for the diorama view and Explore orbit (7c.4)
     compassTurn.ts  compassTurn.test.ts  ✅ pure compass angle: north on screen per camera, shortest turn (7c.4)
-    CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door, an edge chip off screen, and the cabinFound flag (7c.5)
-    markerEdge.ts  markerEdge.test.ts    ✅ pure edge clamp for the cabin marker, including points behind the camera (7c.5)
+    CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
                                          ✅ saved settings, world loading, camera controls, menu travel and interior state
@@ -642,14 +641,12 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   player first enters the cabin or opens any panel
   (`settingsStore.cabinFound`). The world writes the projected point to
   `interactionStore.marker`, like the Prompt's point, when it moves by at
-  least 0.5 % of the viewport. Off screen, the marker clamps to the viewport
-  edge with an arrow toward the cabin. It hides indoors and under panels.
+  least 0.5 % of the viewport. It shows only while the door is on screen,
+  clear of the menu, camera buttons and bottom bar, and otherwise hides,
+  with no edge indicator (D86). It also hides indoors and under panels.
   The anchor is the cabin model's `fx_door` node, on the door header. The
   world publishes the point only after landing and until the cabin is found,
-  with a `behind` flag for points behind the Explore camera. `ui/markerEdge`
-  clamps it to the area clear of the menu, camera buttons and bottom bar:
-  along the ray from the view centre, or for a point behind the camera, to
-  the bottom edge (the way back). The arrow snaps to eight directions (D86).
+  with a `behind` flag for points behind the Explore camera, which hide.
   Opening Settings hides it but doesn't count as finding the cabin. The lab
   island shows it too, for review.
 
@@ -1969,7 +1966,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
-| D86 | **The cabin marker is a pinned paper label, and its edge arrow snaps to eight directions** (7c.5). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. Off screen, a straight or diagonal pixel arrow is turned in 90° steps. A cabin behind the Explore camera puts the chip on the bottom edge, pointing down. | An arrow rotated freely at 12 px breaks up under `crispEdges` and reads in the wrong direction. Snapping keeps it a clean pixel shape. A point behind the camera projects mirrored, and an up arrow would mean "walk forward" when the cabin is behind the player. |
+| D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
 | D85 | **Compact layouts place the controls hint under Settings and the compass beside the camera buttons, and the hint hides while the Prompt is up** (7c.4). On fine pointers at least 900 px wide they sit bottom centre and bottom left, as ART_DIRECTION specifies. The touch line for Explore says "Drag the right side to look around" in place of "Twist to rotate". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint and the compass follow the layout's flow rather than fixed offsets. The Prompt follows objects anywhere on screen, and it already names its key. In Explore, twisting does nothing on touch, and a right-side drag orbits. |
 | D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |

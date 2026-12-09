@@ -87,39 +87,3 @@
 .fill {
   fill: var(--mw-paper);
 }
-
-/* Off screen: a chip on the edge, its arrow toward the cabin. */
-.chip {
-  position: absolute;
-  display: none;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.5rem;
-  background: var(--mw-paper);
-  box-shadow: var(--mw-frame);
-  color: var(--mw-ink);
-  font: 0.875rem / 1.4 var(--mw-font-pixel), monospace;
-  white-space: nowrap;
-  translate: -50% -50%;
-}
-
-.arrow {
-  flex: none;
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-  fill: var(--mw-wood);
-  rotate: var(--marker-turn, 0deg);
-}
-
-.marker[data-diagonal="true"] .straight,
-.marker:not([data-diagonal="true"]) .diagonal {
-  display: none;
-}
-
-.marker[data-edge="true"] .pin {
-  display: none;
-}
-
-.marker[data-edge="true"] .chip {
-  display: flex;
-}

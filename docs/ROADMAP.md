@@ -1024,14 +1024,13 @@ Rules for every step in this phase:
     `src/world/interaction/` (projection), `src/app/page.tsx`
   - Do: per ARCHITECTURE → Camera → Arrival. Project the cabin's door
     anchor from the cabin model (Hard rule 6, no hard-coded position) and
-    publish it when it moves by at least 0.5 % of the viewport. Clamp to the
-    viewport edge with an arrow when off screen. Hide it indoors and under
+    publish it when it moves by at least 0.5 % of the viewport. Hide it off
+    screen (the edge chip was removed afterwards, D86), indoors and under
     panels. Set `cabinFound` when the player enters the cabin or opens any
     panel.
-  - Accept: a unit test covers the pure edge clamp. The marker sits over
-    the door in all four views and in Explore, follows the edge when the
-    cabin is off screen, never covers the Prompt, and is gone for good
-    after the first cabin visit.
+  - Accept: the marker sits over the door in all four views and in
+    Explore, hides when the cabin is off screen, never covers the Prompt,
+    and is gone for good after the first cabin visit.
 
 - [x] **7c.6 Still island without the world**
   - Files: `src/ui/{Hero.tsx,Hero.module.css}`, `public/content/island-share.png`
@@ -1176,3 +1175,4 @@ Rules for every step in this phase:
 - 2026-12-09 — 7c.4 added the controls hint and compass. The hint shows the keyboard or touch controls for the current camera 300 ms after landing. It leaves after 4 s of movement, its close button or 15 s, and doesn't return once seen. Settings lists the controls. The compass follows the diorama view and the Explore heading through a CSS variable. Compact layouts move both into the page flow, and the hint hides under the Prompt (D85). Neither overlaps the menu, camera buttons, touch controls or Prompt at the three sizes, and Axe found zero violations. World scripts use 259,983 gzipped bytes, leaving 5,017.
 - 2026-12-09 — 7c.5 added the cabin marker. A new `fx_door` anchor on the cabin's door header is projected after landing and published when it moves by 0.5 % of the viewport. On screen, a pinned paper label sits over the door in all four views and in Explore. Off screen, an edge chip with an eight-way pixel arrow points toward the cabin, and from the bottom edge when the cabin is behind the camera (D86). Entering the cabin or opening any panel, including a direct `?s=` link, sets `cabinFound`. The marker hides indoors, where the Prompt lives, and under panels. Axe found zero violations. World scripts use 260,124 gzipped bytes, leaving 4,876.
 - 2026-12-09 — 7c.6 shows the island share image behind the hero when the world can't run. It covers the screen with pixelated scaling and is anchored right beside the card on wide screens. Refreshed the 1200 × 630 share image from the current island: a High lab overview reduced to 256 colours, 121 KB. Lite, no WebGL2 and a forced context loss show it at 1920 × 1080, 1280 × 720 and 390 × 844. The normal path made no request for it in dev or production. Axe found zero violations in every state, and Lighthouse accessibility on `/` scored 100.
+- 2026-12-09 — Removed the cabin marker's off-screen edge chips at the owner's request (D86). The pinned label still sits over the door when it's on screen and hides otherwise. The edge clamp module and its test are gone.

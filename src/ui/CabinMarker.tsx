@@ -6,16 +6,16 @@ import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import styles from "./CabinMarker.module.css";
-import { placeMarker, type Rect } from "./markerEdge";
 
-// Room for the pin and label above the door, and for the edge chip.
+type Rect = { left: number; top: number; right: number; bottom: number };
+
+// Room for the pin and label above the door.
 const labelAbove = 5;
 const labelHalfWidth = 6;
-const chipHalf = 1.25;
 // The controls hint and compass on wide screens.
 const bottomBar = 4.5;
 
-/** The area the marker may use: clear of the menu and of the camera buttons, wherever the layout put them. */
+/** Where the door may be for the label to show: clear of the menu and of the camera buttons, wherever the layout put them. */
 function measureBounds(width: number, height: number): Rect {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   let top = document.querySelector("body > header")?.getBoundingClientRect().bottom ?? 0;
@@ -26,7 +26,7 @@ function measureBounds(width: number, height: number): Rect {
     else top = Math.max(top, camera.bottom);
   }
   top += (0.5 + labelAbove) * rem;
-  bottom = Math.max(top, bottom - (0.5 + chipHalf) * rem);
+  bottom = Math.max(top, bottom - 0.5 * rem);
   const side = Math.min(labelHalfWidth * rem, width / 2);
   return { left: side, top, right: width - side, bottom };
 }
@@ -42,22 +42,17 @@ function Marker() {
     function place() {
       const { marker } = useInteractionStore.getState();
       if (!element) return;
-      element.dataset.positioned = String(Boolean(marker));
-      if (!marker) return;
       // The canvas fills the layout viewport, so the world's percentages map onto it directly.
       const { clientWidth: width, clientHeight: height } = document.documentElement;
       bounds ??= measureBounds(width, height);
-      const centre = {
-        x: Math.min(bounds.right, Math.max(bounds.left, width / 2)),
-        y: Math.min(bounds.bottom, Math.max(bounds.top, height / 2)),
-      };
-      const placed = placeMarker(marker.x / 100 * width, marker.y / 100 * height, marker.behind, centre, bounds);
-      element.dataset.edge = String(!placed.inside);
-      element.style.setProperty("--marker-x", `${placed.x}px`);
-      element.style.setProperty("--marker-y", `${placed.y}px`);
-      const direction = (Math.round(placed.angle / (Math.PI / 4)) + 8) % 8;
-      element.dataset.diagonal = String(direction % 2 === 1);
-      element.style.setProperty("--marker-turn", `${Math.floor(direction / 2) * 90}deg`);
+      const x = (marker?.x ?? 0) / 100 * width;
+      const y = (marker?.y ?? 0) / 100 * height;
+      // Off screen, behind the camera or under the controls, the label simply hides (owner, 2026-12-09).
+      const shown = Boolean(marker && !marker.behind) && x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+      element.dataset.positioned = String(shown);
+      if (!shown) return;
+      element.style.setProperty("--marker-x", `${x}px`);
+      element.style.setProperty("--marker-y", `${y}px`);
     }
     function remeasure() {
       bounds = null;
@@ -92,14 +87,6 @@ function Marker() {
           <path className={styles.edge} d="M0 0h12v2H0zM2 2h8v2H2zM4 4h4v2H4z" />
           <path className={styles.fill} d="M2 0h8v2H2zM4 2h4v2H4z" />
         </svg>
-      </div>
-      <div className={styles.chip}>
-        {/* Pixel arrows pointing right and down-right, turned in 90° steps so they stay crisp. */}
-        <svg className={styles.arrow} viewBox="0 0 12 12" shapeRendering="crispEdges">
-          <path className={styles.straight} d="M0 5h6v2H0zM6 1h2v10H6zM8 3h2v6H8zM10 5h2v2h-2z" />
-          <path className={styles.diagonal} d="M0 0h2v2H0zM2 2h2v2H2zM4 4h2v2H4zM6 6h2v2H6zM8 8h2v2H8zM4 10h8v2H4zM10 4h2v6h-2z" />
-        </svg>
-        The cabin
       </div>
     </div>
   );
