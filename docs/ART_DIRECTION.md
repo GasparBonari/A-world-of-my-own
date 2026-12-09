@@ -87,8 +87,9 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
   each interactable has its own spot, keeping anchors at least 1.2 units
   apart on the floor plane. The cabin puts the documents in a desk tray,
   the notebook on the coffee table, and the phone on the side table. The
-  framed landscapes hang by the desk. **Change:** the world map's frame
-  hangs empty, with a blank `paper_3` mount and no map (D80).
+  framed landscapes hang by the desk. The world map is painted in cells of
+  1/32 m on a `water_2` sea: `sand_2` land, `paper_3` Greenland, and Asia
+  without Russia, South America and Canada in `roof_2` (D88).
 
 ## Two camera looks
 

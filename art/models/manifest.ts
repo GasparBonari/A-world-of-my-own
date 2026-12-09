@@ -89,7 +89,7 @@ export const manifest: readonly ModelEntry[] = [
   { name: "documents", module: "desk_items", category: "small", params: { kind: 1 } },
   { name: "phone", module: "desk_items", category: "small", params: { kind: 2 } },
   { name: "wall_surfboards", module: "wall_surfboards", category: "prop", params: {} },
-  { name: "wall_frame", module: "cabin_wall_art", category: "small", params: {} },
+  { name: "world_map", module: "cabin_wall_art", category: "small", params: {} },
   { name: "photo_frames", module: "cabin_wall_art", category: "small", params: { photos: 1 } },
   { name: "rug", module: "rug", category: "decal", params: {} },
   { name: "lamp", module: "lamp", category: "small", params: {} },

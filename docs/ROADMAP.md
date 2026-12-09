@@ -591,7 +591,8 @@ location is data in `layout/world.ts` and `islandDef.ts` (Hard rule 6).
     sides, and Explore keeps clearance under and over the deck.
 
 - [x] **7.4 Countries visited (owner)** *(dropped: the owner keeps the
-  countries private, and the world map was removed, D80)*
+  countries private, D80; the wall map later returned with painted regions
+  and no list, D88)*
 
 - [x] **7.5 Life & travel section** *(removed in favour of the cabin world map, D66)*
   - Files: `src/content/{life,travel}.ts`, `sections.ts`, `src/ui/sections/*`,
@@ -1177,3 +1178,4 @@ Rules for every step in this phase:
 - 2026-12-09 — 7c.6 shows the island share image behind the hero when the world can't run. It covers the screen with pixelated scaling and is anchored right beside the card on wide screens. Refreshed the 1200 × 630 share image from the current island: a High lab overview reduced to 256 colours, 121 KB. Lite, no WebGL2 and a forced context loss show it at 1920 × 1080, 1280 × 720 and 390 × 844. The normal path made no request for it in dev or production. Axe found zero violations in every state, and Lighthouse accessibility on `/` scored 100.
 - 2026-12-09 — Removed the cabin marker's off-screen edge chips at the owner's request (D86). The pinned label still sits over the door when it's on screen and hides otherwise. The edge clamp module and its test are gone.
 - 2026-12-09 — With Explore saved, the arrival flight now follows through into the Explore camera (D87). It's one 3-second eased move: the orthographic zoom hands over to a matching 0.5° perspective telephoto, which widens and dollies onto the Explore pose, with fog and scatter culling offset so nothing pops. Held lab frames change evenly across the handoff, and the last frame matches landed Explore (0.2 % of pixels differ, from ambient animation). Skipping in either leg dissolves into Explore, and the diorama flight is unchanged. World scripts use 260,890 gzipped bytes, leaving 4,110.
+- 2026-12-09 — Owner request (D88): the cabin world map is back. It's painted on the wall frame with Asia (without Russia), South America and Canada in `roof_2`, `sand_2` elsewhere and a `paper_3` Greenland. The Natural Earth outlines now live in `art/maps/world.svg`, which nothing serves. Cells vote by colour, and painted islands too thin for a cell (Japan, Taiwan) still get one. It remains decoration: no panel, anchor or content list. Reviewed the map in the cabin.
