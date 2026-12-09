@@ -2,8 +2,8 @@
 
 import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei/core/Progress";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { useSettingsStore } from "../state/settingsStore";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { dimetric, dioramaFar, overviewFar, yawForView } from "./engine/cameraPresets";
@@ -82,6 +82,15 @@ function subscribeToVisibility(callback: () => void) {
   return () => document.removeEventListener("visibilitychange", callback);
 }
 
+function OverviewFrames() {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    const timer = window.setInterval(() => invalidate(), 1000 / 30);
+    return () => window.clearInterval(timer);
+  }, [invalidate]);
+  return null;
+}
+
 function AutoQuality({ active }: { active: boolean }) {
   const sample = useRef({ seconds: 0, frames: 0 });
   const ceiling = useRef<QualityTier>("high");
@@ -117,10 +126,18 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const preference = useSettingsStore((state) => state.quality);
   const autoQuality = useWorldStore((state) => state.autoQuality);
   const status = useWorldStore((state) => state.status);
-  const playing = useUiStore((state) => state.heroDismissed && !state.panel && !state.settingsOpen);
+  const arrival = useWorldStore((state) => state.arrival);
+  const dismissed = useUiStore((state) => state.heroDismissed);
+  const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
-  const live = !hidden && ((development && Boolean(lab)) || playing);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
+  const overview = (!development || !lab) && arrival === "overview" && !dismissed;
+  const paused = hidden || status === "lost" || (overview && covered && status === "ready");
+  const playing = dismissed && !covered && !paused;
+  const live = !paused && ((development && Boolean(lab)) || playing);
+  const reduceMotion = useReducedMotion() || (overview && quality === "low");
+  const reducedMotion = useCallback(() => reduceMotion, [reduceMotion]);
+  const animateOverview = overview && status === "ready" && !paused && !reduceMotion;
   const perspective = development && lab?.perspective && !lab.diorama && !island;
   const orthographicOptions = development && lab?.terrain ? terrainOrthographicCamera : dioramaCamera;
   const perspectiveOptions = development && lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
@@ -129,13 +146,6 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
     grade: lab.grade,
     labSky: lab.diorama,
   } : undefined;
-  const reducedMotion = useMemo(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    return () => {
-      const { reducedMotion } = useSettingsStore.getState();
-      return reducedMotion === "on" || (reducedMotion === "system" && preference.matches);
-    };
-  }, []);
   const stats = useMemo(() => (!development || !lab) && new URLSearchParams(location.search).has("stats"), [development, lab]);
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
 
@@ -153,7 +163,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
         camera={perspective ? perspectiveOptions : orthographicOptions}
         gl={{ antialias: false }}
         dpr={[0, Infinity]}
-        frameloop={status === "lost" ? "never" : live ? "always" : "demand"}
+        frameloop={paused ? "never" : live ? "always" : "demand"}
       >
         <WorldErrorBoundary>
           {/* Release scene-owned GPU objects while the context is still lost. */}
@@ -172,9 +182,10 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
                     scaleOverride={development ? lab?.scaleOverride : undefined}
                     onInput={development && lab?.inputPreview ? (intent) => inputReadout.current?.(intent) : undefined} />
                   {(!development || !lab) && (
-                    <AutoQuality active={preference === "auto" && live && status === "ready"} />
+                    <AutoQuality active={preference === "auto" && playing && arrival === "landed" && status === "ready"} />
                   )}
-                  {stats && <PerfReadout quality={quality} />}
+                  {animateOverview && <OverviewFrames />}
+                  {stats && <PerfReadout quality={quality} mode={paused ? "paused" : live || animateOverview ? "live" : "still"} />}
                   {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
                   {status === "loading" && <FirstFrame />}
                 </>

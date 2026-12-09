@@ -8,6 +8,14 @@
   touch-action: none;
 }
 
+.viewport[data-ready="false"] canvas {
+  opacity: 0;
+}
+
+.viewport[data-ready="true"][data-reduced-motion="false"] canvas {
+  transition: opacity 250ms ease;
+}
+
 .viewport[data-interactive="false"] {
   pointer-events: none;
 }

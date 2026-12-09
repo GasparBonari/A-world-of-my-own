@@ -142,7 +142,7 @@ GitHub link, live link. Every project is presented the same way. There is no
 - `/` shows an HTML **hero** instantly: name, role, one-line pitch, and two
   actions: **Explore the island** and **View portfolio**. The world loads
   behind it as a **whole-island overview**, a living map with moving water,
-  smoke and clouds, so the first impression is the island, not a corner of
+  smoke and wildlife, so the first impression is the island, not a corner of
   it. The hero is a card beside the island on wide screens and a bottom
   sheet on phones. It never covers the island.
 - **Arrival:** pressing Explore flies the camera from the overview down to

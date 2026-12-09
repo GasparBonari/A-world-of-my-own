@@ -973,7 +973,7 @@ Rules for every step in this phase:
     `?s=projects` load shows the panel over the overview, and closing it
     shows the hero. Low and Medium overview budgets are recorded.
 
-- [ ] **7c.2 Hero on the map**
+- [x] **7c.2 Hero on the map**
   - Files: `src/ui/{Hero.tsx,Hero.module.css}`, `src/world/{WorldCanvas,WorldMount}.tsx`,
     `src/world/WorldMount.module.css`
   - Do: the card and bottom sheet per ART_DIRECTION → UI → First visit.
@@ -1172,3 +1172,4 @@ Rules for every step in this phase:
 - 2026-12-09 — Planned Phase 7c (first impression): the home opens on the whole-island overview beside the hero and Explore flies down to the character, with a controls hint, compass and cabin marker on landing (D81–D84). Specs in SPEC §7, ARCHITECTURE → Camera → Arrival and ART_DIRECTION → UI → First visit. Added the owner's `landing-concept` reference.
 - 2026-12-09 — 7c.0 trimmed lab-only code and terrain shader comments from the production world scripts, saving 547 gzipped bytes. The old cap left 1,285 bytes, 2,715 short of the target, so D83 raises the cap to 265,000 bytes. The export has 6,285 bytes free, and the four Medium lab overviews and beach Explore match their previous screenshots and render counts.
 - 2026-12-09 — 7c.1 opens home on the fitted, snapped island overview. Explore cuts to the beach in the saved camera, and portfolio panels open over the overview without travel. The lab shares the projection and can preview left and bottom insets. Low and Medium meet their draw and triangle budgets at all three checked sizes. World scripts use 259,266 gzipped bytes, leaving 5,734.
+- 2026-12-09 — 7c.2 set the hero beside the island on wide screens and below it on compact screens. The overview reframes around the card or sheet, and the canvas fades in while the hero still paints before world JavaScript. Medium and High ran at 30 fps. Low and reduced motion held one frame, and the covered or hidden overview made zero steady-state draws. Desktop and phone Axe scans found zero violations, and tab order matched 7c.1. World scripts use 259,471 gzipped bytes, leaving 5,529.

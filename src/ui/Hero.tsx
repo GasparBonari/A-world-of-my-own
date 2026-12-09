@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
-import { useSettingsStore } from "../state/settingsStore";
+import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { Loader } from "./Loader";
@@ -23,9 +23,11 @@ export function Hero({ name, role, pitch, world, children }: {
 }) {
   const main = useRef<HTMLElement>(null);
   const foreground = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
   const status = useWorldStore((state) => state.status);
   const dismissed = useUiStore((state) => state.heroDismissed);
   const lite = useSettingsStore((state) => state.lite);
+  const reducedMotion = useReducedMotion();
   const playing = status === "ready" && dismissed && !lite;
   const note = lite ? "Lite mode is on."
     : status === "unsupported" ? "This browser does not support WebGL2."
@@ -33,22 +35,34 @@ export function Hero({ name, role, pitch, world, children }: {
     : null;
 
   useEffect(() => {
-    const element = foreground.current;
-    if (!element || dismissed || lite) return;
+    const hero = card.current;
+    const controls = foreground.current;
+    if (!hero || !controls || dismissed || lite) return;
 
-    function fitAroundHero() {
-      if (!element || useWorldStore.getState().arrival !== "overview") return;
-      const { right, bottom } = element.getBoundingClientRect();
-      const wide = window.innerWidth > window.innerHeight;
-      useWorldStore.setState({ overviewInset: wide
-        ? { left: right, bottom: 0 }
-        : { left: 0, bottom: 0, top: bottom } });
-    }
+    const fitAroundHero = () => {
+      const { arrival, overviewInset } = useWorldStore.getState();
+      if (arrival !== "overview") return;
+      const sheet = getComputedStyle(hero).position === "fixed";
+      const heroRect = hero.getBoundingClientRect();
+      const controlsRect = controls.getBoundingClientRect();
+      const left = sheet ? 0 : heroRect.right;
+      const bottom = sheet ? window.innerHeight - heroRect.top : 0;
+      const top = sheet ? controlsRect.bottom : controlsRect.top;
+      if (left !== overviewInset.left || bottom !== overviewInset.bottom || top !== overviewInset.top) {
+        useWorldStore.setState({ overviewInset: { left, bottom, top } });
+      }
+    };
 
     fitAroundHero();
+    const observer = new ResizeObserver(fitAroundHero);
+    observer.observe(hero);
+    observer.observe(controls);
     window.addEventListener("resize", fitAroundHero);
-    return () => window.removeEventListener("resize", fitAroundHero);
-  }, [dismissed, lite, status]);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fitAroundHero);
+    };
+  }, [dismissed, lite]);
 
   useEffect(() => {
     if ((status !== "failed" && status !== "lost") || !dismissed) return;
@@ -58,27 +72,27 @@ export function Hero({ name, role, pitch, world, children }: {
   return (
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
       <div className={styles.foreground} ref={foreground}>
-        {playing ? <h1 className="mw-sr">{name}&apos;s island</h1> : (
-          <section className={styles.hero} aria-labelledby="hero-title">
-            <h1 id="hero-title">{name}</h1>
-            <p className={styles.role}>{role}</p>
-            <p className={styles.pitch}>{pitch}</p>
-            <div className={styles.actions}>
-              {!note && (
-                <button type="button" className={styles.explore} disabled={status !== "ready"} onClick={() => {
-                  if (!useWorldStore.getState().land()) return;
-                  main.current?.focus();
-                  useUiStore.setState({ heroDismissed: true });
-                }}>
-                  Explore the island
-                </button>
-              )}
-              <Link href="/projects" prefetch={false} onClick={openPortfolio}>View portfolio</Link>
-            </div>
-            {note && <p className={styles.note} role="status">{note}</p>}
-            {status === "loading" && !lite && <Loader />}
-          </section>
-        )}
+        {playing && <h1 className="mw-sr">{name}&apos;s island</h1>}
+        <section ref={card} className={styles.hero} aria-labelledby="hero-title" inert={playing}
+          data-dismissed={playing} data-reduced-motion={reducedMotion}>
+          <h1 id="hero-title">{name}</h1>
+          <p className={styles.role}>{role}</p>
+          <p className={styles.pitch}>{pitch}</p>
+          <div className={styles.actions}>
+            {!note && (
+              <button type="button" className={styles.explore} disabled={status !== "ready"} onClick={() => {
+                if (!useWorldStore.getState().land()) return;
+                main.current?.focus();
+                useUiStore.setState({ heroDismissed: true });
+              }}>
+                Explore the island
+              </button>
+            )}
+            <Link href="/projects" prefetch={false} onClick={openPortfolio}>View portfolio</Link>
+          </div>
+          {note && <p className={styles.note} role="status">{note}</p>}
+          {status === "loading" && !lite && <Loader />}
+        </section>
         {children}
       </div>
       {world}

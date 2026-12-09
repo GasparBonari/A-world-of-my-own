@@ -562,11 +562,10 @@ world error or context loss before landing → hero returns, stage resets to ove
   365 × 205 m camera-space frame (the lab's former `overview=1` fit, now one
   `overviewFrame` constant in `cameraPresets.ts`) into the part of the
   screen the hero leaves free. `ui/Hero` publishes the part it covers as
-  `worldStore.overviewInset = { left, bottom }` in CSS pixels (the card on
-  wide screens, the sheet on phones, 0 without a hero). In 7c.1 the hero
-  measures its existing layout on load and window resize. It reserves a
-  left inset in landscape and a top inset in portrait until the bottom
-  sheet is built. Pixels per unit are
+  `worldStore.overviewInset` in CSS pixels. The card reserves space on
+  the left, the sheet reserves space at the bottom, and the top inset
+  keeps the map clear of the menu and the compact layout's Settings
+  button. The insets clear on landing. Pixels per unit are
   `min(freeW / 365, freeH / 205)` in buffer pixels, which is fractional. The
   centre shifts by half the inset in world units so the island sits in the
   middle of the free area. The blit scale stays the integer fitted scale
@@ -607,12 +606,13 @@ world error or context loss before landing → hero returns, stage resets to ove
   The overview is a still frame.
 - **Backdrop rendering (D82).** Behind the hero (`overview`, hero shown, no
   panel or dialog, tab visible) the canvas renders at 30 fps *(tune)* through
-  demand frames on a 33 ms timer, so water, smoke, clouds and birds move.
+  demand frames on a 33 ms timer, so water, smoke, birds and wildlife move.
   Low and reduced motion render one still frame, redrawn on resize, quality
-  change or context restore. Panels, dialogs and hidden tabs keep zero
-  steady-state draws. Overview frames never feed the Auto quality sample. The
-  canvas fades in over 250 ms on its first ready frame (CSS opacity, none
-  with reduced motion).
+  change or context restore. Hidden tabs and an overview covered by a
+  panel or dialog stop rendering. A direct panel link still gets its
+  initial backdrop frame before it pauses. Overview frames never feed
+  the Auto quality sample. The canvas fades in over 250 ms on its first
+  ready frame (CSS opacity, none with reduced motion).
 
 UI for the arrival is HTML at native resolution, outside the world chunk:
 
@@ -1675,6 +1675,18 @@ show the whole island alongside or below the current hero. The landmarks
 are smaller and the clearings broader than in the island reference. The
 surrounding deep water replaces the painted sunset background of the concept.
 
+Hero on the map (7c.2): Chromium on the D72 laptop with ANGLE OpenGL and
+Intel Iris Xe measured 30 fps on both Medium and High behind the hero at
+1280 × 720, with a 33 ms worst frame in the sampled window. Medium drew
+72 calls and 453,213 triangles, and High drew 72 calls and 471,643
+triangles. With multi-draw disabled, both 1280 × 720 and 390 × 844
+measured 60 draws and 187,749 triangles on Low, and 86 draws and
+453,213 triangles on Medium. WebGL draw counts held at zero during the
+steady-state checks under Projects and Settings, in a hidden tab, on Low,
+and with reduced motion. Auto stayed on Medium after more than 10 seconds
+behind the hero. The world scripts are 259,471 gzipped bytes, leaving
+5,529 under D83.
+
 Budget stress test (D72), dev build at 1920 × 1080 in headless Chromium on
 the target laptop iGPU (Intel Iris Xe, i7-1355U, ANGLE on Mesa), vsync off
 unless noted. A temporary hook duplicated the scatter (triangles without new
@@ -1920,7 +1932,7 @@ Deliberate choices. Change them here first if you change your mind.
 |---|---|---|
 | D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
-| D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Moving water, smoke and clouds make the first impression feel alive. Half rate halves the GPU cost for visitors who only read the hero, and Low keeps phones cool. |
+| D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Water, smoke and wildlife show movement on the map. Rendering half as often reduces GPU use for visitors who only read the hero. |
 | D81 | **Home opens on the whole-island overview and a smooth flight lands on the character** (owner, 2026-12-09). The overview uses a fitted, fractional pixels-per-unit at the integer blit scale. During the 2 s flight pixels per unit change continuously and snapping is off, an exception to "zoom only in integer steps" like the shimmer allowed during a spin. Snapping resumes on landing. Reduced motion cuts. | The first view shows the island as a place to explore, not a corner of a beach. A continuous zoom reads as one camera move. Stepped zooms with dissolves were considered and rejected as choppy for a 15× change in scale. |
 | D80 | **Remove the world map and the countries visited** (owner, 2026-12-08). The owner does not want to share the countries he has visited. `content/travel.ts`, the `world-map` close-up panel and `?s=world-map`, the Natural Earth SVG and the wall map's rasteriser are gone. An empty `wall_frame` hangs where the map was, with no `ix_*` anchor. Supersedes D66. | Personal travel information stays private. Keeping the frame preserves the wall's composition against the reference without publishing anything. |
 | D79 | **Wildlife uses authored resting points and refuges, with a separate range per animal.** Crabs retreat into the surf, deer gallop toward groves by the river, goats leap between mountain ledges, and dolphins follow separate south and east offshore circuits at a fixed depth with a breach arc. | The resting points keep the wildlife clear of props and make it visible while exploring. Separate ranges keep animals apart even when fleeing. Low keeps six animals to fit within 60 draws on the WebGL fallback. |

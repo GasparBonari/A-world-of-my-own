@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -33,3 +34,17 @@ export const useSettingsStore = create<SettingsState>()(
     { name: "my-world-settings" },
   ),
 );
+
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotion(callback: () => void) {
+  const media = window.matchMedia(reducedMotionQuery);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+export function useReducedMotion() {
+  const preference = useSettingsStore((state) => state.reducedMotion);
+  const system = useSyncExternalStore(subscribeToMotion, () => window.matchMedia(reducedMotionQuery).matches, () => false);
+  return preference === "on" || (preference === "system" && system);
+}

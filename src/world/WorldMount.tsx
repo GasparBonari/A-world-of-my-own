@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, type ReactNode } from "react";
-import { useSettingsStore } from "../state/settingsStore";
+import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import type { QualityTier } from "./engine/quality";
@@ -69,6 +69,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
   const progress = useWorldStore((state) => lab ? state.progress : 0);
   const landed = useWorldStore((state) => state.arrival === "landed");
   const home = !lab;
+  const reducedMotion = useReducedMotion();
   const lite = useSettingsStore((state) => home && state.lite);
   const active = !lite && (status === "loading" || status === "ready" || status === "lost");
   const interactive = home ? landed && status === "ready" : !lab.island || landed;
@@ -167,7 +168,8 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
   if (!active) return null;
 
   return (
-    <div ref={viewport} className={styles.viewport} data-interactive={interactive}>
+    <div ref={viewport} className={styles.viewport} data-interactive={interactive}
+      data-ready={home ? status === "ready" : undefined} data-reduced-motion={reducedMotion}>
       <WorldErrorBoundary>
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>
