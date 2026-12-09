@@ -24,7 +24,7 @@ Claude Code) and humans work **top to bottom, one step at a time**.
 
 Legend: **Files** = main files to create or edit · **Accept** = done when all true.
 
-v1 launch = end of Phase 6. Phases 7 and 7b are split into steps. Phases 8–10 are outlined and get split
+v1 launch = end of Phase 6. Phases 7, 7b and 7c are split into steps. Phases 8–10 are outlined and get split
 into steps when the phase before them is done.
 
 ---
@@ -916,13 +916,155 @@ Rules for every step in this phase:
 
 ---
 
-## Later phases (outline; split into steps after Phase 7b)
+## Phase 7c — First impression
+
+Goal: the first screen shows the whole island, and Explore carries the
+visitor into it with one camera move (D81–D84). Today `/` opens on a
+close-up of the beach behind the hero, which reads as sand rather than an
+island. Specs: [SPEC §7](SPEC.md#7-navigation--the-30-second-path),
+[ARCHITECTURE → Camera → Arrival](ARCHITECTURE.md#arrival-home-d81d84) and
+[ART_DIRECTION → UI → First visit](ART_DIRECTION.md#first-visit-phase-7c).
+References: `island-overview` and `landing-concept`.
+
+Rules for every step in this phase:
+- Recruiters first. View portfolio, the menu and every route keep working
+  at every stage, including mid-flight. Nothing new stands between a
+  visitor and the content.
+- World code stays small. Each step records the world scripts' size and
+  the headroom left from 7c.0. UI pieces live in `src/ui` and `src/state`,
+  outside the world chunk.
+- The home overview is the D72 wide diorama: Low ≤ 60 draws and ≤ 200k
+  triangles, Medium and High ≤ 120 draws and ≤ 500k. Steps that change it
+  record Low and Medium at 1280 × 720 and 390 × 844.
+- Visual steps check 1920 × 1080, 1280 × 720 and 390 × 844, with reduced
+  motion off and on.
+
+- [ ] **7c.0 World script room**
+  - Files: world code as found, `scripts/check-budgets.ts` only if the cap
+    changes, `docs/ARCHITECTURE.md` (Performance budgets, D83)
+  - Do: per D83, free at least 4,000 bytes of world-script headroom
+    without changing what renders. Start from source maps as in 7.11: dead
+    branches, duplicated maths, lab-only code that reaches production, long
+    error strings, shader text the compactor misses. If trimming can't
+    reach 4,000 bytes, raise the cap to 265,000 bytes and record the
+    measured shortfall in D83 and D61.
+  - Accept: `npm run budgets` shows at least 4,000 bytes of headroom, or
+    the raised cap with the shortfall recorded. The four Medium overviews
+    and Explore from the beach measure the same draws and triangles as
+    before, and before/after screenshots match.
+
+- [ ] **7c.1 Overview camera**
+  - Files: `src/world/engine/{arrival.ts,arrival.test.ts,cameraPresets.ts,CameraRig.tsx,PixelPipeline.tsx}`,
+    `src/state/worldStore.ts`, `src/world/{IslandScene,WorldCanvas,WorldMount}.tsx`,
+    `src/world/lab/LabMount.tsx`, `src/ui/Menu.tsx`
+  - Do: per ARCHITECTURE → Camera → Arrival: `worldStore.arrival` and
+    `overviewInset`, the pure overview fit with its inset offset, and the
+    `camera.userData` override for pixels per unit and snapping. The
+    override replaces the dev-only `orthographicFit` prop, and the lab
+    island and terrain overviews move onto it. `/` starts in `overview`
+    (view 0, diorama). Until 7c.3, Explore cuts straight to the landed
+    frame in the saved camera. Add the lab parameters `arrival=overview`
+    and `inset=<left>,<bottom>`. Behind the hero, the menu, View portfolio
+    and `?s=` open panels without travel (D84).
+  - Accept: unit tests cover the fit (landscape and portrait, with and
+    without an inset) and the stage transitions. `/` shows the whole
+    island, crisp and snapped, at the three sizes, centred in the area a
+    lab `inset` leaves free. Explore lands on the beach as before. A
+    `?s=projects` load shows the panel over the overview, and closing it
+    shows the hero. Low and Medium overview budgets are recorded.
+
+- [ ] **7c.2 Hero on the map**
+  - Files: `src/ui/{Hero.tsx,Hero.module.css}`, `src/world/{WorldCanvas,WorldMount}.tsx`,
+    `src/world/WorldMount.module.css`
+  - Do: the card and bottom sheet per ART_DIRECTION → UI → First visit.
+    A `ResizeObserver` publishes the hero's rect into `overviewInset` (0
+    once it's gone). The card's exit on Explore, and the canvas's 250 ms
+    fade-in on its first ready frame. Backdrop rendering per D82: 30 fps on
+    Medium and High, one still frame on Low and with reduced motion, zero
+    draws under panels and dialogs and in hidden tabs, and no Auto samples.
+  - Accept: the hero never covers the island at the three sizes, and
+    resizing a window or rotating a phone re-frames it. The hero still
+    paints before any world JS runs. `/?stats` reads about 30 fps behind
+    the hero on Medium, and no steady-state draws behind a panel or on Low
+    after the first frame. Axe passes on `/` and the keyboard focus order
+    is unchanged.
+
+- [ ] **7c.3 Arrival flight**
+  - Files: `src/world/engine/{arrival.ts,arrival.test.ts,CameraRig.tsx,input.ts}`,
+    `src/world/IslandScene.tsx`, `src/world/lab/LabMount.tsx`
+  - Do: per ARCHITECTURE → Camera → Arrival: the 2.0 s flight with a
+    geometric zoom, a pan that leads it and the distance change, unsnapped
+    until it lands. Any key, pointer down, wheel or touch skips to the end
+    with the dither dissolve, and a menu click completes it first. Landing
+    binds input and switches to Explore when that's the saved camera.
+    Reduced motion cuts. Add the lab parameter `flight=<0…1>`.
+  - Accept: unit tests cover `ppu(t)` (endpoints, monotonic, the same ratio
+    per equal time step), the pan weight, skip and completion. The flight
+    reads as one continuous move at 60 fps on Medium on the D72 laptop,
+    with its worst frame recorded. The last flight frame and the first
+    landed frame match. Skipping never moves the player. Screenshots at
+    `flight=0.25`, `0.5` and `0.75`. Works with Explore saved and with
+    reduced motion.
+
+- [ ] **7c.4 Controls hint & compass**
+  - Files: `src/ui/{ControlsHint,Compass}.tsx` (+ CSS modules), `src/ui/Settings.tsx`,
+    `src/state/{settingsStore,worldStore}.ts`, `src/world/engine/ExploreRig.tsx`,
+    `src/app/page.tsx`
+  - Do: per ARCHITECTURE → Camera → Arrival and ART_DIRECTION → UI → First
+    visit. The hint picks keyboard or touch from `(pointer: coarse)` and
+    follows the current camera. It hides after 4 s of movement, its close
+    button or 15 s, then sets `controlsSeen`. Settings gains a Controls
+    list. The compass follows `view` and the throttled Explore `heading`.
+  - Accept: neither overlaps the menu, camera controls, touch controls or
+    the Prompt at the three sizes. A returning visitor doesn't see the hint.
+    The compass points north (−Z) in all four views and while orbiting,
+    with no per-frame React renders. Axe passes.
+
+- [ ] **7c.5 Cabin marker**
+  - Files: `src/ui/CabinMarker.tsx` (+ CSS module), `src/state/{interactionStore,settingsStore}.ts`,
+    `src/world/interaction/` (projection), `src/app/page.tsx`
+  - Do: per ARCHITECTURE → Camera → Arrival. Project the cabin's door
+    anchor from the cabin model (Hard rule 6, no hard-coded position) and
+    publish it when it moves by at least 0.5 % of the viewport. Clamp to the
+    viewport edge with an arrow when off screen. Hide it indoors and under
+    panels. Set `cabinFound` when the player enters the cabin or opens any
+    panel.
+  - Accept: a unit test covers the pure edge clamp. The marker sits over
+    the door in all four views and in Explore, follows the edge when the
+    cabin is off screen, never covers the Prompt, and is gone for good
+    after the first cabin visit.
+
+- [ ] **7c.6 Still island without the world**
+  - Files: `src/ui/{Hero.tsx,Hero.module.css}`, `public/content/island-share.png`
+    (refresh it if the island has changed)
+  - Do: when the world won't run (Lite, no WebGL2, failed or lost), show
+    the island share image behind the hero with `object-fit: cover` and
+    `image-rendering: pixelated`, rendered only in those states.
+  - Accept: the normal path never requests the image. Lite and a forced
+    failure show the island behind the hero at the three sizes. Lighthouse
+    accessibility on `/` stays at 100.
+
+- [ ] **7c.7 First-visit review**
+  - Files: `docs/ARCHITECTURE.md`
+  - Do: walk a cold first visit (cleared storage) on desktop and in phone
+    emulation, in both saved cameras and with reduced motion. Measure the
+    budgets and the world scripts, and compare with `landing-concept`.
+  - Accept: every tier is within budget, the numbers are recorded, and
+    the remaining differences from the concept are listed. The owner can
+    extend 7.12's phone check to cover the overview.
+
+---
+
+## Later phases (outline; split into steps after Phase 7c)
 
 - **Phase 8 — Game core + snowboarding:** generalise the cabin interactions
   so any location can declare `ix_*` anchors; `games/core` (states, scoring,
   records, overlay); a procedural downhill scene entered via the ski lift;
   45–90 s runs. The games load as their own dynamic import, outside the
   world scripts' budget (check with `npm run budgets`).
+  Map mode (D84): an M key and a Map button fly back to the arrival
+  overview with pins for the cabin, the ski lift and the surf spot.
+  Choosing a pin flies there.
 - **Phase 9 — Surfing:** a wave scene entered from the beach board; reuses
   the core.
 - **Phase 10 — Atmosphere:** time-of-day presets from the local clock + toggle,
@@ -1027,3 +1169,4 @@ Rules for every step in this phase:
 - 2026-12-08 — Owner request: removed the Dentist Website, Sofia’s Stellar, Hyades Bank and Revelio projects, with their screenshots and draft entries. Five projects remain.
 - 2026-12-08 — Owner provided the SkyGrid repo link (github.com/GasparBonari/skygrid).
 - 2026-12-08 — Owner request: project cards show a short summary instead of tech tags. Summaries for SkyGrid, Vertexa Labs, ExoAstroverse and SwiftCart are drafted from the live sites and old portfolio labels, pending the owner's check. Project pages still list the tech.
+- 2026-12-09 — Planned Phase 7c (first impression): the home opens on the whole-island overview beside the hero and Explore flies down to the character, with a controls hint, compass and cabin marker on landing (D81–D84). Specs in SPEC §7, ARCHITECTURE → Camera → Arrival and ART_DIRECTION → UI → First visit. Added the owner's `landing-concept` reference.

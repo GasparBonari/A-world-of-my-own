@@ -33,6 +33,7 @@ ChatGPT by the owner, plus any photos he adds. Expected files:
 | `cabin-exterior.*` | The cabin, its clearing and the path down to the beach |
 | `cabin-interior.*` | The cutaway interior with desk, computer, shelves, decorations |
 | `character.*` | The character: proportions, outfit, colours (front + three-quarter view) |
+| `landing-concept.*` | The first screen: the island as a map, hero card, controls bar, cabin callout and compass (layout only, see UI → First visit) |
 
 How to use them: match **composition, palette, density, mood and
 proportions**. Don't trace details. AI concept art has uneven pixel sizes and
@@ -151,6 +152,11 @@ asset "look pixelated" by itself.
 7. **Camera locked to the pixel grid** (snapping) in settled diorama views.
    A short quarter turn can shimmer while the angle changes. The explore
    camera shares the pixel buffer and allows free rotation (see Two camera looks).
+8. **Arrival is the one continuous zoom.** The home overview fits the whole
+   island at a fractional pixels-per-metre (pixels stay square and the blit
+   scale stays an integer). Its 2 s flight down to the character zooms
+   smoothly, unsnapped, and may shimmer like a quarter turn. It lands exactly
+   on the snapped play frame (D81). Reduced motion cuts.
 
 ## Palette
 
@@ -536,6 +542,39 @@ portfolio.
   corners). The current menu item and buttons are paper on wood (6.7:1).
 - Motion: short (150–250 ms) eased fades and slides. None with reduced motion.
 
+### First visit (Phase 7c)
+
+The first screen is the island as a map with the hero beside it, after
+`island-overview` and `landing-concept` (owner, 2026-12-09). Take the
+layout ideas from that concept: whole island, a card beside it, a controls
+bar, a cabin callout and a compass. Leave out its painted foreground, its
+over-the-shoulder close-up and its sunset grade, which fight the diorama.
+
+- **Hero card.** Paper with `--mw-frame`, at most 25 rem wide, on the left
+  under the menu on landscape screens at least 900 px wide. Below that it's
+  a bottom sheet the full width inside the menu margins, at most 45 % of the
+  viewport height. The island stays fully visible beside or above it. Explore
+  is the primary button (paper on wood) with a small CSS play triangle.
+  View portfolio stays an ink link with the accent underline.
+- **Controls hint.** A wood-framed paper bar, bottom centre on fine
+  pointers. Keys are small paper `kbd` caps with a 1 px wood border, and keys
+  and labels use the pixel font. Diorama: "WASD / arrows · Move", "Shift ·
+  Run", "Enter · Interact", "Q E · Rotate", "V · Camera". Explore replaces
+  Rotate with "Drag · Look around" and "Wheel · Zoom". Touch shows one line:
+  "Stick to move · Interact button near objects · Twist to rotate".
+  Interact is **Enter**, never E (E rotates the view). It fades in over
+  250 ms, 300 ms after landing.
+- **Compass.** A 3 rem paper disc with the wood frame, an ink "N" and a
+  two-tone needle (ink and `--mw-accent`). Bottom-left on fine pointers. On
+  touch it sits clear of the joystick.
+- **Cabin marker.** A wood pin with an accent dot above a paper label: "The
+  cabin" in the pixel font and "Projects, experience & CV" in Inter,
+  `--mw-ink-soft`. Built from CSS steps or an inline SVG with
+  `shape-rendering: crispEdges`. It bobs 2 px in two steps once a second
+  (stepped motion), and holds still with reduced motion. Off screen it becomes an
+  arrow chip on the viewport edge pointing toward the cabin.
+- Colours come from the `--mw-*` tokens only. These pieces add no new hex.
+
 ## Review checklist (visual steps)
 
 Before ticking a visual step, check the screenshot for:
@@ -550,3 +589,4 @@ Before ticking a visual step, check the screenshot for:
 - [ ] Density: no large empty areas near points of interest
 - [ ] Matches the reference's composition, palette and mood (list differences)
 - [ ] Budgets hold (draw calls and triangles shown in the `/lab` overlay)
+- [ ] Home steps: the whole island is visible beside or above the hero at 390 × 844, 1280 × 720 and 1920 × 1080, and the flight lands with no jump

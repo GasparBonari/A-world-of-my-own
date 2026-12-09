@@ -141,7 +141,16 @@ GitHub link, live link. Every project is presented the same way. There is no
 
 - `/` shows an HTML **hero** instantly: name, role, one-line pitch, and two
   actions: **Explore the island** and **View portfolio**. The world loads
-  behind it.
+  behind it as a **whole-island overview**, a living map with moving water,
+  smoke and clouds, so the first impression is the island, not a corner of
+  it. The hero is a card beside the island on wide screens and a bottom
+  sheet on phones. It never covers the island.
+- **Arrival:** pressing Explore flies the camera from the overview down to
+  the character in about two seconds. Any key or tap skips the flight, and
+  reduced motion cuts straight to the end. On landing, a short controls
+  hint and a marker over the cabin show a first-time visitor how to move
+  and where the portfolio is. Both stay out of the way once they've done
+  their job.
 - A compact **menu** is always visible: About, Experience, Skills, Projects,
   Contact, CV. Choosing a section opens its panel immediately.
   If the world is running and the section has an island object, the camera
@@ -205,7 +214,9 @@ eggs. Audio (waves, wind, birds, fire) is optional and **muted by default**.
 
 Mini-games, campsite, lighthouse, river and waterfall, time of
 day, weather, audio, birds, boats, ski lift, vista points (wider framed views
-from the peak or the lighthouse), emotes, easter eggs, i18n.
+from the peak or the lighthouse), a map mode (fly back to the overview and
+pick a place from pins, arriving with the game entrances), emotes, easter
+eggs, i18n.
 
 ## 13. Constraints
 
