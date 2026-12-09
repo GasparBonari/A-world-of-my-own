@@ -491,11 +491,13 @@ Two modes (D21), switched with **V** or a button in the camera controls:
 
 | Mode | Camera | Used for |
 |---|---|---|
-| `diorama` (**default**) | Orthographic dimetric, pixel-snapped, 4 views, integer zoom | Arrival overview and flight, menu travel, interiors, panels: crisp pixel art |
-| `explore` | Perspective third-person behind the player, free orbit | Walking around like a video game |
+| `diorama` | Orthographic dimetric, pixel-snapped, 4 views, integer zoom | Arrival overview and flight, menu travel, interiors, panels: crisp pixel art |
+| `explore` (**default**, D92) | Perspective third-person behind the player, free orbit | Walking around like a video game; where the arrival lands |
 
 `worldStore.cameraMode` holds the active mode. `settingsStore.preferredCamera`
-remembers the visitor's last choice (persisted). Switching uses a short dither
+remembers the visitor's last choice (persisted), starting at `explore`. The
+settings store is at version 1: `migrateSettings` moves version-0 settings,
+which saved `diorama` on every first visit, to `explore` once (D92). Switching uses a short dither
 dissolve, or an instant cut with reduced motion.
 
 ### Diorama mode
@@ -697,7 +699,7 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
 - The sky and horizon matter in this mode (Sky dome, far ocean, fog). The
   shadow camera covers ~40 units around the camera's focus and fades beyond.
 - Reduced motion: allowed, with gentler damping and instant mode switches.
-  Diorama stays the default.
+  Explore is the default after landing (D92).
 
 ## Materials & atlas (`world/materials`)
 
@@ -1993,6 +1995,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D92 | **Explore is the default camera** (owner, 2026-12-09). New visitors land in Explore through the D87 descent, and the diorama is one press of V away. Settings stored before this move to Explore once (store version 1, `migrateSettings`). Supersedes D21's default. | The owner wants the video-game feel first. Version 0 wrote `diorama` on every first visit, so a saved diorama wasn't a choice; a diorama chosen after the change is kept. |
 | D91 | **No Experience section; the notebook opens About** (owner, 2026-12-09). `content/experience.ts`, `/experience`, its panel, menu entry and `ExperienceSection` are gone, and the CV carries the work history. The coffee-table notebook opens About, and the photo frames lose their `ix_photo_frames` anchor and become decoration. | The owner wants a shorter portfolio. Each section travels to one object in the cabin, so About moves from the frames to the notebook instead of being opened by both. |
 | D90 | **Summit weather: snowing clouds at the top of the horn, drawn as ambient sprites** (7c.6b; owner, 2026-12-09: snow comes only from the clouds). Five clouds ring the upper horn with its tip above them. Each drops flakes from its base onto the slope beneath, about 40 per cloud. The 7b.6 snowfall over the whole mantle and the crest streaks are gone. Clouds are drawn 10 m nearer the camera along their view ray, grow and shrink instead of dithering, and don't fade with distance in Explore. | Snow with no cloud above it read as dust or smoke around the peak. They add no draw: the ambient batch already covers the island. A scrolling snow shaft under each cloud turned into dithered blocks up close, so flakes alone carry the snowfall (owner). A flat billboard hugging a narrow spire is cut by its slopes from some side. Pulling it nearer along the view ray keeps its size and screen position while the horn behind no longer hides it. A dithered cloud looked like a screen of dots. |
 | D89 | **No spindrift plume on the summit** (owner, 2026-12-09). The eight `wisp` sprites (kind 5) are gone, with their motion, test and shader branch. The falling flakes stay. Summit clouds and blowing snow replace it in 7c.6b (D90). | Wisps used the chimney smoke's puff, rose off the horn and read as a volcano's smoke. |
@@ -2052,7 +2055,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D18 | **Agent instructions live in the repository.** Next.js-managed guidance and upgrade reminders are disabled. | Keep `AGENTS.md` under owner control and use the roadmap for updates. |
 | D19 | **Quantise positions and normals only** before meshopt. Keep both atlas UV sets as authored floats. | Cell IDs are exact integers and in-cell coordinates repeat in metres. The texture-free world material has no texture transform to undo UV quantisation. [glTF Transform quantise options](https://gltf-transform.dev/modules/functions/functions/quantize) |
 | D20 | **Diorama mode: 90° rotation steps and one zoom-out step** (owner, 2026-12-02; free third-person added as a separate mode by D21). Every model is finished on all four sides. Cutaway walls are chosen by view direction. | Better browsing (look behind buildings, see more of the island) while keeping crisp pixels: a free or perspective camera brings back shimmer, needs camera controls that are awkward on touch, gets blocked by trees and walls, and breaks the diorama overview. Decided before most models exist, so "all sides finished" costs little now. |
-| D21 | **Two camera modes: `diorama` (default) and `explore` (third-person)** (owner, 2026-12-02) | The owner wants a video-game feel. Diorama stays the default for the crisp pixel-art look, the 30-second visitor and menu travel. Explore adds free third-person walking through the same low-res pipeline, with distance detail fade and fog. D50 extends it to interiors. |
+| D21 | *(Default superseded by D92.)* **Two camera modes: `diorama` (default) and `explore` (third-person)** (owner, 2026-12-02) | The owner wants a video-game feel. Diorama stays the default for the crisp pixel-art look, the 30-second visitor and menu travel. Explore adds free third-person walking through the same low-res pipeline, with distance detail fade and fog. D50 extends it to interiors. |
 | D22 | **Register `/lab` only in development** using `page.dev.tsx`. The dev page mounts the client-only lab via `LabMount`. | Static hosts determine HTTP status from the exported files. Omitting the route gives `/lab` a 404 and keeps the model viewer out of the shipped bundle. |
 | D23 | **Use an atlas swatch for WorldMaterial fog colour.** Three's scene fog controls distance, and WorldMaterial controls colour and height fade. | Fog shares the palette and blends with the surface colour in linear space before output. |
 | D24 | **Keep React Three Fiber 9 for WorldMaterial.** Its canvas startup emits the existing `THREE.Clock` deprecation. | The material step checks for shader diagnostics and new console warnings. The canvas warning comes from React Three Fiber itself. [Upstream issue](https://github.com/pmndrs/react-three-fiber/issues/3741) |

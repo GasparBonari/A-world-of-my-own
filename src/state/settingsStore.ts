@@ -25,13 +25,22 @@ type SettingsState = {
   setCabinFound: () => void;
 };
 
+/**
+ * Stored settings from before version 1 switch to the Explore camera, the new default (D92). Version 0 saved
+ * "diorama" on every first visit, so it was never a choice.
+ */
+export function migrateSettings(persisted: unknown, version: number) {
+  const state = persisted as SettingsState;
+  return version < 1 ? { ...state, preferredCamera: "explore" as const } : state;
+}
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       reducedMotion: "system",
       quality: "auto",
       lite: false,
-      preferredCamera: "diorama",
+      preferredCamera: "explore",
       controlsSeen: false,
       cabinFound: false,
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
@@ -41,7 +50,7 @@ export const useSettingsStore = create<SettingsState>()(
       setControlsSeen: () => set({ controlsSeen: true }),
       setCabinFound: () => set({ cabinFound: true }),
     }),
-    { name: "my-world-settings" },
+    { name: "my-world-settings", version: 1, migrate: migrateSettings },
   ),
 );
 

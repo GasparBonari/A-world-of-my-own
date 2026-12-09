@@ -96,10 +96,11 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
 The same world, palette, light, materials and outlines in two cameras
 (ARCHITECTURE → Camera):
 
-- **Diorama** (default, the identity of the site): orthographic, pixel-snapped,
-  crisp pixel art. Every rule in *Pixel rules* applies fully. Judge the look
-  here first.
-- **Explore** (third-person): perspective through the same low-res buffer.
+- **Diorama** (the identity of the site, and the arrival overview, flight,
+  interiors and panels): orthographic, pixel-snapped, crisp pixel art. Every
+  rule in *Pixel rules* applies fully. Judge the look here first.
+- **Explore** (third-person, the default after landing, D92): perspective
+  through the same low-res buffer.
   Texels near the camera appear bigger than screen pixels and some shimmer
   while the camera turns. That's accepted, and the result is a softer,
   chunkier pixel look (think *A Short Hike*). To keep it clean: fog in palette
