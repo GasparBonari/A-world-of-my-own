@@ -55,7 +55,7 @@ type WorldState = {
 export const useWorldStore = create<WorldState>((set, get) => ({
   status: "idle",
   progress: 0,
-  autoQuality: "medium",
+  autoQuality: "high",
   heading: 0,
   ...overviewStart,
   resetArrival: () => set(overviewStart),

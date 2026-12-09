@@ -475,7 +475,7 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 | medium | 640×360 | half | 1024 hard | on | on | 100 % (7b.9, D72) | + foam and glints | 90 |
 | high | 640×360 | half | 1024 hard | on | on | 100 % | + swell | 120 |
 
-`auto` starts at Low on coarse pointers and Medium elsewhere. It averages
+`auto` starts at Low on coarse pointers and High elsewhere (D93). It averages
 10 seconds of visible, uncovered play per decision (D59). Low can step up
 at 57 FPS and Medium at 75 FPS. Medium steps down below 52 FPS and High
 below 55 FPS. A downshift caps further Auto upgrades until a fresh scene is
@@ -1995,6 +1995,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D93 | **Auto starts at High on fine pointers** (owner, 2026-12-09); touch devices still start at Low. | High differs from Medium only by Explore's 120 m fog distance and the water swell. Auto reached High only at 75 FPS, which 60 Hz screens never report, so almost every desktop stayed on Medium. A desktop that can't hold 55 FPS drops to Medium after its first 10 s sample, and that downshift caps the session. |
 | D92 | **Explore is the default camera** (owner, 2026-12-09). New visitors land in Explore through the D87 descent, and the diorama is one press of V away. Settings stored before this move to Explore once (store version 1, `migrateSettings`). Supersedes D21's default. | The owner wants the video-game feel first. Version 0 wrote `diorama` on every first visit, so a saved diorama wasn't a choice; a diorama chosen after the change is kept. |
 | D91 | **No Experience section; the notebook opens About** (owner, 2026-12-09). `content/experience.ts`, `/experience`, its panel, menu entry and `ExperienceSection` are gone, and the CV carries the work history. The coffee-table notebook opens About, and the photo frames lose their `ix_photo_frames` anchor and become decoration. | The owner wants a shorter portfolio. Each section travels to one object in the cabin, so About moves from the frames to the notebook instead of being opened by both. |
 | D90 | **Summit weather: snowing clouds at the top of the horn, drawn as ambient sprites** (7c.6b; owner, 2026-12-09: snow comes only from the clouds). Five clouds ring the upper horn with its tip above them. Each drops flakes from its base onto the slope beneath, about 40 per cloud. The 7b.6 snowfall over the whole mantle and the crest streaks are gone. Clouds are drawn 10 m nearer the camera along their view ray, grow and shrink instead of dithering, and don't fade with distance in Explore. | Snow with no cloud above it read as dust or smoke around the peak. They add no draw: the ambient batch already covers the island. A scrolling snow shaft under each cloud turned into dithered blocks up close, so flakes alone carry the snowfall (owner). A flat billboard hugging a narrow spire is cut by its slopes from some side. Pulling it nearer along the view ray keeps its size and screen position while the horn behind no longer hides it. A dithered cloud looked like a screen of dots. |

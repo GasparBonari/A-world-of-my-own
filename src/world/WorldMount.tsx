@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
-import type { QualityTier } from "./engine/quality";
+import { initialAutoQuality, type QualityTier } from "./engine/quality";
 import type { TimeOfDayPreset } from "./environment/timeOfDay";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
 import type { CharacterPoseName } from "./player/poses";
@@ -91,8 +91,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
       if (home) {
         const settings = useSettingsStore.getState();
         if (settings.lite) return;
-        const autoQuality = window.matchMedia("(pointer: coarse)").matches ? "low" : "medium";
-        useWorldStore.setState({ autoQuality });
+        useWorldStore.setState({ autoQuality: initialAutoQuality(window.matchMedia("(pointer: coarse)").matches) });
       }
       useWorldStore.setState({ status: supportsWebGL2() ? "loading" : "unsupported", progress: 0 });
     }
