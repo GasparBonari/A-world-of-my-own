@@ -21,7 +21,7 @@ import {
 // Each sprite kind's colours, by index into this list (ambientSprite.glsl.ts): smoke 0–1, butterflies 2–4, spray
 // 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 13–14,
 // gulls 15–17, the dark birds 18, silver fish 19 and 6, red dragonflies 3, 6 and 18, golden leaves 2 and 7, and summit
-// clouds 12, 20 and 21 from belly to lit top, and snow shade 22 under flakes and shaft dashes.
+// clouds 12, 20 and 21 from belly to lit top, and snow shade 22 under flakes.
 const swatches = [
   "stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3",
   "mustard_2", "emissive_0", "emissive_1", "emissive_2", "emissive_3",
@@ -32,7 +32,7 @@ const swatches = [
 /** Sprite kinds, matched in ambientSprite.glsl.ts. */
 const kind = {
   smoke: 0, butterfly: 1, spray: 2, flame: 3, beam: 4, cloud: 5, flake: 6, gull: 7, bird: 8, fish: 9, firefly: 10,
-  dragonfly: 11, leaf: 12, spark: 13, shaft: 14,
+  dragonfly: 11, leaf: 12, spark: 13,
 } as const;
 const noFalls: readonly RiverFall[] = [];
 
@@ -150,13 +150,6 @@ function createSprites(
         // The whole part picks one of three cloud shapes; the fraction is the opacity.
         return index % 3 + Math.min(cloud.opacity, 0.999);
       }),
-      // A shaft of falling snow under each cloud reads from the overview, where single flakes are a pixel.
-      each(clouds, 1, kind.shaft, ({ at: [x, , z], width, shaft: { top, bottom } }, frame, index, matrix) => {
-        const { growth, scale } = sampleSummitCloud(frame, index, clouds.length);
-        if (top - bottom < 2) return hidden(matrix);
-        billboard(matrix, x, (top + bottom) / 2, z, width * 0.5 * scale, top - bottom);
-        return growth;
-      }),
       // Snow falls only from a cloud: a flake leaves only while its column is under the cloud as it was then, so
       // a shrinking cloud stops snowing at its edge first.
       each(flakes, 1, kind.flake, ({ at: [x, ground, z], drop, reach, cloud }, frame, index, matrix) => {
@@ -237,8 +230,6 @@ function createSprites(
     uniforms: {
       atlasTexture: { value: atlas.texture },
       spriteSwatches: { value: swatches.map((name) => atlasSampleUv(atlas, name)) },
-      // The shared 10 fps frame, for patterns that scroll inside a sprite.
-      spriteFrame: { value: 0 },
     },
   });
   const mesh = new InstancedMesh(geometry, material, count);
@@ -248,7 +239,7 @@ function createSprites(
   const matrix = new Matrix4();
   let time = 0;
   let frame = -1;
-  const frameUniform = material.uniforms.spriteFrame;
+
 
   return {
     mesh,
@@ -258,7 +249,6 @@ function createSprites(
       if (nextFrame === frame && fade === roofFade) return;
       frame = nextFrame;
       roofFade = fade;
-      frameUniform.value = frame;
       let slot = 0;
       for (const emitter of emitters) {
         for (let index = 0; index < emitter.count; index++, slot++) {

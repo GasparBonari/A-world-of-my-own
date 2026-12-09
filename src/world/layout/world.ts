@@ -306,7 +306,7 @@ export const ambientLife = {
     // (0° south, 90° east), distance, height and width in metres.
     clouds: [[45, 8, 56, 22], [135, 12, 54, 20], [215, 9, 57, 24], [235, 13, 55, 18], [180, 16, 54, 20]],
     // Snow falls only from the clouds: flakes per cloud, spread over a disc of this fraction of its width.
-    snow: { perCloud: 16, spread: 0.3 },
+    snow: { perCloud: 40, spread: 0.3 },
   },
   gulls: [{ at: [6, 112], height: 11 }, { at: [114, 14], height: 9 }],
   raptor: { height: 58 },
@@ -331,8 +331,6 @@ export type AmbientPlaces = {
       at: Point3;
       width: number;
       flakes: readonly { at: Point3; drop: number; reach: number }[];
-      /** The snow shaft under the cloud, from its base down to the middle ground height beneath it. */
-      shaft: { top: number; bottom: number };
     }[];
   };
   gulls: readonly Point3[];
@@ -366,9 +364,7 @@ function summitClouds(field: Pick<HeightField, "surfaceHeightAt">) {
       const ground = field.surfaceHeightAt(fx, fz);
       return { at: [fx, ground, fz] as Point3, drop: base - ground, reach };
     }).filter(({ drop }) => drop > 2);
-    const grounds = flakes.map(({ at: [, ground] }) => ground).sort((a, b) => a - b);
-    const bottom = grounds[Math.floor(grounds.length / 2)] ?? base;
-    return { at: [x, height, z] as Point3, width, flakes, shaft: { top: base, bottom } };
+    return { at: [x, height, z] as Point3, width, flakes };
   });
 }
 

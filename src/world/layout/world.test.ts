@@ -303,7 +303,7 @@ describe("ambient life places", () => {
     const { perCloud, spread } = ambientLife.summit.snow;
     expect(Math.hypot(windX, windZ)).toBeCloseTo(1);
     expect(life.summit.clouds).toHaveLength(ambientLife.summit.clouds.length);
-    for (const { at: [x, y, z], width, flakes, shaft } of life.summit.clouds) {
+    for (const { at: [x, y, z], width, flakes } of life.summit.clouds) {
       // At the top, over the snow, with the horn's tip above it.
       expect(y + width * 0.14).toBeLessThan(height - 2);
       expect(Math.hypot(x - peakX, z - peakZ)).toBeLessThan(20);
@@ -311,12 +311,6 @@ describe("ambient life places", () => {
       expect(Math.hypot(x - topStation.x, z - topStation.z)).toBeGreaterThan(14);
       const base = cloudBase(y, width);
       expect(flakes.length).toBeGreaterThan(perCloud / 2);
-      // The shaft hangs from the cloud's base to the middle of the ground its flakes land on.
-      const grounds = flakes.map(({ at: [, ground] }) => ground);
-      expect(shaft.top).toBe(base);
-      expect(shaft.bottom).toBeGreaterThanOrEqual(Math.min(...grounds));
-      expect(shaft.bottom).toBeLessThanOrEqual(Math.max(...grounds));
-      expect(shaft.top - shaft.bottom).toBeGreaterThan(4);
       for (const { at: [fx, ground, fz], drop, reach } of flakes) {
         expect(ground).toBe(field.surfaceHeightAt(fx, fz));
         expect(ground + drop).toBeCloseTo(base);

@@ -483,9 +483,10 @@ Snow falls only from clouds. Five flat-bottomed clouds hang around the top
 of the snow horn, with its tip above them, in the sky banks' colours:
 `cloud_3` tops, `cloud_2` bodies and `cloud_1` bellies. Each forms upwind,
 swells and shrinks away downwind over a minute, staying solid instead of
-dithering. Under each, a shaft of short falling dashes thins toward the
-slope, and single flakes, small diamonds in `snow_3` with `snow_1` bellies
-so they show against the snow, drift down from its base and slant downwind.
+dithering. Snow falls from each as single flakes, small diamonds in
+`snow_3` with `snow_1` bellies so they show against the snow, drifting down
+from its base and slanting downwind. No dashed snow shafts: up close they
+break into dithered blocks.
 A shrinking cloud stops snowing from its edge first. Everything steps at
 10 fps and holds with reduced motion. Never use the smoke puff shape on the
 mountain (D89).

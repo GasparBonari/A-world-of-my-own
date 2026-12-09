@@ -15,9 +15,9 @@ export const ambientSpriteVertex = /* glsl */ `
     } else {
       center = modelViewMatrix * instanceMatrix[3];
       vec2 size = vec2(instanceMatrix[0].x, instanceMatrix[1].y);
-      if (spriteData.x == 5.0 || spriteData.x == 14.0) {
-        // A summit cloud and its snow shaft are drawn 10 m nearer along their view ray, at the same size on screen,
-        // so the slopes of the narrow horn behind them don't cut through the flat sprite from any side.
+      if (spriteData.x == 5.0) {
+        // A summit cloud is drawn 10 m nearer along its view ray, at the same size on screen, so the slopes of the
+        // narrow horn behind it don't cut through the flat sprite from any side.
         float depth = -center.z;
         float pull = min(10.0, depth * 0.5);
         if (projectionMatrix[3][3] == 1.0) {
@@ -38,16 +38,13 @@ export const ambientSpriteVertex = /* glsl */ `
     // Birds in the sky are seen from far below.
     if (spriteData.x == 7.0 || spriteData.x == 8.0) distanceFade = 1.0 - smoothstep(70.0, 130.0, -center.z);
     // The beam and the summit's clouds belong to landmarks seen from across the island.
-    if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0 || spriteData.x == 5.0 || spriteData.x == 14.0) {
-      distanceFade = 1.0;
-    }
+    if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0 || spriteData.x == 5.0) distanceFade = 1.0;
   }
 `;
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
   uniform vec2 spriteSwatches[23];
-  uniform float spriteFrame;
   varying vec2 spriteUv;
   varying vec2 sprite;
   varying float distanceFade;
@@ -89,18 +86,6 @@ export const ambientSpriteFragment = /* glsl */ `
       opacity *= fract(sprite.y);
       // Gold-lit tops leaning toward the sun's side and rose bellies, as on the sky's cloud banks.
       shade = q.y > top - 0.26 + 0.1 * q.x ? 21 : q.y < bottom + 0.28 ? 12 : 20;
-    } else if (sprite.x == 14.0) {
-      // A snow shaft: in each of 12 columns, short dashes fall half a row a frame, one every 6–9 rows. The veil thins
-      // toward the ground and its sides, and fades in with its cloud (sprite.y). Each dash is pale over lilac so it
-      // shows against sky and snow alike.
-      vec2 cell = floor(spriteUv * vec2(12.0, 40.0));
-      float seed = fract(sin(cell.x * 12.9898 + 4.1) * 43758.5453);
-      float row = 39.0 - cell.y - floor(spriteFrame * 0.5) + floor(seed * 40.0);
-      float dash = mod(row, 6.0 + floor(seed * 4.0));
-      if (dash >= 2.0) discard;
-      float edge = abs(spriteUv.x - 0.5) * 2.0;
-      opacity *= sprite.y * (1.0 - 0.7 * (1.0 - spriteUv.y)) * (1.0 - edge * edge);
-      shade = dash < 1.0 ? 14 : 22;
     } else if (sprite.x == 6.0) {
       // A snowflake: a small diamond, pale on top with a lilac belly so it shows against the snow.
       if (abs(p.x) + abs(p.y) > 0.8) discard;

@@ -835,16 +835,14 @@ The effect runs in both camera modes and on all tiers.
   spread on a sunflower spiral over a disc under it. Each column has its
   ground point, its `drop` from the cloud base (`cloudBase`) and its
   `reach` out from the middle; columns that would start inside the horn are
-  dropped. It also gives the cloud its snow shaft, from the base down to the
-  middle of that ground. Kind 5 is a summit cloud, a flat-bottomed lobe
+  dropped. Kind 5 is a summit cloud, a flat-bottomed lobe
   shape on a 40 × 12 grid. The integer part of its value picks one of three
   shapes and the fraction is its opacity. It drifts 2 m either way along
-  the wind, so its snow still falls from under it. Kind 14 is the snow
-  shaft: in each of 12 columns, short dashes scroll down at half a row a
-  frame through a `spriteFrame` uniform, thinning toward the ground and the
-  sides. Both are drawn 10 m nearer along their view ray at the same screen
-  size, so the horn's slopes don't cut through the sprite, and neither
-  fades with distance in Explore. Kind 6 flakes fall from the base at
+  the wind, so its snow still falls from under it. It is drawn 10 m nearer
+  along its view ray at the same screen size, so the horn's slopes don't
+  cut through the sprite, and it doesn't fade with distance in Explore. A
+  scrolling snow shaft (kind 14) under each cloud was tried and removed:
+  up close its dashes became dithered blocks (owner). Kind 6 flakes fall from the base at
   0.6–0.9 m/s, slanting downwind. A flake leaves only if its `reach` is
   within the cloud's growth at the moment it sets off, so a shrinking cloud
   stops snowing from its edge first. A minimum screen size keeps flakes
@@ -1850,8 +1848,8 @@ Medium and High and 55 on Low, or 86 and 60 without multi-draw. Medium
 draws 452,451 triangles, High 470,881, and Low 186,987. Medium Explore
 across the island from the beach measures 48 draws and 198,619 triangles.
 World scripts are 259,279 bytes gzipped, leaving 721 bytes under the cap.
-7c.6b replaced these flakes with 67 falling from five summit clouds, plus
-five cloud and five shaft sprites in the same draw (D90).
+7c.6b replaced these flakes with 166 falling from five summit clouds, plus
+five cloud sprites in the same draw (D90).
 
 Wildlife ranges (7b.14), same laptop and viewport. The four overviews all
 measure 72 draws on Medium and High, or 86 without multi-draw. Medium
@@ -1996,7 +1994,7 @@ Deliberate choices. Change them here first if you change your mind.
 | # | Decision | Why |
 |---|---|---|
 | D91 | **No Experience section; the notebook opens About** (owner, 2026-12-09). `content/experience.ts`, `/experience`, its panel, menu entry and `ExperienceSection` are gone, and the CV carries the work history. The coffee-table notebook opens About, and the photo frames lose their `ix_photo_frames` anchor and become decoration. | The owner wants a shorter portfolio. Each section travels to one object in the cabin, so About moves from the frames to the notebook instead of being opened by both. |
-| D90 | **Summit weather: snowing clouds at the top of the horn, drawn as ambient sprites** (7c.6b; owner, 2026-12-09: snow comes only from the clouds). Five clouds ring the upper horn with its tip above them. Each drops flakes from its base onto the slope beneath and hangs a scrolling snow shaft. The 7b.6 snowfall over the whole mantle and the crest streaks are gone. Clouds and shafts are drawn 10 m nearer the camera along their view ray, grow and shrink instead of dithering, and don't fade with distance in Explore. | Snow with no cloud above it read as dust or smoke around the peak. They add no draw: the ambient batch already covers the island. Single flakes are a pixel in the overview, so the shaft carries the snowfall there. A flat billboard hugging a narrow spire is cut by its slopes from some side. Pulling it nearer along the view ray keeps its size and screen position while the horn behind no longer hides it. A dithered cloud looked like a screen of dots. |
+| D90 | **Summit weather: snowing clouds at the top of the horn, drawn as ambient sprites** (7c.6b; owner, 2026-12-09: snow comes only from the clouds). Five clouds ring the upper horn with its tip above them. Each drops flakes from its base onto the slope beneath, about 40 per cloud. The 7b.6 snowfall over the whole mantle and the crest streaks are gone. Clouds are drawn 10 m nearer the camera along their view ray, grow and shrink instead of dithering, and don't fade with distance in Explore. | Snow with no cloud above it read as dust or smoke around the peak. They add no draw: the ambient batch already covers the island. A scrolling snow shaft under each cloud turned into dithered blocks up close, so flakes alone carry the snowfall (owner). A flat billboard hugging a narrow spire is cut by its slopes from some side. Pulling it nearer along the view ray keeps its size and screen position while the horn behind no longer hides it. A dithered cloud looked like a screen of dots. |
 | D89 | **No spindrift plume on the summit** (owner, 2026-12-09). The eight `wisp` sprites (kind 5) are gone, with their motion, test and shader branch. The falling flakes stay. Summit clouds and blowing snow replace it in 7c.6b (D90). | Wisps used the chimney smoke's puff, rose off the horn and read as a volcano's smoke. |
 | D88 | **The cabin world map returns, painted with Asia without Russia, South America and Canada** (owner, 2026-12-09). The `world_map` generator rasterises `art/maps/world.svg` (Natural Earth, public domain) onto 7.5° cells. Samples vote by colour, so neighbouring painted countries add up, and a painted country too thin for a cell (Japan, Taiwan) colours the sea cell at its position. The painted list lives in the generator, not in `content/`: the map is decoration with no `ix_*` anchor, panel or route, and it says nothing about why those regions are painted. The SVG lives in `art/` because nothing serves it. Generators reading it is the one exception to importing only `art/lib/mw`. Supersedes D80. | The owner wants the wall map back with those regions painted. Keeping it as decoration publishes no list, places or dates. Voting by colour keeps the painted regions whole at 1/32 m per cell, where the old vote by country lost Japan, Korea and Thailand. |
 | D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
