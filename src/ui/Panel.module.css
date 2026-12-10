@@ -27,8 +27,14 @@
   outline: none;
 }
 
+/*
+ * A 50 % ordered dither in 2 px cells over a lighter tint (7d.6): the island shows through every other pixel instead
+ * of under a flat wash. Drawn with a gradient so the colour stays a token.
+ */
 .panel::backdrop {
-  background: color-mix(in srgb, var(--mw-ink) 64%, transparent);
+  background:
+    conic-gradient(var(--mw-ink) 25%, transparent 0 50%, var(--mw-ink) 0 75%, transparent 0) 0 0 / 4px 4px,
+    color-mix(in srgb, var(--mw-ink) 36%, transparent);
 }
 
 .bar {
@@ -72,6 +78,20 @@
   background: var(--mw-sea);
 }
 
+/* The 2 px ledge and press-down shared with the landing actions (7d.2). */
+.close {
+  box-shadow: 0 2px 0 var(--panel-control-line);
+}
+
+.close:focus-visible {
+  box-shadow: 0 2px 0 var(--panel-control-line), 0 0 0 2px var(--mw-ink);
+}
+
+.close:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+
 .close kbd {
   padding: 0.125rem 0.3125rem;
   color: var(--panel-muted);
@@ -92,20 +112,24 @@
   color: var(--panel-muted);
 }
 
+/* Opening unfolds from a strip at the middle in four pixel steps (7d.6). Closing stays instant. */
 @keyframes enter {
   from {
-    opacity: 0;
-    transform: translateY(0.75rem);
+    clip-path: inset(calc(50% - 0.5rem) 0);
+  }
+
+  to {
+    clip-path: inset(0);
   }
 }
 
 .panel[data-motion="full"] {
-  animation: enter 200ms ease-out;
+  animation: enter 160ms steps(4, end);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .panel[data-motion="system"] {
-    animation: enter 200ms ease-out;
+    animation: enter 160ms steps(4, end);
   }
 }
 

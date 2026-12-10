@@ -132,6 +132,10 @@
   rotate: 225deg;
 }
 
+.controls summary:active {
+  translate: 0 2px;
+}
+
 .controls summary:hover {
   color: var(--mw-sand);
 }

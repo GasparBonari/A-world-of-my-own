@@ -1195,8 +1195,8 @@ Rules for every step in this phase:
     sizes, and the columns stack on phones. The page works without
     JavaScript.
 
-- [ ] **7d.6 Pixel dialogs**
-  - Files: `src/ui/{Panel.tsx,Panel.module.css}`, `src/app/globals.css`
+- [x] **7d.6 Pixel dialogs**
+  - Files: `src/ui/{Panel.module.css,Settings.module.css}`, `src/ui/sections/sections.module.css`
   - Do: dialogs open with a short stepped reveal. The backdrop becomes a
     dithered tint that lets the island show through. Buttons share the
     2 px press-down state from 7d.2.
@@ -1411,3 +1411,4 @@ Rules for every step in this phase:
 - 2026-12-10 — 7d.4 added a sailboat sailing out and back across the south-east sea and a whale off the east coast that rises, spouts and dives flukes-up. Both join the fauna batch as `seaTraffic`, and a `phased` arc shows the whale's poses in turn. Frames 2 s apart at 1280 × 720 show the boat moving on every frame and the whale spouting twice in 12 s. The overview uses 55 draws and 187,843 triangles on Low and 72 draws and 453,307 on Medium. World scripts use 262,146 gzipped bytes, leaving 2,854.
 - 2026-12-10 — 7d.5a: the owner gave the About facts (Remote, 6+ years, React · TypeScript · Python, English and Spanish fluent) and chose the island character as the portrait.
 - 2026-12-10 — 7d.5b rebuilt About around a portrait card (D104): the character still, the name and the facts beside the text, with Download CV, Get in touch and the profile links below. The role replaces the repeated name as the heading. The card stacks and fills the width on phones. Checked the dialog and `/about` at 1280 × 720 and 390 × 844, `/about` without JavaScript, and Get in touch opening Contact inside the dialog.
+- 2026-12-10 — 7d.6 made dialogs unfold from a middle strip in four steps over 160 ms, put a 2 px ink dither over a lighter tint behind them, and gave Close, section buttons, bordered links and the controls guide a 2 px ledge and press-down. Closing stays instant. Checked the animation timing, the backdrop, Escape and focus return, the press offset, and no animation with reduced motion.

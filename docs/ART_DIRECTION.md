@@ -561,7 +561,12 @@ portfolio.
   dialogs fit their content. Longer dialogs scroll below a sticky Close
   control. Contact, CV and Settings use a narrower layout. About and Contact
   use the landing page's profile icons as borderless links. The contact
-  email pairs the envelope icon with the address.
+  email pairs the envelope icon with the address. Dialogs open by
+  unfolding from a strip at the middle in four steps over 160 ms and
+  close instantly (7d.6). The backdrop is a 50 % ordered dither of
+  `--mw-ink` in 2 px cells over a 36 % ink tint, so the island shows
+  through. Close, the section buttons, bordered profile links and the
+  controls guide stand on a 2 px ledge and press into it.
 - **About (7d.5b).** The role is the heading. A portrait card holds the
   island character's 48 px still, upscaled by whole pixels on a `--mw-sea`
   glow, the name in the pixel font and the facts as a short label and
@@ -580,7 +585,8 @@ portfolio.
   is only 2.4:1, so the accent is never used for text.
 - The field-journal frames on static content and cabin labels use the
   CSS-stepped `--mw-frame` with 2 px wood edges and notched corners.
-- Motion: short (150–250 ms) eased fades and slides. None with reduced motion.
+- Motion: short (150–250 ms) eased fades and slides, or stepped reveals
+  where the UI meets the pixel art (7d.2, 7d.6). None with reduced motion.
 
 ### First visit (Phase 7c)
 

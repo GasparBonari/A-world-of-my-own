@@ -507,6 +507,25 @@
   border-radius: 0.5rem;
 }
 
+/* Dialog buttons stand on a 2 px ledge and press into it (7d.2, 7d.6). */
+[data-mw-panel] :is(.button, .buttonSecondary, .linkList a:not([data-icon-only])) {
+  --press: color-mix(in srgb, var(--mw-paper) 40%, var(--mw-ocean));
+  box-shadow: 0 2px 0 var(--press);
+}
+
+[data-mw-panel] .button {
+  --press: color-mix(in srgb, var(--mw-sand) 55%, var(--mw-ocean));
+}
+
+[data-mw-panel] :is(.button, .buttonSecondary, .linkList a:not([data-icon-only])):focus-visible {
+  box-shadow: 0 2px 0 var(--press), 0 0 0 2px var(--mw-ink);
+}
+
+[data-mw-panel] :is(.button, .buttonSecondary, .linkList a):active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+
 [data-mw-panel] .button:hover {
   background: var(--mw-paper);
   text-decoration: none;
