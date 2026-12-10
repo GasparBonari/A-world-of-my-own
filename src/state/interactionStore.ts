@@ -2,7 +2,8 @@ import { create } from "zustand";
 import type { PanelId } from "./uiStore";
 import type { LandmarkId } from "./worldStore";
 
-export type InteractionFocus = { id: string; target: PanelId };
+export type InteractionAction = { panel: PanelId } | { game: "snowboard"; label: string };
+export type InteractionFocus = { id: string; action: InteractionAction };
 
 type InteractionState = {
   nearby: readonly InteractionFocus[];

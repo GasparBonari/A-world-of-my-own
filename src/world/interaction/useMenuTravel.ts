@@ -53,7 +53,7 @@ export function useMenuTravel(
     if (!travelTarget || arrivalSkipped) return;
     useWorldStore.setState({ travelTarget: null });
 
-    const item = items.find(({ target }) => target === travelTarget);
+    const item = items.find(({ action }) => "panel" in action && action.panel === travelTarget);
     if (!item) return;
     // Both maps are keyed by the layout's cabin interactables.
     const destination = cabin.travel[item.id as keyof typeof cabin.travel];

@@ -9,7 +9,7 @@ import { cabinCameraBounds } from "../assets/cabinCameraBounds";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { readModelColliders } from "../assets/modelColliders";
 import { parseNodeName } from "../assets/nodeNames";
-import { readInteractable, readSeat, type Interactable } from "../interaction/modelInteractions";
+import { interactableAtVertex, readInteractables, readSeat, type Interactable, type InteractionRange } from "../interaction/modelInteractions";
 import { cabin, cabinPropModels } from "../layout/world";
 import type { Seat } from "../player/action";
 import {
@@ -36,19 +36,19 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   const colliders = readModelColliders(model);
   const buildings = cabinCameraBounds(model);
   const parts = new Map<string, Mesh[]>([["", []]]);
-  const interactiveParts = new Map<Mesh, Interactable>();
+  const interactiveParts = new Map<Mesh, readonly Interactable[]>();
   const interactables: Interactable[] = [];
 
-  function collect(node: Object3D, group: string, item?: Interactable) {
+  function collect(node: Object3D, group: string, items?: readonly Interactable[]) {
     const name = parseNodeName(node.name);
     if (name?.prefix === "cut") group = name.id;
     if (node instanceof Mesh) {
-      if (item) interactiveParts.set(node, item);
+      if (items?.length) interactiveParts.set(node, items);
       const meshes = parts.get(group);
       if (meshes) meshes.push(node);
       else parts.set(group, [node]);
     }
-    for (const child of node.children) collect(child, group, item);
+    for (const child of node.children) collect(child, group, items);
   }
 
   function createProp(name: string, position: readonly [number, number, number], yaw = 0) {
@@ -76,9 +76,9 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
     if (seat) seats.set(model, seat);
     const footprints = readModelColliders(prop);
     if (!wall && footprints.length) interiorBuildings.push(new Box3().setFromObject(prop, true));
-    const item = readInteractable(prop, cabin.interactions);
-    if (item) interactables.push(item);
-    collect(prop, wall ? `wall_${wall}` : "", item);
+    const items = readInteractables(prop, cabin.interactions);
+    interactables.push(...items);
+    collect(prop, wall ? `wall_${wall}` : "", items);
     return footprints;
   });
   for (const item of interactables) {
@@ -109,14 +109,14 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   const interiorFocus = new Vector3(x, y, z).add(new Vector3(...cabin.interiorFocus));
   const mesh = new Mesh(mergeModelGeometry([...parts.values()].flat()), material);
   let end = 0;
-  const hitRanges: { start: number; end: number; item: Interactable }[] = [];
+  const hitRanges: InteractionRange[] = [];
   const ranges = [...parts].flatMap(([group, meshes]) => {
     const start = end;
     for (const part of meshes) {
       const start = end;
       end += part.geometry.getAttribute("position").count;
-      const item = interactiveParts.get(part);
-      if (item) hitRanges.push({ start, end, item });
+      const items = interactiveParts.get(part);
+      if (items) hitRanges.push({ start, end, items });
     }
     return group ? [{ group, start, end, fade: 0 }] : [];
   });
@@ -130,8 +130,8 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   return {
     mesh, zone, chimney, door, interiorFocus, doorSpawns, colliders, furnitureColliders, buildings, interiorBuildings, interactables,
     roofFade: () => roof?.fade ?? 0,
-    itemAtVertex(vertex: number) {
-      return hitRanges.find(({ start, end }) => vertex >= start && vertex < end)?.item;
+    itemAtVertex(vertex: number, point: Vector3) {
+      return interactableAtVertex(hitRanges, vertex, point);
     },
     updateCutaway(yaw: number, inside: boolean, step: number) {
       const walls = cameraFacingWalls(yaw);

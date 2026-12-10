@@ -1,7 +1,8 @@
-import { Box3, Mesh, type Frustum, type Group, type Material } from "three";
+import { Box3, Mesh, type Frustum, type Group, type Material, type Vector3 } from "three";
 import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { readModelColliders } from "../assets/modelColliders";
-import { bridge } from "../layout/world";
+import { interactableAtVertex, readInteractables, type InteractionRange } from "../interaction/modelInteractions";
+import { bridge, outdoorInteractions } from "../layout/world";
 import { bridgeCameraBounds } from "./bridgeGround";
 
 export function prepareBridge(scene: Group) {
@@ -13,10 +14,17 @@ export function prepareBridge(scene: Group) {
 
 export function prepareOutdoorProps(models: readonly Group[], material: Material) {
   const parts: Mesh[] = [];
+  let end = 0;
+  const hitRanges: InteractionRange[] = [];
   for (const model of models) {
+    const start = end;
+    const items = readInteractables(model, outdoorInteractions, true);
     model.traverse((part) => {
-      if (part instanceof Mesh) parts.push(part);
+      if (!(part instanceof Mesh)) return;
+      parts.push(part);
+      end += part.geometry.getAttribute("position").count;
     });
+    if (items.length) hitRanges.push({ start, end, items });
   }
   const mesh = new Mesh(mergeModelGeometry(parts), material);
   mesh.name = "outdoor_props";
@@ -24,6 +32,10 @@ export function prepareOutdoorProps(models: readonly Group[], material: Material
   const bounds = models.map((model) => new Box3().setFromObject(model));
   return {
     mesh,
+    interactables: hitRanges.flatMap(({ items }) => items),
+    itemAtVertex(vertex: number, point: Vector3) {
+      return interactableAtVertex(hitRanges, vertex, point);
+    },
     updateShadow(frustum: Frustum) {
       // The merged mesh's sphere spans empty ground between the locations.
       mesh.castShadow = bounds.some((bounds) => frustum.intersectsBox(bounds));

@@ -1263,7 +1263,7 @@ Rules for every step in this phase and in Phase 9:
   only when a game starts. It reuses three and the pipeline from the world
   chunk and is measured by its own budget line (8.3). World-side code
   records the world scripts' size and keeps at least 1,000 bytes of
-  headroom, or frees room first as 8.0 does.
+  headroom, or frees room first.
 - One renderer, one palette, 16 texels per metre: a game is a scene in the
   same canvas and pixel pipeline, and its models are TypeScript generators.
 - Rules, scoring, records, course generation and physics are pure modules
@@ -1274,7 +1274,7 @@ Rules for every step in this phase and in Phase 9:
 - Game scenes meet the island's draw and triangle limits per tier and run
   at 30 fps or better on Low.
 
-- [ ] **8.1 Location interactables**
+- [x] **8.1 Location interactables**
   - Files: `src/world/interaction/**`, `src/world/layout/world.ts`,
     `src/world/locations/**`, `src/ui/Prompt.tsx`
   - Do: generalise the cabin's interactions so any location model can
@@ -1708,4 +1708,5 @@ emotes and i18n of the content.
 - 2026-12-10 — 7d.8 added footsteps to the ambient sprite batch: every running footfall on grass and paths kicks up an earth-coloured dust puff that rises and thins in half a second, and every footfall on the beach, walking or running, leaves a `sand_0` print that lies on the slope, holds for a second and dithers away by two. Rock, snow, water, floors and steps raise nothing, and reduced motion clears every mark. The sprite batch's per-instance kind is now a flat varying: perspective interpolation across a quad lying on the ground let some fragments miss their kind and draw as butterflies. Explore on Medium shows 50 draws and 212k triangles, the diorama 38 and 288k. World scripts use 262,933 gzipped bytes (787 more, leaving 2,067).
 - 2026-12-10 — 7d.10 added the island's sound, off by default, with a Sound switch in Settings (D105). Waves swell and break, loudest on the shore, and the wind gusts, rising toward the summit; the owner dropped footstep sounds. Both are synthesised from noise with Web Audio in a 1,054-byte chunk that downloads only when Sound is turned on, so there are no audio files to download or license. Reading a section turns the island down; a hidden tab suspends it. The budget script gained a Sound scripts line (≤ 6,000 bytes). World scripts use 263,207 gzipped bytes (274 more, leaving 1,793). Assets are unchanged.
 - 2026-12-10 — 7d.11 lettered the junction signposts (D106). Each board names where its trail leads, in dark capitals five texels tall on the world's 16-texel grid, reading from the post toward the arrow's point on the front and the right way round on the back; boards grow to fit their names. The trailhead post gained a Cabin board beside Lighthouse, Campsite and Beach; the campsite post reads Ski lift and Cabin, the lift-base post Campsite. The labels are data in `islandDef`, and scatter keeps clear along each board. The names read in the diorama at its nearest zoom on Medium and in Explore from the junction. The signposts have 572, 236 and 184 triangles and stay in the outdoor merged draw. World scripts use 263,407 gzipped bytes (200 more, leaving 1,593); assets use 1,187,710 bytes.
-- 2026-12-10 — Split Phases 8–10 into steps at the owner's request. Phase 8 starts by freeing world-script room (8.0), then location interactables, the game core, a game host with its own budget line, snowboard art, course, riding, tricks, polish, map mode and an owner review. Phase 9 reuses the core and host for surfing. Phase 10 covers time-of-day presets, a clock setting, night lighting, weather, ski lift motion, sea life, more sound, the owner's easter eggs and vista points. Emotes and i18n stay outlined after Phase 10.
+- 2026-12-10 — Split Phases 8–10 into steps at the owner's request. Phase 8 covers location interactables, the game core, a game host with its own budget line, snowboard art, course, riding, tricks, polish, map mode and an owner review. Phase 9 reuses the core and host for surfing. Phase 10 covers time-of-day presets, a clock setting, night lighting, weather, ski lift motion, sea life, more sound, the owner's easter eggs and vista points. Emotes and i18n stay outlined after Phase 10.
+- 2026-12-10 — 8.1 shared focus, model picking and approach routing between the cabin and outdoor props. The ski lift's base anchor shows “Ride the lift” and plays the reach pose. Checked the cabin's About panel, both cameras, keyboard and mouse on desktop, and tapping the lift from the landing pin in the phone layout. The phone's Explore camera can line up with a station post, so the existing dither silhouette shows through it. World scripts use 263,747 gzipped bytes, leaving 1,253, with no new draws or assets.

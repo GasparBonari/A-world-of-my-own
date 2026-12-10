@@ -3,32 +3,43 @@
 import { useFrame, useThree, type RootState } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import { Raycaster, Vector2, Vector3 } from "three";
-import { useInteractionStore } from "../../state/interactionStore";
+import { useInteractionStore, type InteractionFocus } from "../../state/interactionStore";
 import { usePlayerStore, type PlayerState } from "../../state/playerStore";
 import { useSettingsStore } from "../../state/settingsStore";
 import { useUiStore } from "../../state/uiStore";
 import { useWorldStore } from "../../state/worldStore";
 import { createColliderIndex, type PointXZ } from "../collision/colliders";
 import type { InputIntent } from "../engine/inputIntent";
+import type { prepareOutdoorProps } from "../locations/Bridge";
 import type { prepareCabin } from "../locations/Cabin";
 import { leaveAction, startInteract, startSit, stepAction, type PlayerAction } from "../player/action";
+import { canStepTo, type PlayerWorld } from "../player/controller";
 import { findApproach } from "./approach";
 import type { Interactable } from "./modelInteractions";
 import { rankNearby } from "./selection";
 
 type CabinLocation = ReturnType<typeof prepareCabin>;
+type OutdoorLocation = ReturnType<typeof prepareOutdoorProps>;
 
 // A seated interaction starts its sit once the player is this close to the stand point.
 const seatReach = 0.3;
 // If a walk to the stand point stalls this close, the sit covers the rest.
 const seatStallReach = 1.2;
+// Keep searches around the picked prop, including on an open stretch of terrain.
+const outdoorApproachRange = 12;
 
-function createInteractions(location: CabinLocation, get: () => RootState) {
+function activate({ action }: Interactable) {
+  // The game host in 8.3 handles game actions at the same point in the pose.
+  if ("panel" in action) useUiStore.getState().open(action.panel);
+}
+
+function createInteractions(cabin: CabinLocation, outdoor: OutdoorLocation, get: () => RootState) {
   const ray = new Raycaster();
   const pointer = new Vector2();
   const zonePoint = new Vector3();
-  const colliders = createColliderIndex([...location.colliders, ...location.furnitureColliders]);
-  let cycled: string | undefined;
+  const cabinColliders = createColliderIndex([...cabin.colliders, ...cabin.furnitureColliders]);
+  let world: PlayerWorld | undefined;
+  let cycled: InteractionFocus | undefined;
   let destination: Interactable | undefined;
   let waypoints: PointXZ[] = [];
   let bestDistance = Infinity;
@@ -41,10 +52,17 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
   const distanceTo = (from: PointXZ, to: PointXZ) => Math.hypot(to.x - from.x, to.z - from.z);
 
   function walkTo(item: Interactable, position: PlayerState["position"]) {
+    if (!world) return false;
     const goal = item.seat ? { point: item.seat.stand.position, radius: seatReach } : { point: item.position, radius: item.radius };
-    waypoints = findApproach(position, goal.point, goal.radius, colliders, ({ x, z }) => {
-      zonePoint.set(x, position.y + 0.02, z).applyMatrix4(location.zone);
-      return Math.abs(zonePoint.x) <= 1 && Math.abs(zonePoint.z) <= 1;
+    const inside = useWorldStore.getState().interior;
+    const { nearby, sampleGround } = world;
+    waypoints = findApproach(position, goal.point, goal.radius, inside ? cabinColliders : nearby, ({ x, z }, from) => {
+      if (inside) {
+        zonePoint.set(x, position.y + 0.02, z).applyMatrix4(cabin.zone);
+        return Math.abs(zonePoint.x) <= 1 && Math.abs(zonePoint.z) <= 1;
+      }
+      return distanceTo({ x, z }, goal.point) <= outdoorApproachRange &&
+        canStepTo(sampleGround(x, z), sampleGround(from.x, from.z)?.height ?? position.y);
     });
     destination = waypoints.length || distanceTo(position, goal.point) <= goal.radius ? item : undefined;
     bestDistance = Infinity;
@@ -53,7 +71,7 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
   }
 
   function begin(item: Interactable, player: PlayerState) {
-    cycled = item.id;
+    cycled = item;
     destination = undefined;
     if (!item.seat) {
       action = startInteract(player, item.position);
@@ -63,7 +81,7 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
       acting = item;
     } else if (!walkTo(item, player.position)) {
       // No route to the seat: open the section rather than ignore the request.
-      useUiStore.getState().open(item.target);
+      activate(item);
     }
   }
 
@@ -72,25 +90,28 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     if (nearby.length < 2) return false;
     const index = focused ? nearby.indexOf(focused) : -1;
     const next = nearby[(index + 1) % nearby.length];
-    cycled = next.id;
+    cycled = next;
     useInteractionStore.setState({ focused: next });
     return true;
   }
 
   function tap(x: number, y: number) {
-    if (!useWorldStore.getState().interior) return;
+    const inside = useWorldStore.getState().interior;
+    const location = inside ? cabin : outdoor;
+    const { position } = usePlayerStore.getState();
+    if (!inside && !location.interactables.some((item) => distanceTo(position, item.position) <= outdoorApproachRange)) return;
     const { gl, camera } = get();
     const bounds = gl.domElement.getBoundingClientRect();
-    const fade = location.mesh.geometry.getAttribute("worldFade");
+    const fade = inside ? cabin.mesh.geometry.getAttribute("worldFade") : undefined;
     // A small screen-space allowance helps with flat objects such as the notebook.
     for (const [dx, dy] of [[0, 0], [0, -7], [0, 7], [-7, 0], [7, 0]]) {
       pointer.set((x + dx - bounds.left) / bounds.width * 2 - 1, 1 - (y + dy - bounds.top) / bounds.height * 2);
       ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObject(location.mesh, false).find(({ face }) => face && fade.getX(face.a) < 0.8);
-      const item = hit?.face && location.itemAtVertex(hit.face.a);
+      const hit = ray.intersectObject(location.mesh, false).find(({ face }) => face && (!fade || fade.getX(face.a) < 0.8));
+      const item = hit?.face && location.itemAtVertex(hit.face.a, hit.point);
       if (!item) continue;
       if (action) queued = item;
-      else walkTo(item, usePlayerStore.getState().position);
+      else walkTo(item, position);
       return;
     }
   }
@@ -99,26 +120,26 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     const store = useInteractionStore.getState();
     if (store.requested) useInteractionStore.setState({ requested: null });
 
-    const inside = useWorldStore.getState().interior;
+    const { interactables } = useWorldStore.getState().interior ? cabin : outdoor;
     const manualMove = intent.cancel || intent.move.x || intent.move.z;
-    if (blocked || !inside || manualMove) destination = undefined;
-    if (blocked || !inside || manualMove) queued = undefined;
-    if (!inside) {
-      cycled = undefined;
+    if (blocked || manualMove || (destination && !interactables.includes(destination))) destination = undefined;
+    if (blocked || manualMove || (queued && !interactables.includes(queued))) queued = undefined;
+    if (acting && !interactables.includes(acting)) {
       action = null;
+      acting = undefined;
     }
     if (blocked) return intent;
     if (queued && queued === acting && action?.kind === "type") {
-      useUiStore.getState().open(queued.target);
+      activate(queued);
       queued = undefined;
       return intent;
     }
     if (action && (manualMove || queued)) action = leaveAction(action);
 
-    const nearby = inside ? rankNearby(player, location.interactables) : [];
-    const manual = nearby.find(({ id }) => id === cycled);
+    const nearby = rankNearby(player, interactables);
+    const manual = nearby.find((item) => item === cycled);
     const focused = nearby.find((item) => item === destination) ?? manual ?? nearby[0] ?? null;
-    cycled = manual?.id;
+    cycled = manual;
     if (store.focused !== focused || store.nearby.length !== nearby.length ||
       nearby.some((item, index) => item !== store.nearby[index])) {
       useInteractionStore.setState({ nearby, focused });
@@ -129,7 +150,7 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     if (action) {
       if (!requested) return intent;
       // Asking again while seated reopens the section without standing up.
-      if (action.kind === "type" && requested === acting) useUiStore.getState().open(requested.target);
+      if (action.kind === "type" && requested === acting) activate(requested);
       else if (requested !== acting) {
         queued = requested;
         action = leaveAction(action);
@@ -184,7 +205,7 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     if (!action) return null;
     const step = stepAction(action, delta, reducedMotion);
     action = step.action;
-    if (step.opens && acting) useUiStore.getState().open(acting.target);
+    if (step.opens && acting) activate(acting);
     if (!action) acting = undefined;
     return {
       position: step.placement.position,
@@ -205,18 +226,20 @@ function createInteractions(location: CabinLocation, get: () => RootState) {
     return stand;
   }
 
-  return { cycle, tap, resolveIntent, perform, resetForTravel };
+  return { cycle, tap, resolveIntent, perform, resetForTravel, setWorld: (next: PlayerWorld) => { world = next; } };
 }
 
-export function useCabinInteractions(location: CabinLocation) {
+export function useLocationInteractions(cabin: CabinLocation, outdoor: OutdoorLocation, world: PlayerWorld) {
   const get = useThree((state) => state.get);
-  const interactions = useMemo(() => createInteractions(location, get), [get, location]);
+  const interactions = useMemo(() => createInteractions(cabin, outdoor, get), [get, cabin, outdoor]);
+  useLayoutEffect(() => interactions.setWorld(world), [interactions, world]);
 
   useLayoutEffect(() => () => useInteractionStore.setState(useInteractionStore.getInitialState()), [interactions]);
   const point = useMemo(() => new Vector3(), []);
   useFrame(({ camera }) => {
     const { focused, point: previous } = useInteractionStore.getState();
-    const item = location.interactables.find(({ id }) => id === focused?.id);
+    const { interactables } = useWorldStore.getState().interior ? cabin : outdoor;
+    const item = interactables.find((item) => item === focused);
     if (!item) {
       if (previous) useInteractionStore.setState({ point: null });
       return;
@@ -238,8 +261,8 @@ export function useCabinInteractions(location: CabinLocation) {
       if (marker) useInteractionStore.setState({ marker: null });
       return;
     }
-    const behind = view.copy(location.door).applyMatrix4(camera.matrixWorldInverse).z > 0;
-    view.copy(location.door).project(camera);
+    const behind = view.copy(cabin.door).applyMatrix4(camera.matrixWorldInverse).z > 0;
+    view.copy(cabin.door).project(camera);
     const x = (1 + view.x) * 50;
     const y = (1 - view.y) * 50;
     if (!marker || marker.behind !== behind || Math.abs(marker.x - x) >= 0.5 || Math.abs(marker.y - y) >= 0.5) {

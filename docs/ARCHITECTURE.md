@@ -218,7 +218,7 @@ src/
     fauna/        Fauna.tsx              ✅ shared wildlife batch and quality thinning
                   behaviour.ts  behaviour.test.ts  ✅ seeded wander, idle, flight, return and stepped poses
     locations/    Cabin.tsx  beach.ts    ✅ cabin cutaway and beach gear placement
-                  Bridge.tsx             ✅ bridge colliders and merged outdoor mesh
+                  Bridge.tsx             ✅ bridge colliders and merged outdoor mesh with interactable hit ranges
                   site.ts                ✅ layout props on the terrain: colliders, `fx_*` anchors and camera bounds
                   headland.ts            ✅ headland props and lamp anchor
                   trailSteps.ts  trailSteps.test.ts  ✅ each trail's flights: terrain-derived tread profile and walkable treads
@@ -237,9 +237,9 @@ src/
                   action.ts  action.test.ts  ✅ scripted reach, sit, type and stand-up placements
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement, actions and blended pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
-    interaction/  modelInteractions.ts  useCabinInteractions.ts  ✅ positioned GLB anchors, object picking, interaction input, and the Prompt and cabin marker projections
+    interaction/  modelInteractions.ts  modelInteractions.test.ts  useLocationInteractions.ts  ✅ positioned GLB anchors, object picking, interaction input, and the Prompt and cabin marker projections
     interaction/  useIslandPins.ts       ✅ overview pin projection from `layout/world.ts` landmarks (7d.1)
-                  selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and cabin-floor routing
+                  selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and collision-aware routing
                   useMenuTravel.ts  menuTravel.ts  menuTravel.test.ts  ✅ menu flights and collision-aware approach planning
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   CabinInteriorPreview.tsx ✅ furnished cabin cutaway for art review
@@ -1297,20 +1297,24 @@ dolphin zones, one circuit on each coast, plus the boat and the whale.
 
 ## Interaction (`world/interaction`)
 
-- The cabin combines transformed `ix_*` anchors and their authored radii with
-  panel ids from the layout. The notebook on the coffee table opens About
-  (D91). The photo frames and the world map are decoration and open nothing
-  (D88).
-- Inside the cabin, distance is measured on the floor plane. Focus favours
+- Location models declare `ix_*` anchors with authored reach radii. The
+  layout binds an anchor id to a panel or to a game and its prompt label.
+  The notebook on the coffee table opens About (D91). The ski lift's base
+  anchor shows “Ride the lift” and plays the reach pose. Starting the game
+  is wired in 8.3. The photo frames and world map are decoration (D88).
+- Distance is measured on the ground plane. Focus favours
   reachable objects in front of the player, then falls back to the closest
   reachable object. Tab cycles while playing, and Shift+Tab uses native
   browser focus navigation. The HTML prompt follows the selected object
   above the scene. The touch Interact button appears in range on home.
-- Enter, Space or the Interact button opens the focused section. Clicking or
-  tapping a furnishing picks its triangles in the merged cabin mesh. Cut
-  walls are skipped when sufficiently faded. For distant objects, the
-  player walks straight when clear and routes around the cabin's solid
-  footprints otherwise. Manual movement or Esc cancels the walk.
+- Enter, Space or the Interact button activates the focused anchor. Clicking
+  or tapping a model picks its triangles in the merged cabin or outdoor mesh.
+  If a model has several bindings, the nearest anchor to the hit wins. Cut
+  walls are skipped when sufficiently faded. The player walks straight when
+  clear and routes around solid footprints otherwise. Outdoor picking is
+  local to the player, with an approach search bounded to 12 m from the
+  anchor and checked against the controller's terrain rules. Manual movement
+  or Esc cancels the walk.
 - Opening plays an action first (D54). Interactables listed in the
   layout's `seats` walk to the seat's stand point, sit and type; the others
   reach toward their anchor. The section opens at the action's moment.
@@ -2013,6 +2017,11 @@ use 263,207 gzipped bytes (274 more, leaving 1,793), in three chunks
 because the stores the sound chunk reads are now split into a small shared
 chunk. Measured in headless Chromium at volume 0.8, the output peaks at 0.35
 of full scale on the beach. Assets are unchanged.
+
+Location interactables (8.1): the deferred world scripts use 263,747
+gzipped bytes, 340 more than before and 1,253 below the cap. The prompt
+is HTML, and picking uses the existing merged geometry with no new draws.
+Assets and fonts use 1,187,710 bytes.
 
 Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
 batch, so draws are unchanged. Running across the beach in Explore on

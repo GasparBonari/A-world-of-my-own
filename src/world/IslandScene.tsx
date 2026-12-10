@@ -17,8 +17,8 @@ import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
 import { Fauna } from "./fauna/Fauna";
-import { useCabinInteractions } from "./interaction/useCabinInteractions";
 import { useIslandPins } from "./interaction/useIslandPins";
+import { useLocationInteractions } from "./interaction/useLocationInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
 import {
   beach, bridge, cabin, cabinPropModels, campsite as campsiteLayout, campsiteModels, headlandModels, islandGround,
@@ -110,20 +110,6 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
     };
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, outdoorMaterial, field]);
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
-  const interactions = useCabinInteractions(locations.cabin);
-  useLayoutEffect(() => {
-    if (process.env.NODE_ENV === "development" && flightPreview !== undefined) return;
-    return bindArrivalSkip(canvas);
-  }, [canvas, flightPreview]);
-  useLayoutEffect(() => {
-    if (!landed) return;
-    const binding = bindInput(canvas, interactions);
-    input.current = binding;
-    return () => {
-      input.current = null;
-      binding.dispose();
-    };
-  }, [canvas, interactions, landed]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => cabinMaterial.dispose(), [cabinMaterial]);
   useLayoutEffect(() => () => outdoorMaterial.dispose(), [outdoorMaterial]);
@@ -175,6 +161,20 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       ...scatterFootprints(placements, density),
     ]),
   }), [field, locations, placements, density]);
+  const interactions = useLocationInteractions(locations.cabin, locations.outdoor, world);
+  useLayoutEffect(() => {
+    if (process.env.NODE_ENV === "development" && flightPreview !== undefined) return;
+    return bindArrivalSkip(canvas);
+  }, [canvas, flightPreview]);
+  useLayoutEffect(() => {
+    if (!landed) return;
+    const binding = bindInput(canvas, interactions);
+    input.current = binding;
+    return () => {
+      input.current = null;
+      binding.dispose();
+    };
+  }, [canvas, interactions, landed]);
   const travel = useMenuTravel(locations.cabin.interactables, world, reducedMotion, interactions.resetForTravel);
 
   const focus = useMemo(() => new Vector3(), []);

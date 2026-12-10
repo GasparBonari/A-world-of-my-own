@@ -1,4 +1,4 @@
-import type { PanelId } from "../../state/uiStore";
+import type { InteractionAction } from "../../state/interactionStore";
 import type { DioramaView, LandmarkId } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { FaunaMotion, FaunaZone } from "../fauna/behaviour";
@@ -21,12 +21,16 @@ const [beachX, beachZ] = islandDef.beach.arrival;
 const cabinSetback = 1.2;
 
 const cabinInteractions = {
-  computer: "projects",
-  bookshelf: "skills",
-  notebook: "about",
-  documents: "cv",
-  phone: "contact",
-} satisfies Record<string, PanelId>;
+  computer: { panel: "projects" },
+  bookshelf: { panel: "skills" },
+  notebook: { panel: "about" },
+  documents: { panel: "cv" },
+  phone: { panel: "contact" },
+} satisfies Record<string, InteractionAction>;
+
+export const outdoorInteractions = {
+  ski_lift: { game: "snowboard", label: "Ride the lift" },
+} satisfies Record<string, InteractionAction>;
 
 export const cabin = {
   model: "cabin",
