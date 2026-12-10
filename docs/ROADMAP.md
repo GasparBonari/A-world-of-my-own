@@ -24,7 +24,7 @@ Claude Code) and humans work **top to bottom, one step at a time**.
 
 Legend: **Files** = main files to create or edit · **Accept** = done when all true.
 
-v1 launch = end of Phase 6. Phases 7, 7b and 7c are split into steps. Phases 8–10 are outlined and get split
+v1 launch = end of Phase 6. Phases 7, 7b, 7c and 7d are split into steps. Phases 8–10 are outlined and get split
 into steps when the phase before them is done.
 
 ---
@@ -1111,6 +1111,8 @@ Rules for every step in this phase:
     Compare captures with both references and record the byte budgets.
 
 - [ ] **7c.7b First-visit review**
+  - Depends on: Phase 7d (owner, 2026-12-10), so the review measures the
+    finished first visit.
   - Files: `docs/ARCHITECTURE.md`
   - Do: walk a cold first visit (cleared storage) on desktop and in phone
     emulation, in both saved cameras and with reduced motion. Measure the
@@ -1121,7 +1123,141 @@ Rules for every step in this phase:
 
 ---
 
-## Later phases (outline; split into steps after Phase 7c)
+## Phase 7d — Feel & delight
+
+Goal: the landing, the dialogs and walking around feel alive and
+responsive, without slowing anyone down (owner request, 2026-12-10).
+Specs: [ART_DIRECTION → UI](ART_DIRECTION.md#ui), [ART_DIRECTION → VFX
+sprites](ART_DIRECTION.md#vfx-sprites) and the Phase 7c rules above, which
+apply to every step here. References: `landing-concept`.
+
+Rules for every step in this phase:
+- Every animation is off with reduced motion (system or in-app) and in
+  Lite mode. Pixel-art motion is stepped. UI motion is a 150–250 ms ease.
+- Colours come from the `--mw-*` tokens and the palette only.
+- Steps that add world code record the world scripts' size and headroom.
+  If a step would leave less than 1,000 bytes, split it and free room
+  first, as 7c.0 did.
+- Copy about Gaspar comes from Gaspar. Until he provides it, the step ships
+  with hidden `TODO(owner)` placeholders.
+
+- [x] **7d.1 Island pins**
+  - Files: `src/ui/{IslandPins.tsx,IslandPins.module.css,Hero.tsx}`,
+    `src/state/{worldStore.ts,worldStore.test.ts,interactionStore.ts}`,
+    `src/world/layout/{world.ts,world.test.ts}`, `src/world/interaction/useIslandPins.ts`,
+    `src/world/IslandScene.tsx`
+  - Do: per D103, show pixel pins over the landmarks in the overview: the
+    cabin, the beach, the campsite, the ski lift and the lighthouse. The
+    world publishes each pin's screen point, as it does for the cabin
+    marker. Hover or focus shows a card with the place's name and a short
+    line. Choosing a pin starts Explore from that place: the player starts
+    there and the arrival flight lands on it. On touch, the first tap
+    shows the card and a second tap explores. Pins fade in one after
+    another once the island is ready.
+  - Accept: the pins sit on their landmarks at the three sizes and stay
+    there after a resize. Mouse, keyboard and touch each reach every pin
+    and start Explore from it. Reduced motion cuts straight to the place.
+    Explore and View portfolio behave as before. World scripts stay within
+    budget.
+
+- [ ] **7d.2 Landing entrance**
+  - Files: `src/ui/{Hero.tsx,Hero.module.css}`, `src/world/WorldMount.module.css`
+  - Do: on load, the name appears in pixel steps, then the role, pitch,
+    actions and links fade up one after another. The island appears with
+    a 4×4 dither dissolve instead of the opacity fade. Buttons get a 2 px
+    press-down state.
+  - Accept: the whole entrance finishes within 1.2 s. The hero is
+    readable and clickable from the first paint, and without JavaScript.
+    Reduced motion shows everything at once.
+
+- [ ] **7d.3a Quick facts (owner)**: give three to five short facts for the
+  landing, such as years of experience, main stack, location and
+  availability.
+
+- [ ] **7d.3b Quick facts on the landing**
+  - Files: `src/content/profile.ts`, `src/content/types.ts`, `src/ui/{Hero.tsx,Hero.module.css}`
+  - Do: show the facts as a row of small tags under the role. They come
+    from `profile` and stay hidden while they're placeholders.
+  - Accept: the tags fit on one or two lines at the three sizes and read
+    at AA contrast. Screen readers get them as a list.
+
+- [ ] **7d.4 Life at sea**
+  - Files: `src/world/fauna/**` or `src/world/environment/**`, `art/models/**`
+  - Do: a small sailboat crosses the sea in the overview, gulls glide
+    over the shore, and a whale spouts now and then. Motion is stepped at
+    8–12 fps.
+  - Accept: at least one of them is in view within 10 s of the overview.
+    The overview stays within its draw and triangle budgets on Low and
+    Medium. Reduced motion holds them still.
+
+- [ ] **7d.5a About details (owner)**: give the facts for the About side
+  column (location, years, main stack, spoken languages) and approve using
+  the in-game character as the portrait.
+
+- [ ] **7d.5b About layout**
+  - Files: `src/ui/sections/{AboutSection.tsx,sections.module.css}`, `src/content/profile.ts`,
+    `scripts/` (portrait render)
+  - Do: a pixel portrait rendered from the character model, a side column
+    of facts, the text without the repeated name heading, and Download CV
+    and Get in touch actions at the end.
+  - Accept: the layout works in the dialog and on `/about` at the three
+    sizes, and the columns stack on phones. The page works without
+    JavaScript.
+
+- [ ] **7d.6 Pixel dialogs**
+  - Files: `src/ui/{Panel.tsx,Panel.module.css}`, `src/app/globals.css`
+  - Do: dialogs open with a short stepped reveal. The backdrop becomes a
+    dithered tint that lets the island show through. Buttons share the
+    2 px press-down state from 7d.2.
+  - Accept: opening and closing feels instant (≤ 200 ms). Focus handling
+    and Escape work as before. Reduced motion opens with no animation.
+
+- [ ] **7d.7 Project cards**
+  - Files: `src/ui/sections/{ProjectsSection.tsx,sections.module.css}`, `src/content/{projects.ts,types.ts}`
+  - Do: on hover and focus, a card lifts 2 px and its cover zooms one
+    whole-pixel step. Each card lists the project's tech tags.
+  - Accept: the hover works with mouse and keyboard, the cover stays
+    crisp, and touch shows the static card. `/projects` works without
+    JavaScript.
+
+- [ ] **7d.8 Footsteps**
+  - Files: `src/world/environment/**`, `src/world/player/**`, `art/sprites/**`
+  - Do: running and walking kick up small dust puffs on sand and grass,
+    and the beach keeps short-lived footprints.
+  - Accept: puffs and prints follow the surface under the player and fade
+    within 2 s. Draws and triangles stay within budget in Explore and the
+    diorama. Reduced motion shows none.
+
+- [ ] **7d.9a Prop lines (owner)**: write the one-liners for the
+  surfboards, the beach chair and any other prop that should talk.
+
+- [ ] **7d.9b Prop interactions**
+  - Files: `src/world/interaction/**`, `src/world/layout/world.ts`, `src/ui/Prompt.tsx`
+  - Do: outdoor props can declare a short line, shown as a speech label
+    when the player walks up and interacts. The beach chair also lets the
+    character sit. Props are data in the layout (hard rule 6).
+  - Accept: keyboard, mouse and touch can trigger each line and stand up
+    again. No content is behind a prop.
+
+- [ ] **7d.10 Ambient sound**
+  - Files: `src/world/environment/**`, `src/state/settingsStore.ts`, `src/ui/Settings.tsx`,
+    `public/` audio via the asset pipeline, `art/LICENSES.md`
+  - Do: waves, wind and footsteps, muted by default, with a Sound switch
+    in Settings. Audio loads only after the visitor turns it on.
+  - Accept: every sound is CC0 or allowed for a public site and listed in
+    `art/LICENSES.md`. No audio bytes download while sound is off. The
+    asset budget holds.
+
+- [ ] **7d.11 Signposts with names**
+  - Files: `art/models/signpost*`, `src/world/locations/signposts.ts`, `src/world/terrain/islandDef.ts`
+  - Do: the existing junction signposts carry pixel destination names on
+    their boards ("Cabin", "Lighthouse", "Campsite", "Beach").
+  - Accept: the names read in Explore at the board's distance and from
+    the diorama's nearest zoom. Models stay within budget.
+
+---
+
+## Later phases (outline; split into steps after Phase 7d)
 
 - **Phase 8 — Game core + snowboarding:** generalise the cabin interactions
   so any location can declare `ix_*` anchors; `games/core` (states, scoring,
@@ -1129,13 +1265,12 @@ Rules for every step in this phase:
   45–90 s runs. The games load as their own dynamic import, outside the
   world scripts' budget (check with `npm run budgets`).
   Map mode (D84): an M key and a Map button fly back to the arrival
-  overview with pins for the cabin, the ski lift and the surf spot.
-  Choosing a pin flies there.
+  overview with the 7d.1 pins. Choosing a pin flies there.
 - **Phase 9 — Surfing:** a wave scene entered from the beach board; reuses
   the core.
 - **Phase 10 — Atmosphere:** time-of-day presets from the local clock + toggle,
-  night lighting, weather, audio (muted by default), boats, ski lift motion,
-  easter eggs.
+  night lighting, weather, more audio and sea life after 7d.4 and 7d.10,
+  ski lift motion, easter eggs.
 
 ---
 
@@ -1279,3 +1414,5 @@ Rules for every step in this phase:
 - 2026-12-10 — Put the loading view in the map frame with a walking sprite rendered from the character model (7c.7a, D102). Reduced motion holds the sprite still. The sprite adds 15,912 bytes to the asset budget, and world scripts use 261,632 gzipped bytes, leaving 3,368.
 - 2026-12-10 — Removed the Built with section from project details and added the owner-provided source links for Vertexa Labs and ExoAstroverse (7c.7a).
 - 2026-12-10 — Replaced the loading walk cycle with a standing wave rendered from the same character model (7c.7a, D102).
+- 2026-12-10 — Added Phase 7d (feel and delight) at the owner's request. 7c.7b now waits for it.
+- 2026-12-10 — 7d.1 put pixel pins over the cabin, beach, campsite, ski lift and lighthouse on the landing overview (D103). Hover, focus or a first tap shows a card. Choosing a pin starts Explore from that place, and reduced motion cuts straight there. Checked 1920 × 1080, 1280 × 720 and 390 × 844, keyboard, touch and four landings. World scripts use 262,001 gzipped bytes, leaving 2,999.

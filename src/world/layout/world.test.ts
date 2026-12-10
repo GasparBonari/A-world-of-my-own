@@ -4,7 +4,7 @@ import { colliderPenetration } from "../collision/resolve";
 import { bridgeDimensions } from "../locations/bridgeGround";
 import { skiLiftLayout } from "../locations/skiLift";
 import { stepProfile, trailFlights } from "../locations/trailSteps";
-import { createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
+import { canStepTo, createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
 import { bakeHeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef } from "../terrain/islandDef";
 import { createRivers } from "../terrain/river";
@@ -12,8 +12,9 @@ import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter, groveAt, groves } from "../terrain/scatter";
 import {
   ambientLife, ambientPlaces, bridge, cloudBase, cabin, campsite, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
-  placeLandmarkPlants, scatterFootprints,
+  landmarks, landmarkSpawn, placeLandmarkPlants, scatterFootprints,
 } from "./world";
+import { landmarkIds } from "../../state/worldStore";
 
 const field = bakeHeightField(islandDef);
 const sampleGround = islandGround(field);
@@ -280,6 +281,26 @@ describe("walkable island layout", () => {
     expect(player.position.y).toBeGreaterThanOrEqual(-0.4);
     expect(player.position.y).toBeLessThan(-0.32);
     expect(player.state).toBe("idle");
+  });
+});
+
+describe("overview pins", () => {
+  it("starts the beach pin exactly where Explore always started", () => {
+    expect(landmarkSpawn(field, "beach")).toEqual(islandSpawn(field));
+  });
+
+  it("starts every pin on dry, walkable ground clear of plants, facing its place", () => {
+    const plants = placeLandmarkPlants(field);
+    const scatter = scatterFootprints([...plants, ...buildScatter(islandDef, field, scatterFootprints(plants, 1))], 1);
+    for (const id of landmarkIds) {
+      const { position, facing } = landmarkSpawn(field, id);
+      const ground = sampleGround(position.x, position.z);
+      expect(canStepTo(ground, position.y), id).toBe(true);
+      expect(ground?.water ?? -Infinity, id).toBeLessThan(position.y);
+      expect(scatter.filter((collider) => colliderPenetration(position, playerRadius, collider)), id).toEqual([]);
+      const [lookX, lookZ] = landmarks[id].look;
+      expect(Math.sin(facing) * (lookX - position.x) + Math.cos(facing) * (lookZ - position.z), id).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -6,9 +6,14 @@ export type DioramaView = 0 | 1 | 2 | 3;
 export type OverviewInset = { left: number; bottom: number; top?: number };
 type Zoom = -1 | 0;
 
+/** Overview pins (7d.1, D103). The world places them and the UI names them, both by these ids. */
+export const landmarkIds = ["cabin", "beach", "campsite", "lift", "lighthouse"] as const;
+export type LandmarkId = (typeof landmarkIds)[number];
+
 const overviewStart = {
   arrival: "overview",
   arrivalSkipped: false,
+  startAt: null,
   overviewInset: { left: 0, bottom: 0 },
   view: 0,
   zoom: 0,
@@ -28,6 +33,8 @@ type WorldState = {
   autoQuality: Exclude<QualityPreference, "auto">;
   arrival: "overview" | "flight" | "landed";
   arrivalSkipped: boolean;
+  /** The landmark the visitor chose to explore from, or the beach. */
+  startAt: LandmarkId | null;
   overviewInset: OverviewInset;
   view: DioramaView;
   zoom: Zoom;
@@ -40,7 +47,7 @@ type WorldState = {
   orbitButton: -1 | 0 | 1;
   orbitStep: number;
   resetArrival: () => void;
-  startArrival: (reducedMotion: boolean) => boolean;
+  startArrival: (reducedMotion: boolean, startAt?: LandmarkId) => boolean;
   land: (skipped?: boolean) => boolean;
   rotate: (step: -1 | 1) => void;
   setZoom: (zoom: Zoom) => void;
@@ -56,9 +63,11 @@ export const useWorldStore = create<WorldState>((set, get) => ({
   autoQuality: "high",
   ...overviewStart,
   resetArrival: () => set(overviewStart),
-  startArrival: (reducedMotion) => {
+  startArrival: (reducedMotion, startAt) => {
     const { status, arrival } = get();
     if (status !== "ready" || arrival !== "overview") return false;
+    // Moves the player first, so the flight (or the cut) ends on the chosen place.
+    set({ startAt: startAt ?? null });
     if (reducedMotion) return get().land();
     set({ arrival: "flight" });
     return true;

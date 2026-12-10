@@ -598,6 +598,15 @@ camera lenses defined above.
   control. Touch gets a short gesture guide. The hint appears 300 ms
   after each landing, lasts up to eight seconds and hides under dialogs
   and interaction prompts. Fades take 250 ms and respect reduced motion.
+- **Island pins (7d.1).** Over the landing overview, the cabin, beach,
+  campsite, ski lift and lighthouse each get a stepped ocean badge with a
+  sand edge, a pixel icon in sand and a stepped tail pointing down at the
+  place. Icons use two CSS pixels per icon pixel, three on screens 1440 px
+  and wider. Hover, focus or a first tap lifts the pin 2 px, turns its edge
+  cream and shows a card beside it: the place in the pixel font, one line
+  in Inter and "Explore from here". Pins appear one after another in
+  stepped 240 ms drops, and the card fades in over 150 ms. Reduced motion
+  shows both at once.
 - **Cabin marker.** A wood pin with an accent dot above a paper label: "The
   cabin" in the pixel font and "About, projects & CV" in Inter,
   `--mw-ink-soft`. The pin is a pushpin holding the label, and a stepped

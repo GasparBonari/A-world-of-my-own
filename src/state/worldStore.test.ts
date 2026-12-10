@@ -95,3 +95,22 @@ it("cuts directly to the saved camera with reduced motion", () => {
   expect(useWorldStore.getState().startArrival(true)).toBe(true);
   expect(useWorldStore.getState()).toMatchObject({ arrival: "landed", arrivalSkipped: false, cameraMode: "explore" });
 });
+
+it("starts from a chosen landmark, or the beach, and forgets it on reset", () => {
+  useWorldStore.setState({ status: "ready" });
+  const { startArrival, resetArrival, land } = useWorldStore.getState();
+  expect(startArrival(false, "lighthouse")).toBe(true);
+  expect(useWorldStore.getState()).toMatchObject({ arrival: "flight", startAt: "lighthouse" });
+  // A second choice mid-flight doesn't move the player again.
+  expect(startArrival(false, "cabin")).toBe(false);
+  expect(useWorldStore.getState().startAt).toBe("lighthouse");
+  land();
+  resetArrival();
+  expect(useWorldStore.getState().startAt).toBeNull();
+
+  expect(startArrival(true, "campsite")).toBe(true);
+  expect(useWorldStore.getState()).toMatchObject({ arrival: "landed", startAt: "campsite" });
+  resetArrival();
+  expect(startArrival(false)).toBe(true);
+  expect(useWorldStore.getState().startAt).toBeNull();
+});

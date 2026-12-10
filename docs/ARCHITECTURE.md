@@ -149,6 +149,7 @@ src/
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
     ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
     CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
+    IslandPins.tsx  IslandPins.module.css  ✅ overview landmark pins with hover cards; each starts Explore from its place (7d.1, D103)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
                                          ✅ saved settings, world loading, camera controls, menu travel and interior state
@@ -231,6 +232,7 @@ src/
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement, actions and blended pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
     interaction/  modelInteractions.ts  useCabinInteractions.ts  ✅ positioned GLB anchors, object picking, interaction input, and the Prompt and cabin marker projections
+    interaction/  useIslandPins.ts       ✅ overview pin projection from `layout/world.ts` landmarks (7d.1)
                   selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and cabin-floor routing
                   useMenuTravel.ts  menuTravel.ts  menuTravel.test.ts  ✅ menu flights and collision-aware approach planning
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
@@ -626,7 +628,7 @@ world error or context loss before landing → hero returns, stage resets to ove
   touch ends it: the rig jumps to the landed frame with the 200 ms dither
   dissolve. A menu click opens its panel immediately and waits for the
   first landed frame before starting cabin travel. Skip inputs themselves
-  leave the player at the beach.
+  leave the player at the start point: the beach, or the chosen pin's place.
 - **Landing.** `arrival` becomes `landed` and world input is bound. When the
   saved preference is Explore, the descent has already put the Explore
   camera in place. A skip during either leg dissolves straight into it. The controls hint and cabin marker appear (below). A restored
@@ -662,6 +664,19 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   `playerStore.state` every 250 ms outside the render loop. The hint sits
   bottom-left on wide screens with a fine pointer and below the top buttons
   otherwise. Settings lists all the controls during Explore.
+- **`IslandPins`** (7d.1, D103): pixel pins over the cabin, beach,
+  campsite, ski lift and lighthouse while the overview is behind the hero.
+  `layout/world.ts → landmarks` gives each pin's anchor and the start point
+  and facing for Explore from it. `useIslandPins` projects the anchors into
+  `interactionStore.pins` in viewport percent, only when one moves, and
+  clears them when the overview ends. The pin layer copies the canvas box.
+  Hover or focus shows a card. Mouse and keyboard explore on click, and
+  touch shows the card on the first tap and explores on the second.
+  Choosing a pin calls `startArrival(reducedMotion, id)`, which sets
+  `worldStore.startAt` before the flight. `IslandScene` spawns the player
+  from it, so the flight, or the reduced-motion cut, lands there. The
+  Explore camera starts behind the player's facing. The beach pin starts
+  where Explore always does. `resetArrival` clears `startAt`.
 - **`CabinMarker`**: a pin above the cabin door anchor from landing until the
   player first enters the cabin or opens any panel
   (`settingsStore.cabinFound`). The world writes the projected point to
@@ -1964,6 +1979,11 @@ scripts use 261,618 gzipped bytes, leaving 3,382. Content routes ship no
 JavaScript and generated assets plus fonts use 1,131,989 bytes. The browser
 review used software WebGL. Physical phone measurements belong to 7.12.
 
+Island pins (7d.1): the pins are HTML, so the overview's draws and
+triangles are unchanged. The deferred world scripts use 262,001 gzipped
+bytes, 369 more than before the step, leaving 2,999. Generated assets plus
+fonts use 1,147,986 bytes.
+
 ## Accessibility
 
 - Content pages and panels: semantic HTML, headings, landmarks, focus trap
@@ -2014,6 +2034,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D103 | **Overview pins choose where Explore lands** (7d.1, owner request, 2026-12-10; amends D84). Pins over five landmarks show on the landing overview. Choosing one starts the normal arrival with the player moved to that place, so the flight is unchanged. The menu, View portfolio and `?s=` still open panels without travel, and pins open no panels. | Visitors see what the island holds before they commit to exploring, as in `landing-concept`. Reusing the arrival with a different spawn costs a few hundred bytes of world code and no camera changes. Phase 8's map mode can reuse the pins. |
 | D102 | **Animate a pre-rendered character in the island loading view** (7c.7a, owner request). Render a standing wave with the character atlas and warm lighting. Animate the PNG with CSS and report the highest asset progress until the first world frame. | A lightweight sprite can be shown while the world renderer starts. The loading view leaves the portfolio actions available and honours reduced motion. |
 | D101 | **Separate settings from the controls reference** (7c.7a, owner request). The Settings dialog groups display preferences, gives Lite mode its own switch, and puts the input reference in an expandable guide. The title and Close share a sticky header. | Frequently changed settings fit at a glance and both camera guides remain available on demand. |
 | D100 | **Put the island view controls behind a single Camera button** (7c.7a, owner request). The button sits beside Settings on wide screens and above the touch controls on tall phones. It opens a non-modal disclosure. Escape, moving focus out, or clicking elsewhere closes it. Keyboard shortcuts and direct gestures keep working independently. | Camera adjustments stay available on every input type while the HUD leaves more of the world visible. |
@@ -2032,7 +2053,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
 | D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
 | D85 | **Compact layouts place the controls hint under Settings, and the hint hides while the Prompt is up** (7c.4). On fine pointers above 900 px it sits bottom centre. The touch line for Explore says "Drag the right side to look around". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint follows the layout's flow. The Prompt follows objects anywhere on screen, and it already names its key. A right-side drag orbits in Explore. |
-| D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
+| D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09; amended by D103, which adds landing pins that choose where Explore lands). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
 | D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Water, smoke and wildlife show movement on the map. Rendering half as often reduces GPU use for visitors who only read the hero. |
 | D81 | **Home opens on the whole-island overview and a smooth flight lands on the character** (owner, 2026-12-09). The overview uses a fitted, fractional pixels-per-unit at the integer blit scale. The 2 s flight starts at the same camera-space framing in the play buffer and interpolates pixels per unit with snapping off. Snapping resumes on the last flight frame. Reduced motion cuts. | Continuous zoom reads as one camera move. Using the play buffer throughout lets the snapped endpoint share the landing's pixel scale. Stepped zooms with dissolves were rejected as choppy for a large scale change. |

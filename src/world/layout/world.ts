@@ -1,5 +1,5 @@
 import type { PanelId } from "../../state/uiStore";
-import type { DioramaView } from "../../state/worldStore";
+import type { DioramaView, LandmarkId } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { FaunaMotion, FaunaZone } from "../fauna/behaviour";
 import type { PlayerSpawn } from "../player/controller";
@@ -279,6 +279,25 @@ export function scatterFootprints(placements: readonly ScatterPlacement[], densi
 export function islandSpawn(field: HeightField, atCabin = false, start?: TerrainPoint): PlayerSpawn {
   const [x, z] = start ?? (atCabin ? [23.65, 58.2] : islandDef.beach.arrival);
   return { position: { x, y: islandGround(field)(x, z)?.height ?? field.surfaceHeightAt(x, z), z }, facing: Math.PI };
+}
+
+type Landmark = { pin: readonly [x: number, z: number, height: number]; start: TerrainPoint; look: TerrainPoint };
+
+/**
+ * The overview pins (7d.1, D103): where each pin floats, `height` metres above the ground, and where Explore starts
+ * from it, facing `look` so the camera lands behind the player looking at the place.
+ */
+export const landmarks = {
+  cabin: { pin: [cabin.position[0], cabin.position[2], 7.5], start: [23.65, 58.2], look: [cabin.position[0], cabin.position[2]] },
+  beach: { pin: [beach.position[0], beach.position[1], 3.5], start: [beachX, beachZ], look: [beachX, beachZ - 1] },
+  campsite: { pin: [-91, 16, 5.5], start: [-83.6, 19.5], look: [-88, 18] },
+  lift: { pin: [-80, -17, 8], start: [-79.6, -12.8], look: [-80, -17] },
+  lighthouse: { pin: [119.5, 1.2, 12.5], start: [110, 7.2], look: [119.5, 1.2] },
+} satisfies Record<LandmarkId, Landmark>;
+
+export function landmarkSpawn(field: HeightField, id: LandmarkId): PlayerSpawn {
+  const { start, look } = landmarks[id];
+  return { ...islandSpawn(field, false, start), facing: Math.atan2(look[0] - start[0], look[1] - start[1]) };
 }
 
 export const islandRivers = createRivers(islandDef.rivers);

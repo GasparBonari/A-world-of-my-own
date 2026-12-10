@@ -1,0 +1,200 @@
+/* The same box as the world canvas (Hero .world), so the world's percentages land on it. */
+.layer {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  block-size: 100dvh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  animation: pin-in 240ms steps(3, end) both;
+  animation-delay: calc(var(--order) * 90ms + 150ms);
+}
+
+.pin:hover,
+.pin:focus-within {
+  z-index: 1;
+}
+
+@keyframes pin-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+
+.pin button {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  color: var(--mw-sand);
+  background: none;
+  border: 0;
+  font: inherit;
+  translate: -50% 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* A stepped badge: the sand edge, then the ocean face 2 px inside it. */
+.badge {
+  --step: 4px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  background: var(--mw-sand);
+  clip-path: polygon(
+    var(--step) 0, calc(100% - var(--step)) 0, calc(100% - var(--step)) 2px, calc(100% - 2px) 2px,
+    calc(100% - 2px) var(--step), 100% var(--step), 100% calc(100% - var(--step)), calc(100% - 2px) calc(100% - var(--step)),
+    calc(100% - 2px) calc(100% - 2px), calc(100% - var(--step)) calc(100% - 2px), calc(100% - var(--step)) 100%,
+    var(--step) 100%, var(--step) calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - var(--step)), 0 calc(100% - var(--step)),
+    0 var(--step), 2px var(--step), 2px 2px, var(--step) 2px
+  );
+}
+
+.badge::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: var(--mw-ocean);
+  clip-path: inherit;
+}
+
+.icon {
+  --px: 2px;
+  position: relative;
+  inline-size: calc(var(--w) * var(--px));
+  block-size: calc(var(--h) * var(--px));
+  fill: currentColor;
+}
+
+.tail {
+  inline-size: 1rem;
+  block-size: 0.5rem;
+  /* Overlaps the badge's bottom edge so the tail opens into it. */
+  margin-block-start: -2px;
+}
+
+.edge {
+  fill: var(--mw-sand);
+}
+
+.fill {
+  fill: var(--mw-ocean);
+}
+
+.pin button:hover,
+.pin button:focus-visible,
+.pin button[aria-expanded="true"] {
+  color: var(--mw-paper);
+  translate: -50% -2px;
+}
+
+.pin button:hover .badge,
+.pin button:focus-visible .badge,
+.pin button[aria-expanded="true"] .badge {
+  background: var(--mw-paper);
+}
+
+.pin button:hover .edge,
+.pin button:focus-visible .edge,
+.pin button[aria-expanded="true"] .edge {
+  fill: var(--mw-paper);
+}
+
+.card {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(100% + 0.625rem);
+  display: grid;
+  gap: 0.125rem;
+  inline-size: max-content;
+  max-inline-size: 15rem;
+  padding: 0.5rem 0.75rem 0.5625rem;
+  color: var(--mw-paper);
+  background: var(--mw-ocean);
+  box-shadow: 0 0 0 2px var(--mw-sand), 0 0.5rem 1.5rem color-mix(in srgb, var(--mw-ink) 45%, transparent);
+  border-radius: 2px;
+  text-align: start;
+  opacity: 0;
+  visibility: hidden;
+  translate: -0.25rem 0;
+  transition: opacity 150ms ease, translate 150ms ease, visibility 0s 150ms;
+}
+
+.pin button[data-side="left"] .card {
+  inset-inline: auto calc(100% + 0.625rem);
+  translate: 0.25rem 0;
+}
+
+.pin button:hover .card,
+.pin button:focus-visible .card,
+.pin button[aria-expanded="true"] .card {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition: opacity 150ms ease, translate 150ms ease;
+}
+
+.name {
+  font: 1.0625rem / 1.15 var(--mw-font-pixel), monospace;
+}
+
+.line {
+  color: color-mix(in srgb, var(--mw-paper) 80%, var(--mw-ocean));
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-block-start: 0.25rem;
+  color: var(--mw-sand);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.go::before {
+  content: "";
+  border-block: 0.25rem solid transparent;
+  border-inline-start: 0.375rem solid currentColor;
+}
+
+.layer[data-reduced-motion="true"] .pin {
+  animation: none;
+}
+
+.layer[data-reduced-motion="true"] .card {
+  transition: none;
+}
+
+@media (max-width: 700px) {
+  .badge {
+    inline-size: 1.875rem;
+    block-size: 1.875rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .badge {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .icon {
+    --px: 3px;
+  }
+}

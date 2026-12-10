@@ -6,7 +6,8 @@ import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import type { Link as ProfileLink } from "../content/types";
 import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
-import { useWorldStore } from "../state/worldStore";
+import { useWorldStore, type LandmarkId } from "../state/worldStore";
+import { IslandPins } from "./IslandPins";
 import { Loader } from "./Loader";
 import { Settings } from "./Settings";
 import { SocialLink } from "./SocialLink";
@@ -73,6 +74,18 @@ export function Hero({ name, role, pitch, links, world, children }: {
     if (document.activeElement === document.body) main.current?.focus();
   }, [status, dismissed, lite]);
 
+  function explore(startAt?: LandmarkId) {
+    if (lite) {
+      main.current?.focus({ preventScroll: true });
+      useSettingsStore.getState().setLite(false);
+      return;
+    }
+    if (!useWorldStore.getState().startArrival(reducedMotion, startAt)) return;
+    main.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    useUiStore.setState({ heroDismissed: true });
+  }
+
   return (
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
       <div className={styles.world}>{world}</div>
@@ -84,17 +97,7 @@ export function Hero({ name, role, pitch, links, world, children }: {
             <p className={styles.pitch}>{pitch}</p>
             <div className={styles.actions}>
               {(lite || !note) && (
-                <button type="button" className={styles.explore} disabled={!lite && status !== "ready"} onClick={() => {
-                  if (lite) {
-                    main.current?.focus({ preventScroll: true });
-                    useSettingsStore.getState().setLite(false);
-                    return;
-                  }
-                  if (!useWorldStore.getState().startArrival(reducedMotion)) return;
-                  main.current?.focus({ preventScroll: true });
-                  window.scrollTo(0, 0);
-                  useUiStore.setState({ heroDismissed: true });
-                }}>
+                <button type="button" className={styles.explore} disabled={!lite && status !== "ready"} onClick={() => explore()}>
                   {lite ? "Turn off Lite mode" : "Explore the island"}
                 </button>
               )}
@@ -117,6 +120,7 @@ export function Hero({ name, role, pitch, links, world, children }: {
           </div>
         </div>
       )}
+      {!playing && !lite && <IslandPins reducedMotion={reducedMotion} onExplore={explore} />}
       <div className={styles.tools}><Settings showTrigger={playing} /></div>
       <div className={styles.hud}>{children}</div>
     </main>

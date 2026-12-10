@@ -16,10 +16,11 @@ import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
 import { Fauna } from "./fauna/Fauna";
 import { useCabinInteractions } from "./interaction/useCabinInteractions";
+import { useIslandPins } from "./interaction/useIslandPins";
 import { useMenuTravel } from "./interaction/useMenuTravel";
 import {
   beach, bridge, cabin, cabinPropModels, campsite as campsiteLayout, campsiteModels, headlandModels, islandGround,
-  ambientPlaces, islandRivers, islandSpawn, placeLandmarkPlants, scatterFootprints,
+  ambientPlaces, islandRivers, islandSpawn, landmarkSpawn, placeLandmarkPlants, scatterFootprints,
 } from "./layout/world";
 import { prepareBeach } from "./locations/beach";
 import { OutdoorProps, prepareBridge, prepareOutdoorProps } from "./locations/Bridge";
@@ -64,6 +65,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
 }) {
   const canvas = useThree((state) => state.gl.domElement);
   const landed = useWorldStore((state) => state.arrival === "landed");
+  const startAt = useWorldStore((state) => state.startAt);
   const input = useRef<WorldInput>(null);
   const development = process.env.NODE_ENV === "development";
 
@@ -154,9 +156,11 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
   }, [field, locations]);
   const life = useMemo(() => ambientPlaces(field, placements), [field, placements]);
   const spawn = useMemo(() => {
+    if (startAt) return landmarkSpawn(field, startAt);
     if (!development) return islandSpawn(field);
     return door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start);
-  }, [development, door, locations, field, atCabin, start]);
+  }, [startAt, development, door, locations, field, atCabin, start]);
+  useIslandPins(field);
   const density = qualityTiers[quality].scatterDensity;
   const world = useMemo(() => ({
     sampleGround: islandGround(field),
