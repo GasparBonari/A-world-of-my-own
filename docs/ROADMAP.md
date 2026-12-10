@@ -1181,13 +1181,13 @@ Rules for every step in this phase:
     The overview stays within its draw and triangle budgets on Low and
     Medium. Reduced motion holds them still.
 
-- [ ] **7d.5a About details (owner)**: give the facts for the About side
+- [x] **7d.5a About details (owner)**: give the facts for the About side
   column (location, years, main stack, spoken languages) and approve using
   the in-game character as the portrait.
 
-- [ ] **7d.5b About layout**
-  - Files: `src/ui/sections/{AboutSection.tsx,sections.module.css}`, `src/content/profile.ts`,
-    `scripts/` (portrait render)
+- [x] **7d.5b About layout**
+  - Files: `src/ui/sections/{AboutSection.tsx,sections.module.css}`, `src/content/{profile.ts,types.ts}`,
+    `public/content/about-portrait.png` (rendered as in D104)
   - Do: a pixel portrait rendered from the character model, a side column
     of facts, the text without the repeated name heading, and Download CV
     and Get in touch actions at the end.
@@ -1409,3 +1409,5 @@ Rules for every step in this phase:
 - 2026-12-10 — 7d.1 put pixel pins over the cabin, beach, campsite, ski lift and lighthouse on the landing overview (D103). Hover, focus or a first tap shows a card. Choosing a pin starts Explore from that place, and reduced motion cuts straight there. Checked 1920 × 1080, 1280 × 720 and 390 × 844, keyboard, touch and four landings. World scripts use 262,001 gzipped bytes, leaving 2,999.
 - 2026-12-10 — 7d.2 added the landing entrance. The name wipes in by pixel steps and the rest rises in turn, all in CSS and done by 0.9 s. The island appears through a 4×4 dither dissolve, and the hero actions, profile icons and pins press 2 px. Checked frames at 1280 × 720 and 390 × 844, reduced motion (no animations run), the page without JavaScript and the press offset. The Accept wording now says the hero is clickable throughout, since the name is still wiping in at first paint.
 - 2026-12-10 — 7d.4 added a sailboat sailing out and back across the south-east sea and a whale off the east coast that rises, spouts and dives flukes-up. Both join the fauna batch as `seaTraffic`, and a `phased` arc shows the whale's poses in turn. Frames 2 s apart at 1280 × 720 show the boat moving on every frame and the whale spouting twice in 12 s. The overview uses 55 draws and 187,843 triangles on Low and 72 draws and 453,307 on Medium. World scripts use 262,146 gzipped bytes, leaving 2,854.
+- 2026-12-10 — 7d.5a: the owner gave the About facts (Remote, 6+ years, React · TypeScript · Python, English and Spanish fluent) and chose the island character as the portrait.
+- 2026-12-10 — 7d.5b rebuilt About around a portrait card (D104): the character still, the name and the facts beside the text, with Download CV, Get in touch and the profile links below. The role replaces the repeated name as the heading. The card stacks and fills the width on phones. Checked the dialog and `/about` at 1280 × 720 and 390 × 844, `/about` without JavaScript, and Get in touch opening Contact inside the dialog.

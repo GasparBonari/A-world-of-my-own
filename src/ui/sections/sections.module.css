@@ -303,16 +303,113 @@
   margin-inline-start: auto;
 }
 
+/* About (7d.5b): a portrait card beside the text, stacking when the text column would get narrow. */
+
+.aboutGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+}
+
+.aboutGrid > .prose {
+  /* Takes nearly all the spare width beside the card; once wrapped, the card fills the row itself. */
+  flex: 999 1 22rem;
+}
+
+.aboutGrid .prose p:last-child {
+  margin-block-end: 0;
+}
+
+.profileCard {
+  flex: 1 1 15.5rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 1.25rem 1.375rem;
+  background: var(--tint);
+  box-shadow: var(--mw-frame);
+}
+
+/* Whole-pixel upscale of the 48 px render. */
+.portrait {
+  inline-size: 144px;
+  block-size: 144px;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--mw-sea) 75%, var(--mw-paper)), var(--mw-sea));
+  image-rendering: pixelated;
+}
+
+.cardName {
+  margin: 0;
+  font-family: var(--mw-font-pixel), monospace;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.625rem 1.25rem;
+  justify-self: stretch;
+  margin: 0;
+}
+
+.glance dt {
+  color: var(--mw-ink-soft);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.glance dd {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.aboutActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.aboutActions .linkList {
+  margin: 0 0 0 auto;
+}
+
+.buttonSecondary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  box-shadow: var(--mw-frame);
+  font-family: var(--mw-font-pixel), monospace;
+  text-decoration: none;
+}
+
+.buttonSecondary:hover {
+  text-decoration: underline 2px var(--mw-accent);
+  text-underline-offset: 0.3em;
+}
+
+@media (min-width: 640px) {
+  .portrait {
+    inline-size: 192px;
+    block-size: 192px;
+  }
+}
+
 /* Dialogs share the same content as the full pages. */
 [data-mw-panel] .section {
   --tint: var(--panel-surface);
 }
 
-[data-mw-panel] :is(.eyebrow, .lead, .muted, .summary, .facts dt) {
+[data-mw-panel] :is(.eyebrow, .lead, .muted, .summary, .facts dt, .glance dt) {
   color: var(--panel-muted);
 }
 
-[data-mw-panel] :is(.card, .projectCard, .figure img) {
+[data-mw-panel] :is(.card, .projectCard, .figure img, .profileCard) {
   border: 1px solid var(--panel-line);
   border-radius: 0.75rem;
   box-shadow: none;
@@ -327,7 +424,7 @@
   border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
 }
 
-[data-mw-panel] :is(.cardTitle, .blockTitle, .linkList a, .back, .pager, .email, .button) {
+[data-mw-panel] :is(.cardTitle, .blockTitle, .linkList a, .back, .pager, .email, .button, .buttonSecondary) {
   font-family: var(--mw-font-body), sans-serif;
 }
 
@@ -389,6 +486,25 @@
   box-shadow: none;
   font-size: 0.9375rem;
   font-weight: 650;
+}
+
+[data-mw-panel] .buttonSecondary {
+  padding-inline: 0.875rem;
+  color: var(--mw-paper);
+  border: 1px solid var(--panel-control-line);
+  border-radius: 0.625rem;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+[data-mw-panel] .buttonSecondary:hover {
+  background: var(--mw-sea);
+  text-decoration: none;
+}
+
+[data-mw-panel] .portrait {
+  border-radius: 0.5rem;
 }
 
 [data-mw-panel] .button:hover {

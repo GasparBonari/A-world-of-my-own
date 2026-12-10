@@ -116,6 +116,7 @@ public/
   assets/sprites/character-wave.png     ✅ pre-rendered loading animation from the character model
   assets/social/*.png                    ✅ profile-link marks (art/LICENSES.md)
   content/projects/*                     ✅ project screenshots (owner content, committed)
+  content/about-portrait.png             ✅ 48 × 48 About portrait rendered from the character model (7d.5b, D104)
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards and the still island behind the hero (lab overview on High, 256 colours)
   cv.pdf                                 ✅ owner CV, downloaded as "Gaspar Bonari.pdf" from /cv and the cabin documents
 src/
@@ -2057,6 +2058,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D104 | **The About portrait is a still of the island character** (7d.5a, owner choice, 2026-12-10). A 48 × 48 transparent PNG is rendered in the browser from `character.glb`, the atlas and golden-hour light, with the relaxed expression, in three-quarter view from mid-chest up. It's committed in `public/content/` and drawn at 3× on phones and 4× from 640 px, with pixelated scaling. The render script sits in the git-ignored `art/build/about-portrait/`, like the loader sprite's (D102). | The owner chose the character over a photo. A still costs 2.2 KB and no world code, and it renders on the content page without JavaScript. |
 | D103 | **Overview pins choose where Explore lands** (7d.1, owner request, 2026-12-10; amends D84). Pins over five landmarks show on the landing overview. Choosing one starts the normal arrival with the player moved to that place, so the flight is unchanged. The menu, View portfolio and `?s=` still open panels without travel, and pins open no panels. | Visitors see what the island holds before they commit to exploring, as in `landing-concept`. Reusing the arrival with a different spawn costs a few hundred bytes of world code and no camera changes. Phase 8's map mode can reuse the pins. |
 | D102 | **Animate a pre-rendered character in the island loading view** (7c.7a, owner request). Render a standing wave with the character atlas and warm lighting. Animate the PNG with CSS and report the highest asset progress until the first world frame. | A lightweight sprite can be shown while the world renderer starts. The loading view leaves the portfolio actions available and honours reduced motion. |
 | D101 | **Separate settings from the controls reference** (7c.7a, owner request). The Settings dialog groups display preferences, gives Lite mode its own switch, and puts the input reference in an expandable guide. The title and Close share a sticky header. | Frequently changed settings fit at a glance and both camera guides remain available on demand. |

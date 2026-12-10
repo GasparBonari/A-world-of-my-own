@@ -562,6 +562,12 @@ portfolio.
   control. Contact, CV and Settings use a narrower layout. About and Contact
   use the landing page's profile icons as borderless links. The contact
   email pairs the envelope icon with the address.
+- **About (7d.5b).** The role is the heading. A portrait card holds the
+  island character's 48 px still, upscaled by whole pixels on a `--mw-sea`
+  glow, the name in the pixel font and the facts as a short label and
+  value list. It sits beside the text on wide layouts and fills the width
+  above it on phones. Download CV and Get in touch close the section.
+  Pages use the field-journal frame and dialogs the rounded panel card.
 - **Settings.** The title shares the sticky header with Close. Graphics
   quality and reduced motion sit side by side where they fit and stack on
   phones. Lite mode has its own switch row. An expandable Controls guide

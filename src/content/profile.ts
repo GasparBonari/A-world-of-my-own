@@ -8,7 +8,6 @@ export const profile: Profile = {
   role: "Senior Full Stack Developer",
   pitch: todo("one-line pitch for the hero"),
   location: "Remote",
-  // TODO(owner): photo (optional)
   about: [
     "Hi, I am a curiosity-driven Senior Full Stack Developer.",
     "My passion for web development began in my teenage years and has continued to grow ever since.",
@@ -17,6 +16,18 @@ export const profile: Profile = {
     "I thrive on tackling new challenges and enjoy pushing myself to build thoughtful, high-quality solutions.",
     "I’m deeply committed to continuous learning, constantly refining my skills and expanding my expertise to stay current in an ever-evolving industry.",
   ],
+  // Owner, 2026-12-10 (7d.5a): the stack is the expertise line below, and the portrait is the island character.
+  facts: [
+    { label: "Experience", value: "6+ years" },
+    { label: "Stack", value: "React · TypeScript · Python" },
+    { label: "Languages", value: "English and Spanish" },
+  ],
+  photo: {
+    src: "/content/about-portrait.png",
+    alt: "Gaspar's pixel-art character from the island, smiling, in a cream shirt with a teal backpack",
+    width: 48,
+    height: 48,
+  },
   links: [github, linkedin],
   cv: "/cv.pdf",
 };
