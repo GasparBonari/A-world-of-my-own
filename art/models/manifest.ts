@@ -80,6 +80,13 @@ export const manifest: readonly ModelEntry[] = [
   })),
   { name: "ski_lift_chair", module: "ski_lift_chair", category: "furniture", params: { drop: chairDrop } },
   { name: "ski_lift_cable", module: "ski_lift_cable", category: "small", params: {} },
+  // Snowboard run props (8.4b). The run reuses the island's pines and rocks.
+  { name: "slalom_gate_red", module: "slalom_gate", category: "small", params: {} },
+  { name: "slalom_gate_blue", module: "slalom_gate", category: "small", params: { tint: 1 } },
+  { name: "course_flag", module: "course_flag", category: "small", params: {} },
+  { name: "kicker", module: "kicker", category: "prop", params: {} },
+  { name: "kicker_big", module: "kicker", category: "prop", params: { height: 1.6, length: 7.2, width: 4 } },
+  { name: "finish_arch", module: "finish_arch", category: "building", params: { span: 12 } },
   { name: "campervan", module: "campervan", category: "vehicle", params: {} },
   { name: "tent", module: "tent", category: "prop", params: {} },
   { name: "campfire", module: "campfire", category: "prop", params: {} },

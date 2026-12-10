@@ -1253,7 +1253,7 @@ record and come back to the same spot on the island. A map mode flies back
 to the overview to pick a place (D16, D84, D103).
 Specs: [SPEC §8](SPEC.md#8-mini-games-after-launch),
 [ARCHITECTURE → Mini-games](ARCHITECTURE.md#mini-games-games-after-v1).
-References: add `snowboard-*` images to `docs/art-references/` (8.4a).
+References: none (8.4a was skipped); the look is in [ART_DIRECTION → Snowboarding](ART_DIRECTION.md#snowboarding).
 
 Rules for every step in this phase and in Phase 9:
 - Games are optional. The menu, panels, routes and Lite mode keep working
@@ -1317,20 +1317,31 @@ Rules for every step in this phase and in Phase 9:
     menu mid-run pauses it. The budgets pass and the world scripts' growth
     is recorded.
 
-- [ ] **8.4a Snowboard references (owner)**: optional concept art for the
+- [x] **8.4a Snowboard references (owner)**: optional concept art for the
   run, the rider and the obstacles in `docs/art-references/`. If skipped,
   8.4b works from ART_DIRECTION alone and the step doesn't block.
+  Skipped on 2026-12-10: the owner left the choice to the agent, and the
+  look is written into ART_DIRECTION → Snowboarding instead.
 
-- [ ] **8.4b Snowboard art**
-  - Files: `art/models/**` (rider poses, gates, ramps, flags, finish arch),
+- [x] **8.4b Snowboard course art**
+  - Files: `art/models/**` (gates, kickers, flags, finish arch),
     `art/palette/palette.json` only if a colour is missing,
     `docs/ART_DIRECTION.md`
-  - Do: the character on a snowboard (reusing `board.ts`) in ride, carve
-    left and right, crouch, air and crash poses; slalom gates, kickers,
-    a finish arch and course flags. Pines and rocks reuse the island's
-    models. Add a snowboarding section to ART_DIRECTION.
+  - Do: slalom gates, kickers, a finish arch and course flags. Pines and
+    rocks reuse the island's models. Add a snowboarding section to
+    ART_DIRECTION.
   - Accept: every model passes `npm run assets`, is finished on all sides,
-    and is reviewed in the lab from four views against the references.
+    and is reviewed in the lab from four views against ART_DIRECTION.
+
+- [ ] **8.4c Snowboard rider**
+  - Files: `art/models/**` (character outfit, `board_snow`),
+    `src/world/player/poses/**` or `src/games/snowboard/poses/**`,
+    `docs/ART_DIRECTION.md`
+  - Do: the character in the snowboarding outfit on a snowboard (reusing
+    `board.ts`) in ride, carve left and right, crouch, air and crash poses.
+  - Accept: the outfit and board pass `npm run assets` within the character
+    budget, the joint names are unchanged, and every pose is reviewed in the
+    lab from four views against ART_DIRECTION.
 
 - [ ] **8.5 Downhill course**
   - Files: `src/games/snowboard/course.ts`, `course.test.ts`
@@ -1713,3 +1724,4 @@ emotes and i18n of the content.
 - 2026-12-10 — 8.1 shared focus, model picking and approach routing between the cabin and outdoor props. The ski lift's base anchor shows “Ride the lift” and plays the reach pose. Checked the cabin's About panel, both cameras, keyboard and mouse on desktop, and tapping the lift from the landing pin in the phone layout. The phone's Explore camera can line up with a station post, so the existing dither silhouette shows through it. World scripts use 263,747 gzipped bytes, leaving 1,253, with no new draws or assets.
 - 2026-12-10 — 8.2 added the three-second countdown, pause and retry states, trick combos, versioned per-game bests and the overlay. Checked keyboard and touch, focus return, the result live region, reduced motion and record reloads in a temporary browser preview. The overlay shares the portfolio dialog styling. The captures use an island still until the game host arrives in 8.3.
 - 2026-12-10 — 8.3 the lift starts a game. The island scene stays in memory with its frame callbacks held while the game draws in the same canvas and pipeline. The swap uses the dither dissolve, and reduced motion cuts. A stub plays a flat slope through the full overlay flow. Opening a panel from the menu pauses a run, and leaving returns the player to the same spot and camera with focus on the prompt. Checked the production export with mouse, keyboard and touch at 1280 × 720 and 390 × 844: no game code downloads before the game starts. Game scripts use 7,052 gzipped bytes per game against the new 40,000 line. World scripts use 263,785 (38 more, leaving 1,215) after the `?stats` readout became its own chunk. Game chunks take world code from a kit prop, since importing it split the world chunk and cost 5,952 bytes (D107). The stub uses the island's sky and sun with a placeholder rider until 8.4b and 8.6.
+- 2026-12-10 — 8.4a skipped at the owner's choice; 8.4b split into course art (8.4b) and the rider (8.4c). 8.4b adds the run's props as generators: red and blue slalom gates (244 triangles each), a mustard course flag (88), a packed-snow kicker in two sizes (90) and a timber finish arch with a chequered banner under a red shingled gable (292). No new colours. ART_DIRECTION gains a Snowboarding section for the run, its props and the rider. Reviewed in the lab from four views.

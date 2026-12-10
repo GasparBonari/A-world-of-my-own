@@ -90,6 +90,8 @@ art/                                     ✅ asset SOURCES (not served)
     signpost.ts  signpost.test.ts        ✅ timber signpost with one lettered arrow board per trail and its pixel font (7d.11)
     ski_lift_station.ts  ski_lift_pylon.ts  ✅ base and top stations with bullwheels and huts; metal pylons at computed heights
     ski_lift_chair.ts  ski_lift_cable.ts ✅ three-seat chair on a hanger; a 1 m cable piece scaled per segment
+    slalom_gate.ts  course_flag.ts       ✅ snowboard run: red or blue two-pole gate panel; mustard marker pennant (8.4b)
+    kicker.ts  finish_arch.ts            ✅ packed-snow jump with a dyed lip; timber finish arch with a chequered banner (8.4b)
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     rain_barrel.ts                      ✅ porch barrel with iron hoops, a brass tap and a timber stand

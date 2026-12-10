@@ -352,6 +352,55 @@ On the forest trail, the bridge uses warm planks laid across a low timber
 arch. Chunky posts and two rails frame the deck. Dark stringers and cobbled
 stone abutments define the underside against the turquoise channel.
 
+## Snowboarding
+
+The lift's game (Phase 8) is a downhill run on the island's snow, in the
+same golden hour, palette and pixel pipeline. There are no concept
+references (8.4a was skipped). This section is the target.
+
+**The run.** The run is a winding strip of the island's `snow_ground`, pink in
+light and lilac in shade, between snowy pines (`tree_pine` with the
+`pine_snow` boughs) and purple-brown boulders (`rock`, `rock_round`,
+`rock_slab`). Riders travel toward −Z. Props sit on flat ground in their
+models, and the course tilts them to the slope. Keep the strip readable:
+gates and kickers carry the colour, and everything at the edges stays in
+the island's muted greens, lilacs and browns.
+
+**Course props.** The run's furniture belongs to the lift's family: timber,
+red shingles, mustard markers and stone footings, never chrome or neon.
+- *Slalom gates* are two poles about 1.85 m tall and 1 m apart, each
+  pushed into a small heap of `snow_3` on a dark rubber hinge. Between them
+  hangs a fabric panel facing the rider, either red (`roof_2`, poles
+  `roof_1`) or blue (`cloth_2`, poles `cloth_1`), with a two-texel cream
+  band across its middle. Courses alternate red and blue.
+- *Course flags* line the edges: a thin `wood_1` pole with a mustard tip and
+  a mustard (`mustard_2`) pennant flying to one side.
+- *Kickers* are packed snow. A curved in-run steepens up to the lip, a short
+  flat deck follows, and the back falls away steeply. The walls are battered
+  outward. The in-run and deck wear `snow_ground`, the walls and back plain
+  `snow_2`, and the underside `snow_1`. A four-texel blue dye line
+  (`cloth_2`) crosses the in-run just below the lip, and two mustard stakes
+  mark the lip from the sides. There are two sizes: 1 m and 1.6 m at the lip.
+- *The finish arch* spans the run with log posts on cobbled footings,
+  knee braces and a log beam under a shallow red shingled gable with packed
+  snow along its ridge. A chequered banner of 8-texel squares, cream on dark
+  metal, hangs under the beam on short ropes and shows on both faces. No
+  lettering: the overlay shows the time and the score.
+
+**The rider (8.4c).** The rider is the island's chibi character in the
+snowboarding outfit (see Character → Snowboarding Outfit): dark olive
+jacket (`olive`), black pants and boots, a black helmet and orange-tinted
+goggles (`mustard_2` lens). The dark board is a `board.ts` snowboard with
+the minimalist mountain and wave on its deck. Poses are chunky and
+readable at game scale:
+- *ride:* a side-on stance, knees bent, arms loose.
+- *carve:* leaning hard into the turn, the near hand trailing toward the snow.
+- *crouch:* a low tuck before a kicker.
+- *air:* knees pulled up, one hand toward the board.
+- *crash:* sprawled flat, board up.
+
+The rider keeps the island's 12 fps stepped feel.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,
