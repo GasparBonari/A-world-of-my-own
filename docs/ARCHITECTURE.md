@@ -1992,6 +1992,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D96 | **Paint Europe on the cabin world map, except Russia** (7c.6i, owner request). European country outlines join the `roof_2` list in D88. Russia uses `sand_2`. | The owner wants Europe to use the same terracotta as the other painted regions. |
 | D95 | **Remove the decorative compass from the island HUD** (7c.6f, owner request). | The compass was the only consumer of the published Explore heading. The camera keeps its yaw in the orbit rig. |
 | D94 | **Bind the facial expressions to the head and draw the face that matches the pose** (7c.6c). Relaxed is the default, including while running, and the interact clip uses a grin. The lab can also preview the focused face. | Each face can have its own outline and triangle count. Updating the end of the index buffer preserves the single skinned draw in the scene, shadow and player depth passes. |
 | D93 | **Auto starts at High on fine pointers** (owner, 2026-12-09); touch devices still start at Low. | High differs from Medium only by Explore's 120 m fog distance and the water swell. Auto reached High only at 75 FPS, which 60 Hz screens never report, so almost every desktop stayed on Medium. A desktop that can't hold 55 FPS drops to Medium after its first 10 s sample, and that downshift caps the session. |

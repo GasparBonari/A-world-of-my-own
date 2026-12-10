@@ -88,8 +88,8 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
   apart on the floor plane. The cabin puts the documents in a desk tray,
   the notebook on the coffee table, and the phone on the side table. The
   framed landscapes hang by the desk. The world map is painted in cells of
-  1/32 m on a `water_2` sea: `sand_2` land, `paper_3` Greenland, and Asia
-  without Russia, South America and Canada in `roof_2` (D88).
+  1/32 m on a `water_2` sea: `sand_2` land, `paper_3` Greenland, and Europe
+  and Asia except Russia, South America and Canada in `roof_2` (D88, D96).
 
 ## Two camera looks
 

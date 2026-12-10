@@ -1095,6 +1095,11 @@ Rules for every step in this phase:
   - Accept: the board sits on the rack and reads from above and in Explore.
     The model and world stay within budget.
 
+- [x] **7c.6i Cabin world map colours** *(owner request)*
+  - Do: paint Europe in the cabin's existing map accent, except Russia.
+  - Accept: the cabin map shows Europe in `roof_2` and Russia in `sand_2`.
+    The model stays within budget.
+
 - [ ] **7c.7 First-visit review**
   - Files: `docs/ARCHITECTURE.md`
   - Do: walk a cold first visit (cleared storage) on desktop and in phone
@@ -1249,3 +1254,4 @@ Rules for every step in this phase:
 - 2026-12-09 — 7c.6g painted a coral sun and curling teal wave on both cream decks of the beach midlength. The beach gear uses 696 of 1,500 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,331 triangles on Low and 72 draws and 452,795 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
 - 2026-12-09 — 7c.6h put a shortboard with a curved nose, a teal tail and an ochre stripe on the campervan rack. Reviewed both world cameras and all four lab angles. The van uses 1,146 of 3,000 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,477 triangles on Low and 72 draws and 452,941 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
 - 2026-12-09 — Replaced the beach midlength's wave and sun with diagonal deep teal, cream and seafoam colour blocks on both faces (7c.6g, owner request). Beach gear uses 668 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,449 triangles on Low and 72 draws and 452,913 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
+- 2026-12-10 — Painted Europe in terracotta on the cabin world map, with Russia in sand (7c.6i, D96). Reviewed the map in the cabin and the model lab. The model uses 190 of 300 triangles.
