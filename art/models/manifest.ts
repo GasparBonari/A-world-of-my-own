@@ -30,9 +30,8 @@ const flights = trailFlights(islandDef.paths).map((flight): ModelEntry => {
 const fences = trailFences(islandDef, (x, z) => field.surfaceHeightAt(x, z)).map((fence): ModelEntry => ({
   name: fence.name, module: "trail_fence", category: "building", params: fenceFrame(fence).params,
 }));
-const signposts = signpostLayout(islandDef).map(({ name, angles }): ModelEntry => ({
-  name, module: "signpost", category: "prop",
-  params: { boards: angles.length, ...Object.fromEntries(angles.map((angle, index) => [`angle${index}`, angle])) },
+const signposts = signpostLayout(islandDef).map(({ name }, post): ModelEntry => ({
+  name, module: "signpost", category: "prop", params: { post },
 }));
 
 // Each pylon is generated at the height the lift layout computes from the same terrain.

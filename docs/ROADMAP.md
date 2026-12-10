@@ -1236,8 +1236,9 @@ Rules for every step in this phase:
     `art/LICENSES.md`. No audio bytes download while sound is off. The
     asset budget holds.
 
-- [ ] **7d.11 Signposts with names**
-  - Files: `art/models/signpost*`, `src/world/locations/signposts.ts`, `src/world/terrain/islandDef.ts`
+- [x] **7d.11 Signposts with names**
+  - Files: `art/models/signpost*`, `art/models/manifest.ts`, `src/world/locations/{signposts,trails}.ts`,
+    `src/world/terrain/islandDef.ts`
   - Do: the existing junction signposts carry pixel destination names on
     their boards ("Cabin", "Lighthouse", "Campsite", "Beach").
   - Accept: the names read in Explore at the board's distance and from
@@ -1413,3 +1414,4 @@ Rules for every step in this phase:
 - 2026-12-10 — Owner request: project detail pages show the same parts for every project. SURFBIT's README description is now a hidden placeholder like the others, since the remaining READMEs are the Vite template or missing. Descriptions return once all five have one.
 - 2026-12-10 — 7d.8 added footsteps to the ambient sprite batch: every running footfall on grass and paths kicks up an earth-coloured dust puff that rises and thins in half a second, and every footfall on the beach, walking or running, leaves a `sand_0` print that lies on the slope, holds for a second and dithers away by two. Rock, snow, water, floors and steps raise nothing, and reduced motion clears every mark. The sprite batch's per-instance kind is now a flat varying: perspective interpolation across a quad lying on the ground let some fragments miss their kind and draw as butterflies. Explore on Medium shows 50 draws and 212k triangles, the diorama 38 and 288k. World scripts use 262,933 gzipped bytes (787 more, leaving 2,067).
 - 2026-12-10 — 7d.10 added the island's sound, off by default, with a Sound switch in Settings (D105). Waves swell and break, loudest on the shore, and the wind gusts, rising toward the summit; the owner dropped footstep sounds. Both are synthesised from noise with Web Audio in a 1,054-byte chunk that downloads only when Sound is turned on, so there are no audio files to download or license. Reading a section turns the island down; a hidden tab suspends it. The budget script gained a Sound scripts line (≤ 6,000 bytes). World scripts use 263,207 gzipped bytes (274 more, leaving 1,793). Assets are unchanged.
+- 2026-12-10 — 7d.11 lettered the junction signposts (D106). Each board names where its trail leads, in dark capitals five texels tall on the world's 16-texel grid, reading from the post toward the arrow's point on the front and the right way round on the back; boards grow to fit their names. The trailhead post gained a Cabin board beside Lighthouse, Campsite and Beach; the campsite post reads Ski lift and Cabin, the lift-base post Campsite. The labels are data in `islandDef`, and scatter keeps clear along each board. The names read in the diorama at its nearest zoom on Medium and in Explore from the junction. The signposts have 572, 236 and 184 triangles and stay in the outdoor merged draw. World scripts use 263,407 gzipped bytes (200 more, leaving 1,593); assets use 1,187,710 bytes.

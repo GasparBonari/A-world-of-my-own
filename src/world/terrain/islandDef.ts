@@ -90,8 +90,11 @@ export type IslandDefinition = {
   };
   flattenZones: readonly FlattenZone[];
   paths: readonly IslandPath[];
-  /** Signposts beside trail junctions, each with a board pointing along every trail it names (`signposts.ts`). */
-  signposts: readonly { at: TerrainPoint; trails: readonly string[] }[];
+  /**
+   * Signposts beside trail junctions, each with a board pointing along a trail and lettered with where it leads
+   * (`signposts.ts`, 7d.11).
+   */
+  signposts: readonly { at: TerrainPoint; boards: readonly { trail: string; label: string }[] }[];
   rivers: readonly IslandRiver[];
 };
 
@@ -161,9 +164,12 @@ export const islandDef = {
     },
   ],
   signposts: [
-    { at: [18.6, 65], trails: ["beach", "forest", "headland"] },
-    { at: [-80.5, 19.6], trails: ["forest", "lift"] },
-    { at: [-83, -13.5], trails: ["lift"] },
+    { at: [18.6, 65], boards: [
+      { trail: "headland", label: "Lighthouse" }, { trail: "forest", label: "Campsite" },
+      { trail: "beach", label: "Beach" }, { trail: "porch", label: "Cabin" },
+    ] },
+    { at: [-80.5, 19.6], boards: [{ trail: "lift", label: "Ski lift" }, { trail: "forest", label: "Cabin" }] },
+    { at: [-83, -13.5], boards: [{ trail: "lift", label: "Campsite" }] },
   ],
   rivers: [
     {

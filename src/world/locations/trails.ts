@@ -9,8 +9,9 @@ import { flightFootprint, stepProfile, trailFlights } from "./trailSteps";
 
 const flights = trailFlights(islandDef.paths);
 const signposts = signpostLayout(islandDef);
-/** Keeps scatter and verge plants clear of each signpost's boards. */
+/** Keeps scatter and verge plants clear of each signpost and along its boards. */
 const signpostClearance = 1.1;
+const boardClearance = 0.7;
 
 /** Models the trails' own structures need: one per flight, per fenced trail and per signpost, shaped from the data. */
 export const trailModels = [
@@ -42,11 +43,20 @@ export function prepareTrails(scenes: ReadonlyMap<string, Group>, field: HeightF
     fence.position.set(...fenceFrame(trailFence).origin);
     models.push(fence);
   }
-  for (const { name, at: [x, z] } of signposts) {
+  for (const { name, at: [x, z], boards } of signposts) {
     const signpost = instance(name);
     signpost.position.set(x, surface(x, z) - 0.06, z);
     models.push(signpost);
     scatterFootprints.push({ shape: "circle", x, z, radius: signpostClearance });
+    // A board's +X turned by its angle about +Y points along (cos, −sin).
+    for (const { angle, reach } of boards) {
+      const radians = angle * Math.PI / 180;
+      for (let along = 1; along < reach + boardClearance; along += boardClearance) {
+        scatterFootprints.push({
+          shape: "circle", x: x + Math.cos(radians) * along, z: z - Math.sin(radians) * along, radius: boardClearance,
+        });
+      }
+    }
   }
   for (const model of models) model.updateMatrixWorld(true);
 

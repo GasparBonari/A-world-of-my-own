@@ -87,7 +87,7 @@ art/                                     ✅ asset SOURCES (not served)
     lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
     trail_steps.ts                       ✅ stone flight with handrails, shaped by the terrain-derived tread profile
     rope_fence.ts  trail_fence.ts        ✅ cabin rope fence; a trail's rope fences with posts on the ground
-    signpost.ts                          ✅ timber signpost with one arrow board per trail
+    signpost.ts  signpost.test.ts        ✅ timber signpost with one lettered arrow board per trail and its pixel font (7d.11)
     ski_lift_station.ts  ski_lift_pylon.ts  ✅ base and top stations with bullwheels and huts; metal pylons at computed heights
     ski_lift_chair.ts  ski_lift_cable.ts ✅ three-seat chair on a hanger; a 1 m cable piece scaled per segment
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
@@ -223,7 +223,7 @@ src/
                   headland.ts            ✅ headland props and lamp anchor
                   trailSteps.ts  trailSteps.test.ts  ✅ each trail's flights: terrain-derived tread profile and walkable treads
                   trailFences.ts  trailFences.test.ts  ✅ rope fence runs along the drops beside a trail
-                  signposts.ts  signposts.test.ts  ✅ signpost boards aimed along their trails
+                  signposts.ts  signposts.test.ts  ✅ signpost boards aimed along their trails, sized to their names
                   trails.ts              ✅ places the flights, fences and signposts, their colliders and keep-clears
                   skiLift.ts  skiLift.test.ts  ✅ terrain-derived lift line: stations, pylon heights, sagging cables and chairs
                   skiLiftSite.ts         ✅ places the lift models, colliders, camera bounds and scatter corridor
@@ -1175,9 +1175,12 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   terrain is baked. `fenceFrame` gives the generator and the placement the
   same origin, at the lowest post's foot sunk 0.15 m.
 - `signposts.ts` aims one board per named trail along it, toward a point 6
-  m from the trail's end nearest the post. Each signpost is its own model
-  with the board angles as params. Its collider is the post. Scatter and
-  verge plants keep 1.1 m clear.
+  m from the trail's end nearest the post, and sizes it to its label: the
+  pixel font's widths and the board's geometry live here so the generator
+  and the keep-clears agree (D106). Each signpost is its own model with its
+  index as the only param; the generator reads its boards from the same
+  layout. Its collider is the post. Scatter and verge plants keep 1.1 m
+  clear of the post and 0.7 m clear along each board.
 - The `liftBase` flatten zone on the peak's south-west flank holds the ski
   lift's base station. The `lift` trail reaches it from the campfire
   clearing by one switchback across the scarp below the flat, at grades of
@@ -2079,6 +2082,7 @@ Deliberate choices. Change them here first if you change your mind.
 | # | Decision | Why |
 |---|---|---|
 | D105 | **The island's sound is synthesised, not recorded** (7d.10). `soundEngine.ts` builds the sea from looping brown noise under a lowpass that opens as each wave swells, and the wind from white noise through a band that gusts. Footstep sounds were tried and dropped by the owner. `Soundscape` imports it only while the stored `sound` setting is on, so it is a separate chunk of about 1 KB with its own budget line, and no audio file exists. Levels follow the player's height, sections over the island duck it to 40%, and a hidden tab suspends it. Amends the 7d.10 plan of CC0 files through the asset pipeline. | A few seconds of recorded sea and wind loops cost hundreds of kilobytes even compressed, need a licence check each, and Node has no encoder without a new dependency. Noise shaped in real time costs no download until the visitor asks for sound, never repeats audibly, and can follow where the player stands. Recordings can replace any layer later through the same switch. |
+| D106 | **Signpost boards carry painted names** (7d.11). Each board in `islandDef.signposts` names its trail and a label. The generator letters the label in dark `wood_0` capitals from a 3 × 5-texel pixel font (M and N wider, I one texel), one texel per sixteenth of a metre, as flat quads 4 mm proud of both faces, mirrored on the back so it reads the right way. Runs repeated down a glyph merge into one quad. Boards grow to fit their names and are now 7 texels tall, 0.5 m apart, on a 2.4 m post. Amends ART_DIRECTION's "no lettering" for signposts and narrows hard rule 5 for in-world signs: a few place names painted on a model are world art, like the wall map, and repeat names already in HTML (the pins and the menu), so nothing depends on reading them. | Names have to keep the 16-texel grid to read in the diorama at its nearest zoom on Medium, where one buffer pixel is a sixteenth of a metre. That sets the five-texel letter height and makes Lighthouse a 2.7 m board. An HTML label would float above the post and break the diorama look; a texture would need a second material. The quads stay closer than the outline pass inks, so the letters get no outline. |
 | D104 | **The About portrait is a still of the island character** (7d.5a, owner choice, 2026-12-10). A 48 × 48 transparent PNG is rendered in the browser from `character.glb`, the atlas and golden-hour light, with the relaxed expression, in three-quarter view from mid-chest up. It's committed in `public/content/` and drawn at 3× on phones and 4× from 640 px, with pixelated scaling. The render script sits in the git-ignored `art/build/about-portrait/`, like the loader sprite's (D102). | The owner chose the character over a photo. A still costs 2.2 KB and no world code, and it renders on the content page without JavaScript. |
 | D103 | **Overview pins choose where Explore lands** (7d.1, owner request, 2026-12-10; amends D84). Pins over five landmarks show on the landing overview. Choosing one starts the normal arrival with the player moved to that place, so the flight is unchanged. The menu, View portfolio and `?s=` still open panels without travel, and pins open no panels. | Visitors see what the island holds before they commit to exploring, as in `landing-concept`. Reusing the arrival with a different spawn costs a few hundred bytes of world code and no camera changes. Phase 8's map mode can reuse the pins. |
 | D102 | **Animate a pre-rendered character in the island loading view** (7c.7a, owner request). Render a standing wave with the character atlas and warm lighting. Animate the PNG with CSS and report the highest asset progress until the first world frame. | A lightweight sprite can be shown while the world renderer starts. The loading view leaves the portfolio actions available and honours reduced motion. |

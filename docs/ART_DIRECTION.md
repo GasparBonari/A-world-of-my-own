@@ -333,7 +333,10 @@ cobbled stone steps with timber handrails climb it straight up the slope.
 Chunky timber posts with sagging sand-coloured rope, like the cabin's
 fence, guard the drops beside a trail. At junctions a timber signpost on a
 stone footing carries one arrow board per trail, light `sand_2` faces on
-`wood_1` edges, with no lettering (text stays HTML). The lift trail crosses
+`wood_1` edges, each painted with where the trail leads in `wood_0` pixel
+capitals five texels tall (7d.11, D106). The name reads from the post toward
+the point, and the right way round from behind. Boards grow to fit their
+names. Only signposts carry painted words. The lift trail crosses
 the scarp below the lift base by one switchback.
 
 At the end of the lift trail, a chairlift climbs the peak's south-west flank
