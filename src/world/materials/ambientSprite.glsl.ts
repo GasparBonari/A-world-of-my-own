@@ -4,13 +4,13 @@ import { worldFadeThreshold } from "./worldMaterial.glsl";
 export const ambientSpriteVertex = /* glsl */ `
   attribute vec2 spriteData;
   varying vec2 spriteUv;
-  varying vec2 sprite;
+  flat varying vec2 sprite;
   varying float distanceFade;
 
   void main() {
     vec4 center;
-    // Kind 4, the lighthouse beam, is a quad fixed in the world; everything else is a billboard.
-    if (spriteData.x == 4.0) {
+    // Kind 4, the lighthouse beam, and kind 15, a footprint, are quads fixed in the world; the rest are billboards.
+    if (spriteData.x == 4.0 || spriteData.x == 15.0) {
       center = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
     } else {
       center = modelViewMatrix * instanceMatrix[3];
@@ -44,9 +44,9 @@ export const ambientSpriteVertex = /* glsl */ `
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
-  uniform vec2 spriteSwatches[23];
+  uniform vec2 spriteSwatches[26];
   varying vec2 spriteUv;
-  varying vec2 sprite;
+  flat varying vec2 sprite;
   varying float distanceFade;
   layout(location = 0) out vec4 spriteColor;
   ${normalLightOutput}
@@ -59,14 +59,19 @@ export const ambientSpriteFragment = /* glsl */ `
     float opacity = distanceFade;
     bool flame = sprite.x == 3.0;
     bool beam = sprite.x == 4.0;
-    // Kind 0 is smoke and kind 2 spray: the same puff in foam shades.
-    if (sprite.x == 0.0 || sprite.x == 2.0) {
+    // Kind 0 is smoke, kind 2 spray and kind 14 footstep dust: the same puff in foam or earth shades.
+    if (sprite.x == 0.0 || sprite.x == 2.0 || sprite.x == 14.0) {
       float lobe = min(length((p + vec2(0.3, 0.13)) * vec2(1.05, 1.35)),
         length((p - vec2(0.29, 0.16)) * vec2(1.0, 1.17)));
       if (lobe > 0.69 || length(p) > 0.97) discard;
       opacity *= sprite.y * (1.0 - 0.27 * smoothstep(0.42, 0.69, lobe));
       int lit = int(p.y + 0.24 * p.x > -0.28);
-      shade = lit + (sprite.x == 2.0 ? 5 : 0);
+      shade = lit + (sprite.x == 2.0 ? 5 : sprite.x == 14.0 ? 23 : 0);
+    } else if (sprite.x == 15.0) {
+      // A footprint, wider at the toe than the heel, pressed into the sand in its darkest shade.
+      if (length(vec2(p.x * (1.2 - 0.3 * p.y), p.y)) > 0.9) discard;
+      opacity *= sprite.y;
+      shade = 25;
     } else if (sprite.x == 5.0) {
       // A summit cloud: flat-bottomed with rounded ends, lobes heaped on top, on a grid of near-square cells. The
       // whole part of sprite.y mirrors or shifts the lobes; its fraction is the opacity.

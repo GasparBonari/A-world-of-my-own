@@ -187,11 +187,12 @@ src/
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell; shared terrain floor and noise
       river.glsl.ts                      ✅ river bands, downstream ripples, waterfall streaks and plunge foam
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
-      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves and sparks
+      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves, sparks, footstep dust and ground-fixed prints
     environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall and the island's small life
+                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life and footsteps
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
+                  footsteps.ts  footsteps.test.ts  ✅ footfalls, the ground underfoot, dust puffs and beach prints (7d.8)
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
@@ -1996,6 +1997,12 @@ Landing and exploration UI (7c.7a): at 1920 × 1080, 1280 × 720 and
 scripts use 261,618 gzipped bytes, leaving 3,382. Content routes ship no
 JavaScript and generated assets plus fonts use 1,131,989 bytes. The browser
 review used software WebGL. Physical phone measurements belong to 7.12.
+
+Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
+batch, so draws are unchanged. Running across the beach in Explore on
+Medium at 960 × 600 shows 50 draws and 212,419 triangles; the diorama
+shows 38 draws and 287,683. World scripts use 262,933 gzipped bytes (787
+more, leaving 2,067). Assets are unchanged.
 
 Life at sea (7d.4): the boat and whale join the fauna batch, so draws are
 unchanged. At 1280 × 720 and 390 × 844 the overview uses 55 draws and

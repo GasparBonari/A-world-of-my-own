@@ -513,6 +513,14 @@ head and `foam_3` wings. Leaves fall golden (`mustard_3` and `mustard_2`)
 so they read against the canopy, carried clear of the crown by the breeze.
 Surf on the sea stacks reuses the foam puff. All of it holds with reduced
 motion.
+Footsteps (7d.8) reuse the puff shape for dust: each running footfall on
+grass and paths raises one in `sand_2` over `sand_1` that rises behind the
+foot and thins over half a second. Walking raises no dust, and sand takes
+no dust, only prints. On the beach every footfall, walking or running,
+leaves a
+`sand_0` print, an oval wider at the toe, lying on the slope. It holds for
+a second and dithers away by two. Only sand and grass take marks; rock,
+snow, water, floors and steps take none, and reduced motion shows none.
 
 ## Wildlife
 

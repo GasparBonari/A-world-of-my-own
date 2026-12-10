@@ -11,6 +11,7 @@ import { bindArrivalSkip, bindInput, type WorldInput } from "./engine/input";
 import type { InputIntent } from "./engine/inputIntent";
 import { qualityTiers, type QualityTier } from "./engine/quality";
 import { Ambience } from "./environment/Ambience";
+import { footholdAt, type Footing } from "./environment/footsteps";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
@@ -155,6 +156,8 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
     ].sort((a, b) => a.rank - b.rank);
   }, [field, locations]);
   const life = useMemo(() => ambientPlaces(field, placements), [field, placements]);
+  const footing = useMemo<Footing>(() => (x, z, feet) =>
+    footholdAt(field, islandDef.beach.southness, (wetX, wetZ) => islandRivers.surfaceAt(wetX, wetZ), x, z, feet), [field]);
   const spawn = useMemo(() => {
     if (startAt) return landmarkSpawn(field, startAt);
     if (!development) return islandSpawn(field);
@@ -191,7 +194,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
       <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
         campfire={locations.campfire} lamp={locations.lamp} life={life}
-        cottageChimney={locations.cottageChimney} reducedMotion={reducedMotion}
+        cottageChimney={locations.cottageChimney} footing={footing} reducedMotion={reducedMotion}
         roofFade={locations.cabin.roofFade} />
       <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}

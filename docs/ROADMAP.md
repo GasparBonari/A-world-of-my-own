@@ -1212,10 +1212,14 @@ Rules for every step in this phase:
     crisp, and touch shows the static card. `/projects` works without
     JavaScript.
 
-- [ ] **7d.8 Footsteps**
-  - Files: `src/world/environment/**`, `src/world/player/**`, `art/sprites/**`
-  - Do: running and walking kick up small dust puffs on sand and grass,
-    and the beach keeps short-lived footprints.
+- [x] **7d.8 Footsteps**
+  - Files: `src/world/environment/**`, `src/world/materials/ambientSprite.glsl.ts`,
+    `src/world/IslandScene.tsx`. The dust and prints are procedural shapes
+    in the ambient sprite batch, like the smoke, so no `art/sprites/**`
+    file was needed.
+  - Do: running kicks up small dust puffs on grass, and the beach keeps
+    short-lived footprints at any pace. Walking raises no dust, and sand
+    takes only prints (owner, 2026-12-10).
   - Accept: puffs and prints follow the surface under the player and fade
     within 2 s. Draws and triangles stay within budget in Explore and the
     diorama. Reduced motion shows none.
@@ -1415,3 +1419,4 @@ Rules for every step in this phase:
 - 2026-12-10 — 7d.6 made dialogs unfold from a middle strip in four steps over 160 ms, put a 2 px ink dither over a lighter tint behind them, and gave Close, section buttons, bordered links and the controls guide a 2 px ledge and press-down. Closing stays instant. Checked the animation timing, the backdrop, Escape and focus return, the press offset, and no animation with reduced motion.
 - 2026-12-10 — 7d.7: hovering or focusing a project card lifts it 2 px onto a ledge and grows its cover 4 px past each edge, both in two steps. The cover keeps its native sharpness because it grows by whole pixels instead of a fractional scale. Touch keeps the static card. The owner chose no tech tags on the cards. Checked `/projects` and the dialog with mouse and keyboard, a phone profile, and `/projects` without JavaScript.
 - 2026-12-10 — Owner request: project detail pages show the same parts for every project. SURFBIT's README description is now a hidden placeholder like the others, since the remaining READMEs are the Vite template or missing. Descriptions return once all five have one.
+- 2026-12-10 — 7d.8 added footsteps to the ambient sprite batch: every running footfall on grass and paths kicks up an earth-coloured dust puff that rises and thins in half a second, and every footfall on the beach, walking or running, leaves a `sand_0` print that lies on the slope, holds for a second and dithers away by two. Rock, snow, water, floors and steps raise nothing, and reduced motion clears every mark. The sprite batch's per-instance kind is now a flat varying: perspective interpolation across a quad lying on the ground let some fragments miss their kind and draw as butterflies. Explore on Medium shows 50 draws and 212k triangles, the diorama 38 and 288k. World scripts use 262,933 gzipped bytes (787 more, leaving 2,067).

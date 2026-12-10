@@ -6,6 +6,7 @@ import {
   DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial,
   Sphere, Vector3,
 } from "three";
+import { usePlayerStore } from "../../state/playerStore";
 import { cabin, type AmbientPlaces } from "../layout/world";
 import { ambientSpriteFragment, ambientSpriteVertex } from "../materials/ambientSprite.glsl";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
@@ -15,24 +16,27 @@ import {
   flockBirds, gullsPerFlock, leavesPerTree, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
   sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleGull, sampleLeaf, sampleLeap,
   sampleRaptor, sampleSmoke, sampleSnowfall, sampleSpark, sampleSpray, sampleSummitCloud, sampleSurf, smokePuffs,
-  sprayPuffs, surfPuffs,
+  spriteFps, sprayPuffs, surfPuffs,
 } from "./ambientMotion";
+import {
+  clearFootsteps, createFootsteps, dustPuffs, footprints, printOpacity, samplePuff, stepFootsteps, type Footing,
+} from "./footsteps";
 
 // Each sprite kind's colours, by index into this list (ambientSprite.glsl.ts): smoke 0–1, butterflies 2–4, spray
 // 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 13–14,
 // gulls 15–17, the dark birds 18, silver fish 19 and 6, red dragonflies 3, 6 and 18, golden leaves 2 and 7, and summit
-// clouds 12, 20 and 21 from belly to lit top, and snow shade 22 under flakes.
+// clouds 12, 20 and 21 from belly to lit top, snow shade 22 under flakes, footstep dust 23–24 and footprints 25.
 const swatches = [
   "stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3",
   "mustard_2", "emissive_0", "emissive_1", "emissive_2", "emissive_3",
   "cloud_1", "snow_2", "snow_3",
   "paper_3", "stone_2", "stone_0", "wood_0", "metal_2",
-  "cloud_2", "cloud_3", "snow_1",
+  "cloud_2", "cloud_3", "snow_1", "sand_1", "sand_2", "sand_0",
 ];
 /** Sprite kinds, matched in ambientSprite.glsl.ts. */
 const kind = {
   smoke: 0, butterfly: 1, spray: 2, flame: 3, beam: 4, cloud: 5, flake: 6, gull: 7, bird: 8, fish: 9, firefly: 10,
-  dragonfly: 11, leaf: 12, spark: 13,
+  dragonfly: 11, leaf: 12, spark: 13, dust: 14, print: 15,
 } as const;
 const noFalls: readonly RiverFall[] = [];
 
@@ -45,6 +49,9 @@ const beamStart = 0.9;
 const beamWidth = 3.6;
 const beamOpacity = 0.55;
 const up = new Vector3(0, 1, 0);
+const along = new Vector3();
+const across = new Vector3();
+const normal = new Vector3();
 
 function billboard(matrix: Matrix4, x: number, y: number, z: number, width: number, height = width) {
   matrix.makeScale(width, height, 1).setPosition(x, y, z);
@@ -58,6 +65,7 @@ function hidden(matrix: Matrix4) {
 function createSprites(
   atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[], campfire: Vector3 | undefined,
   lamp: Vector3 | undefined, life: AmbientPlaces | undefined, cottageChimney: Vector3 | undefined,
+  footing: Footing | undefined,
 ) {
   let roofFade = 0;
   const [windX, windZ] = life?.summit.wind ?? [1, 0];
@@ -113,9 +121,6 @@ function createSprites(
     );
   }
   if (lamp) {
-    const along = new Vector3();
-    const across = new Vector3();
-    const normal = new Vector3();
     cover(lamp.toArray(), beamStart + beamLength + 1);
     emitters.push(each([lamp], beamQuads, kind.beam, (at, frame, index, matrix) => {
       const { yaw, upright } = sampleBeam(frame, index);
@@ -219,6 +224,33 @@ function createSprites(
     );
   }
 
+  const steps = createFootsteps();
+  if (footing) {
+    cover([0, 30, 0], 200);
+    emitters.push(
+      // Prints lie on the sand, tilted to the slope.
+      each([steps], footprints, kind.print, ({ prints }, frame, index, matrix) => {
+        const mark = prints[index];
+        const opacity = printOpacity(mark, frame / spriteFps);
+        if (!mark || !opacity) return hidden(matrix);
+        const { x, y, z } = mark.normal;
+        normal.set(x, y, z);
+        across.set(Math.cos(mark.yaw), 0, -Math.sin(mark.yaw)).addScaledVector(normal, -across.dot(normal)).normalize();
+        along.crossVectors(across, normal);
+        matrix.makeBasis(across, along, normal).scale(along.set(0.2, 0.32, 1))
+          .setPosition(mark.x + x * 0.03, mark.y + y * 0.03, mark.z + z * 0.03);
+        return opacity;
+      }),
+      each([steps], dustPuffs, kind.dust, ({ puffs }, frame, index, matrix) => {
+        const mark = puffs[index];
+        const puff = samplePuff(mark, frame / spriteFps);
+        if (!mark || !puff) return hidden(matrix);
+        billboard(matrix, puff.x, puff.y, puff.z, puff.size);
+        return puff.opacity;
+      }),
+    );
+  }
+
   const count = emitters.reduce((sum, { count: emitted }) => sum + emitted, 0);
   const geometry = new PlaneGeometry();
   const data = new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage);
@@ -239,16 +271,20 @@ function createSprites(
   const matrix = new Matrix4();
   let time = 0;
   let frame = -1;
-
+  let calm = false;
 
   return {
     mesh,
     update(delta: number, reduced: boolean, fade: number) {
       time = advanceAmbience(time, delta, reduced);
       const nextFrame = ambientFrame(time);
-      if (nextFrame === frame && fade === roofFade) return;
+      if (nextFrame === frame && fade === roofFade && reduced === calm) return;
       frame = nextFrame;
       roofFade = fade;
+      calm = reduced;
+      // Footsteps are motion: with reduced motion there are none.
+      if (reduced) clearFootsteps(steps);
+      else if (footing) stepFootsteps(steps, frame / spriteFps, usePlayerStore.getState(), footing);
       let slot = 0;
       for (const emitter of emitters) {
         for (let index = 0; index < emitter.count; index++, slot++) {
@@ -268,10 +304,11 @@ function createSprites(
 
 /**
  * Every ambient sprite on the island in one batch: chimney smoke, butterflies, waterfall spray, the campfire and its
- * sparks, the lighthouse beam, summit clouds and the snow falling from them, and the island's small life.
+ * sparks, the lighthouse beam, summit clouds and the snow falling from them, the island's small life, and the dust and
+ * prints of the player's footsteps.
  */
 export function Ambience({
-  atlas, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, reducedMotion, roofFade,
+  atlas, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, footing, reducedMotion, roofFade,
 }: {
   atlas: Atlas;
   chimney: Vector3;
@@ -281,12 +318,13 @@ export function Ambience({
   lamp?: Vector3;
   life?: AmbientPlaces;
   cottageChimney?: Vector3;
+  footing?: Footing;
   reducedMotion: () => boolean;
   roofFade?: () => number;
 }) {
   const sprites = useMemo(
-    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney),
-    [atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney],
+    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing),
+    [atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing],
   );
   useLayoutEffect(() => sprites.dispose, [sprites]);
 
