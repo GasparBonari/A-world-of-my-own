@@ -9,10 +9,10 @@ import { useWorldStore } from "../state/worldStore";
 import { dimetric, dioramaFar, overviewFar, yawForView } from "./engine/cameraPresets";
 import type { InputIntent } from "./engine/inputIntent";
 import { IslandCanvas } from "./engine/IslandCanvas";
-import { PerfReadout } from "./engine/PerfReadout";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import { nextAutoQuality, type QualityTier } from "./engine/quality";
 import { islandExploreFar } from "./environment/timeOfDay";
+import { gameKit } from "./gameKit";
 import { IslandScene } from "./IslandScene";
 import { cabin } from "./layout/world";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
@@ -21,6 +21,10 @@ import type { LabOptions } from "./WorldMount";
 const LabScene = process.env.NODE_ENV === "development"
   ? lazy(() => import("./lab/LabScene").then((module) => ({ default: module.LabScene })))
   : null;
+const PerfReadout = lazy(() => import("./engine/PerfReadout").then((module) => ({ default: module.PerfReadout })));
+const perfFiber = { useThree, addAfterEffect };
+// Nothing from `src/games` downloads before a game starts (8.3).
+const GameScene = lazy(() => import("../games/GameScene").then((module) => ({ default: module.GameScene })));
 const DebugOverlay = process.env.NODE_ENV === "development"
   ? lazy(() => import("./lab/DebugOverlay").then((module) => ({ default: module.DebugOverlay })))
   : null;
@@ -129,6 +133,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const autoQuality = useWorldStore((state) => state.autoQuality);
   const status = useWorldStore((state) => state.status);
   const arrival = useWorldStore((state) => state.arrival);
+  const game = useWorldStore((state) => state.game);
   const dismissed = useUiStore((state) => state.heroDismissed);
   const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
@@ -184,10 +189,21 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
                     scaleOverride={development ? lab?.scaleOverride : undefined}
                     onInput={development && lab?.inputPreview ? (intent) => inputReadout.current?.(intent) : undefined} />
                   {(!development || !lab) && (
-                    <AutoQuality active={preference === "auto" && playing && arrival === "landed" && status === "ready"} />
+                    <AutoQuality active={preference === "auto" && playing && arrival === "landed" && status === "ready" && !game} />
+                  )}
+                  {game && (
+                    // Its own boundary, so the island keeps drawing while the game loads.
+                    <Suspense fallback={null}>
+                      <GameScene kit={gameKit} game={game} quality={quality} reducedMotion={reducedMotion} />
+                    </Suspense>
                   )}
                   {animateOverview && <OverviewFrames />}
-                  {stats && <PerfReadout quality={quality} mode={paused ? "paused" : live || animateOverview ? "live" : "still"} />}
+                  {stats && (
+                    <Suspense fallback={null}>
+                      <PerfReadout quality={quality} mode={paused ? "paused" : live || animateOverview ? "live" : "still"}
+                        fiber={perfFiber} />
+                    </Suspense>
+                  )}
                   {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
                   {status === "loading" && <FirstFrame />}
                 </>

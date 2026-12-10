@@ -16,6 +16,7 @@ import { postFragmentShader } from "../materials/post.glsl";
 import { blitFragmentShader, blitVertexShader } from "./pixelBlit.glsl";
 import { blitOrigin, bufferToWorld, canZoomOut, selectWorldBuffer, snapCamera } from "./pixelMath";
 import { qualityTiers, type QualityTier } from "./quality";
+import { activeStage } from "./stage";
 
 // Glow resolution in device pixels per glow texel, whatever the pixel size.
 const glowDownsample = 6;
@@ -338,8 +339,12 @@ export function PixelPipeline({
     return () => document.removeEventListener("visibilitychange", redraw);
   }, [invalidate]);
 
-  useFrame(({ gl, scene, camera, frameloop }) => {
+  useFrame((state) => {
+    const { gl, frameloop } = state;
     if (document.hidden || gl.getContext().isContextLost()) return;
+    // A game replaces the island's scene and camera in the same buffers (8.3).
+    const stage = activeStage();
+    const { scene, camera } = stage ?? state;
     const { x: deviceWidth, y: deviceHeight } = gl.getDrawingBufferSize(deviceSize);
     if (deviceWidth < 1 || deviceHeight < 1) return;
 
@@ -348,7 +353,7 @@ export function PixelPipeline({
     const flying = world.arrival === "flight";
     const projection: unknown = camera.userData.pixelsPerUnit;
     const overview = typeof projection === "number";
-    const interior = !overview && camera instanceof OrthographicCamera && world.interior;
+    const interior = !stage && !overview && camera instanceof OrthographicCamera && world.interior;
     if (cameraReducedMotion) {
       const explore = camera instanceof PerspectiveCamera;
       const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, labScale);
@@ -357,7 +362,7 @@ export function PixelPipeline({
       const playView = explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close";
       pass.updateView(
         // The whole flight is one view, so skipping either leg dissolves into the landed camera.
-        world.arrival === "overview" ? "overview" : flying ? "flight" : playView,
+        stage ? "game" : world.arrival === "overview" ? "overview" : flying ? "flight" : playView,
         deviceWidth, deviceHeight, performance.now() / 1000, world.status === "ready" && !flying && !cameraReducedMotion(),
       );
       if (pass.uniforms.dissolve.value < 1 && frameloop === "demand") invalidate();

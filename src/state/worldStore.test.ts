@@ -114,3 +114,22 @@ it("starts from a chosen landmark, or the beach, and forgets it on reset", () =>
   expect(startArrival(false)).toBe(true);
   expect(useWorldStore.getState().startAt).toBeNull();
 });
+
+it("hands the canvas to a game only once landed, keeps the player put mid-game, and resets with the arrival", () => {
+  const world = () => useWorldStore.getState();
+  world().startGame("snowboard");
+  expect(world().game).toBeNull();
+  useWorldStore.setState({ status: "ready", arrival: "landed", travelTarget: "about" });
+  world().startGame("snowboard");
+  expect(world()).toMatchObject({ game: "snowboard", travelTarget: null });
+  world().startGame("surf");
+  expect(world().game).toBe("snowboard");
+  world().travelTo("projects");
+  expect(world().travelTarget).toBeNull();
+  world().endGame();
+  world().travelTo("projects");
+  expect(world()).toMatchObject({ game: null, travelTarget: "projects" });
+  world().startGame("snowboard");
+  world().resetArrival();
+  expect(world().game).toBeNull();
+});

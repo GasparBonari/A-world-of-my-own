@@ -31,12 +31,14 @@ export function bindInput(canvas: HTMLCanvasElement, actions?: {
     if (!blocked(useUiStore.getState())) actions.tap(x, y);
   } : undefined);
   const unsubscribe = useWorldStore.subscribe((state, previous) => {
+    if (state.game && !previous.game) clear();
     if (state.cameraMode === previous.cameraMode) return;
     gestures.clear();
     keys.delete("q");
     keys.delete("e");
   });
-  const blocked = ({ panel, settingsOpen }: ReturnType<typeof useUiStore.getState>) => Boolean(panel || settingsOpen);
+  const blocked = ({ panel, settingsOpen }: ReturnType<typeof useUiStore.getState>) =>
+    Boolean(panel || settingsOpen || useWorldStore.getState().game);
   const unsubscribePanel = useUiStore.subscribe((state, previous) => {
     if (blocked(state) && !blocked(previous)) clear();
   });
@@ -159,14 +161,15 @@ function bindCameraGestures(canvas: HTMLCanvasElement, onTap?: (x: number, y: nu
   }
 
   canvas.addEventListener("wheel", (event) => {
-    const { cameraMode, zoomAvailable, setZoom } = useWorldStore.getState();
-    if ((cameraMode === "diorama" && !zoomAvailable) || event.ctrlKey || !event.deltaY) return;
+    const { cameraMode, zoomAvailable, setZoom, game } = useWorldStore.getState();
+    if ((cameraMode === "diorama" && !zoomAvailable) || game || event.ctrlKey || !event.deltaY) return;
     event.preventDefault();
     setZoom(event.deltaY > 0 ? -1 : 0);
   }, { passive: false, signal });
 
   canvas.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    // A game owns the canvas, and the island's camera waits where it was.
+    if (event.button !== 0 || useWorldStore.getState().game) return;
     canvas.setPointerCapture(event.pointerId);
     const point = { x: event.clientX, y: event.clientY };
     const touch = event.pointerType === "touch";

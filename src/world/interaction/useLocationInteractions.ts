@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame, useThree, type RootState } from "@react-three/fiber";
+import { useThree, type RootState } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import { Raycaster, Vector2, Vector3 } from "three";
 import { useInteractionStore, type InteractionFocus } from "../../state/interactionStore";
@@ -17,6 +17,7 @@ import { canStepTo, type PlayerWorld } from "../player/controller";
 import { findApproach } from "./approach";
 import type { Interactable } from "./modelInteractions";
 import { rankNearby } from "./selection";
+import { useSceneFrame } from "../engine/stage";
 
 type CabinLocation = ReturnType<typeof prepareCabin>;
 type OutdoorLocation = ReturnType<typeof prepareOutdoorProps>;
@@ -29,8 +30,8 @@ const seatStallReach = 1.2;
 const outdoorApproachRange = 12;
 
 function activate({ action }: Interactable) {
-  // The game host in 8.3 handles game actions at the same point in the pose.
   if ("panel" in action) useUiStore.getState().open(action.panel);
+  else useWorldStore.getState().startGame(action.game);
 }
 
 function createInteractions(cabin: CabinLocation, outdoor: OutdoorLocation, get: () => RootState) {
@@ -236,7 +237,7 @@ export function useLocationInteractions(cabin: CabinLocation, outdoor: OutdoorLo
 
   useLayoutEffect(() => () => useInteractionStore.setState(useInteractionStore.getInitialState()), [interactions]);
   const point = useMemo(() => new Vector3(), []);
-  useFrame(({ camera }) => {
+  useSceneFrame(({ camera }) => {
     const { focused, point: previous } = useInteractionStore.getState();
     const { interactables } = useWorldStore.getState().interior ? cabin : outdoor;
     const item = interactables.find((item) => item === focused);
@@ -254,7 +255,7 @@ export function useLocationInteractions(cabin: CabinLocation, outdoor: OutdoorLo
 
   const view = useMemo(() => new Vector3(), []);
   // The first-visit marker over the door, published only when it moves by 0.5 % of the viewport.
-  useFrame(({ camera }) => {
+  useSceneFrame(({ camera }) => {
     const { marker } = useInteractionStore.getState();
     const { arrival, interior } = useWorldStore.getState();
     if (arrival !== "landed" || interior || useSettingsStore.getState().cabinFound) {

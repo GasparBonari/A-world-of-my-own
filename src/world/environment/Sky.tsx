@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BackSide, Color, Fog, GLSL3, InstancedMesh, Mesh, Object3D, PerspectiveCamera, ShaderMaterial, SphereGeometry,
@@ -14,6 +13,7 @@ import { qualityTiers, type QualityTier } from "../engine/quality";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import { skyFragmentShader, skyVertexShader } from "../materials/sky.glsl";
 import { exploreFogNear, type TimeOfDayPreset } from "./timeOfDay";
+import { useSceneFrame } from "../engine/stage";
 
 const clouds = ["/assets/gen/models/cloud_bank.glb"];
 // Azimuth, elevation, scale and vertical squash. Breaks between banks leave open sky.
@@ -95,7 +95,7 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
     banks.material.dispose();
   }, [banks]);
 
-  useFrame(({ camera, scene }, delta) => {
+  useSceneFrame(({ camera, scene }, delta) => {
     const explore = camera instanceof PerspectiveCamera;
     scene.background = explore || camera.userData.pixelsPerUnit !== undefined ? null : backdrop;
     scene.fog = explore ? fog : null;

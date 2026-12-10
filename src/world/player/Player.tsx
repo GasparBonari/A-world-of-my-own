@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Vector3, type Group, type Material, type Object3D } from "three";
 import { usePlayerStore, type PlayerState } from "../../state/playerStore";
@@ -10,6 +9,7 @@ import { createCharacter } from "./character";
 import { createPlayerState, stepPlayer, type PlayerSpawn, type PlayerWorld } from "./controller";
 import { mixPoses, poseFrameAt, samplePose, type CharacterPose } from "./poseSampler";
 import { characterPoses, expressionForPose } from "./poses";
+import { useSceneFrame } from "../engine/stage";
 
 // Clip changes ease over two 12 fps frames instead of cutting between poses.
 const blendFrames = 2;
@@ -54,7 +54,7 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
     };
   }, [character]);
 
-  useFrame(({ camera }, delta) => {
+  useSceneFrame(({ camera }, delta) => {
     if (!group.current || !input.current) return;
     const raw = input.current.read(camera.getWorldDirection(forward));
     const previous = usePlayerStore.getState();

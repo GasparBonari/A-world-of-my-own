@@ -46,6 +46,14 @@
   }
 }
 
+.hud {
+  display: contents;
+}
+
+.hud[hidden] {
+  display: none;
+}
+
 .viewport[data-interactive="false"] {
   pointer-events: none;
 }

@@ -1,12 +1,12 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import { Vector3 } from "three";
 import { useInteractionStore } from "../../state/interactionStore";
 import { landmarkIds, useWorldStore } from "../../state/worldStore";
 import { landmarks } from "../layout/world";
 import type { HeightField } from "../terrain/heightField";
+import { useSceneFrame } from "../engine/stage";
 
 /** Publishes the overview pins in viewport percent (7d.1). The overview camera only moves on a resize. */
 export function useIslandPins(field: HeightField) {
@@ -17,7 +17,7 @@ export function useIslandPins(field: HeightField) {
   const view = useMemo(() => new Vector3(), []);
 
   useLayoutEffect(() => () => useInteractionStore.setState({ pins: null }), []);
-  useFrame(({ camera }) => {
+  useSceneFrame(({ camera }) => {
     const { pins } = useInteractionStore.getState();
     if (useWorldStore.getState().arrival !== "overview") {
       if (pins) useInteractionStore.setState({ pins: null });

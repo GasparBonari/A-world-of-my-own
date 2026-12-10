@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
 import { useMemo, useRef, type RefObject } from "react";
 import { Vector3, type PerspectiveCamera } from "three";
@@ -11,6 +10,7 @@ import {
   placeExploreCamera, stepExploreOrbit, type CameraBounds,
 } from "./exploreCamera";
 import type { WorldInput } from "./input";
+import { useSceneFrame } from "./stage";
 
 export type ExploreRigOptions = {
   buildings: readonly CameraBounds[];
@@ -34,7 +34,7 @@ export function ExploreRig({ camera, focus, buildings, interior, heightAt, input
   const orbit = useRef<ReturnType<typeof createExploreOrbit> | null>(null);
   const opening = useRef({ yaw: initialYaw, pitch: initialPitch });
 
-  useFrame(({ camera: active }, delta) => {
+  useSceneFrame(({ camera: active }, delta) => {
     if (active !== camera) {
       orbit.current = null;
       smoothedArm.current = null;
@@ -58,7 +58,7 @@ export function ExploreRig({ camera, focus, buildings, interior, heightAt, input
     if (smoothedArm.current === null) camera.rotation.set(-angles.pitch, angles.yaw, 0, "YXZ");
   }, -4);
 
-  useFrame(({ camera: active }, delta) => {
+  useSceneFrame(({ camera: active }, delta) => {
     const angles = orbit.current;
     if (active !== camera || !angles) return;
     const { yaw, pitch } = angles;

@@ -1261,7 +1261,8 @@ Rules for every step in this phase and in Phase 9:
   owner sits behind a game.
 - Game code lives in `src/games/**` and loads as its own dynamic import
   only when a game starts. It reuses three and the pipeline from the world
-  chunk and is measured by its own budget line (8.3). World-side code
+  chunk through the `gameKit` prop, importing only their types (D107), and
+  is measured by its own budget line (8.3). World-side code
   records the world scripts' size and keeps at least 1,000 bytes of
   headroom, or frees room first.
 - One renderer, one palette, 16 texels per metre: a game is a scene in the
@@ -1301,7 +1302,7 @@ Rules for every step in this phase and in Phase 9:
     touch, focus moves into it and back, and the result is announced to
     screen readers.
 
-- [ ] **8.3 Game host**
+- [x] **8.3 Game host**
   - Files: `src/world/WorldCanvas.tsx`, `src/games/GameScene.tsx`,
     `src/games/core/**`, `scripts/check-budgets.ts`,
     `docs/ARCHITECTURE.md`
@@ -1711,3 +1712,4 @@ emotes and i18n of the content.
 - 2026-12-10 — Split Phases 8–10 into steps at the owner's request. Phase 8 covers location interactables, the game core, a game host with its own budget line, snowboard art, course, riding, tricks, polish, map mode and an owner review. Phase 9 reuses the core and host for surfing. Phase 10 covers time-of-day presets, a clock setting, night lighting, weather, ski lift motion, sea life, more sound, the owner's easter eggs and vista points. Emotes and i18n stay outlined after Phase 10.
 - 2026-12-10 — 8.1 shared focus, model picking and approach routing between the cabin and outdoor props. The ski lift's base anchor shows “Ride the lift” and plays the reach pose. Checked the cabin's About panel, both cameras, keyboard and mouse on desktop, and tapping the lift from the landing pin in the phone layout. The phone's Explore camera can line up with a station post, so the existing dither silhouette shows through it. World scripts use 263,747 gzipped bytes, leaving 1,253, with no new draws or assets.
 - 2026-12-10 — 8.2 added the three-second countdown, pause and retry states, trick combos, versioned per-game bests and the overlay. Checked keyboard and touch, focus return, the result live region, reduced motion and record reloads in a temporary browser preview. The overlay shares the portfolio dialog styling. The captures use an island still until the game host arrives in 8.3.
+- 2026-12-10 — 8.3 the lift starts a game. The island scene stays in memory with its frame callbacks held while the game draws in the same canvas and pipeline. The swap uses the dither dissolve, and reduced motion cuts. A stub plays a flat slope through the full overlay flow. Opening a panel from the menu pauses a run, and leaving returns the player to the same spot and camera with focus on the prompt. Checked the production export with mouse, keyboard and touch at 1280 × 720 and 390 × 844: no game code downloads before the game starts. Game scripts use 7,052 gzipped bytes per game against the new 40,000 line. World scripts use 263,785 (38 more, leaving 1,215) after the `?stats` readout became its own chunk. Game chunks take world code from a kit prop, since importing it split the world chunk and cost 5,952 bytes (D107). The stub uses the island's sky and sun with a placeholder rider until 8.4b and 8.6.

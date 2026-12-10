@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import { Box3, DynamicDrawUsage, Mesh, MeshDepthMaterial, Uint8BufferAttribute, Vector3, type Group, type Material, type Object3D } from "three";
 import { usePlayerStore } from "../../state/playerStore";
@@ -16,6 +15,7 @@ import {
   worldFadeAttribute, worldFadeDiscard, worldFadeThreshold, worldFadeVarying, worldFadeVertex,
 } from "../materials/worldMaterial.glsl";
 import { cameraFacingWalls } from "./cabinCutaway";
+import { useSceneFrame } from "../engine/stage";
 
 function createCabinDepthMaterial() {
   const depth = new MeshDepthMaterial();
@@ -160,7 +160,7 @@ export function Cabin({ location, reducedMotion }: {
   const point = useMemo(() => new Vector3(), []);
   useLayoutEffect(() => () => useWorldStore.getState().setInterior(false), []);
 
-  useFrame(() => {
+  useSceneFrame(() => {
     const world = useWorldStore.getState();
     const { x, y, z } = usePlayerStore.getState().position;
     // Sample just above the floor so quantised deck and zone heights agree.
@@ -169,7 +169,7 @@ export function Cabin({ location, reducedMotion }: {
     if (inside !== world.interior) world.setInterior(inside);
   }, -2.5);
 
-  useFrame(({ camera }, delta) => {
+  useSceneFrame(({ camera }, delta) => {
     const { interior, status } = useWorldStore.getState();
     camera.getWorldDirection(point);
     const step = status !== "ready" || reducedMotion() ? 1 : delta / 0.18;

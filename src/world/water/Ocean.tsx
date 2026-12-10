@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   DataTexture, FloatType, GLSL3, PlaneGeometry, RGFormat, ShaderMaterial, UniformsLib, UniformsUtils,
@@ -12,6 +11,7 @@ import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import { waterFragmentShader, waterVertexShader } from "../materials/water.glsl";
 import type { HeightField } from "../terrain/heightField";
 import { bakeOceanHeight } from "./oceanHeight";
+import { useSceneFrame } from "../engine/stage";
 
 const swatches = ["water_0", "water_1", "water_2", "water_3", "foam_0", "foam_2"];
 
@@ -64,7 +64,7 @@ export function Ocean({ atlas, field, preset, quality, reducedMotion }: {
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => () => material.dispose(), [material]);
 
-  useFrame((_, delta) => {
+  useSceneFrame((_, delta) => {
     if (!mesh.current || quality === "low") return;
     // Accumulate at the preferred rate so switching motion settings keeps the current phase.
     time.current += Math.min(delta, 0.05) * (reducedMotion() ? 0.2 : 1);

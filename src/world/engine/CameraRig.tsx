@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame, useThree, type RootState } from "@react-three/fiber";
+import { useThree, type RootState } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { OrthographicCamera, PerspectiveCamera, Vector3, type Camera } from "three";
@@ -17,6 +17,7 @@ import { exploreDistances } from "./exploreCamera";
 import { ExploreRig, type ExploreRigOptions } from "./ExploreRig";
 import { selectWorldBuffer } from "./pixelMath";
 import { qualityTiers, type QualityTier } from "./quality";
+import { useSceneFrame } from "./stage";
 
 type CameraRigProps = {
   focus: Vector3;
@@ -82,7 +83,7 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   const legs = useRef<Legs | null>(null);
   const toExplore = useRef(false);
 
-  useFrame((state, delta) => {
+  useSceneFrame((state, delta) => {
     const { camera, set } = state;
     const world = useWorldStore.getState();
     // With Explore saved, the flight carries on down into the third-person camera.
@@ -144,7 +145,7 @@ function DescentRig({ camera, focus, framingOffset, legs, far }: {
   const look = useMemo(() => new Vector3(), []);
   const arm = useMemo(() => new Vector3(), []);
 
-  useFrame(({ camera: active }) => {
+  useSceneFrame(({ camera: active }) => {
     const leg = legs.current;
     if (!leg || leg.descent === null || active !== camera) return;
     // ExploreRig has just aimed the camera at the focus.
@@ -199,7 +200,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
   }, [camera, framing, invalidate]);
 
   // Movement uses this frame's heading, including the first frame after a cut.
-  useFrame(({ camera: active, frameloop, invalidate }, delta) => {
+  useSceneFrame(({ camera: active, frameloop, invalidate }, delta) => {
     if (active !== camera) return;
     const { view, rotating } = useWorldStore.getState();
     const turn = spin.current;
@@ -221,7 +222,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
   }, -4);
 
   // Follow the resolved position before the sun updates and the render camera snaps.
-  useFrame((state, delta) => {
+  useSceneFrame((state, delta) => {
     const { camera: active, frameloop, invalidate } = state;
     const world = useWorldStore.getState();
     const player = usePlayerStore.getState();

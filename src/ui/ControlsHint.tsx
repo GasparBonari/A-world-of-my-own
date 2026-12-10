@@ -78,7 +78,7 @@ const tick = 250;
 
 function Hint() {
   const cameraMode = useWorldStore((state) => state.cameraMode);
-  const ready = useWorldStore((state) => state.status === "ready");
+  const ready = useWorldStore((state) => state.status === "ready" && !state.game);
   const lite = useSettingsStore((state) => state.lite);
   const covered = useUiStore((state) => Boolean(state.panel) || state.settingsOpen);
   const prompt = useInteractionStore((state) => state.focused !== null);

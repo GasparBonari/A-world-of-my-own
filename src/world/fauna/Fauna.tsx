@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { BatchedMesh, Mesh, Object3D, type Group, type Material } from "three";
 import { usePlayerStore } from "../../state/playerStore";
@@ -10,6 +9,7 @@ import type { QualityTier } from "../engine/quality";
 import { advanceAmbience, ambientFrame } from "../environment/ambientMotion";
 import { faunaPopulations, seaTraffic } from "../layout/world";
 import { createAnimal, sampleAnimalPose, stepAnimal } from "./behaviour";
+import { useSceneFrame } from "../engine/stage";
 
 const populations = [...faunaPopulations, ...seaTraffic];
 const models = [...new Set(populations.flatMap(({ poses }) => poses))];
@@ -100,7 +100,7 @@ export function Fauna({ material, heightAt, quality, reducedMotion }: {
     for (const { id, onLow } of animals) mesh.setVisibleAt(id, quality !== "low" || onLow);
   }, [files, material, quality]);
 
-  useFrame((_, delta) => {
+  useSceneFrame((_, delta) => {
     if (batch.current) updateFauna(batch.current, delta, reducedMotion(), heightAt);
   });
 

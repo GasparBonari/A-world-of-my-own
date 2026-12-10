@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BufferAttribute, BufferGeometry, DataTexture, FloatType, GLSL3, RGFormat, ShaderMaterial, UniformsLib, UniformsUtils,
@@ -14,6 +13,7 @@ import type { HeightField } from "../terrain/heightField";
 import type { Rivers } from "../terrain/river";
 import { bakeOceanHeight } from "./oceanHeight";
 import { buildRiverMesh } from "./riverMesh";
+import { useSceneFrame } from "../engine/stage";
 
 const swatches = ["water_0", "water_1", "water_2", "water_3", "foam_0", "foam_2"];
 
@@ -65,7 +65,7 @@ export function River({ atlas, field, rivers, preset, quality, reducedMotion }: 
   useLayoutEffect(() => () => heightTexture.dispose(), [heightTexture]);
   useLayoutEffect(() => () => material.dispose(), [material]);
 
-  useFrame((_, delta) => {
+  useSceneFrame((_, delta) => {
     if (!mesh.current) return;
     // Same clock rule as the ocean: reduced motion keeps the phase and runs at one fifth speed.
     time.current += Math.min(delta, 0.05) * (reducedMotion() ? 0.2 : 1);

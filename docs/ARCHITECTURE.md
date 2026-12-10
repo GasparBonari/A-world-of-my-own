@@ -149,13 +149,14 @@ src/
     Loader.tsx  Loader.module.css        ✅ animated island loading view with asset progress (D102)
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
     GameOverlay.tsx  GameOverlay.module.css  ✅ game cards, countdown, score HUD and touch controls
+    LazyGameOverlay.tsx                  ✅ loads the overlay and game store only once a game starts (8.3)
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
     ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
     CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
     IslandPins.tsx  IslandPins.module.css  ✅ overview landmark pins with hover cards; each starts Explore from its place (7d.1, D103)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
-                                         ✅ saved settings, world loading, camera controls, menu travel and interior state
+                                         ✅ saved settings, world loading, camera controls, menu travel, interior state and the active game
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     gameStore.ts  gameStore.test.ts      ✅ game session, input and per-game bests
     playerStore.ts                       ✅ player position, velocity, facing and pose
@@ -163,8 +164,9 @@ src/
     interactionStore.ts                  ✅ nearby targets, selected target and prompt activation
   world/
     WorldMount.tsx  WorldMount.module.css  WorldErrorBoundary.tsx
-                                         ✅ saved lite gate, idle import, WebGL2 detection and recovery
-    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root, asset progress, Auto quality, demand rendering and playable island
+                                         ✅ saved lite gate, idle import, WebGL2 detection and recovery; island controls hidden during a game
+    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root, asset progress, Auto quality, demand rendering, playable island and the lazy game host
+    gameKit.ts                           ✅ world code handed to game chunks at runtime, so the world chunk isn't split (D107)
     engine/
       IslandCanvas.tsx                   ✅ R3F root with a small Three.js catalogue
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
@@ -179,7 +181,8 @@ src/
       input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
       cameraGesture.ts  cameraGesture.test.ts         ✅ two-finger twist and pinch
       PerfReadout.tsx  PerfReadout.module.css  frameStats.ts  frameStats.test.ts
-                                         ✅ `/?stats` frame rate, worst frame, draws and triangles
+                                         ✅ `/?stats` frame rate, worst frame, draws and triangles, a chunk loaded only with `?stats`
+      stage.ts  stage.test.ts            ✅ the stage the pipeline draws in place of the island, and frame callbacks that hold while hidden (8.3)
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, toon ramp, emissive, fog
       post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
@@ -254,8 +257,11 @@ src/
                   HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
                   TerrainPreview.tsx    ✅ full-island terrain, scatter and ground-level trail preview
   games/
+    GameScene.tsx                        ✅ game host: loads a game's chunk, shows its stage, ticks the countdown and pauses on panels (8.3)
     core/         session.ts  scoring.ts  records.ts  input.ts (+ tests)
                                          ✅ pure game transitions, scoring, record format and input state
+    stub/         StubGame.tsx  stubRun.ts  stubRun.test.ts
+                                         ✅ flat-slope stand-in that both games use until their own scenes exist (8.3)
     snowboard/   surf/                   🔲 later: course and wave scenes
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
@@ -267,8 +273,8 @@ src/
 | `content/` | nothing project-internal | everything else |
 | `ui/` | `content/`, `state/` | `world/`, `games/`, three |
 | `app/` | `content/`, `ui/`, `state/`, `world/WorldMount` (home page), `world/lab/LabMount` (dev-only lab page) | anything else in `world/` |
-| `world/` | `state/`, `content/sections.ts` (ids only), three, R3F | `ui/` components |
-| `games/` | `world/engine`, `world/materials`, `state/` | `ui/` components |
+| `world/` | `state/`, `content/sections.ts` (ids only), three, R3F; `games/GameScene` through `WorldCanvas`'s lazy import only | `ui/` components |
+| `games/` | `state/`, other `games/` modules; types only from `world/`, three and R3F, whose values arrive in the `gameKit` prop (D107, enforced by ESLint) | `ui/` components, values from `world/`, three or R3F |
 | pure modules (`pixelMath`, `collision`, `heightField`, `poseSampler`, `nodeNames`, `games/core` logic) | other pure modules | React, R3F, DOM |
 
 ## Routes & page model
@@ -421,7 +427,7 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
 | `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, the first-visit flag `cabinFound` (7c), and `sound: boolean`, off by default (7d.10). | localStorage |
-| `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. | no |
+| `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. The active `game`, with `startGame` and `endGame` (8.3). | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, and the cabin `marker` point (7c) | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
@@ -1306,8 +1312,8 @@ dolphin zones, one circuit on each coast, plus the boat and the whale.
 - Location models declare `ix_*` anchors with authored reach radii. The
   layout binds an anchor id to a panel or to a game and its prompt label.
   The notebook on the coffee table opens About (D91). The ski lift's base
-  anchor shows “Ride the lift” and plays the reach pose. Starting the game
-  is wired in 8.3. The photo frames and world map are decoration (D88).
+  anchor shows “Ride the lift” and plays the reach pose, which starts the
+  game (8.3). The photo frames and world map are decoration (D88).
 - Distance is measured on the ground plane. Focus favours
   reachable objects in front of the player, then falls back to the closest
   reachable object. Tab cycles while playing, and Shift+Tab uses native
@@ -1350,10 +1356,40 @@ trick, A/D or the horizontal arrows steer, and S or Down brakes. Touch
 buttons send the same actions. The game loop can read held actions and
 consume buffered presses independently of React.
 
-The host (8.3) loads the overlay and game scene on entry from a world
-interactable (`ix_ski_lift`, `ix_surfboard`). It uses the same pipeline,
-keeps the island scene paused in memory and pauses the game when a
-portfolio panel opens. The player returns to the entrance on exit.
+The host (8.3) starts when a world interactable's action names a game
+(`ix_ski_lift` today, `ix_surfboard` in 9.1): `worldStore.startGame(id)`.
+Only then does `WorldCanvas` import `games/GameScene` and the page import
+`ui/GameOverlay` through `LazyGameOverlay`, so nothing from `src/games`
+downloads before a game starts (the budget script fails the build if game
+code reaches the page's or the world's scripts).
+
+- **One canvas, one pipeline.** `GameScene` builds its own `Scene` and
+  perspective camera and mounts the game's content in them, as an invisible
+  child of the island's scene. Once the game's assets have loaded it shows
+  that stage (`engine/stage.ts`). `PixelPipeline` then draws the stage's
+  scene and camera instead of R3F's, in the same buffers and passes, and
+  treats the swap as a view change, so the 4×4 dither dissolve covers it
+  both ways. Reduced motion cuts.
+- **The island pauses in memory.** Island components use `useSceneFrame`,
+  which holds their callbacks while another stage is shown. Content inside
+  the stage's `StageScope` runs only while its stage is shown and sees the
+  stage's scene and camera, so the game reuses `Sky` and `Sun` unchanged.
+  Island input, menu travel and the island's controls, prompt, marker and
+  hint wait during a game. On exit the player stands where the reach
+  started, under the same camera, and focus returns to the control that
+  started the game.
+- **The session follows the host.** The stage opens the session, ticks the
+  countdown with frame time and pauses a countdown or run when a panel,
+  Settings or a hidden tab covers it. The overlay then offers Resume.
+  Leaving the session ends the game and swaps back. Unmounting the host
+  (Lite mode, context loss) leaves the session.
+- **World code reaches games through `gameKit`** (D107). Each game is a
+  lazy chunk of its own, given the kit, its stage's camera, the quality tier
+  and reduced motion. Until 8.6 and Phase 9 bring their own scenes, both
+  game ids use `games/stub`: a straight 120 m slope with a placeholder
+  rider, the island's sky and sun, a chase camera, and pure, tested rules
+  for steering, braking, a hop and a trick that build the overlay's score
+  and combo.
 
 ## Performance budgets
 
@@ -1363,16 +1399,20 @@ portfolio panel opens. The player returns to the entrance on exit.
 | World chunk (three + R3F + world code) | ≤ 265 KB gz (265,000 bytes at gzip level 9, D83) |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
 | Sound engine chunk, loaded only with Sound on (D105) | ≤ 6 KB gz |
+| Game scripts, per game: game core, overlay, host and the game's own chunks (8.3) | ≤ 40 KB gz |
 | Draw calls (island) | Medium and High: ≤ 120. Low: ≤ 60. Measured in the worst case: zoomed-out diorama or explore looking across the island (D72) |
 | Triangles in view | Medium and High: ≤ 500k. Low: ≤ 200k. Same worst case (explore relies on fog distance and distance culling of scatter) |
 | Frame rate | 60 fps on a mid-range laptop iGPU (medium). ≥ 30 fps on a mid-range phone (low). |
 | Hero visible | before any world JS executes |
 
-The byte budgets (world scripts, the sound chunk, content page JS, assets) are checked after
+The byte budgets (world scripts, the sound chunk, game scripts, content page JS, assets) are checked after
 every export by `scripts/check-budgets.ts` (`npm run budgets`, run by
 `postbuild`), so `npm run build` and `check` fail when one is exceeded. The
 world scripts are every chunk of the `WorldCanvas` dynamic import, found
-through `.next/server/app/page/react-loadable-manifest.json`. Draw calls,
+through `.next/server/app/page/react-loadable-manifest.json`. The game core
+is every other chunk with the records key or the overlay's exit button,
+and each game is a chunk list those chunks load on demand. The line shows
+the core plus the largest game. Draw calls,
 triangles and frame rate need a browser: read them from the lab's overlay in
 development, or from `/?stats` on the production export (`npm run preview`,
 which prints a LAN address to open on a phone). Both readouts count the
@@ -2046,6 +2086,18 @@ gzipped bytes, 340 more than before and 1,253 below the cap. The prompt
 is HTML, and picking uses the existing merged geometry with no new draws.
 Assets and fonts use 1,187,710 bytes.
 
+Game host (8.3): the deferred world scripts use 263,785 gzipped bytes, 38
+more than 8.1, leaving 1,215. The host's world side costs about 520 bytes,
+and moving the `?stats` readout into its own 927-byte chunk freed about
+480. A first build whose game chunk imported three, R3F and world modules
+made Turbopack split the world chunk into five and grow it by 5,952 bytes,
+which led to D107. A game downloads 7,052 gzipped bytes: the game core in
+2 chunks (the overlay with the store, and the host with the store) plus
+the stub's 1,770. In the production export at 1280 × 720 on Medium the
+stub draws 12 calls and 5,934 triangles, shadow pass included; Low has no
+glow pass. Back on the island the view, draws and triangles match those
+before the run. Assets are unchanged.
+
 Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
 batch, so draws are unchanged. Running across the beach in Explore on
 Medium at 960 × 600 shows 50 draws and 212,419 triangles; the diorama
@@ -2113,6 +2165,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D107 | **Games take world code from a `gameKit` prop, never from imports** (8.3). `world/gameKit.ts` collects what games use from the world chunk (R3F's `useThree`, the stage hooks, a few three.js classes, `Sky`, `Sun`, the preset, the atlas and the world material) and `WorldCanvas` hands it to the lazy `GameScene`. Game code imports only types from `world/`, three and R3F, which ESLint enforces for `src/games/**`. The game stage is a child scene marked by a `StageScope` context rather than an R3F portal. The `?stats` readout gets R3F the same way, so it is a lazy chunk again. A kit entry costs a few bytes; prefer values the world already ships. | When a lazy chunk imports a module the world chunk also holds, Turbopack splits the world chunk around the shared modules even though the lazy chunk never fetches them again, and the split chunks compress worse. Importing three, R3F and the world's sky, sun and material from the game cost every visitor 5,952 gzipped bytes; no `turbopackChunking` setting merged them back. R3F's `createPortal` cost about 470 bytes, so a context-scoped stage replaced it. |
 | D105 | **The island's sound is synthesised, not recorded** (7d.10). `soundEngine.ts` builds the sea from looping brown noise under a lowpass that opens as each wave swells, and the wind from white noise through a band that gusts. Footstep sounds were tried and dropped by the owner. `Soundscape` imports it only while the stored `sound` setting is on, so it is a separate chunk of about 1 KB with its own budget line, and no audio file exists. Levels follow the player's height, sections over the island duck it to 40%, and a hidden tab suspends it. Amends the 7d.10 plan of CC0 files through the asset pipeline. | A few seconds of recorded sea and wind loops cost hundreds of kilobytes even compressed, need a licence check each, and Node has no encoder without a new dependency. Noise shaped in real time costs no download until the visitor asks for sound, never repeats audibly, and can follow where the player stands. Recordings can replace any layer later through the same switch. |
 | D106 | **Signpost boards carry painted names** (7d.11). Each board in `islandDef.signposts` names its trail and a label. The generator letters the label in dark `wood_0` capitals from a 3 × 5-texel pixel font (M and N wider, I one texel), one texel per sixteenth of a metre, as flat quads 4 mm proud of both faces, mirrored on the back so it reads the right way. Runs repeated down a glyph merge into one quad. Boards grow to fit their names and are now 7 texels tall, 0.5 m apart, on a 2.4 m post. Amends ART_DIRECTION's "no lettering" for signposts and narrows hard rule 5 for in-world signs: a few place names painted on a model are world art, like the wall map, and repeat names already in HTML (the pins and the menu), so nothing depends on reading them. | Names have to keep the 16-texel grid to read in the diorama at its nearest zoom on Medium, where one buffer pixel is a sixteenth of a metre. That sets the five-texel letter height and makes Lighthouse a 2.7 m board. An HTML label would float above the post and break the diorama look; a texture would need a second material. The quads stay closer than the outline pass inks, so the letters get no outline. |
 | D104 | **The About portrait is a still of the island character** (7d.5a, owner choice, 2026-12-10). A 48 × 48 transparent PNG is rendered in the browser from `character.glb`, the atlas and golden-hour light, with the relaxed expression, in three-quarter view from mid-chest up. It's committed in `public/content/` and drawn at 3× on phones and 4× from 640 px, with pixelated scaling. The render script sits in the git-ignored `art/build/about-portrait/`, like the loader sprite's (D102). | The owner chose the character over a photo. A still costs 2.2 KB and no world code, and it renders on the content page without JavaScript. |

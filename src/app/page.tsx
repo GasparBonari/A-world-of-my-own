@@ -6,6 +6,7 @@ import { CabinMarker } from "../ui/CabinMarker";
 import { CameraMenu } from "../ui/CameraMenu";
 import { ControlsHint } from "../ui/ControlsHint";
 import { Hero } from "../ui/Hero";
+import { LazyGameOverlay } from "../ui/LazyGameOverlay";
 import { PanelHost } from "../ui/PanelHost";
 import { Prompt } from "../ui/Prompt";
 import { TouchControls } from "../ui/TouchControls";
@@ -52,6 +53,7 @@ export default function HomePage() {
             cameraControls={<CameraMenu />}
             touchControls={<TouchControls interaction="nearby" />}
             prompt={<Prompt />}
+            gameOverlay={<LazyGameOverlay />}
           />
         }
       >

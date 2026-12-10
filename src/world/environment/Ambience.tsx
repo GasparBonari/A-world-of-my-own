@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import {
   DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial,
@@ -21,6 +20,7 @@ import {
 import {
   clearFootsteps, createFootsteps, dustPuffs, footprints, printOpacity, samplePuff, stepFootsteps, type Footing,
 } from "./footsteps";
+import { useSceneFrame } from "../engine/stage";
 
 // Each sprite kind's colours, by index into this list (ambientSprite.glsl.ts): smoke 0–1, butterflies 2–4, spray
 // 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 13–14,
@@ -328,7 +328,7 @@ export function Ambience({
   );
   useLayoutEffect(() => sprites.dispose, [sprites]);
 
-  useFrame((_, delta) => {
+  useSceneFrame((_, delta) => {
     sprites.update(delta, reducedMotion(), roofFade?.() ?? 0);
   });
 

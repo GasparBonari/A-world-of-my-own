@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { Vector3 } from "three";
 import { usePlayerStore, type PlayerState } from "../../state/playerStore";
@@ -11,6 +11,7 @@ import { cabin } from "../layout/world";
 import { createPlayerState, stepPlayer, type PlayerSpawn, type PlayerWorld } from "../player/controller";
 import { arrivalRadius, planMenuWalk } from "./menuTravel";
 import type { Interactable } from "./modelInteractions";
+import { useSceneFrame } from "../engine/stage";
 
 type Travel = {
   spawn: PlayerSpawn;
@@ -48,7 +49,7 @@ export function useMenuTravel(
     };
   }, [invalidate]);
 
-  useFrame(() => {
+  useSceneFrame(() => {
     const { travelTarget, arrivalSkipped, view } = useWorldStore.getState();
     if (!travelTarget || arrivalSkipped) return;
     useWorldStore.setState({ travelTarget: null });

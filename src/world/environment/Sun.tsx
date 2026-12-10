@@ -1,9 +1,9 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import { DirectionalLight, Matrix4, Vector3, type Frustum } from "three";
 import type { TimeOfDayPreset } from "./timeOfDay";
+import { useSceneFrame } from "../engine/stage";
 
 const shadowHalfSpan = 20;
 const shadowMapSize = 1024;
@@ -36,7 +36,7 @@ export function Sun({ preset, focus, updateShadowBatch }: {
   const { light, offset, right, up } = useMemo(() => createSun(preset), [preset]);
   useLayoutEffect(() => () => light.dispose(), [light]);
 
-  useFrame(() => {
+  useSceneFrame(() => {
     // Keep the map's texels anchored in light space as its coverage moves.
     const x = focus.dot(right) / shadowTexel;
     const y = focus.dot(up) / shadowTexel;

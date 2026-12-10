@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { SectionId } from "../content/sections";
+import type { GameId } from "../games/core/session";
 import { useSettingsStore, type CameraMode, type QualityPreference } from "./settingsStore";
 
 export type DioramaView = 0 | 1 | 2 | 3;
@@ -25,6 +26,7 @@ const overviewStart = {
   exploreFar: false,
   orbitButton: 0,
   orbitStep: 0,
+  game: null,
 } as const;
 
 type WorldState = {
@@ -46,6 +48,8 @@ type WorldState = {
   exploreFar: boolean;
   orbitButton: -1 | 0 | 1;
   orbitStep: number;
+  /** The game the island has handed the canvas to (8.3). The island stays paused in memory meanwhile. */
+  game: GameId | null;
   resetArrival: () => void;
   startArrival: (reducedMotion: boolean, startAt?: LandmarkId) => boolean;
   land: (skipped?: boolean) => boolean;
@@ -55,6 +59,8 @@ type WorldState = {
   travelTo: (target: SectionId) => void;
   setInterior: (inside: boolean) => void;
   toggleCameraMode: () => void;
+  startGame: (game: GameId) => void;
+  endGame: () => void;
 };
 
 export const useWorldStore = create<WorldState>((set, get) => ({
@@ -88,11 +94,16 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     ? { exploreFar: zoom === -1 }
     : !state.interior && state.zoomAvailable && state.zoom !== zoom ? { zoom } : state),
   setCameraMode: (cameraMode) => set({ cameraMode, orbitButton: 0, orbitStep: 0 }),
-  travelTo: (target) => set((state) => state.status === "ready" && state.arrival === "landed" ? { travelTarget: target } : state),
+  // A panel opened mid-run leaves the player where the game started.
+  travelTo: (target) => set((state) => state.status === "ready" && state.arrival === "landed" && !state.game
+    ? { travelTarget: target } : state),
   setInterior: (interior) => set((state) => state.interior === interior ? state : { interior }),
   toggleCameraMode: () => set(({ cameraMode }) => {
     const preferredCamera = cameraMode === "diorama" ? "explore" : "diorama";
     useSettingsStore.getState().setPreferredCamera(preferredCamera);
     return { cameraMode: preferredCamera, orbitButton: 0, orbitStep: 0 };
   }),
+  startGame: (game) => set((state) => state.status === "ready" && state.arrival === "landed" && !state.game
+    ? { game, travelTarget: null } : state),
+  endGame: () => set({ game: null }),
 }));

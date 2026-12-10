@@ -63,13 +63,14 @@ function supportsWebGL2() {
   }
 }
 
-export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
-  lab?: LabOptions; cameraControls?: ReactNode; touchControls?: ReactNode; prompt?: ReactNode;
+export function WorldMount({ lab, cameraControls, touchControls, prompt, gameOverlay }: {
+  lab?: LabOptions; cameraControls?: ReactNode; touchControls?: ReactNode; prompt?: ReactNode; gameOverlay?: ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
   const progress = useWorldStore((state) => lab ? state.progress : 0);
   const arrival = useWorldStore((state) => state.arrival);
+  const game = useWorldStore((state) => state.game);
   const home = !lab;
   const reducedMotion = useReducedMotion();
   const lite = useSettingsStore((state) => home && state.lite);
@@ -122,7 +123,8 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
     let restoreExplore = false;
     function setPanelCamera(panelOpen: boolean) {
       const { cameraMode, setCameraMode } = useWorldStore.getState();
-      if (panelOpen && cameraMode === "explore") {
+      // Mid-game the island isn't drawn, and it should resume with the same camera.
+      if (panelOpen && cameraMode === "explore" && !useWorldStore.getState().game) {
         restoreExplore = true;
         setCameraMode("diorama");
       } else if (!panelOpen && restoreExplore) {
@@ -140,6 +142,24 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
       setPanelCamera(false);
     };
   }, [home, active]);
+
+  useEffect(() => {
+    if (!home) return;
+    // The controls hide while a game runs, so focus returns to whichever of them started it.
+    let opener: Element | null = null;
+    return useWorldStore.subscribe(({ game }, previous) => {
+      if (game && !previous.game) opener = document.activeElement;
+      if (game || !previous.game) return;
+      const target = opener;
+      opener = null;
+      window.requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if ((!active || active === document.body) && target instanceof HTMLElement && target.isConnected) {
+          target.focus({ preventScroll: true });
+        }
+      });
+    });
+  }, [home]);
 
   useEffect(() => {
     const container = viewport.current;
@@ -174,9 +194,15 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
       <WorldErrorBoundary>
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>
-      {interactive && status === "ready" && prompt}
-      {interactive && status === "ready" && cameraControls}
-      {interactive && status === "ready" && touchControls}
+      {interactive && status === "ready" && (
+        // Hidden rather than removed during a game, so focus can return to the prompt.
+        <div className={styles.hud} hidden={Boolean(game)}>
+          {prompt}
+          {cameraControls}
+          {touchControls}
+        </div>
+      )}
+      {game && gameOverlay}
       {lab && (status === "loading" || status === "lost") && (
         <p className={styles.loading} role="status">
           {status === "lost" ? "Waiting for WebGL to recover…" : `Loading ${previewName}… ${progress}%`}

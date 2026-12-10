@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import {
   DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Mesh, MeshDepthMaterial, Object3D, PerspectiveCamera,
@@ -18,6 +17,7 @@ import type { Atlas } from "../materials/atlas";
 import { addWindToVertexShader } from "../materials/wind.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
 import { beyondScatterFog, scatterModels, type ScatterModel, type ScatterPlacement } from "../terrain/scatter";
+import { useSceneFrame } from "../engine/stage";
 
 const models = Object.keys(scatterModels) as ScatterModel[];
 const urls = models.map((name) => `/assets/gen/models/${name}.glb`);
@@ -195,7 +195,7 @@ export function InstancedProps({
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => depth.dispose(), [depth]);
 
-  useFrame(({ camera }, delta) => {
+  useSceneFrame(({ camera }, delta) => {
     const instant = reducedMotion();
     if (!instant) wind.advance(delta);
     const explore = camera instanceof PerspectiveCamera;

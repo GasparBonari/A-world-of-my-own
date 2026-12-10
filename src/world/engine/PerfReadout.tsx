@@ -1,18 +1,22 @@
 "use client";
 
-import { addAfterEffect, useThree } from "@react-three/fiber";
+import type { addAfterEffect, useThree } from "@react-three/fiber";
 import { useLayoutEffect } from "react";
 import { useWorldStore } from "../../state/worldStore";
 import { createFrameWindow } from "./frameStats";
 import type { QualityTier } from "./quality";
 import styles from "./PerfReadout.module.css";
 
+export type PerfFiber = { useThree: typeof useThree; addAfterEffect: typeof addAfterEffect };
+
 /**
  * `/?stats`: a frame readout for checking the budgets on real devices against
- * the production export (`npm run preview`). A static import: a lazy chunk
- * made Turbopack split three.js into a shared chunk, costing ~4 KB gzipped.
+ * the production export (`npm run preview`). It loads only with `?stats` and
+ * takes R3F from its props: importing it would make Turbopack split three.js
+ * into a shared chunk, costing every visitor ~4 KB gzipped (D107).
  */
-export function PerfReadout({ quality, mode }: { quality: QualityTier; mode: "paused" | "live" | "still" }) {
+export function PerfReadout({ quality, mode, fiber }: { quality: QualityTier; mode: "paused" | "live" | "still"; fiber: PerfFiber }) {
+  const { useThree, addAfterEffect } = fiber;
   const gl = useThree((state) => state.gl);
 
   useLayoutEffect(() => {
@@ -28,7 +32,7 @@ export function PerfReadout({ quality, mode }: { quality: QualityTier; mode: "pa
 
     function showFrame(rate: string, duration: string) {
       const { calls, triangles } = gl.info.render;
-      const { cameraMode, overviewInset } = useWorldStore.getState();
+      const { cameraMode, game, overviewInset } = useWorldStore.getState();
       readout.style.insetBlockEnd = overviewInset.bottom ? `${overviewInset.bottom + 8}px` : "";
       const { width, height } = gl.domElement;
       readout.textContent = [
@@ -36,7 +40,7 @@ export function PerfReadout({ quality, mode }: { quality: QualityTier; mode: "pa
         duration,
         `${calls} draws`,
         `${triangles.toLocaleString("en")} tris`,
-        `${quality} · ${cameraMode}`,
+        `${quality} · ${game ?? cameraMode}`,
         `${width}×${height} @${devicePixelRatio}x`,
       ].join(" · ");
     }
@@ -58,7 +62,7 @@ export function PerfReadout({ quality, mode }: { quality: QualityTier; mode: "pa
       document.removeEventListener("visibilitychange", resetWhenHidden);
       readout.remove();
     };
-  }, [gl, mode, quality]);
+  }, [gl, mode, quality, addAfterEffect]);
 
   return null;
 }
