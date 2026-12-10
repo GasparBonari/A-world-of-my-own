@@ -129,6 +129,24 @@ export const faunaPopulations: readonly {
   },
 ];
 
+/**
+ * Sea traffic for the overview (7d.4), batched with the fauna. A sailboat runs out and back along the south-east sea
+ * that faces the overview camera, and a whale surfaces off the east coast: it spouts at the top of each rise and dives
+ * flukes-up. Routes run outside the separate animal ranges, in water at least 6 m deep.
+ */
+export const seaTraffic: typeof faunaPopulations = [
+  {
+    poses: ["sailboat"],
+    motion: { speed: 2.2 },
+    zones: [{ center: [78, 111], radius: 50, height: -0.3, stops: [[118, 84], [84, 118], [38, 138], [84, 118]] }],
+  },
+  {
+    poses: ["whale", "whale_rise", "whale_spout", "whale_dive"],
+    motion: { speed: 1.5, arc: { height: 3, pitch: 0.18, frames: 40, phased: true } },
+    zones: [{ center: [170, -5], radius: 21, height: -3.4, stops: [[172, 14], [168, -24]] }],
+  },
+];
+
 export const bridge = {
   model: "bridge",
   position: [forestCrossing.center[0], 7.3, forestCrossing.center[1]],

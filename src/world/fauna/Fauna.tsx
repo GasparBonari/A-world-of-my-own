@@ -8,10 +8,11 @@ import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { useWorldModels } from "../assets/useWorldModels";
 import type { QualityTier } from "../engine/quality";
 import { advanceAmbience, ambientFrame } from "../environment/ambientMotion";
-import { faunaPopulations } from "../layout/world";
+import { faunaPopulations, seaTraffic } from "../layout/world";
 import { createAnimal, sampleAnimalPose, stepAnimal } from "./behaviour";
 
-const models = [...new Set(faunaPopulations.flatMap(({ poses }) => poses))];
+const populations = [...faunaPopulations, ...seaTraffic];
+const models = [...new Set(populations.flatMap(({ poses }) => poses))];
 const urls = models.map((name) => `/assets/gen/models/${name}.glb`);
 
 function prepareFauna(files: ReturnType<typeof useWorldModels>, material: Material) {
@@ -21,7 +22,7 @@ function prepareFauna(files: ReturnType<typeof useWorldModels>, material: Materi
     scene.traverse((object) => { if (object instanceof Mesh) meshes.push(object); });
     return mergeModelGeometry(meshes);
   });
-  const count = faunaPopulations.reduce((sum, { zones }) => sum + zones.length, 0);
+  const count = populations.reduce((sum, { zones }) => sum + zones.length, 0);
   const mesh = new BatchedMesh(count,
     geometries.reduce((sum, geometry) => sum + geometry.attributes.position.count, 0),
     geometries.reduce((sum, geometry) => sum + (geometry.index?.count ?? 0), 0),
@@ -36,7 +37,7 @@ function prepareFauna(files: ReturnType<typeof useWorldModels>, material: Materi
     geometry.dispose();
     return [models[index], id] as const;
   }));
-  const animals = faunaPopulations.flatMap(({ poses, motion, zones, lowCount = 1 }, population) => {
+  const animals = populations.flatMap(({ poses, motion, zones, lowCount = 1 }, population) => {
     const geometryIds = poses.map((name) => frames.get(name)!);
     return zones.map((zone, index) => ({
       id: mesh.addInstance(geometryIds[0]), poses: geometryIds, zone, motion,

@@ -81,6 +81,7 @@ art/                                     ✅ asset SOURCES (not served)
     beach_gear.ts                        ✅ two surfboards and a low beach chair
     crab.ts  rabbit.ts  deer.ts           ✅ shore, meadow and riverbank fauna pose generators
     mountain_goat.ts  dolphin.ts          ✅ mountain and offshore fauna pose generators
+    sailboat.ts  whale.ts                 ✅ sea traffic for the overview: one boat, and a whale's surfacing poses (7d.4)
     campervan.ts  tent.ts                ✅ two-tone van with a loaded roof rack; ridge tent with a lantern
     campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
     lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
@@ -1230,11 +1231,19 @@ the ambient 10 fps clock. Each rests and wanders within its zone, or runs
 from the player and returns when its home is clear. Dolphins travel around
 their circuits without an alert radius.
 
+`seaTraffic` (7d.4) uses the same shape for life the overview should catch:
+a sailboat on an out-and-back route in the south-east sea, which faces the
+overview camera, and a whale off the east coast. Its zones sit apart from
+the animals' ranges, so the land and dolphin separation rules don't apply.
+An arc with `phased` shows its moving poses in turn over each rise instead
+of cycling them every frame. The whale's 4 s arc rises, spouts at the top
+and dives flukes-up, and it rests out of sight at each stop.
+
 `Fauna.tsx` combines the pose geometries in one `BatchedMesh` that uses the
 shared WorldMaterial (D78). It sets instance matrices and selects the
 geometry for each pose on the frame clock. Reduced motion freezes that
 clock. Low renders the first zone for each land species and the first two
-dolphin zones, one circuit on each coast.
+dolphin zones, one circuit on each coast, plus the boat and the whale.
 
 ## Player (`world/player`)
 
@@ -1986,6 +1995,12 @@ Landing and exploration UI (7c.7a): at 1920 × 1080, 1280 × 720 and
 scripts use 261,618 gzipped bytes, leaving 3,382. Content routes ship no
 JavaScript and generated assets plus fonts use 1,131,989 bytes. The browser
 review used software WebGL. Physical phone measurements belong to 7.12.
+
+Life at sea (7d.4): the boat and whale join the fauna batch, so draws are
+unchanged. At 1280 × 720 and 390 × 844 the overview uses 55 draws and
+187,843 triangles on Low and 72 draws and 453,307 triangles on Medium, 388
+more than before. World scripts use 262,146 gzipped bytes (145 more,
+leaving 2,854). Generated assets plus fonts use 1,177,062 bytes.
 
 Island pins (7d.1): the pins are HTML, so the overview's draws and
 triangles are unchanged. The deferred world scripts use 262,001 gzipped

@@ -12,7 +12,7 @@ import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter, groveAt, groves } from "../terrain/scatter";
 import {
   ambientLife, ambientPlaces, bridge, cloudBase, cabin, campsite, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
-  landmarks, landmarkSpawn, placeLandmarkPlants, scatterFootprints,
+  landmarks, landmarkSpawn, placeLandmarkPlants, scatterFootprints, seaTraffic,
 } from "./world";
 import { landmarkIds } from "../../state/worldStore";
 
@@ -281,6 +281,33 @@ describe("walkable island layout", () => {
     expect(player.position.y).toBeGreaterThanOrEqual(-0.4);
     expect(player.position.y).toBeLessThan(-0.32);
     expect(player.state).toBe("idle");
+  });
+});
+
+describe("sea traffic", () => {
+  it("keeps every route in deep water, its stops inside the zone, and clear of the animals' ranges", () => {
+    const animals = faunaPopulations.flatMap(({ zones }) => zones);
+    for (const { zones } of seaTraffic) {
+      for (const { center, radius, stops = [center] } of zones) {
+        for (const [index, [x, z]] of stops.entries()) {
+          expect(Math.hypot(x - center[0], z - center[1])).toBeLessThanOrEqual(radius);
+          const [nextX, nextZ] = stops[(index + 1) % stops.length];
+          for (let t = 0; t <= 1; t += 0.05) {
+            const [px, pz] = [x + (nextX - x) * t, z + (nextZ - z) * t];
+            expect(field.surfaceHeightAt(px, pz)).toBeLessThan(-4);
+            for (const { center: [ax, az], radius: animalRadius } of animals) {
+              expect(Math.hypot(px - ax, pz - az)).toBeGreaterThan(animalRadius + 8);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("follows a whale's surfacing: the spout at the top of the rise", () => {
+    const whale = seaTraffic.find(({ poses }) => poses.includes("whale_spout"));
+    expect(whale?.poses).toEqual(["whale", "whale_rise", "whale_spout", "whale_dive"]);
+    expect(whale?.motion.arc?.phased).toBe(true);
   });
 });
 

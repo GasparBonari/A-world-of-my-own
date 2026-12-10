@@ -527,6 +527,12 @@ Reduced motion holds the current pose and position.
 | Deer | Warm `wood_2` coat, pale throat, dark hooves and forked antlers | Grazes along separate river stretches and gallops into cover |
 | Mountain goat | Broad pale `paper_3` shoulders and beard, dark `rock_0` horns and hooves | Short leaps on the north-face ledges and on the far shoulder |
 | Dolphin | `cloth_2` back, `metal_2` flanks, pale belly, swept dorsal fin and forked tail | Rises nose-up on separate offshore circuits and pitches into the dive |
+| Whale (7d.4) | 8 m stylised humpback: `cloth_1` back, `metal_1` flanks, `metal_3` belly and long flippers, small dorsal | Off the east coast: rises, blows a `foam_2` jet into a `foam_3` cloud at the top, then dives with the flukes tipped up |
+
+The sea also carries one small sailboat (7d.4): a cream sloop with a
+`wood_3` deck, `roof_2` stripe, `roof_1` bottom and `paper_3` and `paper_2`
+sails, sailing out and back across the south-east sea in the overview's
+foreground. Sails and deck carry it from above.
 
 Claws, feet, ears and fins are exaggerated for the 16 texel grid. On the
 wide island view, the animals read as small accents in their habitats.

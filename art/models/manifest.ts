@@ -55,6 +55,11 @@ export const manifest: readonly ModelEntry[] = [
     { name: `${module}_${first}`, module, category, params: { pose: -1 } },
     { name: `${module}_${second}`, module, category, params: { pose: 1 } },
   ]),
+  // Sea traffic (7d.4): one boat, and a whale whose poses follow a surfacing.
+  { name: "sailboat", module: "sailboat", category: "prop", params: {} },
+  ...["", "_rise", "_spout", "_dive"].map((suffix, pose): ModelEntry => ({
+    name: `whale${suffix}`, module: "whale", category: "prop", params: { pose },
+  })),
   { name: "bridge", module: "bridge", category: "building", params: {
     ...bridgeParams, deckPoints: deckHeights.length,
     ...Object.fromEntries(deckHeights.map((height, index) => [`height${index}`, height])),

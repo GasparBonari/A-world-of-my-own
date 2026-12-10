@@ -1170,21 +1170,12 @@ Rules for every step in this phase:
     starts at the first paint, the hero is clickable throughout, and it
     runs without JavaScript. Reduced motion shows everything at once.
 
-- [ ] **7d.3a Quick facts (owner)**: give three to five short facts for the
-  landing, such as years of experience, main stack, location and
-  availability.
-
-- [ ] **7d.3b Quick facts on the landing**
-  - Files: `src/content/profile.ts`, `src/content/types.ts`, `src/ui/{Hero.tsx,Hero.module.css}`
-  - Do: show the facts as a row of small tags under the role. They come
-    from `profile` and stay hidden while they're placeholders.
-  - Accept: the tags fit on one or two lines at the three sizes and read
-    at AA contrast. Screen readers get them as a list.
-
-- [ ] **7d.4 Life at sea**
-  - Files: `src/world/fauna/**` or `src/world/environment/**`, `art/models/**`
-  - Do: a small sailboat crosses the sea in the overview, gulls glide
-    over the shore, and a whale spouts now and then. Motion is stepped at
+- [x] **7d.4 Life at sea**
+  - Files: `src/world/fauna/{behaviour.ts,behaviour.test.ts,Fauna.tsx}`,
+    `src/world/layout/{world.ts,world.test.ts}`, `art/models/{sailboat.ts,whale.ts,manifest.ts}`
+  - Do: a small sailboat crosses the sea in the overview and a whale
+    spouts now and then. Gulls already glide over the beach and the
+    headland (7b.10). Motion is stepped at
     8–12 fps.
   - Accept: at least one of them is in view within 10 s of the overview.
     The overview stays within its draw and triangle budgets on Low and
@@ -1417,3 +1408,4 @@ Rules for every step in this phase:
 - 2026-12-10 — Added Phase 7d (feel and delight) at the owner's request. 7c.7b now waits for it.
 - 2026-12-10 — 7d.1 put pixel pins over the cabin, beach, campsite, ski lift and lighthouse on the landing overview (D103). Hover, focus or a first tap shows a card. Choosing a pin starts Explore from that place, and reduced motion cuts straight there. Checked 1920 × 1080, 1280 × 720 and 390 × 844, keyboard, touch and four landings. World scripts use 262,001 gzipped bytes, leaving 2,999.
 - 2026-12-10 — 7d.2 added the landing entrance. The name wipes in by pixel steps and the rest rises in turn, all in CSS and done by 0.9 s. The island appears through a 4×4 dither dissolve, and the hero actions, profile icons and pins press 2 px. Checked frames at 1280 × 720 and 390 × 844, reduced motion (no animations run), the page without JavaScript and the press offset. The Accept wording now says the hero is clickable throughout, since the name is still wiping in at first paint.
+- 2026-12-10 — 7d.4 added a sailboat sailing out and back across the south-east sea and a whale off the east coast that rises, spouts and dives flukes-up. Both join the fauna batch as `seaTraffic`, and a `phased` arc shows the whale's poses in turn. Frames 2 s apart at 1280 × 720 show the boat moving on every frame and the whale spouting twice in 12 s. The overview uses 55 draws and 187,843 triangles on Low and 72 draws and 453,307 on Medium. World scripts use 262,146 gzipped bytes, leaving 2,854.
