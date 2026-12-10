@@ -1100,7 +1100,17 @@ Rules for every step in this phase:
   - Accept: the cabin map shows Europe in `roof_2` and Russia in `sand_2`.
     The model stays within budget.
 
-- [ ] **7c.7 First-visit review**
+- [x] **7c.7a Landing and exploration UI** *(owner request)*
+  - Do: use the landing and beach mockups to refine the home page and the
+    in-world controls. Give the live island its own space alongside the
+    hero and make Explore and View portfolio distinct. Use a compact
+    section menu and a quieter controls hint after landing.
+  - Accept: the first screen and landed HUD work at desktop and phone
+    sizes. Keyboard, mouse and touch can reach the same sections and
+    controls. Portfolio routes work without JavaScript and in Lite mode.
+    Compare captures with both references and record the byte budgets.
+
+- [ ] **7c.7b First-visit review**
   - Files: `docs/ARCHITECTURE.md`
   - Do: walk a cold first visit (cleared storage) on desktop and in phone
     emulation, in both saved cameras and with reduced motion. Measure the
@@ -1255,3 +1265,12 @@ Rules for every step in this phase:
 - 2026-12-09 — 7c.6h put a shortboard with a curved nose, a teal tail and an ochre stripe on the campervan rack. Reviewed both world cameras and all four lab angles. The van uses 1,146 of 3,000 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,477 triangles on Low and 72 draws and 452,941 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
 - 2026-12-09 — Replaced the beach midlength's wave and sun with diagonal deep teal, cream and seafoam colour blocks on both faces (7c.6g, owner request). Beach gear uses 668 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,449 triangles on Low and 72 draws and 452,913 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
 - 2026-12-10 — Painted Europe in terracotta on the cabin world map, with Russia in sand (7c.6i, D96). Reviewed the map in the cabin and the model lab. The model uses 190 of 300 triangles.
+- 2026-12-10 — 7c.7a refreshed the landing layout and exploration HUD from the owner's references (D97). Checked three viewport sizes, both cameras, reduced motion, keyboard and touch, Lite mode and static navigation. The live island supplies the art, and the shortcuts lead to About, Projects and Skills. The mockups also show painted clouds, destination pins and illustrated activity cards. Overview draw and triangle counts and the 3,382-byte world script headroom are recorded in Performance budgets.
+- 2026-12-10 — Removed the landing shortcut strip at the owner's request (7c.7a). About, Projects and Skills are available from the header.
+- 2026-12-10 — Replaced the landing social link text with GitHub, LinkedIn and email icons (7c.7a). Each link keeps its accessible name.
+- 2026-12-10 — Moved the Settings trigger off the landing screen (7c.7a). It appears during Explore. The Lite-mode landing includes a direct way to turn Lite mode off.
+- 2026-12-10 — Restyled all information dialogs and Settings in the landing palette (7c.7a, D98). Short dialogs fit their content. Longer dialogs keep Close within reach during scrolling.
+- 2026-12-10 — Reused the hero's social icons in the About and Contact dialogs (7c.7a). Contact pairs the envelope icon with the visible email address.
+- 2026-12-10 — Removed the borders around popup social icons (7c.7a).
+- 2026-12-10 — Open GitHub and LinkedIn profile icons in new tabs from the hero and dialogs (7c.7a).
+- 2026-12-10 — Show a compact controls hint after each arrival (7c.7a, D99). Desktop uses stacked WASD keycaps and the actual interaction and camera bindings. The hint expires after eight seconds or sooner with movement or dismissal.

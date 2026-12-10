@@ -539,53 +539,56 @@ portfolio.
 
 | Token | Value | Use |
 |---|---|---|
-| `--mw-paper` | `#fbf3df` | panel background |
+| `--mw-paper` | `#fbf3df` | content page background and text on dark surfaces |
 | `--mw-ink` | `#2a1f2d` | body text |
 | `--mw-ink-soft` | `#5c4a4a` | secondary text |
 | `--mw-wood` | `#7a4a32` | frames, buttons |
 | `--mw-accent` | `#e08d3c` | links, focus ring, highlights |
 | `--mw-sea` | `#1f6072` | secondary accent, tags |
+| `--mw-ocean` | `#173a52` | landing, navigation, dialogs and HUD surfaces (`water_0`) |
+| `--mw-sand` | `#fbe7b5` | primary actions and highlights (`sand_3`) |
 
 - **Fonts:** *Pixelify Sans* for short labels, prompts, menu items and
   headings ≤ 4 words. *Inter* for all body text, lists and long content.
-- **Panels:** large, generous padding, max width ~760 px of text, real images,
-  clear hierarchy. Subtle pixel-art frame (a 9-slice border image or a
-  CSS-stepped border) and nothing heavier.
+- **Panels.** Rounded ocean-blue dialogs with cream text, lighter cards
+  and teal skill tags. Keep prose columns at about 760 px or less. Short
+  dialogs fit their content. Longer dialogs scroll below a sticky Close
+  control. Contact, CV and Settings use a narrower layout. About and Contact
+  use the landing page's profile icons as borderless links. The contact
+  email pairs the envelope icon with the address.
 - **Prompts:** a small pixel label above the focused object ("Enter · Projects").
   On touch, a big interact button.
 - Contrast AA everywhere. A visible focus ring with a 2 px `--mw-accent`
   outline and a 2 px `--mw-ink` inner stroke on controls.
 - Links are ink text with a 2 px `--mw-accent` underline. Accent text on paper
   is only 2.4:1, so the accent is never used for text.
-- Frames are the CSS-stepped `--mw-frame` (2 px wood edges with notched
-  corners). The current menu item and buttons are paper on wood (6.7:1).
+- The field-journal frames on static content and cabin labels use the
+  CSS-stepped `--mw-frame` with 2 px wood edges and notched corners.
 - Motion: short (150–250 ms) eased fades and slides. None with reduced motion.
 
 ### First visit (Phase 7c)
 
-The first screen is the island as a map with the hero beside it, after
-`island-overview` and `landing-concept` (owner, 2026-12-09). Take the
-layout ideas from that concept: whole island, a card beside it, a controls
-bar and a cabin callout. Leave out its painted foreground, its
-over-the-shoulder close-up and its sunset grade, which fight the diorama.
+The live island overview and the owner’s landing and beach mockups guide
+the composition (7c.7a, D97). The island keeps the geometry, lighting and
+camera lenses defined above.
 
-- **Hero card.** Paper with `--mw-frame`, at most 25 rem wide, on the left
-  under the menu on landscape screens at least 900 px wide. Below that it's
-  a bottom sheet the full width inside the menu margins, at most 45 % of the
-  viewport height. The island stays fully visible beside or above it. Explore
-  is the primary button (paper on wood) with a small CSS play triangle.
-  View portfolio stays an ink link with the accent underline.
-- **Controls hint.** A wood-framed paper bar, bottom centre on fine
-  pointers. Keys are small paper `kbd` caps with a 1 px wood border, and keys
-  and labels use the pixel font. Diorama: "WASD / arrows · Move", "Shift ·
-  Run", "Enter · Interact", "Q E · Rotate", "V · Camera". Explore replaces
-  Rotate with "Drag · Look around" and "Wheel · Zoom". Touch shows one line:
-  "Stick to move · Interact button near objects · Twist to rotate", and in
-  Explore "… · Drag the right side to look around". On touch and below
-  900 px it sits in the column under Settings, and it hides while the
-  Prompt is up (D85).
-  Interact is **Enter**, never E (E rotates the view). It fades in over
-  250 ms, 300 ms after landing.
+- **Landing.** Ocean blue and cream carry across the header and hero.
+  Pixelify Sans is reserved for the name and Inter is used for
+  navigation and actions. On landscape screens at least 900 px wide the
+  hero sits to the left of the island. Narrower screens place the hero
+  below the map. Explore is sand with a play triangle and View portfolio
+  uses a cream outline. Profile and email links use compact icons with
+  accessible names and 44 px targets.
+- **Exploration.** The top links move into a compact Menu disclosure when
+  Explore starts. The Settings button appears during Explore. It and the
+  camera controls share the menu's dark surface and cream border. The
+  controls hint sits bottom-left for wide, fine-pointer layouts
+  and near the top on touch or compact screens, clear of camera buttons and
+  the joystick. The desktop hint uses a stacked WASD keycap group and
+  shows Enter for interaction plus the current camera's look or rotate
+  control. Touch gets a short gesture guide. The hint appears 300 ms
+  after each landing, lasts up to eight seconds and hides under dialogs
+  and interaction prompts. Fades take 250 ms and respect reduced motion.
 - **Cabin marker.** A wood pin with an accent dot above a paper label: "The
   cabin" in the pixel font and "About, projects & CV" in Inter,
   `--mw-ink-soft`. The pin is a pushpin holding the label, and a stepped

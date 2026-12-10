@@ -63,6 +63,7 @@ export function Panel({ label, contentKey, compact, onClose, onClickCapture, chi
       className={compact ? `${styles.panel} ${styles.compact}` : styles.panel}
       aria-label={label}
       tabIndex={-1}
+      data-mw-panel=""
       data-motion={reducedMotion === "on" ? "reduce" : reducedMotion === "off" ? "full" : "system"}
       onCancel={(event) => {
         event.preventDefault();

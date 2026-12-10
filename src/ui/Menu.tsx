@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { sectionForPath, sections, type SectionId } from "../content/sections";
+import { useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import styles from "./Menu.module.css";
@@ -13,12 +14,43 @@ import styles from "./Menu.module.css";
 export function Menu({ name }: { name: string }) {
   const pathname = usePathname();
   const panel = useUiStore((state) => state.panel);
+  const dismissed = useUiStore((state) => state.heroDismissed);
   const onIsland = pathname === "/";
+  const lite = useSettingsStore((state) => state.lite);
+  const ready = useWorldStore((state) => state.status === "ready");
+  const compact = onIsland && ready && dismissed && !lite;
+  const [expanded, setExpanded] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const current = sectionForPath(onIsland && panel ? `/${panel}` : pathname);
+
+  useEffect(() => {
+    if (!compact || !expanded) return;
+
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setExpanded(false);
+    };
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      setExpanded(false);
+      trigger.current?.focus();
+    };
+    window.addEventListener("pointerdown", dismissOutside);
+    window.addEventListener("keydown", dismissOnEscape, true);
+    return () => {
+      window.removeEventListener("pointerdown", dismissOutside);
+      window.removeEventListener("keydown", dismissOnEscape, true);
+    };
+  }, [compact, expanded]);
 
   function openPanel(event: MouseEvent, id: SectionId) {
     if (!onIsland || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    if (compact) {
+      trigger.current?.focus();
+      setExpanded(false);
+    }
     const world = useWorldStore.getState();
     if (world.arrival === "flight") world.land(true);
     useUiStore.getState().open(id);
@@ -26,17 +58,28 @@ export function Menu({ name }: { name: string }) {
   }
 
   return (
-    <header className={styles.menu}>
-      <Link href="/" className={styles.home} aria-current={onIsland && !panel ? "page" : undefined}>
-        {name}
-        <span className={styles.hint}>Island</span>
-      </Link>
-      <nav aria-label="Sections">
+    <header className={styles.menu} ref={header} data-compact={compact} onBlur={(event) => {
+      if (compact && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+    }}>
+      {compact ? (
+        <button type="button" className={styles.trigger} ref={trigger} aria-expanded={expanded}
+          aria-controls="section-menu" onClick={() => setExpanded(!expanded)}>
+          <span className={styles.lines} aria-hidden="true" />
+          Menu
+        </button>
+      ) : (
+        <Link href="/" className={styles.home} aria-current={onIsland && !panel ? "page" : undefined}>
+          {name}
+          <span className={styles.hint}>Island</span>
+        </Link>
+      )}
+      <nav id="section-menu" aria-label="Sections" hidden={compact && !expanded}>
         <ul className={styles.links}>
           {sections.map((section) => (
             <li key={section.id}>
               <Link
                 href={section.route}
+                className={section.id === "cv" ? styles.cv : undefined}
                 onClick={(event) => openPanel(event, section.id)}
                 aria-current={current?.id !== section.id ? undefined : pathname === section.route ? "page" : "true"}
               >

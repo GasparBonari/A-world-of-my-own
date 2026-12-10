@@ -25,6 +25,8 @@ function measureBounds(width: number, height: number): Rect {
     if (camera.top > height / 2) bottom = Math.min(bottom, camera.top);
     else top = Math.max(top, camera.bottom);
   }
+  const hint = document.querySelector('[data-mw="hint"]')?.getBoundingClientRect();
+  if (hint && hint.top < height / 2) top = Math.max(top, hint.bottom);
   top += (0.5 + labelAbove) * rem;
   bottom = Math.max(top, bottom - 0.5 * rem);
   const side = Math.min(labelHalfWidth * rem, width / 2);

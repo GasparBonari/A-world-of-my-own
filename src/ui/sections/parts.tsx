@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { filled, type Link } from "../../content/types";
+import { SocialLink } from "../SocialLink";
 import styles from "./sections.module.css";
 
 // Small building blocks shared by every section. No hooks, so they render in
@@ -27,12 +28,12 @@ export function Tags({ items, label }: { items: string[]; label: string }) {
   );
 }
 
-export function LinkList({ links }: { links: Link[] }) {
+export function LinkList({ links, icons }: { links: Link[]; icons?: boolean }) {
   return (
     <ul className={styles.linkList}>
       {links.map((link) => (
         <li key={link.href}>
-          <a href={link.href}>{link.label}</a>
+          {icons ? <SocialLink {...link} /> : <a href={link.href}>{link.label}</a>}
         </li>
       ))}
     </ul>

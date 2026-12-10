@@ -1,16 +1,26 @@
 .panel {
-  inline-size: min(60rem, 100% - 2rem);
+  --panel-gutter: clamp(0.75rem, 2vw, 2rem);
+  --panel-padding: clamp(1rem, 3.5vw, 2rem);
+  --panel-line: color-mix(in srgb, var(--mw-paper) 26%, var(--mw-ocean));
+  --panel-control-line: color-mix(in srgb, var(--mw-paper) 50%, var(--mw-ocean));
+  --panel-surface: color-mix(in srgb, var(--mw-sea) 32%, var(--mw-ocean));
+  --panel-muted: color-mix(in srgb, var(--mw-paper) 78%, var(--mw-ocean));
+
+  inline-size: min(60rem, 100% - 2 * var(--panel-gutter));
   max-inline-size: none;
-  block-size: calc(100dvh - 2rem);
-  max-block-size: none;
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 2 * var(--panel-gutter));
   margin: auto;
   padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  color: var(--mw-ink);
-  background: var(--mw-paper);
-  border: 0;
-  box-shadow: var(--mw-frame);
+  scroll-padding-block-start: 4.5rem;
+  color: var(--mw-paper);
+  color-scheme: dark;
+  background: var(--mw-ocean);
+  border: 1px solid var(--panel-line);
+  border-radius: 1rem;
+  box-shadow: 0 1.25rem 4rem color-mix(in srgb, var(--mw-ink) 60%, transparent);
 }
 
 .panel:focus {
@@ -18,7 +28,7 @@
 }
 
 .panel::backdrop {
-  background: color-mix(in srgb, var(--mw-ink) 50%, transparent);
+  background: color-mix(in srgb, var(--mw-ink) 64%, transparent);
 }
 
 .bar {
@@ -27,8 +37,8 @@
   inset-block-start: 0;
   display: flex;
   justify-content: flex-end;
-  padding: 0.75rem;
-  background: var(--mw-paper);
+  padding: 0.75rem var(--panel-padding) 0.5rem;
+  background: var(--mw-ocean);
 }
 
 .close {
@@ -36,24 +46,37 @@
   gap: 0.5rem;
   align-items: center;
   min-block-size: 2.75rem;
-  padding-inline: 0.875rem;
+  padding-inline: 0.75rem;
   color: var(--mw-paper);
-  background: var(--mw-wood);
-  border: 0;
-  font: inherit;
-  font-family: var(--mw-font-pixel), monospace;
+  background: var(--panel-surface);
+  border: 1px solid var(--panel-control-line);
+  border-radius: 0.625rem;
+  font: 600 0.875rem var(--mw-font-body), sans-serif;
   cursor: pointer;
 }
 
+.close:hover {
+  background: var(--mw-sea);
+}
+
 .close kbd {
-  padding-inline: 0.25rem;
+  padding: 0.125rem 0.3125rem;
+  color: var(--panel-muted);
+  background: var(--mw-ocean);
+  border: 1px solid var(--panel-line);
+  border-radius: 0.25rem;
   font: inherit;
-  font-size: 0.8125rem;
-  border: 1px solid currentcolor;
+  font-size: 0.6875rem;
 }
 
 .content {
-  padding: 0 clamp(1rem, 5vw, 3rem) 3rem;
+  padding: 0 var(--panel-padding) var(--panel-padding);
+  overflow-wrap: anywhere;
+}
+
+.loading {
+  margin: 0;
+  color: var(--panel-muted);
 }
 
 @keyframes enter {
@@ -73,26 +96,13 @@
   }
 }
 
-@media (max-width: 700px) {
-  .panel {
-    inline-size: 100%;
-    block-size: 100dvh;
-    box-shadow: none;
-  }
-
+@media (pointer: coarse) {
   .close kbd {
     display: none;
   }
 }
 
 .compact {
-  inline-size: min(27rem, 100% - 2rem);
-  block-size: fit-content;
-  max-block-size: calc(100dvh - 2rem);
-  box-shadow: var(--mw-frame);
-  pointer-events: auto;
-}
-
-.compact .content {
-  padding: 0 clamp(1rem, 5vw, 1.75rem) 1.75rem;
+  --panel-padding: clamp(1rem, 3.5vw, 1.75rem);
+  inline-size: min(29rem, 100% - 2 * var(--panel-gutter));
 }

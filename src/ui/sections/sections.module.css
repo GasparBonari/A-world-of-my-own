@@ -302,3 +302,100 @@
 .pagerNext {
   margin-inline-start: auto;
 }
+
+/* Dialogs share the same content as the full pages. */
+[data-mw-panel] .section {
+  --tint: var(--panel-surface);
+}
+
+[data-mw-panel] :is(.eyebrow, .lead, .muted, .summary, .facts dt) {
+  color: var(--panel-muted);
+}
+
+[data-mw-panel] :is(.card, .projectCard, .figure img) {
+  border: 1px solid var(--panel-line);
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+[data-mw-panel] :is(.skillGroups, .projectGrid) {
+  gap: 1rem;
+}
+
+[data-mw-panel] .cover {
+  border-block-end: 1px solid var(--panel-line);
+  border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
+}
+
+[data-mw-panel] :is(.cardTitle, .blockTitle, .linkList a, .back, .pager, .email, .button) {
+  font-family: var(--mw-font-body), sans-serif;
+}
+
+[data-mw-panel] .cardTitle {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+[data-mw-panel] .linkList a {
+  padding-inline: 0.875rem;
+  border: 1px solid var(--panel-control-line);
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+[data-mw-panel] .linkList {
+  gap: 0.5rem;
+}
+
+[data-mw-panel] .linkList a[data-icon-only] {
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  padding-inline: 0.5rem;
+  border: 0;
+}
+
+[data-mw-panel] .linkList img {
+  object-fit: contain;
+}
+
+[data-mw-panel] .linkList a:hover {
+  background: var(--mw-sea);
+}
+
+[data-mw-panel] .email {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+
+[data-mw-panel] .email svg {
+  flex: none;
+}
+
+[data-mw-panel] .tags li {
+  padding-inline: 0.625rem;
+  color: var(--mw-paper);
+  background: var(--mw-sea);
+  border-color: var(--panel-line);
+  border-radius: 2rem;
+}
+
+[data-mw-panel] .button {
+  color: var(--mw-ocean);
+  background: var(--mw-sand);
+  border-radius: 0.625rem;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+[data-mw-panel] .button:hover {
+  background: var(--mw-paper);
+  text-decoration: none;
+}
+
+[data-mw-panel] .pager {
+  border-block-start: 1px solid var(--panel-line);
+}

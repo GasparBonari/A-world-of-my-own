@@ -3,7 +3,7 @@
   align-items: center;
   gap: 0.75rem;
   margin-block-start: 0.625rem;
-  color: var(--mw-ink-soft);
+  color: var(--mw-paper);
   font-size: 0.8125rem;
 }
 
@@ -13,7 +13,7 @@
   block-size: 0.5rem;
   appearance: none;
   border: 0;
-  background: color-mix(in srgb, var(--mw-wood) 18%, var(--mw-paper));
+  background: color-mix(in srgb, var(--mw-paper) 25%, var(--mw-ocean));
 }
 
 .loader progress::-webkit-progress-bar {
@@ -21,9 +21,9 @@
 }
 
 .loader progress::-webkit-progress-value {
-  background: var(--mw-sea);
+  background: var(--mw-sand);
 }
 
 .loader progress::-moz-progress-bar {
-  background: var(--mw-sea);
+  background: var(--mw-sand);
 }

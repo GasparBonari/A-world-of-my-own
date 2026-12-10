@@ -3,10 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import type { Link as ProfileLink } from "../content/types";
 import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { Loader } from "./Loader";
+import { Settings } from "./Settings";
+import { SocialLink } from "./SocialLink";
 import styles from "./Hero.module.css";
 
 function openPortfolio(event: MouseEvent<HTMLAnchorElement>) {
@@ -15,16 +18,16 @@ function openPortfolio(event: MouseEvent<HTMLAnchorElement>) {
   useUiStore.getState().open("projects");
 }
 
-export function Hero({ name, role, pitch, world, children }: {
+export function Hero({ name, role, pitch, links, world, children }: {
   name: string;
   role: string;
   pitch: string;
+  links: readonly ProfileLink[];
   world: ReactNode;
   children: ReactNode;
 }) {
   const main = useRef<HTMLElement>(null);
-  const foreground = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLElement>(null);
+  const map = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
   const dismissed = useUiStore((state) => state.heroDismissed);
   const lite = useSettingsStore((state) => state.lite);
@@ -36,34 +39,30 @@ export function Hero({ name, role, pitch, world, children }: {
     : null;
 
   useEffect(() => {
-    const hero = card.current;
-    const controls = foreground.current;
-    if (!hero || !controls || dismissed || lite) return;
+    const frame = map.current;
+    if (!frame || playing) return;
 
-    const fitAroundHero = () => {
+    const fitMap = () => {
       const { arrival, overviewInset } = useWorldStore.getState();
       if (arrival !== "overview") return;
-      const sheet = getComputedStyle(hero).position === "fixed";
-      const heroRect = hero.getBoundingClientRect();
-      const controlsRect = controls.getBoundingClientRect();
-      const left = sheet ? 0 : heroRect.right;
-      const bottom = sheet ? window.innerHeight - heroRect.top : 0;
-      const top = sheet ? controlsRect.bottom : controlsRect.top;
+      const rect = frame.getBoundingClientRect();
+      const left = rect.left;
+      const top = rect.top + window.scrollY;
+      const bottom = Math.max(0, window.innerHeight - top - rect.height);
       if (left !== overviewInset.left || bottom !== overviewInset.bottom || top !== overviewInset.top) {
         useWorldStore.setState({ overviewInset: { left, bottom, top } });
       }
     };
 
-    fitAroundHero();
-    const observer = new ResizeObserver(fitAroundHero);
-    observer.observe(hero);
-    observer.observe(controls);
-    window.addEventListener("resize", fitAroundHero);
+    fitMap();
+    const observer = new ResizeObserver(fitMap);
+    observer.observe(frame);
+    window.addEventListener("resize", fitMap);
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", fitAroundHero);
+      window.removeEventListener("resize", fitMap);
     };
-  }, [dismissed, lite]);
+  }, [playing]);
 
   useEffect(() => {
     if ((!lite && status !== "failed" && status !== "lost") || !dismissed) return;
@@ -76,33 +75,50 @@ export function Hero({ name, role, pitch, world, children }: {
 
   return (
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
-      {/* Only without a running world, so the normal path never requests it. */}
-      {note && <Image className={styles.still} src="/content/island-share.png" alt="" fill sizes="100vw" />}
-      <div className={styles.foreground} ref={foreground}>
-        {playing && <h1 className="mw-sr">{name}&apos;s island</h1>}
-        <section ref={card} className={styles.hero} aria-labelledby="hero-title" inert={playing}
-          data-dismissed={playing} data-reduced-motion={reducedMotion}>
-          <h1 id="hero-title">{name}</h1>
-          <p className={styles.role}>{role}</p>
-          <p className={styles.pitch}>{pitch}</p>
-          <div className={styles.actions}>
-            {!note && (
-              <button type="button" className={styles.explore} disabled={status !== "ready"} onClick={() => {
-                if (!useWorldStore.getState().startArrival(reducedMotion)) return;
-                main.current?.focus();
-                useUiStore.setState({ heroDismissed: true });
-              }}>
-                Explore the island
-              </button>
+      <div className={styles.world}>{world}</div>
+      {playing ? <h1 className="mw-sr">{name}&apos;s island</h1> : (
+        <div className={styles.stage}>
+          <section className={styles.hero} aria-labelledby="hero-title">
+            <h1 id="hero-title">{name}</h1>
+            <p className={styles.role}>{role}</p>
+            <p className={styles.pitch}>{pitch}</p>
+            <div className={styles.actions}>
+              {(lite || !note) && (
+                <button type="button" className={styles.explore} disabled={!lite && status !== "ready"} onClick={() => {
+                  if (lite) {
+                    main.current?.focus({ preventScroll: true });
+                    useSettingsStore.getState().setLite(false);
+                    return;
+                  }
+                  if (!useWorldStore.getState().startArrival(reducedMotion)) return;
+                  main.current?.focus({ preventScroll: true });
+                  window.scrollTo(0, 0);
+                  useUiStore.setState({ heroDismissed: true });
+                }}>
+                  {lite ? "Turn off Lite mode" : "Explore the island"}
+                </button>
+              )}
+              <Link href="/projects" prefetch={false} onClick={openPortfolio}>
+                View portfolio
+              </Link>
+            </div>
+            {!!links.length && (
+              <ul className={styles.socials} aria-label="Find me online">
+                {links.map((link) => (
+                  <li key={link.href}><SocialLink {...link} /></li>
+                ))}
+              </ul>
             )}
-            <Link href="/projects" prefetch={false} onClick={openPortfolio}>View portfolio</Link>
+            {note && <p className={styles.note} role="status">{note}</p>}
+            {status === "loading" && !lite && <Loader />}
+          </section>
+          <div className={styles.map} ref={map} aria-hidden="true">
+            {note && <Image className={styles.still} src="/content/island-share.png" alt="" fill sizes="(min-width: 900px) 70vw, 100vw" />}
           </div>
-          {note && <p className={styles.note} role="status">{note}</p>}
-          {status === "loading" && !lite && <Loader />}
-        </section>
-        {children}
-      </div>
-      {world}
+        </div>
+      )}
+      <div className={styles.tools}><Settings showTrigger={playing} /></div>
+      <div className={styles.hud}>{children}</div>
     </main>
   );
 }

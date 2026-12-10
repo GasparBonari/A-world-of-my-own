@@ -64,18 +64,27 @@ function Controls() {
   );
 }
 
-export function Settings() {
+export function Settings({ showTrigger }: { showTrigger: boolean }) {
   const open = useUiStore((state) => state.settingsOpen);
+
+  function close() {
+    useUiStore.setState({ settingsOpen: false });
+    // Lite mode can bring back the landing page while the dialog is still open.
+    if (!showTrigger) window.requestAnimationFrame(() => {
+      if (document.activeElement === document.body) document.getElementById("main")?.focus();
+    });
+  }
 
   return (
     <>
-      <button type="button" className={styles.trigger} aria-haspopup="dialog"
-        onClick={() => useUiStore.setState({ settingsOpen: true })}>
-        Settings
-      </button>
+      {showTrigger && (
+        <button type="button" className={styles.trigger} aria-haspopup="dialog"
+          onClick={() => useUiStore.setState({ settingsOpen: true })}>
+          Settings
+        </button>
+      )}
       {open && (
-        <Panel label="Settings" contentKey="settings" compact
-          onClose={() => useUiStore.setState({ settingsOpen: false })}>
+        <Panel label="Settings" contentKey="settings" compact onClose={close}>
           <h2 className={styles.title}>Settings</h2>
           <SettingsFields />
           <Controls />
