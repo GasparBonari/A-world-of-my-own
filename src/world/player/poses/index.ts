@@ -11,3 +11,14 @@ export type CharacterPoseName = keyof typeof characterPoses;
 export function isCharacterPoseName(value: string | null): value is CharacterPoseName {
   return value !== null && Object.hasOwn(characterPoses, value);
 }
+
+export const characterExpressions = { neutral: "Relaxed", grin: "Grin", focused: "Focused" };
+export type CharacterExpression = keyof typeof characterExpressions;
+
+export function isCharacterExpression(value: string | null): value is CharacterExpression {
+  return value !== null && Object.hasOwn(characterExpressions, value);
+}
+
+export function expressionForPose(pose?: CharacterPoseName | "stand"): CharacterExpression {
+  return pose === "interact" ? "grin" : "neutral";
+}

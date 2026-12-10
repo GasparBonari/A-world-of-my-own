@@ -70,8 +70,10 @@ function LoadingProgress() {
   const progress = useProgress((state) => state.active ? state.progress : 0);
 
   useEffect(() => {
-    if (!Number.isFinite(progress) || useWorldStore.getState().status !== "loading") return;
-    useWorldStore.setState({ progress: Math.min(99, Math.max(0, Math.round(progress))) });
+    const world = useWorldStore.getState();
+    if (world.status !== "loading" || !Number.isFinite(progress)) return;
+    const next = Math.min(99, Math.round(progress));
+    if (next > world.progress) useWorldStore.setState({ progress: next });
   }, [progress]);
 
   return null;

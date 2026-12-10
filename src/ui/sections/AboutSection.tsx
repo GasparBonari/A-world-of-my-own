@@ -2,7 +2,7 @@ import { shown, type Profile } from "../../content/types";
 import { LinkList, SectionHeader } from "./parts";
 import styles from "./sections.module.css";
 
-export function AboutSection({ profile }: { profile: Profile }) {
+export function AboutSection({ profile, icons }: { profile: Profile; icons?: boolean }) {
   const location = shown(profile.location);
   return (
     <article className={styles.section}>
@@ -17,7 +17,7 @@ export function AboutSection({ profile }: { profile: Profile }) {
           <p key={paragraph}>{paragraph}</p>
         ))}
       </div>
-      <LinkList links={profile.links} />
+      <LinkList links={profile.links} icons={icons} />
     </article>
   );
 }

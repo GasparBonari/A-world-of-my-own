@@ -40,11 +40,13 @@ function SettingsFields() {
         </select>
       </label>
       <label className={styles.toggle}>
-        <input type="checkbox" checked={lite} onChange={(event) => setLite(event.currentTarget.checked)}
-          aria-describedby="lite-description" />
-        Lite mode
+        <span className={styles.toggleCopy}>
+          <span id="lite-label">Lite mode</span>
+          <span className={styles.hint} id="lite-description">Browse without the 3D island.</span>
+        </span>
+        <input type="checkbox" role="switch" checked={lite} onChange={(event) => setLite(event.currentTarget.checked)}
+          aria-labelledby="lite-label" aria-describedby="lite-description" />
       </label>
-      <p className={styles.hint} id="lite-description">Browse the portfolio without loading the 3D island.</p>
     </div>
   );
 }
@@ -52,33 +54,45 @@ function SettingsFields() {
 function Controls() {
   const coarse = useCoarsePointer();
   return (
-    <section className={styles.controls} aria-labelledby="settings-controls">
-      <h3 id="settings-controls">Controls</h3>
-      {(["diorama", "explore"] as const).map((camera) => (
-        <div key={camera}>
-          <h4>{cameraLabels[camera]}</h4>
-          {coarse ? <p>{touchControls[camera]}</p> : <ControlList controls={keyboardControls[camera]} />}
-        </div>
-      ))}
-    </section>
+    <details className={styles.controls}>
+      <summary>Controls</summary>
+      <div className={styles.guides}>
+        {(["explore", "diorama"] as const).map((camera) => (
+          <div className={styles.guide} key={camera}>
+            <h3>{cameraLabels[camera]}</h3>
+            {coarse ? <p>{touchControls[camera]}</p> : <ControlList controls={keyboardControls[camera]} />}
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }
 
-export function Settings() {
+export function Settings({ showTrigger }: { showTrigger: boolean }) {
   const open = useUiStore((state) => state.settingsOpen);
+
+  function close() {
+    useUiStore.setState({ settingsOpen: false });
+    // Lite mode can bring back the landing page while the dialog is still open.
+    if (!showTrigger) window.requestAnimationFrame(() => {
+      if (document.activeElement === document.body) document.getElementById("main")?.focus();
+    });
+  }
 
   return (
     <>
-      <button type="button" className={styles.trigger} aria-haspopup="dialog"
-        onClick={() => useUiStore.setState({ settingsOpen: true })}>
-        Settings
-      </button>
+      {showTrigger && (
+        <button type="button" className={styles.trigger} aria-haspopup="dialog"
+          onClick={() => useUiStore.setState({ settingsOpen: true })}>
+          Settings
+        </button>
+      )}
       {open && (
-        <Panel label="Settings" contentKey="settings" compact
-          onClose={() => useUiStore.setState({ settingsOpen: false })}>
-          <h2 className={styles.title}>Settings</h2>
-          <SettingsFields />
-          <Controls />
+        <Panel label="Settings" contentKey="settings" compact showTitle onClose={close}>
+          <div className={styles.body}>
+            <SettingsFields />
+            <Controls />
+          </div>
         </Panel>
       )}
     </>

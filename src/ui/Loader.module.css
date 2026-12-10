@@ -1,29 +1,148 @@
 .loader {
-  display: flex;
-  align-items: center;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
   gap: 0.75rem;
-  margin-block-start: 0.625rem;
-  color: var(--mw-ink-soft);
-  font-size: 0.8125rem;
+  padding: 0.75rem;
+  color: var(--mw-paper);
+  text-align: center;
+  pointer-events: none;
 }
 
-.loader progress {
-  flex: 1;
-  min-inline-size: 2rem;
-  block-size: 0.5rem;
+.scene {
+  --frame-scale: 2;
+  --frame-width: calc(48px * var(--frame-scale));
+  --frame-height: calc(56px * var(--frame-scale));
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--frame-width) + 4rem);
+  block-size: var(--frame-height);
+  background: radial-gradient(ellipse closest-side, var(--mw-sea), transparent);
+}
+
+.scene::before,
+.scene::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.scene::before {
+  inset-block-end: calc(2px * var(--frame-scale));
+  inline-size: var(--frame-width);
+  block-size: calc(7px * var(--frame-scale));
+  background: var(--mw-sea);
+  clip-path: polygon(0 33%, 12% 33%, 12% 0, 88% 0, 88% 33%, 100% 33%, 100% 67%, 88% 67%, 88% 100%, 12% 100%, 12% 67%, 0 67%);
+}
+
+.scene::after {
+  inset-block-end: calc(4px * var(--frame-scale));
+  inline-size: calc(20px * var(--frame-scale));
+  block-size: calc(3px * var(--frame-scale));
+  border-radius: 50%;
+  background: var(--mw-ocean);
+}
+
+.character {
+  position: relative;
+  z-index: 1;
+  inline-size: var(--frame-width);
+  block-size: var(--frame-height);
+  overflow: hidden;
+}
+
+.sprite {
+  --frames: 24;
+  display: block;
+  inline-size: calc(100% * var(--frames));
+  block-size: 100%;
+  max-inline-size: none;
+  image-rendering: pixelated;
+}
+
+.status {
+  margin: 0;
+  font: 600 clamp(1.375rem, 3vw, 2rem) / 1.1 var(--mw-font-pixel), monospace;
+}
+
+.meter {
+  inline-size: min(12rem, 100%);
+  min-block-size: 2rem;
+}
+
+.track {
+  position: relative;
+  block-size: 0.375rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--mw-paper) 25%, var(--mw-ocean));
+}
+
+.track progress {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
   appearance: none;
   border: 0;
-  background: color-mix(in srgb, var(--mw-wood) 18%, var(--mw-paper));
-}
-
-.loader progress::-webkit-progress-bar {
   background: transparent;
 }
 
-.loader progress::-webkit-progress-value {
-  background: var(--mw-sea);
+.track progress::-webkit-progress-bar {
+  background: transparent;
 }
 
-.loader progress::-moz-progress-bar {
-  background: var(--mw-sea);
+.track progress::-webkit-progress-value {
+  border-radius: 1rem;
+  background: var(--mw-sand);
+}
+
+.track progress::-moz-progress-bar {
+  border-radius: 1rem;
+  background: var(--mw-sand);
+}
+
+.track[data-indeterminate="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 36%;
+  inline-size: 28%;
+  border-radius: 1rem;
+  background: var(--mw-sand);
+}
+
+.percent {
+  display: block;
+  margin-block-start: 0.375rem;
+  color: color-mix(in srgb, var(--mw-paper) 78%, var(--mw-ocean));
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.loader[data-reduced-motion="false"] .sprite {
+  animation: wave 2s steps(var(--frames), end) infinite;
+}
+
+.loader[data-reduced-motion="false"] .track[data-indeterminate="true"]::after {
+  inset-inline-start: 0;
+  animation: sweep 1.25s ease-in-out infinite;
+}
+
+@keyframes wave {
+  to { translate: -100% 0; }
+}
+
+@keyframes sweep {
+  from { translate: -100% 0; }
+  to { translate: 358% 0; }
+}
+
+@media (min-width: 1000px) and (min-height: 640px) {
+  .scene {
+    --frame-scale: 3;
+  }
 }

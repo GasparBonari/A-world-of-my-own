@@ -1043,7 +1043,7 @@ Rules for every step in this phase:
     failure show the island behind the hero at the three sizes. Lighthouse
     accessibility on `/` stays at 100.
 
-- [ ] **7c.6b Summit clouds and snowfall** *(owner request, D89, D90)*
+- [x] **7c.6b Summit clouds and snowfall** *(owner request, D89, D90)*
   - Files: `src/world/environment/{Ambience.tsx,ambientMotion.ts}`,
     `src/world/materials/ambientSprite.glsl.ts`, `src/world/layout/world.ts`
   - Do: replace the removed spindrift plume with something that reads as
@@ -1055,7 +1055,62 @@ Rules for every step in this phase:
     overview, the four diorama views and Explore from the lift's top
     station. Draw and world script budgets hold.
 
-- [ ] **7c.7 First-visit review**
+- [x] **7c.6c Character straps and expressions** *(owner request)*
+  - Do: wrap the backpack straps around the shoulders and connect them to
+    the pack. Refine the eye, brow and mouth shapes at play scale. Use a
+    relaxed face by default, including while running, and a grin during
+    interactions. Preview each expression in the character lab.
+  - Accept: the pack and face read from the relevant turntable views and
+    close Explore camera. Expression changes follow the pose, including
+    with reduced motion. The GLB stays within 1,200 triangles, and the
+    character stays one draw per pass.
+
+- [x] **7c.6d Character mullet** *(owner request)*
+  - Do: review alternate mullet silhouettes and restore the original
+    hairstyle with the strap and expression updates from 7c.6c.
+  - Accept: the original crown, fringe and mullet geometry is visible in
+    the character lab. The character asset and draw budgets hold.
+
+- [x] **7c.6e Backpack colour** *(owner request)*
+  - Do: match the backpack body and straps, and give the pocket a lighter
+    teal using the existing palette.
+  - Accept: the pack and straps read clearly from behind and in front
+    at play scale. The asset and draw budgets hold.
+
+- [x] **7c.6f Compass removal** *(owner request)*
+  - Do: remove the compass from the island HUD and remove the heading
+    updates it consumed.
+  - Accept: the compass is absent on desktop and phone layouts in both
+    camera modes. The camera buttons still work.
+
+- [x] **7c.6g Beach surfboard colours** *(owner request)*
+  - Do: give the midlength board diagonal teal and cream colour blocks
+    on both faces.
+  - Accept: the colour blocks read at play scale. The model and world stay
+    within budget.
+
+- [x] **7c.6h Campervan surfboard** *(owner request)*
+  - Do: use the shared shortboard profile on the campervan rack and give
+    the deck its own artwork.
+  - Accept: the board sits on the rack and reads from above and in Explore.
+    The model and world stay within budget.
+
+- [x] **7c.6i Cabin world map colours** *(owner request)*
+  - Do: paint Europe in the cabin's existing map accent, except Russia.
+  - Accept: the cabin map shows Europe in `roof_2` and Russia in `sand_2`.
+    The model stays within budget.
+
+- [x] **7c.7a Landing and exploration UI** *(owner request)*
+  - Do: use the landing and beach mockups to refine the home page and the
+    in-world controls. Give the live island its own space alongside the
+    hero and make Explore and View portfolio distinct. Use a compact
+    section menu and a quieter controls hint after landing.
+  - Accept: the first screen and landed HUD work at desktop and phone
+    sizes. Keyboard, mouse and touch can reach the same sections and
+    controls. Portfolio routes work without JavaScript and in Lite mode.
+    Compare captures with both references and record the byte budgets.
+
+- [ ] **7c.7b First-visit review**
   - Files: `docs/ARCHITECTURE.md`
   - Do: walk a cold first visit (cleared storage) on desktop and in phone
     emulation, in both saved cameras and with reduced motion. Measure the
@@ -1192,7 +1247,35 @@ Rules for every step in this phase:
 - 2026-12-09 — With Explore saved, the arrival flight now follows through into the Explore camera (D87). It's one 3-second eased move: the orthographic zoom hands over to a matching 0.5° perspective telephoto, which widens and dollies onto the Explore pose, with fog and scatter culling offset so nothing pops. Held lab frames change evenly across the handoff, and the last frame matches landed Explore (0.2 % of pixels differ, from ambient animation). Skipping in either leg dissolves into Explore, and the diorama flight is unchanged. World scripts use 260,890 gzipped bytes, leaving 4,110.
 - 2026-12-09 — Owner request (D88): the cabin world map is back. It's painted on the wall frame with Asia (without Russia), South America and Canada in `roof_2`, `sand_2` elsewhere and a `paper_3` Greenland. The Natural Earth outlines now live in `art/maps/world.svg`, which nothing serves. Cells vote by colour, and painted islands too thin for a cell (Japan, Taiwan) still get one. It remains decoration: no panel, anchor or content list. Reviewed the map in the cabin.
 - 2026-12-09 — Owner request (D89): removed the summit's spindrift plume, which read as smoke coming out of the mountain. The falling flakes stay. Added 7c.6b for summit clouds and blowing snow.
-- 2026-12-09 — 7c.6b put snowing clouds at the top of the peak (D90), with no new draws. Five flat-bottomed clouds in the sky banks' colours ring the upper horn below its tip, growing and shrinking as they drift. Snow comes only from them, at the owner's request: flakes fall from each cloud's base onto the slope beneath. A dashed snow shaft under each cloud was tried and removed at the owner's request; flakes alone carry the snowfall, about 40 per cloud. The old snowfall over the whole snow mantle and the crest streaks are gone. Reviewed in the arrival overview, held and moving, and from the south in far Explore. Waiting for the owner to confirm the look.
+- 2026-12-09 — 7c.6b put snowing clouds at the top of the peak (D90), with no new draws. Five flat-bottomed clouds in the sky banks' colours ring the upper horn below its tip, growing and shrinking as they drift. Snow comes only from them, at the owner's request: flakes fall from each cloud's base onto the slope beneath. A dashed snow shaft under each cloud was tried and removed at the owner's request; flakes alone carry the snowfall, about 40 per cloud. The old snowfall over the whole snow mantle and the crest streaks are gone. Reviewed in the arrival overview, held and moving, and from the south in far Explore. The owner accepted the look. Overviews measure 72 draws and 452,605 triangles on Medium, 72 and 471,035 on High and 55 and 187,141 on Low, unchanged in draws; far Explore on High measures 58 draws. In Explore at the top station, flakes fall in view while the clouds stay above the frame and clear of the station.
 - 2026-12-09 — Owner request (D91): removed the Experience section: its content file, `/experience` page, panel and menu entry. The coffee-table notebook now opens About, and the photo frames are decoration. The cabin marker reads "About, projects & CV".
 - 2026-12-09 — Owner request: added the CV as `public/cv.pdf`, downloaded as "Gaspar Bonari.pdf" from the CV section and the cabin documents. The CV section shows only the download: education, its content file and the date formatter are gone. About now matches the CV: "Senior Full Stack Developer" (also in the hero and page titles), more than six years of experience, and the CV's expertise line.
 - 2026-12-09 — Owner request (D92): Explore is now the default camera. The arrival flight descends into it on a first visit, and settings saved before the change move to Explore once (settings store version 1).
+- 2026-12-09 — Owner request (D93): Auto quality now starts at High on desktops (fine pointers) instead of Medium, and still at Low on touch devices. A desktop below 55 FPS steps down to Medium after 10 s and stays there for the session.
+- 2026-12-09 — 7c.6c wrapped and buckled the backpack straps and added relaxed, focused and grinning expressions (D94). Reviewed four lab views, pose and expression changes with reduced motion, and idle and running in Explore. The GLB is 1,198 triangles and the active character remains one draw per pass. The pack is slimmer and the face and buckles read in fewer pixels than in the reference.
+- 2026-12-09 — 7c.6d rebuilt the mullet as one tapered shape with two uneven nape tips and shallow swept locks. Reviewed all four lab views and the rear and side in Explore. The nape sits closer to the neck than in the reference. The GLB is 1,190 triangles and the character still takes one draw per pass.
+- 2026-12-09 — Widened the 7c.6d nape at the owner's request. The ends flare behind both ears in the turntable and Explore views. They form two broad sweeps with fewer individual tufts than in the reference. The model stays at 1,190 triangles.
+- 2026-12-09 — Restored the narrower 7c.6d mullet at the owner's request. The rebuilt GLB and the character in the lab capture match the tapered version from before the widening pass.
+- 2026-12-09 — Restored the original crown, fringe and mullet from the committed model after the owner clarified which version they wanted. Reviewed the four lab views with the 7c.6c straps and expressions. The GLB is 1,198 triangles.
+- 2026-12-09 — Running now uses the relaxed expression at the owner's request (7c.6c). Verified the run pose in the character lab and Explore.
+- 2026-12-09 — 7c.6e recoloured the backpack deep teal with a lighter teal pocket. Checked the colour contrast in Explore and the Low turntable. The GLB stays at 1,198 triangles and the character takes one draw per pass.
+- 2026-12-09 — Matched the shoulder straps to the deep teal backpack (7c.6e). Checked strap contrast against the cream shirt in Explore and the Low turntable.
+- 2026-12-09 — 7c.6f removed the compass and its Explore heading updates (D95). Verified both cameras and their buttons on desktop and phone layouts in the static export. The landing concept still depicts a compass.
+- 2026-12-09 — 7c.6g painted a coral sun and curling teal wave on both cream decks of the beach midlength. The beach gear uses 696 of 1,500 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,331 triangles on Low and 72 draws and 452,795 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
+- 2026-12-09 — 7c.6h put a shortboard with a curved nose, a teal tail and an ochre stripe on the campervan rack. Reviewed both world cameras and all four lab angles. The van uses 1,146 of 3,000 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,477 triangles on Low and 72 draws and 452,941 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
+- 2026-12-09 — Replaced the beach midlength's wave and sun with diagonal deep teal, cream and seafoam colour blocks on both faces (7c.6g, owner request). Beach gear uses 668 triangles. At 1280 × 720 and 390 × 844, the overview uses 55 draws and 187,449 triangles on Low and 72 draws and 452,913 triangles on Medium. World scripts use 261,618 gzipped bytes, leaving 3,382.
+- 2026-12-10 — Painted Europe in terracotta on the cabin world map, with Russia in sand (7c.6i, D96). Reviewed the map in the cabin and the model lab. The model uses 190 of 300 triangles.
+- 2026-12-10 — 7c.7a refreshed the landing layout and exploration HUD from the owner's references (D97). Checked three viewport sizes, both cameras, reduced motion, keyboard and touch, Lite mode and static navigation. The live island supplies the art, and the shortcuts lead to About, Projects and Skills. The mockups also show painted clouds, destination pins and illustrated activity cards. Overview draw and triangle counts and the 3,382-byte world script headroom are recorded in Performance budgets.
+- 2026-12-10 — Removed the landing shortcut strip at the owner's request (7c.7a). About, Projects and Skills are available from the header.
+- 2026-12-10 — Replaced the landing social link text with GitHub, LinkedIn and email icons (7c.7a). Each link keeps its accessible name.
+- 2026-12-10 — Moved the Settings trigger off the landing screen (7c.7a). It appears during Explore. The Lite-mode landing includes a direct way to turn Lite mode off.
+- 2026-12-10 — Restyled all information dialogs and Settings in the landing palette (7c.7a, D98). Short dialogs fit their content. Longer dialogs keep Close within reach during scrolling.
+- 2026-12-10 — Reused the hero's social icons in the About and Contact dialogs (7c.7a). Contact pairs the envelope icon with the visible email address.
+- 2026-12-10 — Removed the borders around popup social icons (7c.7a).
+- 2026-12-10 — Open GitHub and LinkedIn profile icons in new tabs from the hero and dialogs (7c.7a).
+- 2026-12-10 — Show a compact controls hint after each arrival (7c.7a, D99). Desktop uses stacked WASD keycaps and the actual interaction and camera bindings. The hint expires after eight seconds or sooner with movement or dismissal.
+- 2026-12-10 — Replaced the persistent camera button row with a single Camera control (7c.7a, D100). The view actions are available on demand.
+- 2026-12-10 — Simplified the Settings card with a shared title and Close row, responsive display fields, a Lite mode switch, and an expandable controls guide (7c.7a, D101).
+- 2026-12-10 — Put the loading view in the map frame with a walking sprite rendered from the character model (7c.7a, D102). Reduced motion holds the sprite still. The sprite adds 15,912 bytes to the asset budget, and world scripts use 261,632 gzipped bytes, leaving 3,368.
+- 2026-12-10 — Removed the Built with section from project details and added the owner-provided source links for Vertexa Labs and ExoAstroverse (7c.7a).
+- 2026-12-10 — Replaced the loading walk cycle with a standing wave rendered from the same character model (7c.7a, D102).

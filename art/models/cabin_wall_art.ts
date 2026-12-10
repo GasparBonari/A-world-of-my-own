@@ -7,8 +7,12 @@ import { parseCountryMap, rasterizeMap } from "./worldMapRaster";
 const grid = { columns: 48, rows: 19, cellDegrees: 7.5, north: 82.5 };
 const cell = 1 / 32;
 
-// Painted at the owner's request (D88): Asia without Russia, South America and Canada.
+// Painted at the owner's request (D88, D96): Europe and Asia except Russia, South America and Canada.
 const painted = new Set([
+  // Europe
+  "AL", "AT", "BA", "BE", "BG", "BY", "CH", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR",
+  "HR", "HU", "IE", "IS", "IT", "LT", "LU", "LV", "MD", "ME", "MK", "NL", "NO", "PL", "PT", "RO",
+  "RS", "SE", "SI", "SK", "UA", "XK",
   // Asia
   "AE", "AF", "AM", "AZ", "BD", "BH", "BN", "BT", "CN", "CY", "GE", "ID", "IL", "IN", "IQ", "IR",
   "JO", "JP", "KG", "KH", "KP", "KR", "KW", "KZ", "LA", "LB", "LK", "MM", "MN", "MY", "NP", "OM",

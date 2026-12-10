@@ -88,8 +88,8 @@ glowing windows and lanterns, puffy clumped foliage, and high density.
   apart on the floor plane. The cabin puts the documents in a desk tray,
   the notebook on the coffee table, and the phone on the side table. The
   framed landscapes hang by the desk. The world map is painted in cells of
-  1/32 m on a `water_2` sea: `sand_2` land, `paper_3` Greenland, and Asia
-  without Russia, South America and Canada in `roof_2` (D88).
+  1/32 m on a `water_2` sea: `sand_2` land, `paper_3` Greenland, and Europe
+  and Asia except Russia, South America and Canada in `roof_2` (D88, D96).
 
 ## Two camera looks
 
@@ -297,9 +297,11 @@ tall stretched crag with a few low rocks at its foot, each in its own
 turquoise shallows ringed with foam. Keep glints sparse and let them fade in deep water and at
 grazing angles. Water motion is slow and uses two-texel blocks at game scale.
 
-At the beach trail, a longer, round-nosed surfboard with a teal band and
-a pointed shortboard with a squash tail and two terracotta pinlines from
-tail to nose sit beside a low blue chair. The cabin rack uses the same
+At the beach trail, two boards sit beside a low blue chair. The round-nosed
+midlength board has a deep teal nose and a seafoam tail with a turquoise
+accent, separated by a diagonal cream band.
+The pointed shortboard has a squash tail and two terracotta pinlines from
+tail to nose. The cabin rack uses the same
 surfboard shapes with pixel artwork: a framed sunset on the long board and
 hot-rod flames rising from the shortboard's tail. Beside them hangs a teal
 snowboard with a narrower waist, raised rounded tips, two bindings and a
@@ -310,7 +312,8 @@ terracotta planters mark the cabin approach on the plateau.
 
 At the end of the forest trail, the campsite gathers around a stone-ringed
 fire on a trodden dirt clearing. A sage-and-cream campervan carries a
-surfboard, a bedroll and a crate on its roof rack. An orange ridge tent has
+pointed shortboard with a teal tail and a diagonal ochre stripe, a bedroll
+and a crate on its roof rack. An orange ridge tent has
 a dark doorway, a red hem and a lantern by the door. Log seats ring the fire
 with the trail side left open, and crates, bushes and meadow flowers fill
 the flat.
@@ -416,6 +419,12 @@ cheeks, a swept fringe with distinct tapered locks, a small smile, short legs,
 and chunky feet and hands. At game scale the fringe, cream tee and dark
 backpack should anchor the silhouette.
 
+Give the backpack two broad straps with warm grey buckles across the chest.
+The padded sections should follow the shoulders, with narrower webbing
+turning back into the bottom of the pack. Keep the face to simple, dark
+shapes. The relaxed face has open eyes and a small smile, including when
+running. The interaction grin lifts the eyes into arcs and opens the mouth.
+
 ### Character Appearance
 
 - **Hair:** Dark brown, straight, with a messy textured top and a short mullet.
@@ -425,7 +434,7 @@ backpack should anchor the silhouette.
 - **Top:** Relaxed, oversized off-white T-shirt.
 - **Bottoms:** Dark olive or beige shorts.
 - **Shoes:** Black-and-white Nike Air Max 90-style sneakers.
-- **Accessories:** Black wristwatch, small black travel backpack and optional sunglasses.
+- **Accessories:** Black wristwatch, small teal travel backpack and optional sunglasses.
 
 ### Environment-Specific Outfits
 
@@ -434,7 +443,8 @@ backpack should anchor the silhouette.
 - Off-white T-shirt.
 - Olive shorts.
 - Black-and-white sneakers.
-- Black backpack.
+- Deep teal backpack and matching straps (`water_1`) with a lighter teal
+  pocket (`water_2`).
 
 #### Surfing Outfit
 
@@ -529,57 +539,65 @@ portfolio.
 
 | Token | Value | Use |
 |---|---|---|
-| `--mw-paper` | `#fbf3df` | panel background |
+| `--mw-paper` | `#fbf3df` | content page background and text on dark surfaces |
 | `--mw-ink` | `#2a1f2d` | body text |
 | `--mw-ink-soft` | `#5c4a4a` | secondary text |
 | `--mw-wood` | `#7a4a32` | frames, buttons |
 | `--mw-accent` | `#e08d3c` | links, focus ring, highlights |
 | `--mw-sea` | `#1f6072` | secondary accent, tags |
+| `--mw-ocean` | `#173a52` | landing, navigation, dialogs and HUD surfaces (`water_0`) |
+| `--mw-sand` | `#fbe7b5` | primary actions and highlights (`sand_3`) |
 
 - **Fonts:** *Pixelify Sans* for short labels, prompts, menu items and
   headings ≤ 4 words. *Inter* for all body text, lists and long content.
-- **Panels:** large, generous padding, max width ~760 px of text, real images,
-  clear hierarchy. Subtle pixel-art frame (a 9-slice border image or a
-  CSS-stepped border) and nothing heavier.
+- **Panels.** Rounded ocean-blue dialogs with cream text, lighter cards
+  and teal skill tags. Keep prose columns at about 760 px or less. Short
+  dialogs fit their content. Longer dialogs scroll below a sticky Close
+  control. Contact, CV and Settings use a narrower layout. About and Contact
+  use the landing page's profile icons as borderless links. The contact
+  email pairs the envelope icon with the address.
+- **Settings.** The title shares the sticky header with Close. Graphics
+  quality and reduced motion sit side by side where they fit and stack on
+  phones. Lite mode has its own switch row. An expandable Controls guide
+  shows both camera layouts for the current input type.
 - **Prompts:** a small pixel label above the focused object ("Enter · Projects").
   On touch, a big interact button.
 - Contrast AA everywhere. A visible focus ring with a 2 px `--mw-accent`
   outline and a 2 px `--mw-ink` inner stroke on controls.
 - Links are ink text with a 2 px `--mw-accent` underline. Accent text on paper
   is only 2.4:1, so the accent is never used for text.
-- Frames are the CSS-stepped `--mw-frame` (2 px wood edges with notched
-  corners). The current menu item and buttons are paper on wood (6.7:1).
+- The field-journal frames on static content and cabin labels use the
+  CSS-stepped `--mw-frame` with 2 px wood edges and notched corners.
 - Motion: short (150–250 ms) eased fades and slides. None with reduced motion.
 
 ### First visit (Phase 7c)
 
-The first screen is the island as a map with the hero beside it, after
-`island-overview` and `landing-concept` (owner, 2026-12-09). Take the
-layout ideas from that concept: whole island, a card beside it, a controls
-bar, a cabin callout and a compass. Leave out its painted foreground, its
-over-the-shoulder close-up and its sunset grade, which fight the diorama.
+The live island overview and the owner’s landing and beach mockups guide
+the composition (7c.7a, D97). The island keeps the geometry, lighting and
+camera lenses defined above.
 
-- **Hero card.** Paper with `--mw-frame`, at most 25 rem wide, on the left
-  under the menu on landscape screens at least 900 px wide. Below that it's
-  a bottom sheet the full width inside the menu margins, at most 45 % of the
-  viewport height. The island stays fully visible beside or above it. Explore
-  is the primary button (paper on wood) with a small CSS play triangle.
-  View portfolio stays an ink link with the accent underline.
-- **Controls hint.** A wood-framed paper bar, bottom centre on fine
-  pointers. Keys are small paper `kbd` caps with a 1 px wood border, and keys
-  and labels use the pixel font. Diorama: "WASD / arrows · Move", "Shift ·
-  Run", "Enter · Interact", "Q E · Rotate", "V · Camera". Explore replaces
-  Rotate with "Drag · Look around" and "Wheel · Zoom". Touch shows one line:
-  "Stick to move · Interact button near objects · Twist to rotate", and in
-  Explore "… · Drag the right side to look around". On touch and below
-  900 px it sits in the column under Settings, and it hides while the
-  Prompt is up (D85).
-  Interact is **Enter**, never E (E rotates the view). It fades in over
-  250 ms, 300 ms after landing.
-- **Compass.** A 3 rem paper disc with the wood frame, an ink "N" and a
-  two-tone needle (accent north, ink south). The "N" stays upright.
-  Bottom-left on fine pointers. On touch and below 900 px it starts the
-  camera buttons' row, clear of the joystick.
+- **Landing.** Ocean blue and cream carry across the header and hero.
+  Pixelify Sans is reserved for the name and Inter is used for
+  navigation and actions. On landscape screens at least 900 px wide the
+  hero sits to the left of the island. Narrower screens place the hero
+  below the map. Explore is sand with a play triangle and View portfolio
+  uses a cream outline. Profile and email links use compact icons with
+  accessible names and 44 px targets.
+- **Loading.** The character stands on a small teal platform and waves to
+  the viewer. The frames use the in-game model and scale in whole pixels.
+  A sand progress bar shows asset loading. Reduced motion holds the
+  character and the indeterminate indicator still.
+- **Exploration.** The top links move into a compact Menu disclosure when
+  Explore starts. Settings and a single Camera button share the menu's
+  dark surface and cream border. Camera reveals the view controls on
+  demand. It sits by the touch controls on tall phones. The
+  controls hint sits bottom-left for wide, fine-pointer layouts
+  and near the top on touch or compact screens, clear of camera buttons and
+  the joystick. The desktop hint uses a stacked WASD keycap group and
+  shows Enter for interaction plus the current camera's look or rotate
+  control. Touch gets a short gesture guide. The hint appears 300 ms
+  after each landing, lasts up to eight seconds and hides under dialogs
+  and interaction prompts. Fades take 250 ms and respect reduced motion.
 - **Cabin marker.** A wood pin with an accent dot above a paper label: "The
   cabin" in the pixel font and "About, projects & CV" in Inter,
   `--mw-ink-soft`. The pin is a pushpin holding the label, and a stepped

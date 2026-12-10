@@ -16,13 +16,13 @@ import { SkillsSection } from "./sections/SkillsSection";
 export function PanelContent({ id }: { id: PanelId }) {
   switch (id) {
     case "about":
-      return <AboutSection profile={profile} />;
+      return <AboutSection profile={profile} icons />;
     case "skills":
       return <SkillsSection groups={skillGroups} />;
     case "projects":
       return <ProjectsSection projects={projects} />;
     case "contact":
-      return <ContactSection contact={contact} />;
+      return <ContactSection contact={contact} icons />;
     case "cv":
       return <CvSection cv={profile.cv} fileName={`${profile.name}.pdf`} elsewhere={linkedin} />;
     default: {

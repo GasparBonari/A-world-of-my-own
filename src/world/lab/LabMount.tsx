@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } fro
 import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { isQualityTier, type QualityTier } from "../engine/quality";
-import { isCharacterPoseName, type CharacterPoseName } from "../player/poses";
+import { isCharacterExpression, isCharacterPoseName, type CharacterExpression, type CharacterPoseName } from "../player/poses";
 import { forestCrossing } from "../terrain/islandDef";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";
@@ -98,6 +98,9 @@ function WorldLab({
   const requestedPose = searchParams.get("pose");
   const poseMode = selectedPose ?? (isCharacterPoseName(requestedPose) ? requestedPose : "joint");
   const pose = characterPreview && poseMode !== "joint" ? poseMode : undefined;
+  const [selectedExpression, setSelectedExpression] = useState<CharacterExpression | "auto">();
+  const requestedExpression = searchParams.get("expression");
+  const expression = selectedExpression ?? (isCharacterExpression(requestedExpression) ? requestedExpression : "auto");
   const requestedFrame = searchParams.get("frame");
   const frame = requestedFrame !== null && /^\d+$/.test(requestedFrame) ? Number(requestedFrame) : NaN;
   const poseFrame = pose && selectedPose === undefined && Number.isSafeInteger(frame) ? frame : undefined;
@@ -183,6 +186,7 @@ function WorldLab({
           jointPose: characterPreview ? jointPose : undefined,
           pose,
           poseFrame,
+          expression: characterPreview && expression !== "auto" ? expression : undefined,
         }}
       />
       <label className={`${styles.readout} ${styles.quality}`}>
@@ -200,8 +204,10 @@ function WorldLab({
         <CharacterJointControls
           pose={jointPose}
           mode={poseMode}
+          expression={expression}
           onChange={setJointPose}
           onModeChange={setSelectedPose}
+          onExpressionChange={setSelectedExpression}
         />
       )}
       {(rotatePreview || (playable && ready && !arrivalPreview)) && (

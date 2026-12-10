@@ -92,18 +92,18 @@ repos say them. Screenshots are copied to `public/content/projects/`.
 - **slug**: `vertexa`
 - **summary** [site, check]: A 3D parallax landing page with a glassy bubble floating over a shifting gradient.
 - **description**: `TODO(owner)`
-- **tech** [repo, check]: React 19, TypeScript, Three.js, React Three Fiber, drei, Rapier, Vite
+- **tech** [check, from `3D_parallax`]: React 19, TypeScript, Three.js, React Three Fiber, drei, Rapier, Vite
 - **live**: <https://vertexalabs.vercel.app/> [site]
-- **repo** [check]: <https://github.com/GasparBonari/3D_parallax> probably this one, but its homepage field points to `nexora-sepia.vercel.app`
+- **repo**: <https://github.com/GasparBonari/vertexa> (owner)
 - **image**: `vertexa.jpg` 1833×961 (re-encoded from a 1.1 MB PNG in 4.2)
 
 ### 4. ExoAstroverse: 3D Solar System
 - **slug**: `exoastroverse`
 - **summary** [site, check]: An interactive 3D solar system with time and camera controls and planet info cards.
 - **description**: `TODO(owner)`
-- **tech** [repo, check]: React 18, Three.js, React Three Fiber, drei, GSAP, Vite
+- **tech** [check, from `space_three`]: React 18, Three.js, React Three Fiber, drei, GSAP, Vite
 - **live**: <https://exoastroverse.vercel.app/> [site]
-- **repo** [check]: <https://github.com/GasparBonari/space_three> probably this one (homepage field: `space-three-peach.vercel.app`)
+- **repo**: <https://github.com/GasparBonari/ExoAstroverse> (owner)
 - **image**: `exoastroverse.png` 720×400
 
 ### 5. SwiftCart: E-commerce

@@ -107,7 +107,7 @@ Interacting opens a **polished, readable panel** (proper typography, layout,
 images), not a small retro dialogue box. The panel shows the same component as
 the section's own page.
 
-**Project detail** supports: summary, description, screenshots, technologies,
+**Project detail** supports: summary, description, screenshots,
 technical challenges, responsibilities and contributions, role and period,
 GitHub link, live link. Every project is presented the same way. There is no
 "featured" tier.
@@ -118,12 +118,15 @@ GitHub link, live link. Every project is presented the same way. There is no
   model; his look is described by him in ART_DIRECTION.md → Character).
 - Animations: idle, walk, run, interact, sit, type at the computer. Later:
   surf, snowboard, emotes.
+- The character looks relaxed at rest and in motion, and grins during the
+  reach animation.
 - **Desktop:** WASD / arrow keys to move, Shift to run, Enter / Space to
   interact, Esc to close, Tab to cycle nearby interactables. Clicking an
   interactable walks there and opens it.
 - **Touch:** virtual joystick (bottom-left), interact button (bottom-right),
   tap an interactable to walk there and open it.
-- **Two camera modes**, switched with V or a button:
+- **Two camera modes**, switched with V or from the **Camera** control.
+  The control opens the on-screen orbit, rotation and zoom options.
   - **Diorama**: follows smoothly at a fixed isometric angle, as
     crisp pixel art. Visitors can **rotate the view in 90° steps** (Q / E,
     two on-screen buttons, or a two-finger twist) to see behind buildings,
@@ -147,16 +150,16 @@ GitHub link, live link. Every project is presented the same way. There is no
   actions: **Explore the island** and **View portfolio**. The world loads
   behind it as a **whole-island overview**, a living map with moving water,
   smoke and wildlife, so the first impression is the island, not a corner of
-  it. The hero is a card beside the island on wide screens and a bottom
-  sheet on phones. It never covers the island.
+  it. The hero sits beside the island on wide screens and below it on
+  phones. It never covers the island.
 - **Arrival:** pressing Explore flies the camera from the overview down to
   the character in about two seconds. Any key or tap skips the flight, and
-  reduced motion cuts straight to the end. On landing, a short controls
-  hint and a marker over the cabin show a first-time visitor how to move
-  and where the portfolio is. Both stay out of the way once they've done
-  their job.
-- A compact **menu** is always visible: About, Skills, Projects, Contact,
-  CV. Choosing a section opens its panel immediately.
+  reduced motion cuts straight to the end. After each landing, a short
+  controls hint shows how to move and interact. A marker over the cabin
+  shows first-time visitors where the portfolio is.
+- The **menu** is always visible. The landing header shows About, Skills,
+  Projects, Contact and CV directly. During exploration they are available from
+  a compact Menu button. Choosing a section opens its panel immediately.
   If the world is running and the section has an island object, the camera
   travels to it behind the panel.
 - Every section has a route (`/about`, `/skills`,
@@ -164,7 +167,8 @@ GitHub link, live link. Every project is presented the same way. There is no
   that renders as a normal, fast page. It's server-rendered, shareable and
   works without WebGL or JS.
 - **Lite mode** (setting, and automatic without WebGL2) turns the world off
-  and keeps everything else.
+  and keeps the portfolio available. Settings is available during Explore.
+  Visitors with Lite mode enabled can turn it off from the hero.
 
 ## 8. Mini-games (after launch)
 

@@ -5,20 +5,25 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { Box3, type Group, type Material, type Object3D } from "three";
 import { createCharacter } from "../player/character";
 import { poseFrameAt, samplePose } from "../player/poseSampler";
-import { characterPoses, type CharacterPoseName } from "../player/poses";
+import { characterPoses, expressionForPose, type CharacterExpression, type CharacterPoseName } from "../player/poses";
 import type { CharacterJointPose } from "./characterJointPreview";
 
-export function LabCharacter({ scene, material, jointPose, pose, poseFrame, reducedMotion }: {
+export function LabCharacter({ scene, material, jointPose, pose, poseFrame, expression, reducedMotion }: {
   scene: Object3D;
   material: Material;
   jointPose: CharacterJointPose;
   pose?: CharacterPoseName;
   poseFrame?: number;
+  expression?: CharacterExpression;
   reducedMotion: () => boolean;
 }) {
   const character = useMemo(() => createCharacter(scene, material), [scene, material]);
   const groundOffset = useRef<Group>(null);
   const playback = useRef({ elapsed: 0, frame: 0 });
+
+  useLayoutEffect(() => {
+    character.setExpression(expression ?? expressionForPose(pose));
+  }, [character, expression, pose]);
 
   useLayoutEffect(() => {
     const offset = groundOffset.current;

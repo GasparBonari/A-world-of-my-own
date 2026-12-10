@@ -5,6 +5,7 @@ import { useEffect, type MouseEvent } from "react";
 import { sectionIdForPath } from "../content/sections";
 import { useUiStore } from "../state/uiStore";
 import { Panel } from "./Panel";
+import styles from "./Panel.module.css";
 import { panelTitle } from "./panelTitle";
 import { panelHref, readPanelParam } from "./panelUrl";
 
@@ -12,7 +13,7 @@ import { panelHref, readPanelParam } from "./panelUrl";
 // of the island's initial JavaScript.
 const PanelContent = dynamic(() => import("./PanelContent").then((module) => module.PanelContent), {
   ssr: false,
-  loading: () => <p>Loading…</p>,
+  loading: () => <p className={styles.loading} role="status">Loading…</p>,
 });
 
 /** Links inside a panel that point at another section open that panel instead of leaving the island. */
@@ -47,7 +48,8 @@ export function PanelHost() {
   const title = panel ? panelTitle(panel) : undefined;
   if (!panel || !title) return null;
   return (
-    <Panel label={title} contentKey={panel} onClose={close} onClickCapture={openSectionLinks}>
+    <Panel label={title} contentKey={panel} compact={panel === "contact" || panel === "cv"}
+      onClose={close} onClickCapture={openSectionLinks}>
       <PanelContent id={panel} />
     </Panel>
   );

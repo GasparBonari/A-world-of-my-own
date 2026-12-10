@@ -112,7 +112,8 @@ scripts/
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
-  assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
+  assets/sprites/character-wave.png     ✅ pre-rendered loading animation from the character model
+  assets/social/*.png                    ✅ profile-link marks (art/LICENSES.md)
   content/projects/*                     ✅ project screenshots (owner content, committed)
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards and the still island behind the hero (lab overview on High, 256 colours)
   cv.pdf                                 ✅ owner CV, downloaded as "Gaspar Bonari.pdf" from /cv and the cabin documents
@@ -133,20 +134,20 @@ src/
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
+    CameraMenu.tsx  CameraMenu.module.css ✅ on-demand camera controls on the island (D100)
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
     sections/                            ✅ About, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
-      parts.tsx  sections.module.css  ✅ shared header, tags, notes and styles
+      parts.tsx  sections.module.css  ✅ shared headers, links, notes and styles
     panelTitle.ts                        ✅ panel titles for sections
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
     Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions, and the still island when the world can't run (7c.6)
-    Loader.tsx  Loader.module.css        ✅ island asset progress
+    SocialLink.tsx                       ✅ shared labelled social icon links for the hero and dialogs
+    Loader.tsx  Loader.module.css        ✅ animated island loading view with asset progress (D102)
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
-    ControlsHint.tsx  ControlsHint.module.css  ✅ first-landing controls for the current camera and pointer, and the shared list Settings shows (7c.4)
-    Compass.tsx  Compass.module.css      ✅ decorative heading for the diorama view and Explore orbit (7c.4)
-    compassTurn.ts  compassTurn.test.ts  ✅ pure compass angle: north on screen per camera, shortest turn (7c.4)
+    ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
     CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
@@ -324,26 +325,36 @@ lowest point of the posed model at ground level when a slider is active.
 Choose Idle, Walk, Run, Interact, Sit or Type in the pose picker or use `?model=character&pose=walk`.
 Add `&frame=3` to hold a zero-based frame for repeatable screenshots. Changing
 the picker resumes playback for the selected pose. Reduced motion holds the
-first frame during playback. The character preview uses the page's paper
+first frame during playback. The expression picker can match the pose or hold
+a face for inspection. Use `&expression=neutral`, `grin` or `focused` for
+repeatable screenshots. The character preview uses the page's paper
 background so empty pixels stay out of the glow pass.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc, the Close button
   or a backdrop click clears it. Panels and pages render the same
-  `ui/sections/*` component (D46).
+  `ui/sections/*` component (D46). Dialog styling is scoped to the shared
+  panel. The dialog grows to its content up to the viewport limit, then
+  scrolls inside the frame with a sticky Close control.
+- The GitHub and LinkedIn icons on the hero and in the dialogs open their
+  profiles in new tabs.
 - The home hero uses the profile's name and role. Until the owner fills in
   the pitch, it describes the two ways to browse the site. View portfolio
   opens Projects over the island and links to `/projects` without JavaScript.
   Explore is enabled after the first rendered frame. It dismisses the hero
   and starts the arrival flight. World input is enabled when the flight
-  lands (Camera → Arrival). Settings uses the modal without a section URL.
+  lands (Camera → Arrival). The Settings trigger appears during Explore
+  and opens a modal without a section URL. The hero offers Turn off Lite
+  mode while the saved Lite setting is enabled.
 - Behind the hero the world is the island overview, a backdrop rather than
   a place: the menu, View portfolio and `?s=` open panels over it without
   camera or player travel (D84). Closing the panel shows the hero again.
   After landing, the menu travels as before.
-- On `/` the menu opens panels instead of navigating (modified clicks still
-  open the page). With a rendered world, the same click requests camera and
-  player travel when the section has a matching object. Inside a panel, links
+- On `/` the menu opens panels (modified clicks still
+  open the page). From the start of Explore, the links are in a compact Menu
+  disclosure. The menu requests camera and player travel when the section
+  has a matching object. Focus returns to Menu when the panel closes.
+  Inside a panel, links
   to another section's route open that panel. While a panel is open the world
   ignores the keyboard, so arrows and Space scroll the panel.
 - Section ids: `about`, `skills`, `projects`,
@@ -396,8 +407,8 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 | Store | Holds | Persisted |
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
-| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, and the first-visit flags `controlsSeen` and `cabinFound` (7c). Audio is planned. | localStorage |
-| `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"`, `overviewInset` and the Explore `heading`. | no |
+| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, and the first-visit flag `cabinFound` (7c). Audio is planned. | localStorage |
+| `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, and the cabin `marker` point (7c) | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
@@ -475,7 +486,7 @@ The scene is **rendered small and scaled up with nearest-neighbour filtering**. 
 | medium | 640×360 | half | 1024 hard | on | on | 100 % (7b.9, D72) | + foam and glints | 90 |
 | high | 640×360 | half | 1024 hard | on | on | 100 % | + swell | 120 |
 
-`auto` starts at Low on coarse pointers and Medium elsewhere. It averages
+`auto` starts at Low on coarse pointers and High elsewhere (D93). It averages
 10 seconds of visible, uncovered play per decision (D59). Low can step up
 at 57 FPS and Medium at 75 FPS. Medium steps down below 52 FPS and High
 below 55 FPS. A downshift caps further Auto upgrades until a fresh scene is
@@ -563,11 +574,9 @@ world error or context loss before landing → hero returns, stage resets to ove
   island anchor `(0, 12, 0)` at a distance of 350 m and fits a
   365 × 205 m camera-space frame (the lab's former `overview=1` fit, now one
   `overviewFrame` constant in `cameraPresets.ts`) into the part of the
-  screen the hero leaves free. `ui/Hero` publishes the part it covers as
-  `worldStore.overviewInset` in CSS pixels. The card reserves space on
-  the left, the sheet reserves space at the bottom, and the top inset
-  keeps the map clear of the menu and the compact layout's Settings
-  button. The insets clear on landing. Pixels per unit are
+  screen allocated to the map. `ui/Hero` reads the map frame and publishes
+  the occupied space on its left, top and bottom as `worldStore.overviewInset`
+  in CSS pixels. The insets clear on landing. Pixels per unit are
   `min(freeW / 365, freeH / 205)` in buffer pixels, which is fractional. The
   centre shifts by half the inset in world units so the island sits in the
   middle of the free area. The blit scale stays the integer fitted scale
@@ -636,23 +645,23 @@ world error or context loss before landing → hero returns, stage resets to ove
 
 UI for the arrival is HTML at native resolution, outside the world chunk:
 
-- **`Hero`**: a card on the left on landscape viewports at least 900 px
-  wide, a bottom sheet otherwise. A `ResizeObserver` publishes its rect into
-  `overviewInset`. On Explore the card leaves with a 200 ms fade and slide
-  (left for the card, down for the sheet), none with reduced motion.
-- **`ControlsHint`**: after landing, the controls for the current camera and
-  pointer type. It hides after 4 s of cumulative movement, its close button
-  or 15 s, and isn't shown again once seen (`settingsStore.controlsSeen`).
-  Movement is sampled from `playerStore.state` every 250 ms, outside the
-  render loop. The hint is a Hero child, so on compact layouts it sits in
-  the column under Settings, and it hides while the Prompt is up (D85).
-  Settings lists the controls at any time.
-- **`Compass`**: decorative. It turns with the diorama `view` and with the
-  Explore orbit yaw, which `ExploreRig` publishes to `worldStore.heading`
-  only when it changes by at least 2°. A store subscription writes a CSS
-  variable, so heading changes never re-render React. The angle maths is
-  pure (`ui/compassTurn.ts`). It rides in the camera controls group, so on
-  compact layouts it starts their row, clear of the joystick (D85).
+- **`Hero`**: the name, actions and profile links sit to the left of the map
+  on landscape viewports at least 900 px wide and below it otherwise. A
+  `ResizeObserver` measures the map and fits the live overview. The same
+  frame shows the still island when the world can't run. Explore dismisses
+  the landing UI and starts the camera flight.
+- **`Loader`**: while the world loads, the map frame renders a native
+  progress bar and a CSS wave animation. Its 1152 × 56 transparent sheet
+  contains twenty-four 48 × 56 frames rendered at 12 fps from the character
+  GLB, atlas and a standing wave pose sequence. The live world takes over
+  on the first rendered frame.
+- **`ControlsHint`** shows the current camera and pointer controls once
+  per arrival (D99). It starts 300 ms after landing, waiting for any dialog
+  or interaction prompt to clear. It goes away after 8 s, after 4 s of
+  cumulative movement or on dismissal. Movement is sampled from
+  `playerStore.state` every 250 ms outside the render loop. The hint sits
+  bottom-left on wide screens with a fine pointer and below the top buttons
+  otherwise. Settings lists all the controls during Explore.
 - **`CabinMarker`**: a pin above the cabin door anchor from landing until the
   player first enters the cabin or opens any panel
   (`settingsStore.cabinFound`). The world writes the projected point to
@@ -1225,7 +1234,10 @@ dolphin zones, one circuit on each coast.
 - **Character** (`character.ts`): takes the decoded `character.glb` scene,
   builds a bone hierarchy from `j_*` nodes and merges the rigid parts into
   one `SkinnedMesh` with both atlas UV sets. Each vertex is weighted 1.0 to
-  its nearest parent joint. The character takes one draw per pass.
+  its nearest parent joint. The `face_*` meshes bind to the head joint. On
+  expression changes the runtime replaces the face indices at the end of the
+  body index buffer and sets the draw range to cover the active face (D94).
+  The character takes one draw per pass.
 - **Poses** (`poses/*.ts`): looping keyframes are indexed by frame and carry
   local Euler angles in degrees and an optional vertical root offset.
   `poseSampler.ts` interpolates the authored keys and holds each sample for
@@ -1945,6 +1957,13 @@ location, `InstancedMesh` for scatter, frustum culling, lazy model loading per
 location, idle-time world import, `frameloop="demand"` when hidden or covered,
 and pausing when the tab is hidden.
 
+Landing and exploration UI (7c.7a): at 1920 × 1080, 1280 × 720 and
+390 × 844, the home overview uses 55 draws and 187,455 triangles on Low,
+72 and 452,919 on Medium, and 72 and 471,349 on High. The deferred world
+scripts use 261,618 gzipped bytes, leaving 3,382. Content routes ship no
+JavaScript and generated assets plus fonts use 1,131,989 bytes. The browser
+review used software WebGL. Physical phone measurements belong to 7.12.
+
 ## Accessibility
 
 - Content pages and panels: semantic HTML, headings, landmarks, focus trap
@@ -1954,9 +1973,9 @@ and pausing when the tab is hidden.
 - Reduced motion: no camera flights or look-ahead, instant cuts, slower
   ambient motion, no screen dissolves. On `/` the overview behind the hero
   is a still frame and Explore cuts straight to the landed view.
-- First visit (7c): the controls hint is a labelled region with a close
-  button and is also listed in Settings. The compass and cabin marker are
-  decorative (`aria-hidden`). The hint names the cabin as the place for the
+- Arrival (7c): the controls hint is a labelled region with a close
+  button and is also listed in Settings. The cabin marker is decorative
+  (`aria-hidden`). The hint names the cabin as the place for the
   portfolio, and the menu still reaches every section.
 - When the world can't run (Lite, no WebGL2, failed or lost), the hero shows
   the island share image behind it as a decorative still (`alt=""`), with
@@ -1995,6 +2014,16 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D102 | **Animate a pre-rendered character in the island loading view** (7c.7a, owner request). Render a standing wave with the character atlas and warm lighting. Animate the PNG with CSS and report the highest asset progress until the first world frame. | A lightweight sprite can be shown while the world renderer starts. The loading view leaves the portfolio actions available and honours reduced motion. |
+| D101 | **Separate settings from the controls reference** (7c.7a, owner request). The Settings dialog groups display preferences, gives Lite mode its own switch, and puts the input reference in an expandable guide. The title and Close share a sticky header. | Frequently changed settings fit at a glance and both camera guides remain available on demand. |
+| D100 | **Put the island view controls behind a single Camera button** (7c.7a, owner request). The button sits beside Settings on wide screens and above the touch controls on tall phones. It opens a non-modal disclosure. Escape, moving focus out, or clicking elsewhere closes it. Keyboard shortcuts and direct gestures keep working independently. | Camera adjustments stay available on every input type while the HUD leaves more of the world visible. |
+| D99 | **Show the brief controls hint after each arrival** (7c.7a, owner request). The hint runs on the landed stage, uses stacked WASD keys on desktop and a gesture guide on touch, and expires after eight seconds. Skipping and reduced-motion arrivals use the same path. | Landing is the first moment the visitor can move. A short reminder at that point works on return visits and after a skipped flight. |
+| D98 | **Style native dialogs with the landing palette** (7c.7a, owner request). Dialogs fit their content within the viewport and scroll internally below a sticky Close control. Contact, CV and Settings use a narrower frame. Shared sections use panel-scoped colours, while content pages use the field-journal styling. | The popup matches the site shell, keeps dismissal reachable during long reads and gives short sections a frame suited to their content. |
+| D97 | **Use an ocean-blue landing and compact exploration HUD** (7c.7a, owner references). The landing grid gives the live island a measured frame beside the hero or above it on narrow screens. On Explore, the header becomes a disclosure. The controls hint appears after landing. | The first screen gives the live island more space while keeping portfolio navigation in view. Exploration keeps the section links within one click or tap on Menu. |
+| D96 | **Paint Europe on the cabin world map, except Russia** (7c.6i, owner request). European country outlines join the `roof_2` list in D88. Russia uses `sand_2`. | The owner wants Europe to use the same terracotta as the other painted regions. |
+| D95 | **Remove the decorative compass from the island HUD** (7c.6f, owner request). | The compass was the only consumer of the published Explore heading. The camera keeps its yaw in the orbit rig. |
+| D94 | **Bind the facial expressions to the head and draw the face that matches the pose** (7c.6c). Relaxed is the default, including while running, and the interact clip uses a grin. The lab can also preview the focused face. | Each face can have its own outline and triangle count. Updating the end of the index buffer preserves the single skinned draw in the scene, shadow and player depth passes. |
+| D93 | **Auto starts at High on fine pointers** (owner, 2026-12-09); touch devices still start at Low. | High differs from Medium only by Explore's 120 m fog distance and the water swell. Auto reached High only at 75 FPS, which 60 Hz screens never report, so almost every desktop stayed on Medium. A desktop that can't hold 55 FPS drops to Medium after its first 10 s sample, and that downshift caps the session. |
 | D92 | **Explore is the default camera** (owner, 2026-12-09). New visitors land in Explore through the D87 descent, and the diorama is one press of V away. Settings stored before this move to Explore once (store version 1, `migrateSettings`). Supersedes D21's default. | The owner wants the video-game feel first. Version 0 wrote `diorama` on every first visit, so a saved diorama wasn't a choice; a diorama chosen after the change is kept. |
 | D91 | **No Experience section; the notebook opens About** (owner, 2026-12-09). `content/experience.ts`, `/experience`, its panel, menu entry and `ExperienceSection` are gone, and the CV carries the work history. The coffee-table notebook opens About, and the photo frames lose their `ix_photo_frames` anchor and become decoration. | The owner wants a shorter portfolio. Each section travels to one object in the cabin, so About moves from the frames to the notebook instead of being opened by both. |
 | D90 | **Summit weather: snowing clouds at the top of the horn, drawn as ambient sprites** (7c.6b; owner, 2026-12-09: snow comes only from the clouds). Five clouds ring the upper horn with its tip above them. Each drops flakes from its base onto the slope beneath, about 40 per cloud. The 7b.6 snowfall over the whole mantle and the crest streaks are gone. Clouds are drawn 10 m nearer the camera along their view ray, grow and shrink instead of dithering, and don't fade with distance in Explore. | Snow with no cloud above it read as dust or smoke around the peak. They add no draw: the ambient batch already covers the island. A scrolling snow shaft under each cloud turned into dithered blocks up close, so flakes alone carry the snowfall (owner). A flat billboard hugging a narrow spire is cut by its slopes from some side. Pulling it nearer along the view ray keeps its size and screen position while the horn behind no longer hides it. A dithered cloud looked like a screen of dots. |
@@ -2002,7 +2031,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D88 | **The cabin world map returns, painted with Asia without Russia, South America and Canada** (owner, 2026-12-09). The `world_map` generator rasterises `art/maps/world.svg` (Natural Earth, public domain) onto 7.5° cells. Samples vote by colour, so neighbouring painted countries add up, and a painted country too thin for a cell (Japan, Taiwan) colours the sea cell at its position. The painted list lives in the generator, not in `content/`: the map is decoration with no `ix_*` anchor, panel or route, and it says nothing about why those regions are painted. The SVG lives in `art/` because nothing serves it. Generators reading it is the one exception to importing only `art/lib/mw`. Supersedes D80. | The owner wants the wall map back with those regions painted. Keeping it as decoration publishes no list, places or dates. Voting by colour keeps the painted regions whole at 1/32 m per cell, where the old vote by country lost Japan, Korea and Thailand. |
 | D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
 | D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
-| D85 | **Compact layouts place the controls hint under Settings and the compass beside the camera buttons, and the hint hides while the Prompt is up** (7c.4). On fine pointers at least 900 px wide they sit bottom centre and bottom left, as ART_DIRECTION specifies. The touch line for Explore says "Drag the right side to look around" in place of "Twist to rotate". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint and the compass follow the layout's flow rather than fixed offsets. The Prompt follows objects anywhere on screen, and it already names its key. In Explore, twisting does nothing on touch, and a right-side drag orbits. |
+| D85 | **Compact layouts place the controls hint under Settings, and the hint hides while the Prompt is up** (7c.4). On fine pointers above 900 px it sits bottom centre. The touch line for Explore says "Drag the right side to look around". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint follows the layout's flow. The Prompt follows objects anywhere on screen, and it already names its key. A right-side drag orbits in Explore. |
 | D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
 | D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Water, smoke and wildlife show movement on the map. Rendering half as often reduces GPU use for visitors who only read the hero. |

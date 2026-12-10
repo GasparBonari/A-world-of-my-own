@@ -19,6 +19,15 @@ export const qualityTiers = {
 
 export type QualityTier = keyof typeof qualityTiers;
 
+/**
+ * Where Auto starts: Low on touch devices, High elsewhere (D93). A desktop that misses 55 FPS steps down to Medium
+ * after its first sample. Starting there instead would keep 60 Hz screens on Medium for good, since the browser caps
+ * them below the 75 FPS step up.
+ */
+export function initialAutoQuality(coarsePointer: boolean): QualityTier {
+  return coarsePointer ? "low" : "high";
+}
+
 export function nextAutoQuality(tier: QualityTier, fps: number, ceiling: QualityTier): QualityTier {
   if (tier === "high" && fps < 55) return "medium";
   if (tier === "medium" && fps < 52) return "low";

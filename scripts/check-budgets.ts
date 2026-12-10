@@ -104,13 +104,14 @@ function main() {
 
   const assets = [
     ...files(join(out, "assets/gen"), () => true),
+    ...files(join(out, "assets/sprites"), () => true),
     ...files(join(out, "_next/static/media"), (path) => /\.(woff2?|ttf|otf)$/.test(path)),
   ];
   results.push({
     name: "Assets + fonts",
     bytes: assets.reduce((sum, path) => sum + statSync(path).size, 0),
     limit: BUDGETS.assets,
-    detail: `${assets.length} files in assets/gen and fonts`,
+    detail: `${assets.length} files in generated assets, sprites and fonts`,
   });
 
   console.log("Budgets (ARCHITECTURE.md → Performance budgets):");

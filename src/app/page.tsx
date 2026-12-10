@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
+import { contact } from "../content/contact";
 import { profile } from "../content/profile";
 import { shown } from "../content/types";
 import { CabinMarker } from "../ui/CabinMarker";
-import { CameraControls } from "../ui/CameraControls";
-import { Compass } from "../ui/Compass";
+import { CameraMenu } from "../ui/CameraMenu";
 import { ControlsHint } from "../ui/ControlsHint";
 import { Hero } from "../ui/Hero";
 import { PanelHost } from "../ui/PanelHost";
 import { Prompt } from "../ui/Prompt";
-import { Settings } from "../ui/Settings";
 import { TouchControls } from "../ui/TouchControls";
 import { WorldMount } from "../world/WorldMount";
 import { pageMetadata, siteUrl } from "./site";
@@ -47,15 +46,15 @@ export default function HomePage() {
         name={profile.name}
         role={profile.role}
         pitch={pitch}
+        links={contact.email ? [...profile.links, { label: "Email", href: `mailto:${contact.email}` }] : profile.links}
         world={
           <WorldMount
-            cameraControls={<><Compass /><CameraControls /></>}
+            cameraControls={<CameraMenu />}
             touchControls={<TouchControls interaction="nearby" />}
             prompt={<Prompt />}
           />
         }
       >
-        <Settings />
         <ControlsHint />
         <CabinMarker />
       </Hero>

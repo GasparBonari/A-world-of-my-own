@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
 import {
-  BufferGeometry, Float32BufferAttribute, Group, Int16BufferAttribute, Mesh, MeshLambertMaterial, Vector3,
+  BufferGeometry, CircleGeometry, Float32BufferAttribute, Group, Int16BufferAttribute, Mesh,
+  MeshLambertMaterial, PlaneGeometry, Vector3,
 } from "three";
 import { createCharacter } from "./character";
+import { expressionForPose } from "./poses";
 
 it("preserves quantized geometry and atlas UVs while skinning each part to its own pivot", () => {
   const source = new BufferGeometry();
@@ -52,4 +54,42 @@ it("preserves quantized geometry and atlas UVs while skinning each part to its o
   expect(mesh.getVertexPosition(3, vertex).toArray()).toEqual([0.5, 1, 0]);
   expect(part.geometry.getAttribute("position")).toBe(positions);
   expect(hips.rotation.z).toBe(0);
+});
+
+it("switches the head's expression triangles inside the same skinned draw", () => {
+  const scene = new Group();
+  const root = new Group();
+  root.name = "j_root";
+  scene.add(root);
+  const body = new PlaneGeometry();
+  root.add(new Mesh(body));
+  const head = new Group();
+  head.name = "j_head";
+  root.add(head);
+  const grin = new Mesh(new CircleGeometry(1, 3));
+  grin.name = "face_grin";
+  head.add(grin);
+  const neutral = new Mesh(new PlaneGeometry());
+  neutral.name = "face_neutral";
+  head.add(neutral);
+
+  const { mesh, setExpression } = createCharacter(scene, new MeshLambertMaterial());
+  const { geometry } = mesh;
+  const index = geometry.getIndex()!;
+  const visible = () => Array.from(index.array.subarray(0, geometry.drawRange.count));
+  const neutralIndices = visible();
+  expect(neutralIndices).toEqual([
+    ...body.index!.array, ...Array.from(neutral.geometry.index!.array, (i) => i + 9),
+  ]);
+  expect(geometry.getAttribute("skinIndex").getX(9)).toBe(1);
+  expect(geometry.groups).toHaveLength(0);
+
+  setExpression("grin");
+  expect(visible()).toEqual([...body.index!.array, ...Array.from(grin.geometry.index!.array, (i) => i + 4)]);
+  expect(index.updateRanges).toEqual([{ start: 6, count: 9 }]);
+  const grinVersion = index.version;
+  setExpression("grin");
+  expect(index.version).toBe(grinVersion);
+  setExpression(expressionForPose("run"));
+  expect(visible()).toEqual(neutralIndices);
 });

@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { nextAutoQuality } from "./quality";
+import { initialAutoQuality, nextAutoQuality } from "./quality";
+
+describe("initialAutoQuality", () => {
+  it("starts touch devices at Low and desktops at High", () => {
+    expect(initialAutoQuality(true)).toBe("low");
+    expect(initialAutoQuality(false)).toBe("high");
+  });
+
+  it("drops a desktop that can't hold High to Medium for the rest of the session", () => {
+    const start = initialAutoQuality(false);
+    const after = nextAutoQuality(start, 50, "high");
+    expect(after).toBe("medium");
+    // The downshift sets the ceiling, so even a fast later sample keeps Medium.
+    expect(nextAutoQuality(after, 90, after)).toBe("medium");
+  });
+});
 
 describe("nextAutoQuality", () => {
   it("lowers a tier after sustained slow rendering", () => {

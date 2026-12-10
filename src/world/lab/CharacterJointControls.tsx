@@ -1,19 +1,23 @@
 "use client";
 
-import { isCharacterPoseName, type CharacterPoseName } from "../player/poses";
+import {
+  characterExpressions, isCharacterExpression, isCharacterPoseName, type CharacterExpression, type CharacterPoseName,
+} from "../player/poses";
 import { characterJoints, jointAngleLimit, jointAxes, restAngles, type CharacterJointPose } from "./characterJointPreview";
 import styles from "./CharacterJointControls.module.css";
 import overlayStyles from "./DebugOverlay.module.css";
 
-export function CharacterJointControls({ pose, mode, onChange, onModeChange }: {
+export function CharacterJointControls({ pose, mode, expression, onChange, onModeChange, onExpressionChange }: {
   pose: CharacterJointPose;
   mode: CharacterPoseName | "joint";
+  expression: CharacterExpression | "auto";
   onChange: (pose: CharacterJointPose) => void;
   onModeChange: (mode: CharacterPoseName | "joint") => void;
+  onExpressionChange: (expression: CharacterExpression | "auto") => void;
 }) {
   return (
     <fieldset className={`${overlayStyles.readout} ${styles.controls}`}>
-      <legend>Character pose</legend>
+      <legend>Character preview</legend>
       <select aria-label="Character pose" value={mode} onChange={(event) => {
         const value = event.currentTarget.value;
         if (value === "joint" || isCharacterPoseName(value)) onModeChange(value);
@@ -25,6 +29,13 @@ export function CharacterJointControls({ pose, mode, onChange, onModeChange }: {
         <option value="interact">Interact</option>
         <option value="sit">Sit</option>
         <option value="type">Type</option>
+      </select>
+      <select aria-label="Character expression" value={expression} onChange={(event) => {
+        const value = event.currentTarget.value;
+        if (value === "auto" || isCharacterExpression(value)) onExpressionChange(value);
+      }}>
+        <option value="auto">Expression follows pose</option>
+        {Object.entries(characterExpressions).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </select>
       {mode === "joint" && (
         <>

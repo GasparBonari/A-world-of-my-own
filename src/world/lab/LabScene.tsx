@@ -62,8 +62,8 @@ function LabGrid({ size }: { size: number }) {
   return <primitive object={grid} />;
 }
 
-function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, poseFrame, atlas, material, focus, reducedMotion }:
-  Pick<LabOptions, "model" | "view" | "grid" | "spin" | "atlasPreview" | "jointPose" | "pose" | "poseFrame"> & {
+function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, poseFrame, expression, atlas, material, focus, reducedMotion }:
+  Pick<LabOptions, "model" | "view" | "grid" | "spin" | "atlasPreview" | "jointPose" | "pose" | "poseFrame" | "expression"> & {
   atlas: Atlas;
   material: Material;
   focus: Vector3;
@@ -110,6 +110,7 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
             jointPose={jointPose}
             pose={pose}
             poseFrame={poseFrame}
+            expression={expression}
             reducedMotion={reducedMotion}
           />
         )}

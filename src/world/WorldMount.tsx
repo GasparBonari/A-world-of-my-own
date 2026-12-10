@@ -5,10 +5,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
-import type { QualityTier } from "./engine/quality";
+import { initialAutoQuality, type QualityTier } from "./engine/quality";
 import type { TimeOfDayPreset } from "./environment/timeOfDay";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
-import type { CharacterPoseName } from "./player/poses";
+import type { CharacterExpression, CharacterPoseName } from "./player/poses";
 import type { TerrainPoint } from "./terrain/islandDef";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import styles from "./WorldMount.module.css";
@@ -45,6 +45,7 @@ export type LabOptions = {
   jointPose?: CharacterJointPose;
   pose?: CharacterPoseName;
   poseFrame?: number;
+  expression?: CharacterExpression;
 };
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas").then((module) => module.WorldCanvas), {
@@ -91,8 +92,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
       if (home) {
         const settings = useSettingsStore.getState();
         if (settings.lite) return;
-        const autoQuality = window.matchMedia("(pointer: coarse)").matches ? "low" : "medium";
-        useWorldStore.setState({ autoQuality });
+        useWorldStore.setState({ autoQuality: initialAutoQuality(window.matchMedia("(pointer: coarse)").matches) });
       }
       useWorldStore.setState({ status: supportsWebGL2() ? "loading" : "unsupported", progress: 0 });
     }
@@ -175,9 +175,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>
       {interactive && status === "ready" && prompt}
-      {interactive && status === "ready" && cameraControls && (
-        <div className={styles.camera} role="group" aria-label="Island camera">{cameraControls}</div>
-      )}
+      {interactive && status === "ready" && cameraControls}
       {interactive && status === "ready" && touchControls}
       {lab && (status === "loading" || status === "lost") && (
         <p className={styles.loading} role="status">

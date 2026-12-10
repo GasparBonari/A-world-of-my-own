@@ -5,13 +5,24 @@
   --mw-wood: #7a4a32;
   --mw-accent: #e08d3c;
   --mw-sea: #1f6072;
+  --mw-ocean: #173a52;
+  --mw-sand: #fbe7b5;
+  --mw-shell-padding: clamp(1rem, 4vw, 5rem);
+  --mw-home-header: 4rem;
+  --mw-settings-width: 5.75rem;
 
   /* CSS-stepped pixel frame: 2 px edges with notched corners. */
   --mw-frame: 0 -2px 0 0 var(--mw-wood), 0 2px 0 0 var(--mw-wood), -2px 0 0 0 var(--mw-wood),
     2px 0 0 0 var(--mw-wood);
   --mw-menu-margin: 1rem;
-  /* Menu height plus its margins: overlays on the island start below it. */
+  /* Starting line for play hints below the compact menu. */
   --mw-menu-block: 5rem;
+}
+
+@media (max-width: 700px) {
+  :root {
+    --mw-home-header: 6rem;
+  }
 }
 
 *,
