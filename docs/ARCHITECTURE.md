@@ -112,7 +112,7 @@ scripts/
 public/
   assets/gen/                            ✅ GENERATED, git-ignored: atlas.png, atlas.json
     models/*.glb                         ✅ generated cabin, furniture, foliage, scenery and character
-  assets/sprites/*.png                   🔲 VFX spritesheets (hand-made, committed)
+  assets/sprites/character-wave.png     ✅ pre-rendered loading animation from the character model
   assets/social/*.png                    ✅ profile-link marks (art/LICENSES.md)
   content/projects/*                     ✅ project screenshots (owner content, committed)
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards and the still island behind the hero (lab overview on High, 256 colours)
@@ -137,14 +137,14 @@ src/
     CameraMenu.tsx  CameraMenu.module.css ✅ on-demand camera controls on the island (D100)
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
     sections/                            ✅ About, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
-      parts.tsx  sections.module.css  ✅ shared header, tags, notes and styles
+      parts.tsx  sections.module.css  ✅ shared headers, links, notes and styles
     panelTitle.ts                        ✅ panel titles for sections
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
     Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions, and the still island when the world can't run (7c.6)
     SocialLink.tsx                       ✅ shared labelled social icon links for the hero and dialogs
-    Loader.tsx  Loader.module.css        ✅ island asset progress
+    Loader.tsx  Loader.module.css        ✅ animated island loading view with asset progress (D102)
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
     ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
@@ -650,6 +650,11 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   `ResizeObserver` measures the map and fits the live overview. The same
   frame shows the still island when the world can't run. Explore dismisses
   the landing UI and starts the camera flight.
+- **`Loader`**: while the world loads, the map frame renders a native
+  progress bar and a CSS wave animation. Its 1152 × 56 transparent sheet
+  contains twenty-four 48 × 56 frames rendered at 12 fps from the character
+  GLB, atlas and a standing wave pose sequence. The live world takes over
+  on the first rendered frame.
 - **`ControlsHint`** shows the current camera and pointer controls once
   per arrival (D99). It starts 300 ms after landing, waiting for any dialog
   or interaction prompt to clear. It goes away after 8 s, after 4 s of
@@ -2009,6 +2014,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D102 | **Animate a pre-rendered character in the island loading view** (7c.7a, owner request). Render a standing wave with the character atlas and warm lighting. Animate the PNG with CSS and report the highest asset progress until the first world frame. | A lightweight sprite can be shown while the world renderer starts. The loading view leaves the portfolio actions available and honours reduced motion. |
 | D101 | **Separate settings from the controls reference** (7c.7a, owner request). The Settings dialog groups display preferences, gives Lite mode its own switch, and puts the input reference in an expandable guide. The title and Close share a sticky header. | Frequently changed settings fit at a glance and both camera guides remain available on demand. |
 | D100 | **Put the island view controls behind a single Camera button** (7c.7a, owner request). The button sits beside Settings on wide screens and above the touch controls on tall phones. It opens a non-modal disclosure. Escape, moving focus out, or clicking elsewhere closes it. Keyboard shortcuts and direct gestures keep working independently. | Camera adjustments stay available on every input type while the HUD leaves more of the world visible. |
 | D99 | **Show the brief controls hint after each arrival** (7c.7a, owner request). The hint runs on the landed stage, uses stacked WASD keys on desktop and a gesture guide on touch, and expires after eight seconds. Skipping and reduced-motion arrivals use the same path. | Landing is the first moment the visitor can move. A short reminder at that point works on return visits and after a skipped flight. |

@@ -583,6 +583,10 @@ camera lenses defined above.
   below the map. Explore is sand with a play triangle and View portfolio
   uses a cream outline. Profile and email links use compact icons with
   accessible names and 44 px targets.
+- **Loading.** The character stands on a small teal platform and waves to
+  the viewer. The frames use the in-game model and scale in whole pixels.
+  A sand progress bar shows asset loading. Reduced motion holds the
+  character and the indeterminate indicator still.
 - **Exploration.** The top links move into a compact Menu disclosure when
   Explore starts. Settings and a single Camera button share the menu's
   dark surface and cream border. Camera reveals the view controls on

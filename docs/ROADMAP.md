@@ -1276,3 +1276,6 @@ Rules for every step in this phase:
 - 2026-12-10 — Show a compact controls hint after each arrival (7c.7a, D99). Desktop uses stacked WASD keycaps and the actual interaction and camera bindings. The hint expires after eight seconds or sooner with movement or dismissal.
 - 2026-12-10 — Replaced the persistent camera button row with a single Camera control (7c.7a, D100). The view actions are available on demand.
 - 2026-12-10 — Simplified the Settings card with a shared title and Close row, responsive display fields, a Lite mode switch, and an expandable controls guide (7c.7a, D101).
+- 2026-12-10 — Put the loading view in the map frame with a walking sprite rendered from the character model (7c.7a, D102). Reduced motion holds the sprite still. The sprite adds 15,912 bytes to the asset budget, and world scripts use 261,632 gzipped bytes, leaving 3,368.
+- 2026-12-10 — Removed the Built with section from project details and added the owner-provided source links for Vertexa Labs and ExoAstroverse (7c.7a).
+- 2026-12-10 — Replaced the loading walk cycle with a standing wave rendered from the same character model (7c.7a, D102).

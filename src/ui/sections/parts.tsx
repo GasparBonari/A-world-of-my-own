@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { filled, type Link } from "../../content/types";
+import type { Link } from "../../content/types";
 import { SocialLink } from "../SocialLink";
 import styles from "./sections.module.css";
 
@@ -13,18 +13,6 @@ export function SectionHeader({ eyebrow, title, children }: { eyebrow?: string; 
       <h1 className={styles.title}>{title}</h1>
       {children}
     </header>
-  );
-}
-
-export function Tags({ items, label }: { items: string[]; label: string }) {
-  const visible = filled(items);
-  if (visible.length === 0) return null;
-  return (
-    <ul className={styles.tags} aria-label={label}>
-      {visible.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
   );
 }
 

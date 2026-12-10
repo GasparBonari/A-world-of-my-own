@@ -75,7 +75,7 @@ export const projects: Project[] = [
         961,
       ),
     ],
-    // TODO(owner): confirm the repo (3D_parallax's homepage points elsewhere)
+    repo: "https://github.com/GasparBonari/vertexa",
     live: "https://vertexalabs.vercel.app/",
   },
   {
@@ -92,7 +92,7 @@ export const projects: Project[] = [
         "3D view of Earth in space with control panels for time scale and camera presets, an Earth info card and a camera mini-map.",
       ),
     ],
-    // TODO(owner): confirm the repo (space_three's homepage points elsewhere)
+    repo: "https://github.com/GasparBonari/ExoAstroverse",
     live: "https://exoastroverse.vercel.app/",
   },
   {

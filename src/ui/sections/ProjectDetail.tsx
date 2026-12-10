@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { filled, isTodo, shown, type Project } from "../../content/types";
-import { SectionHeader, Tags } from "./parts";
+import { SectionHeader } from "./parts";
 import styles from "./sections.module.css";
 
 type Props = { project: Project; previous?: Project; next?: Project };
@@ -100,15 +100,6 @@ export function ProjectDetail({ project, previous, next }: Props) {
               <p>{challenge.body}</p>
             </div>
           ))}
-        </section>
-      )}
-
-      {filled(project.tech).length > 0 && (
-        <section className={styles.block} aria-labelledby="tech">
-          <h2 id="tech" className={styles.blockTitle}>
-            Built with
-          </h2>
-          <Tags items={project.tech} label="Tech" />
         </section>
       )}
 

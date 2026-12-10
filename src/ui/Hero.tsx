@@ -110,10 +110,10 @@ export function Hero({ name, role, pitch, links, world, children }: {
               </ul>
             )}
             {note && <p className={styles.note} role="status">{note}</p>}
-            {status === "loading" && !lite && <Loader />}
           </section>
-          <div className={styles.map} ref={map} aria-hidden="true">
+          <div className={styles.map} ref={map}>
             {note && <Image className={styles.still} src="/content/island-share.png" alt="" fill sizes="(min-width: 900px) 70vw, 100vw" />}
+            {status === "loading" && !lite && <Loader reducedMotion={reducedMotion} />}
           </div>
         </div>
       )}

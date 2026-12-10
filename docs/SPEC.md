@@ -107,7 +107,7 @@ Interacting opens a **polished, readable panel** (proper typography, layout,
 images), not a small retro dialogue box. The panel shows the same component as
 the section's own page.
 
-**Project detail** supports: summary, description, screenshots, technologies,
+**Project detail** supports: summary, description, screenshots,
 technical challenges, responsibilities and contributions, role and period,
 GitHub link, live link. Every project is presented the same way. There is no
 "featured" tier.
