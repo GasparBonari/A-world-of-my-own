@@ -175,9 +175,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>
       {interactive && status === "ready" && prompt}
-      {interactive && status === "ready" && cameraControls && (
-        <div className={styles.camera} role="group" aria-label="Island camera">{cameraControls}</div>
-      )}
+      {interactive && status === "ready" && cameraControls}
       {interactive && status === "ready" && touchControls}
       {lab && (status === "loading" || status === "lost") && (
         <p className={styles.loading} role="status">

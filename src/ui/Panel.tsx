@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useSettingsStore } from "../state/settingsStore";
 import styles from "./Panel.module.css";
 
@@ -9,12 +9,13 @@ type Props = {
   /** Changes when the panel shows something new, to reset scroll and focus. */
   contentKey: string;
   compact?: boolean;
+  showTitle?: boolean;
   onClose: () => void;
   onClickCapture?: (event: MouseEvent<HTMLDialogElement>) => void;
   children: ReactNode;
 };
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
 /** Tab from the last control wraps to the first (and back), instead of leaving for the browser UI. */
 function wrapTab(event: KeyboardEvent<HTMLDialogElement>) {
@@ -35,8 +36,9 @@ function wrapTab(event: KeyboardEvent<HTMLDialogElement>) {
 // A modal <dialog>: the browser makes the page behind it inert and reports Esc
 // as `cancel`; wrapTab keeps Tab inside. Mounting opens it and unmounting
 // closes it and returns focus to whatever opened it.
-export function Panel({ label, contentKey, compact, onClose, onClickCapture, children }: Props) {
+export function Panel({ label, contentKey, compact, showTitle, onClose, onClickCapture, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const reducedMotion = useSettingsStore((state) => state.reducedMotion);
 
   useEffect(() => {
@@ -61,7 +63,8 @@ export function Panel({ label, contentKey, compact, onClose, onClickCapture, chi
     <dialog
       ref={ref}
       className={compact ? `${styles.panel} ${styles.compact}` : styles.panel}
-      aria-label={label}
+      aria-label={showTitle ? undefined : label}
+      aria-labelledby={showTitle ? titleId : undefined}
       tabIndex={-1}
       data-mw-panel=""
       data-motion={reducedMotion === "on" ? "reduce" : reducedMotion === "off" ? "full" : "system"}
@@ -76,7 +79,8 @@ export function Panel({ label, contentKey, compact, onClose, onClickCapture, chi
       onClickCapture={onClickCapture}
       onKeyDown={wrapTab}
     >
-      <div className={styles.bar}>
+      <div className={showTitle ? `${styles.bar} ${styles.titledBar}` : styles.bar}>
+        {showTitle && <h2 id={titleId} className={styles.title}>{label}</h2>}
         <button type="button" className={styles.close} onClick={onClose} aria-keyshortcuts="Escape">
           Close<kbd aria-hidden="true">Esc</kbd>
         </button>

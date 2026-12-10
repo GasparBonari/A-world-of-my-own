@@ -3,7 +3,7 @@ import { contact } from "../content/contact";
 import { profile } from "../content/profile";
 import { shown } from "../content/types";
 import { CabinMarker } from "../ui/CabinMarker";
-import { CameraControls } from "../ui/CameraControls";
+import { CameraMenu } from "../ui/CameraMenu";
 import { ControlsHint } from "../ui/ControlsHint";
 import { Hero } from "../ui/Hero";
 import { PanelHost } from "../ui/PanelHost";
@@ -49,7 +49,7 @@ export default function HomePage() {
         links={contact.email ? [...profile.links, { label: "Email", href: `mailto:${contact.email}` }] : profile.links}
         world={
           <WorldMount
-            cameraControls={<CameraControls />}
+            cameraControls={<CameraMenu />}
             touchControls={<TouchControls interaction="nearby" />}
             prompt={<Prompt />}
           />

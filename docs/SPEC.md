@@ -125,7 +125,8 @@ GitHub link, live link. Every project is presented the same way. There is no
   interactable walks there and opens it.
 - **Touch:** virtual joystick (bottom-left), interact button (bottom-right),
   tap an interactable to walk there and open it.
-- **Two camera modes**, switched with V or a button:
+- **Two camera modes**, switched with V or from the **Camera** control.
+  The control opens the on-screen orbit, rotation and zoom options.
   - **Diorama**: follows smoothly at a fixed isometric angle, as
     crisp pixel art. Visitors can **rotate the view in 90° steps** (Q / E,
     two on-screen buttons, or a two-finger twist) to see behind buildings,

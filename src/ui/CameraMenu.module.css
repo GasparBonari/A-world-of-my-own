@@ -1,0 +1,99 @@
+.camera {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: var(--mw-menu-margin);
+  inset-inline-end: calc(var(--mw-menu-margin) + var(--mw-settings-width) + 0.375rem);
+}
+
+.camera button {
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  color: var(--mw-paper);
+  background: var(--mw-ocean);
+  font: 600 0.875rem var(--mw-font-body), sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.camera .trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-color: var(--mw-paper);
+}
+
+.camera button:hover,
+.trigger[aria-expanded="true"] {
+  background: var(--mw-sea);
+}
+
+.chevron {
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  border-inline-end: 1px solid currentColor;
+  border-block-end: 1px solid currentColor;
+  rotate: 45deg;
+}
+
+.trigger[aria-expanded="true"] .chevron {
+  rotate: 225deg;
+}
+
+.options {
+  position: absolute;
+  inset-block-start: calc(100% + 0.375rem);
+  inset-inline-end: 0;
+  inline-size: 13rem;
+  max-block-size: calc(100dvh - 5.5rem);
+  padding: 0.375rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--mw-paper);
+  border-radius: 0.625rem;
+  background: var(--mw-ocean);
+}
+
+.options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  inline-size: 100%;
+  text-align: start;
+}
+
+.options kbd {
+  color: var(--mw-sand);
+  font: inherit;
+  font-weight: 400;
+}
+
+@media (pointer: coarse) and (min-height: 431px), (max-width: 700px) and (min-height: 431px) {
+  .camera {
+    --camera-bottom: max(8rem, calc(env(safe-area-inset-bottom) + 7rem));
+    inset-block: auto var(--camera-bottom);
+    inset-inline-end: max(var(--mw-menu-margin), env(safe-area-inset-right));
+  }
+
+  .options {
+    inset-block: auto calc(100% + 0.375rem);
+    max-block-size: calc(100dvh - var(--camera-bottom) - 4.125rem);
+  }
+
+  .chevron {
+    rotate: 225deg;
+  }
+
+  .trigger[aria-expanded="true"] .chevron {
+    rotate: 45deg;
+  }
+}
+
+@media (pointer: coarse) {
+  .options kbd {
+    display: none;
+  }
+}
+

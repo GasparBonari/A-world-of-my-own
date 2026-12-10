@@ -134,6 +134,7 @@ src/
   ui/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
+    CameraMenu.tsx  CameraMenu.module.css ✅ on-demand camera controls on the island (D100)
     Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
     sections/                            ✅ About, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
       parts.tsx  sections.module.css  ✅ shared header, tags, notes and styles
@@ -2008,6 +2009,8 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D101 | **Separate settings from the controls reference** (7c.7a, owner request). The Settings dialog groups display preferences, gives Lite mode its own switch, and puts the input reference in an expandable guide. The title and Close share a sticky header. | Frequently changed settings fit at a glance and both camera guides remain available on demand. |
+| D100 | **Put the island view controls behind a single Camera button** (7c.7a, owner request). The button sits beside Settings on wide screens and above the touch controls on tall phones. It opens a non-modal disclosure. Escape, moving focus out, or clicking elsewhere closes it. Keyboard shortcuts and direct gestures keep working independently. | Camera adjustments stay available on every input type while the HUD leaves more of the world visible. |
 | D99 | **Show the brief controls hint after each arrival** (7c.7a, owner request). The hint runs on the landed stage, uses stacked WASD keys on desktop and a gesture guide on touch, and expires after eight seconds. Skipping and reduced-motion arrivals use the same path. | Landing is the first moment the visitor can move. A short reminder at that point works on return visits and after a skipped flight. |
 | D98 | **Style native dialogs with the landing palette** (7c.7a, owner request). Dialogs fit their content within the viewport and scroll internally below a sticky Close control. Contact, CV and Settings use a narrower frame. Shared sections use panel-scoped colours, while content pages use the field-journal styling. | The popup matches the site shell, keeps dismissal reachable during long reads and gives short sections a frame suited to their content. |
 | D97 | **Use an ocean-blue landing and compact exploration HUD** (7c.7a, owner references). The landing grid gives the live island a measured frame beside the hero or above it on narrow screens. On Explore, the header becomes a disclosure. The controls hint appears after landing. | The first screen gives the live island more space while keeping portfolio navigation in view. Exploration keeps the section links within one click or tap on Menu. |

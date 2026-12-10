@@ -1274,3 +1274,5 @@ Rules for every step in this phase:
 - 2026-12-10 — Removed the borders around popup social icons (7c.7a).
 - 2026-12-10 — Open GitHub and LinkedIn profile icons in new tabs from the hero and dialogs (7c.7a).
 - 2026-12-10 — Show a compact controls hint after each arrival (7c.7a, D99). Desktop uses stacked WASD keycaps and the actual interaction and camera bindings. The hint expires after eight seconds or sooner with movement or dismissal.
+- 2026-12-10 — Replaced the persistent camera button row with a single Camera control (7c.7a, D100). The view actions are available on demand.
+- 2026-12-10 — Simplified the Settings card with a shared title and Close row, responsive display fields, a Lite mode switch, and an expandable controls guide (7c.7a, D101).

@@ -556,6 +556,10 @@ portfolio.
   control. Contact, CV and Settings use a narrower layout. About and Contact
   use the landing page's profile icons as borderless links. The contact
   email pairs the envelope icon with the address.
+- **Settings.** The title shares the sticky header with Close. Graphics
+  quality and reduced motion sit side by side where they fit and stack on
+  phones. Lite mode has its own switch row. An expandable Controls guide
+  shows both camera layouts for the current input type.
 - **Prompts:** a small pixel label above the focused object ("Enter · Projects").
   On touch, a big interact button.
 - Contrast AA everywhere. A visible focus ring with a 2 px `--mw-accent`
@@ -580,8 +584,9 @@ camera lenses defined above.
   uses a cream outline. Profile and email links use compact icons with
   accessible names and 44 px targets.
 - **Exploration.** The top links move into a compact Menu disclosure when
-  Explore starts. The Settings button appears during Explore. It and the
-  camera controls share the menu's dark surface and cream border. The
+  Explore starts. Settings and a single Camera button share the menu's
+  dark surface and cream border. Camera reveals the view controls on
+  demand. It sits by the touch controls on tall phones. The
   controls hint sits bottom-left for wide, fine-pointer layouts
   and near the top on touch or compact screens, clear of camera buttons and
   the joystick. The desktop hint uses a stacked WASD keycap group and
