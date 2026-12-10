@@ -1,0 +1,53 @@
+import { expect, it } from "vitest";
+import { transition, type GameEvent, type GameSession } from "./session";
+
+const open = { type: "open", game: "snowboard" } as const;
+const intro = transition(null, open);
+const countdown = transition(intro, { type: "start" });
+const playing = transition(countdown, { type: "tick", elapsedMs: 3000 });
+const scored = transition(playing, { type: "score", event: { type: "trick", points: 100 } });
+const paused = transition(scored, { type: "pause" });
+const result = transition(scored, { type: "finish" });
+
+it("opens, starts, counts down and starts a run at zero", () => {
+  expect(intro).toMatchObject({ game: "snowboard", phase: "intro", score: { points: 0, combo: 0 } });
+  expect(countdown).toMatchObject({ phase: "countdown", remainingMs: 3000 });
+  const nearStart = transition(countdown, { type: "tick", elapsedMs: 2999 });
+  expect(nearStart).toMatchObject({ phase: "countdown", remainingMs: 1 });
+  expect(transition(nearStart, { type: "tick", elapsedMs: 1 })).toEqual(playing);
+  expect(playing).toMatchObject({ phase: "playing", score: { points: 0, combo: 0 } });
+});
+
+it("freezes a partially elapsed countdown and resumes from the same point", () => {
+  const partial = transition(countdown, { type: "tick", elapsedMs: 1200 });
+  const held = transition(partial, { type: "pause" });
+  expect(held).toMatchObject({ phase: "paused", resumeTo: { phase: "countdown", remainingMs: 1800 } });
+  expect(transition(held, { type: "tick", elapsedMs: 3000 })).toBe(held);
+  expect(transition(held, { type: "resume" })).toEqual(partial);
+});
+
+it("preserves score through a pause and finish and resets it on retry", () => {
+  expect(paused).toMatchObject({ phase: "paused", score: { points: 100, combo: 1 } });
+  expect(transition(paused, { type: "resume" })).toEqual(scored);
+  expect(result).toMatchObject({ phase: "result", score: { points: 100, combo: 1 } });
+  expect(transition(result, { type: "retry" })).toEqual(countdown);
+});
+
+it("can leave from any stage and reopen the same game", () => {
+  for (const stage of [intro, countdown, playing, paused, result]) {
+    const left = transition(stage, { type: "leave" });
+    expect(left).toBeNull();
+    expect(transition(left, open)).toEqual(intro);
+  }
+});
+
+it("ignores out-of-phase events and invalid countdown deltas", () => {
+  const ignored: [GameSession | null, GameEvent][] = [
+    [null, { type: "start" }], [intro, { type: "finish" }], [intro, open],
+    [countdown, { type: "tick", elapsedMs: -1 }], [countdown, { type: "tick", elapsedMs: NaN }],
+    [countdown, { type: "finish" }], [playing, { type: "start" }], [playing, { type: "retry" }],
+    [paused, { type: "score", event: { type: "points", points: 100 } }], [paused, { type: "finish" }],
+    [result, { type: "finish" }], [result, { type: "start" }],
+  ];
+  for (const [session, event] of ignored) expect(transition(session, event)).toBe(session);
+});

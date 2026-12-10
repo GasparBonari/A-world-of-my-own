@@ -148,6 +148,7 @@ src/
     SocialLink.tsx                       ✅ shared labelled social icon links for the hero and dialogs
     Loader.tsx  Loader.module.css        ✅ animated island loading view with asset progress (D102)
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
+    GameOverlay.tsx  GameOverlay.module.css  ✅ game cards, countdown, score HUD and touch controls
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
     ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
     CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
@@ -156,6 +157,7 @@ src/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
                                          ✅ saved settings, world loading, camera controls, menu travel and interior state
     inputStore.ts                        ✅ touch movement, run toggle and interact press
+    gameStore.ts  gameStore.test.ts      ✅ game session, input and per-game bests
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts                           ✅ hero dismissal, settings dialog, open panel and section actions
     interactionStore.ts                  ✅ nearby targets, selected target and prompt activation
@@ -251,7 +253,10 @@ src/
                   dioramaLayout.ts       ✅ diorama scenery placements
                   HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
                   TerrainPreview.tsx    ✅ full-island terrain, scatter and ground-level trail preview
-  games/                                 🔲 later: core/, snowboard/, surf/
+  games/
+    core/         session.ts  scoring.ts  records.ts  input.ts (+ tests)
+                                         ✅ pure game transitions, scoring, record format and input state
+    snowboard/   surf/                   🔲 later: course and wave scenes
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -420,6 +425,7 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, and the cabin `marker` point (7c) | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
+| `gameStore` | active game session, score, combo, best score and `send(event)`. Held and buffered controls stay outside React. | best score per game in localStorage |
 
 ## Coordinates & units
 
@@ -1326,11 +1332,28 @@ dolphin zones, one circuit on each coast, plus the boat and the whale.
 
 ## Mini-games (`games/`, after v1)
 
-`games/core`: session state machine `intro → countdown → playing → result`,
-score and combo accumulator, records in localStorage, overlay UI contract,
-input mapping. Each game is a separate scene inside the same pipeline, entered
-from a world interactable (`ix_ski_lift`, `ix_surfboard`). The island scene is
-paused and kept in memory, so the player returns to the same spot.
+`games/core` runs the session `intro → countdown → playing → result`. The
+three-second countdown advances with elapsed time from the host. A pause
+holds either the countdown or the run and resumes the same state. Retry
+clears the score and starts the countdown again. A trick increments the
+combo before awarding points, capped at a 5× multiplier. Ordinary points
+keep their face value, and a combo break preserves points already earned.
+Each game has its own versioned localStorage record. The store reads the
+latest best before finishing a run and keeps a per-visit best if storage
+is unavailable.
+
+`ui/GameOverlay` uses the 7d.6 dialog styling for its intro, pause and
+result cards. The cards move focus into the game and return it to the
+opener on exit. The portfolio menu stays available during each phase, and
+the result updates a persistent live region. Space jumps, X triggers a
+trick, A/D or the horizontal arrows steer, and S or Down brakes. Touch
+buttons send the same actions. The game loop can read held actions and
+consume buffered presses independently of React.
+
+The host (8.3) loads the overlay and game scene on entry from a world
+interactable (`ix_ski_lift`, `ix_surfboard`). It uses the same pipeline,
+keeps the island scene paused in memory and pauses the game when a
+portfolio panel opens. The player returns to the entrance on exit.
 
 ## Performance budgets
 

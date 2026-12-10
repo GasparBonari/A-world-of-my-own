@@ -1,0 +1,42 @@
+export const gameControls = {
+  left: { label: "Left", keys: ["A", "ArrowLeft"], hint: "A / ←" },
+  right: { label: "Right", keys: ["D", "ArrowRight"], hint: "D / →" },
+  brake: { label: "Brake", keys: ["S", "ArrowDown"], hint: "S / ↓" },
+  jump: { label: "Jump", keys: ["Space"], hint: "Space" },
+  trick: { label: "Trick", keys: ["X"], hint: "X" },
+} as const;
+
+export type GameAction = keyof typeof gameControls;
+export const gameActions = Object.keys(gameControls) as GameAction[];
+
+const bindings = new Map(gameActions.flatMap((action) => gameControls[action].keys.map((key) =>
+  [key.toLowerCase(), action] as const)));
+
+export function actionForKey(key: string) {
+  return bindings.get(key === " " ? "space" : key.toLowerCase());
+}
+
+/** Keep sources independent so releasing one key or finger leaves others held. */
+export function createGameInput() {
+  const held = new Map<string, GameAction>();
+  const presses = new Set<GameAction>();
+
+  function isHeld(action: GameAction) {
+    for (const value of held.values()) if (value === action) return true;
+    return false;
+  }
+
+  return {
+    press(action: GameAction, source: string) {
+      if (!held.has(source) && !isHeld(action)) presses.add(action);
+      held.set(source, action);
+    },
+    release: (source: string) => held.delete(source),
+    isHeld,
+    takePress: (action: GameAction) => presses.delete(action),
+    clear() {
+      held.clear();
+      presses.clear();
+    },
+  };
+}

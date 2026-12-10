@@ -1,0 +1,68 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { readRecord, recordKey, writeRecord } from "../games/core/records";
+import type { GameEvent } from "../games/core/session";
+
+afterEach(() => vi.unstubAllGlobals());
+
+function finishRun(send: (event: GameEvent) => void, points: number) {
+  send({ type: "start" });
+  send({ type: "tick", elapsedMs: 3000 });
+  send({ type: "score", event: { type: "points", points } });
+  send({ type: "finish" });
+}
+
+it("reads valid records and ignores corrupt, invalid or unknown versions", () => {
+  expect(readRecord(writeRecord(125))).toBe(125);
+  expect(readRecord(writeRecord(0))).toBe(0);
+  for (const saved of [null, "oops", "null", "[]", '{"version":2,"score":50}', '{"version":1,"score":-1}',
+    '{"version":1,"score":1.5}', '{"version":1,"score":"50"}', '{"version":1}']) {
+    expect(readRecord(saved)).toBeNull();
+  }
+});
+
+it("keeps independent records across reloads, replaces a corrupt entry, and retains a higher or tied best", async () => {
+  const data = new Map([[recordKey("snowboard"), "not JSON"], [recordKey("surf"), writeRecord(75)]]);
+  vi.stubGlobal("window", { localStorage: {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  } });
+  vi.resetModules();
+  const first = (await import("./gameStore")).useGameStore;
+  first.getState().send({ type: "open", game: "snowboard" });
+  expect(first.getState().best).toBeNull();
+  finishRun(first.getState().send, 120);
+  expect(first.getState()).toMatchObject({ best: 120, newRecord: true });
+  expect(readRecord(data.get(recordKey("snowboard")) ?? null)).toBe(120);
+
+  vi.resetModules();
+  const reloaded = (await import("./gameStore")).useGameStore;
+  const { send } = reloaded.getState();
+  send({ type: "open", game: "snowboard" });
+  expect(reloaded.getState().best).toBe(120);
+  finishRun(send, 40);
+  expect(reloaded.getState()).toMatchObject({ best: 120, newRecord: false });
+  send({ type: "retry" });
+  finishRun(send, 120);
+  expect(reloaded.getState()).toMatchObject({ best: 120, newRecord: false });
+  send({ type: "leave" });
+  send({ type: "open", game: "surf" });
+  expect(reloaded.getState().best).toBe(75);
+});
+
+it("keeps a record during the visit and clears controls on pause when storage throws", async () => {
+  vi.stubGlobal("window", { get localStorage() { throw new Error("Unavailable"); } });
+  vi.resetModules();
+  const { useGameStore, gameInput } = await import("./gameStore");
+  const { send } = useGameStore.getState();
+  send({ type: "open", game: "snowboard" });
+  finishRun(send, 30);
+  send({ type: "leave" });
+  send({ type: "open", game: "snowboard" });
+  expect(useGameStore.getState().best).toBe(30);
+  send({ type: "start" });
+  send({ type: "tick", elapsedMs: 3000 });
+  gameInput.press("jump", "key:Space");
+  send({ type: "pause" });
+  expect(gameInput.isHeld("jump")).toBe(false);
+  expect(gameInput.takePress("jump")).toBe(false);
+});

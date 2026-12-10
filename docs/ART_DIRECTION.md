@@ -604,6 +604,10 @@ portfolio.
   shows both camera layouts for the current input type.
 - **Prompts:** a small pixel label above the focused object ("Enter · Projects").
   On touch, a big interact button.
+- **Game overlay (8.2).** The intro, pause and result cards use the same
+  ocean-blue surface, cream text, stepped reveal and dither as the portfolio
+  dialogs, with a sand primary action. The countdown and score sit below
+  the menu. Touch buttons sit along the bottom edge.
 - Contrast AA everywhere. A visible focus ring with a 2 px `--mw-accent`
   outline and a 2 px `--mw-ink` inner stroke on controls.
 - Links are ink text with a 2 px `--mw-accent` underline. Accent text on paper

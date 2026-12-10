@@ -1,10 +1,14 @@
-.panel {
-  --panel-gutter: clamp(0.75rem, 2vw, 2rem);
-  --panel-padding: clamp(1rem, 3.5vw, 2rem);
+.panel,
+.palette {
   --panel-line: color-mix(in srgb, var(--mw-paper) 26%, var(--mw-ocean));
   --panel-control-line: color-mix(in srgb, var(--mw-paper) 50%, var(--mw-ocean));
   --panel-surface: color-mix(in srgb, var(--mw-sea) 32%, var(--mw-ocean));
   --panel-muted: color-mix(in srgb, var(--mw-paper) 78%, var(--mw-ocean));
+}
+
+.panel {
+  --panel-gutter: clamp(0.75rem, 2vw, 2rem);
+  --panel-padding: clamp(1rem, 3.5vw, 2rem);
 
   inline-size: min(60rem, 100% - 2 * var(--panel-gutter));
   max-inline-size: none;
@@ -31,7 +35,8 @@
  * A 50 % ordered dither in 2 px cells over a lighter tint (7d.6): the island shows through every other pixel instead
  * of under a flat wash. Drawn with a gradient so the colour stays a token.
  */
-.panel::backdrop {
+.panel::backdrop,
+.dither {
   background:
     conic-gradient(var(--mw-ink) 25%, transparent 0 50%, var(--mw-ink) 0 75%, transparent 0) 0 0 / 4px 4px,
     color-mix(in srgb, var(--mw-ink) 36%, transparent);
