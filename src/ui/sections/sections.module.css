@@ -173,14 +173,63 @@
   outline-offset: 4px;
 }
 
-.cover {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
+.coverFrame {
+  position: relative;
   aspect-ratio: 9 / 5;
+  overflow: hidden;
+  border-block-end: 2px solid var(--mw-wood);
+}
+
+/* The cover grows by whole pixels past each edge on hover, never by a fractional scale, so it stays sharp (7d.7). */
+.cover {
+  --grow: 0px;
+  position: absolute;
+  inset-block-start: calc(-1 * var(--grow));
+  inset-inline-start: calc(-1 * var(--grow));
+  inline-size: calc(100% + 2 * var(--grow));
+  block-size: calc(100% + 2 * var(--grow));
   object-fit: cover;
   object-position: top;
-  border-block-end: 2px solid var(--mw-wood);
+}
+
+/* Hover and keyboard focus lift the card 2 px onto a ledge, in two steps. Touch keeps the static card. */
+.projectCard {
+  transition: translate 120ms steps(2, end), box-shadow 120ms steps(2, end);
+}
+
+.cover {
+  transition: inset 120ms steps(2, end), inline-size 120ms steps(2, end), block-size 120ms steps(2, end);
+}
+
+.projectCard:focus-within {
+  translate: 0 -2px;
+  box-shadow: var(--mw-frame), 0 4px 0 0 var(--mw-wood);
+}
+
+.projectCard:focus-within .cover {
+  --grow: 4px;
+}
+
+@media (hover: hover) {
+  .projectCard:hover {
+    translate: 0 -2px;
+    box-shadow: var(--mw-frame), 0 4px 0 0 var(--mw-wood);
+  }
+
+  .projectCard:hover .cover {
+    --grow: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projectCard,
+  .cover {
+    transition: none;
+  }
+}
+
+[data-motion="reduce"] :is(.projectCard, .cover) {
+  transition: none;
 }
 
 .projectBody {
@@ -419,9 +468,19 @@
   gap: 1rem;
 }
 
-[data-mw-panel] .cover {
+[data-mw-panel] .coverFrame {
   border-block-end: 1px solid var(--panel-line);
   border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
+}
+
+[data-mw-panel] .projectCard:focus-within {
+  box-shadow: 0 2px 0 var(--panel-line);
+}
+
+@media (hover: hover) {
+  [data-mw-panel] .projectCard:hover {
+    box-shadow: 0 2px 0 var(--panel-control-line);
+  }
 }
 
 [data-mw-panel] :is(.cardTitle, .blockTitle, .linkList a, .back, .pager, .email, .button, .buttonSecondary) {

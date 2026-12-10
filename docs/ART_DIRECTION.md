@@ -567,6 +567,11 @@ portfolio.
   `--mw-ink` in 2 px cells over a 36 % ink tint, so the island shows
   through. Close, the section buttons, bordered profile links and the
   controls guide stand on a 2 px ledge and press into it.
+- **Project cards (7d.7).** Hover and keyboard focus lift a card 2 px
+  onto a ledge (`--mw-wood` on pages, the panel line in dialogs) and grow
+  its cover 4 px past each edge inside the frame, both in two 60 ms steps.
+  Covers grow by whole pixels, never a fractional scale. Touch shows the
+  static card. Cards show the title and summary only.
 - **About (7d.5b).** The role is the heading. A portrait card holds the
   island character's 48 px still, upscaled by whole pixels on a `--mw-sea`
   glow, the name in the pixel font and the facts as a short label and

@@ -1203,10 +1203,11 @@ Rules for every step in this phase:
   - Accept: opening and closing feels instant (≤ 200 ms). Focus handling
     and Escape work as before. Reduced motion opens with no animation.
 
-- [ ] **7d.7 Project cards**
-  - Files: `src/ui/sections/{ProjectsSection.tsx,sections.module.css}`, `src/content/{projects.ts,types.ts}`
+- [x] **7d.7 Project cards**
+  - Files: `src/ui/sections/{ProjectsSection.tsx,sections.module.css}`
   - Do: on hover and focus, a card lifts 2 px and its cover zooms one
-    whole-pixel step. Each card lists the project's tech tags.
+    whole-pixel step. No tech tags: the owner kept them off the cards, as
+    with Built with in 7c.7a (2026-12-10).
   - Accept: the hover works with mouse and keyboard, the cover stays
     crisp, and touch shows the static card. `/projects` works without
     JavaScript.
@@ -1412,3 +1413,5 @@ Rules for every step in this phase:
 - 2026-12-10 — 7d.5a: the owner gave the About facts (Remote, 6+ years, React · TypeScript · Python, English and Spanish fluent) and chose the island character as the portrait.
 - 2026-12-10 — 7d.5b rebuilt About around a portrait card (D104): the character still, the name and the facts beside the text, with Download CV, Get in touch and the profile links below. The role replaces the repeated name as the heading. The card stacks and fills the width on phones. Checked the dialog and `/about` at 1280 × 720 and 390 × 844, `/about` without JavaScript, and Get in touch opening Contact inside the dialog.
 - 2026-12-10 — 7d.6 made dialogs unfold from a middle strip in four steps over 160 ms, put a 2 px ink dither over a lighter tint behind them, and gave Close, section buttons, bordered links and the controls guide a 2 px ledge and press-down. Closing stays instant. Checked the animation timing, the backdrop, Escape and focus return, the press offset, and no animation with reduced motion.
+- 2026-12-10 — 7d.7: hovering or focusing a project card lifts it 2 px onto a ledge and grows its cover 4 px past each edge, both in two steps. The cover keeps its native sharpness because it grows by whole pixels instead of a fractional scale. Touch keeps the static card. The owner chose no tech tags on the cards. Checked `/projects` and the dialog with mouse and keyboard, a phone profile, and `/projects` without JavaScript.
+- 2026-12-10 — Owner request: project detail pages show the same parts for every project. SURFBIT's README description is now a hidden placeholder like the others, since the remaining READMEs are the Vite template or missing. Descriptions return once all five have one.
