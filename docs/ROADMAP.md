@@ -24,8 +24,8 @@ Claude Code) and humans work **top to bottom, one step at a time**.
 
 Legend: **Files** = main files to create or edit · **Accept** = done when all true.
 
-v1 launch = end of Phase 6. Phases 7, 7b, 7c and 7d are split into steps. Phases 8–10 are outlined and get split
-into steps when the phase before them is done.
+v1 launch = end of Phase 6. Phases 7 to 10 are split into steps. Ideas after Phase 10 are outlined and get split
+into steps when Phase 10 is done.
 
 ---
 
@@ -1246,20 +1246,313 @@ Rules for every step in this phase:
 
 ---
 
-## Later phases (outline; split into steps after Phase 7d)
+## Phase 8 — Game core + snowboarding
 
-- **Phase 8 — Game core + snowboarding:** generalise the cabin interactions
-  so any location can declare `ix_*` anchors; `games/core` (states, scoring,
-  records, overlay); a procedural downhill scene entered via the ski lift;
-  45–90 s runs. The games load as their own dynamic import, outside the
-  world scripts' budget (check with `npm run budgets`).
-  Map mode (D84): an M key and a Map button fly back to the arrival
-  overview with the 7d.1 pins. Choosing a pin flies there.
-- **Phase 9 — Surfing:** a wave scene entered from the beach board; reuses
-  the core.
-- **Phase 10 — Atmosphere:** time-of-day presets from the local clock + toggle,
-  night lighting, weather, more audio and sea life after 7d.4 and 7d.10,
-  ski lift motion, easter eggs.
+Goal: a visitor can ride the ski lift into a short downhill run, chase a
+record and come back to the same spot on the island. A map mode flies back
+to the overview to pick a place (D16, D84, D103).
+Specs: [SPEC §8](SPEC.md#8-mini-games-after-launch),
+[ARCHITECTURE → Mini-games](ARCHITECTURE.md#mini-games-games-after-v1).
+References: add `snowboard-*` images to `docs/art-references/` (8.4a).
+
+Rules for every step in this phase and in Phase 9:
+- Games are optional. The menu, panels, routes and Lite mode keep working
+  during a game: opening a panel pauses the run, and nothing about the
+  owner sits behind a game.
+- Game code lives in `src/games/**` and loads as its own dynamic import
+  only when a game starts. It reuses three and the pipeline from the world
+  chunk and is measured by its own budget line (8.3). World-side code
+  records the world scripts' size and keeps at least 1,000 bytes of
+  headroom, or frees room first as 8.0 does.
+- One renderer, one palette, 16 texels per metre: a game is a scene in the
+  same canvas and pixel pipeline, and its models are TypeScript generators.
+- Rules, scoring, records, course generation and physics are pure modules
+  with unit tests (hard rule 7). Hot state stays outside React.
+- Keyboard and touch drive every control, and every menu in a game works
+  with mouse, keyboard and touch. Reduced motion removes camera shake and
+  flashes, never the gameplay camera itself.
+- Game scenes meet the island's draw and triangle limits per tier and run
+  at 30 fps or better on Low.
+
+- [ ] **8.1 Location interactables**
+  - Files: `src/world/interaction/**`, `src/world/layout/world.ts`,
+    `src/world/locations/**`, `src/ui/Prompt.tsx`
+  - Do: generalise the cabin's interactions so any location model can
+    declare `ix_*` anchors and the layout maps each to an action: open a
+    panel (today's behaviour) or start a game. Outdoor focus, approach and
+    the prompt reuse the cabin's selection. Activate the ski lift base's
+    reserved `ix_ski_lift` with the action `game: "snowboard"`, showing
+    "Ride the lift" and doing nothing yet.
+  - Accept: the cabin behaves exactly as before (its tests pass unchanged),
+    and the lift's prompt appears and triggers by keyboard, mouse and
+    touch. Adding an anchor is data only (hard rule 6).
+
+- [ ] **8.2 Game core**
+  - Files: `src/games/core/**`, `src/state/gameStore.ts`,
+    `src/ui/GameOverlay.tsx`, `src/ui/GameOverlay.module.css`
+  - Do: the session machine `intro → countdown → playing → paused → result`,
+    a score and combo accumulator, local records per game in versioned
+    localStorage, and an input map from keys and touch buttons to game
+    actions. The HTML overlay shows the intro card with the controls, the
+    countdown, the score while playing, and the result with the record,
+    Retry and Back to the island, styled like the 7d.6 dialogs.
+  - Accept: unit tests cover every transition, scoring, combos and records,
+    including a corrupt stored record. The overlay works with keyboard and
+    touch, focus moves into it and back, and the result is announced to
+    screen readers.
+
+- [ ] **8.3 Game host**
+  - Files: `src/world/WorldCanvas.tsx`, `src/games/GameScene.tsx`,
+    `src/games/core/**`, `scripts/check-budgets.ts`,
+    `docs/ARCHITECTURE.md`
+  - Do: the lift's action pauses the island scene (kept in memory), loads
+    the game's chunk and swaps the scene in the same canvas behind a dither
+    transition; leaving swaps back and puts the player at the entrance.
+    Ship it with a stub game (a flat slope and the overlay flow) so the host
+    is testable on its own. Add a "Game scripts" budget line of 40,000
+    gzipped bytes per game, found like the sound chunk.
+  - Accept: nothing from `src/games` downloads before a game starts, the
+    island resumes at the same spot and camera, and a panel opened from the
+    menu mid-run pauses it. The budgets pass and the world scripts' growth
+    is recorded.
+
+- [ ] **8.4a Snowboard references (owner)**: optional concept art for the
+  run, the rider and the obstacles in `docs/art-references/`. If skipped,
+  8.4b works from ART_DIRECTION alone and the step doesn't block.
+
+- [ ] **8.4b Snowboard art**
+  - Files: `art/models/**` (rider poses, gates, ramps, flags, finish arch),
+    `art/palette/palette.json` only if a colour is missing,
+    `docs/ART_DIRECTION.md`
+  - Do: the character on a snowboard (reusing `board.ts`) in ride, carve
+    left and right, crouch, air and crash poses; slalom gates, kickers,
+    a finish arch and course flags. Pines and rocks reuse the island's
+    models. Add a snowboarding section to ART_DIRECTION.
+  - Accept: every model passes `npm run assets`, is finished on all sides,
+    and is reviewed in the lab from four views against the references.
+
+- [ ] **8.5 Downhill course**
+  - Files: `src/games/snowboard/course.ts`, `course.test.ts`
+  - Do: a seeded course generator: a winding snow strip with banks, pines,
+    rocks, gates, kickers and point pickups, sized for a 45–90 s run at the
+    target speed, with a guaranteed passable line.
+  - Accept: tests show every seed in a sample is passable, its length falls
+    in the time window, and obstacles never overlap the line or each other.
+
+- [ ] **8.6 Riding**
+  - Files: `src/games/snowboard/**`
+  - Do: render the course in streamed chunks with the island's terrain
+    material, a chase camera inside the pixel pipeline, and pure board
+    physics: steer, carve speed, brake, jump off kickers and ground. Hitting
+    a tree or rock is a crash that costs time; the run ends at the finish.
+  - Accept: a run plays start to finish with keyboard and touch, physics
+    has unit tests, and Low holds 30 fps within the draw and triangle
+    limits in the measured worst view.
+
+- [ ] **8.7 Tricks and scoring**
+  - Files: `src/games/snowboard/**`, `src/games/core/**`
+  - Do: in the air, spins and grabs score by rotation and hang time;
+    clean landings build a combo, crashes break it; gates and pickups add
+    points. The result shows the score, the time and the record.
+  - Accept: scoring is unit-tested, a record survives a reload, and the
+    overlay shows the combo while playing.
+
+- [ ] **8.8 Snowboard polish**
+  - Files: `src/games/snowboard/**`, `src/world/environment/soundEngine.ts`
+    only if sound is added, `docs/ART_DIRECTION.md`
+  - Do: snow spray and landing puffs as stepped sprites, a carve hiss and
+    wind when Sound is on, on-screen touch controls sized for thumbs, and
+    a first-run tip in the intro card.
+  - Accept: reduced motion removes shake and flashes, sound stays off
+    unless enabled, the touch layout works at 390 × 844, and the effects
+    stay within budget.
+
+- [ ] **8.9 Map mode**
+  - Files: `src/ui/**`, `src/state/worldStore.ts`,
+    `src/world/engine/arrival.ts`, `src/world/interaction/useIslandPins.ts`
+  - Do: per D84, an M key and a Map button fly back to the arrival overview
+    and show the 7d.1 pins, with the ski lift's pin marking the game.
+    Choosing a pin flies down to it; Esc or the button returns to where the
+    player was.
+  - Accept: works with mouse, keyboard and touch, reduced motion cuts
+    instead of flying, panels and the menu still work in map mode, and the
+    world scripts' growth is recorded.
+
+- [ ] **8.10 Snowboard review (owner)**: play several runs on desktop and a
+  phone and note what to tune (speed, difficulty, scoring, controls). The
+  next agent step applies the notes.
+
+## Phase 9 — Surfing
+
+Goal: grab the board on the beach, paddle into a wave and ride its face
+for a score, on the Phase 8 core and host.
+Specs: [SPEC §8](SPEC.md#8-mini-games-after-launch), the Phase 8 rules.
+References: add `surf-*` images to `docs/art-references/` (9.2a).
+
+- [ ] **9.1 Surf entrance**
+  - Files: `art/models/beach_gear.ts`, `src/world/layout/world.ts`
+  - Do: an `ix_surfboard` anchor on the beach's boards with the action
+    `game: "surf"` and the prompt "Go surfing", through 8.1, and a stub
+    surf game through the 8.3 host. The beach pin marks the game in map
+    mode.
+  - Accept: the prompt works by keyboard, mouse and touch, and the stub
+    game returns the player to the beach.
+
+- [ ] **9.2a Surf references (owner)**: optional concept art for the wave,
+  the surfer and the obstacles. Doesn't block 9.2b.
+
+- [ ] **9.2b Surf art**
+  - Files: `art/models/**`, `docs/ART_DIRECTION.md`
+  - Do: the character on a surfboard in paddle, pop-up, stand, carve,
+    crouch, air and wipeout poses, plus rocks, buoys and a pier piling for
+    obstacles. Add a surfing section to ART_DIRECTION, including how the
+    wave is drawn.
+  - Accept: models pass `npm run assets` and are reviewed in the lab from
+    four views.
+
+- [ ] **9.3 Wave**
+  - Files: `src/games/surf/wave.ts`, `wave.test.ts`, `src/games/surf/**`
+  - Do: a pure wave profile that rolls along the shore with a face, a lip,
+    a curling section and foam, rendered in the pixel pipeline with the
+    ocean's palette and stepped foam. Sets of waves arrive over a 45–90 s
+    session.
+  - Accept: the profile is unit-tested (height, slope and curl position
+    over time), and the wave scene meets the draw and triangle limits on
+    Low.
+
+- [ ] **9.4 Paddle and pop-up**
+  - Files: `src/games/surf/**`
+  - Do: paddle to match the wave's speed and pop up at the right moment;
+    too early or late misses the wave and the next one comes.
+  - Accept: the timing window is unit-tested, and it plays with keyboard
+    and touch.
+
+- [ ] **9.5 Riding the face**
+  - Files: `src/games/surf/**`
+  - Do: speed comes from the line on the face: pump high and low, turn,
+    and stay ahead of the curl. Outrunning the shoulder, falling behind the
+    curl or hitting an obstacle wipes out.
+  - Accept: physics is unit-tested and a session plays start to finish at
+    30 fps on Low.
+
+- [ ] **9.6 Tricks and scoring**
+  - Files: `src/games/surf/**`, `src/games/core/**`
+  - Do: cutbacks, airs off the lip and time in the curl score through the
+    core's combos; the result shows the score and the record.
+  - Accept: scoring is unit-tested and the record survives a reload.
+
+- [ ] **9.7 Surf polish**
+  - Files: `src/games/surf/**`, `src/world/environment/soundEngine.ts` only
+    if sound is added
+  - Do: spray and splash sprites, louder surf when Sound is on, the touch
+    layout and a first-run tip.
+  - Accept: reduced motion removes shake and flashes, the touch layout
+    works at 390 × 844, and budgets hold.
+
+- [ ] **9.8 Surf review (owner)**: play several sessions and note what to
+  tune. The next agent step applies the notes.
+
+## Phase 10 — Atmosphere
+
+Goal: the island changes with the visitor's clock and weather and fills in
+its remaining life, without costing performance or the first impression.
+Specs: [SPEC §9](SPEC.md#9-atmosphere),
+[ARCHITECTURE → Lighting & time of day](ARCHITECTURE.md#lighting--time-of-day-worldenvironment).
+
+Rules for every step in this phase:
+- Golden hour stays the look of the first visit's screenshots and
+  references; other presets are reviewed against it.
+- New colours go into the palette and ART_DIRECTION first. Night and
+  weather add no ad-hoc hex values.
+- Decorative motion holds with reduced motion, and Low keeps its draw and
+  triangle limits in every preset and weather.
+- World-side code records the world scripts' size and headroom.
+
+- [ ] **10.1 Time-of-day presets**
+  - Files: `src/world/environment/timeOfDay.ts`, `art/palette/palette.json`,
+    `docs/ART_DIRECTION.md`
+  - Do: morning, day and night presets beside `goldenHour`: sun direction,
+    sun and hemisphere colours, sky bands, fog, shadow tint and distant
+    sea. The lab can switch presets.
+  - Accept: lab captures of the overview, the cabin and Explore in every
+    preset are reviewed against ART_DIRECTION, and the four views stay
+    within budget.
+
+- [ ] **10.2 Local clock and setting**
+  - Files: `src/state/settingsStore.ts`, `src/ui/Settings.tsx`,
+    `src/world/environment/**`
+  - Do: a Time of day setting: Local clock or one fixed preset. Local clock
+    picks the preset from the visitor's hour. Changing preset crossfades in
+    dithered steps, or cuts with reduced motion. The owner chooses the
+    default before this step (golden hour or local clock).
+  - Accept: the setting persists, works with keyboard and touch, and
+    changing it never reloads the world.
+
+- [ ] **10.3 Night lighting**
+  - Files: `src/world/environment/**`, `src/world/materials/**`,
+    `src/world/locations/**`
+  - Do: at night the windows, campfire, lighthouse and lamps glow, small
+    light pools fall on the ground, at most four point lights follow the
+    camera by proximity, stars show, and fireflies come out only at night.
+  - Accept: night captures in both cameras are reviewed, and draws,
+    triangles and Low's frame rate stay within budget.
+
+- [ ] **10.4 Weather**
+  - Files: `src/world/environment/**`, `src/state/settingsStore.ts` only if
+    weather gets a setting
+  - Do: a seeded, slow weather cycle: clear most of the time, sometimes
+    overcast with passing rain as stepped sprite streaks and ripples on the
+    sea. Snow on the peak keeps its clouds. Low may skip rain.
+  - Accept: the cycle is a pure, tested module; rain holds with reduced
+    motion; budgets hold.
+
+- [ ] **10.5 Ski lift motion**
+  - Files: `src/world/locations/skiLift*.ts`, `src/world/**`
+  - Do: per D69, the chairs travel the cable and turn round the stations,
+    moved as instances so the draw count stays flat. Reduced motion holds
+    them still.
+  - Accept: chairs follow the sagged cable without clipping pylons, and
+    draws are unchanged.
+
+- [ ] **10.6 More sea life**
+  - Files: `src/world/layout/world.ts`, `art/models/**`, `src/world/fauna/**`
+  - Do: one or two new populations in the fauna batch, such as a sea
+    turtle near the beach and a ray in the shallows, with the 7d.4 boat and
+    whale as the pattern.
+  - Accept: they join the fauna batch with no new draws, and reduced
+    motion holds them.
+
+- [ ] **10.7 More sound**
+  - Files: `src/world/environment/sound*.ts`
+  - Do: birds by day, crickets at night and a campfire crackle that grows
+    near the campsite, synthesised like D105 and still loaded only with
+    Sound on.
+  - Accept: the sound chunk stays within its budget, and with Sound off
+    nothing downloads.
+
+- [ ] **10.8a Easter eggs (owner)**: decide which easter eggs to hide and
+  what each one shows or says. They must not reveal private information.
+
+- [ ] **10.8b Easter eggs**
+  - Depends on: 10.8a
+  - Files: `src/world/layout/world.ts`, `src/world/interaction/**`,
+    `art/models/**` as needed
+  - Do: build the owner's easter eggs as data-driven interactables
+    through 8.1.
+  - Accept: each one works with keyboard, mouse and touch, and none hides
+    content that is only available there.
+
+- [ ] **10.9 Vista points**
+  - Files: `src/world/engine/cameraPresets.ts`, `src/world/layout/world.ts`
+  - Do: interacting at the summit and the lighthouse gallery frames a wide
+    view of the island, leaving with any move key.
+  - Accept: the framing is stepped and integer-zoomed like the diorama,
+    reduced motion cuts to it, and it works with keyboard, mouse and touch.
+
+## After Phase 10 (outline)
+
+SPEC §12's remaining ideas, split into steps when Phase 10 is done:
+emotes and i18n of the content.
 
 ---
 
@@ -1415,3 +1708,4 @@ Rules for every step in this phase:
 - 2026-12-10 — 7d.8 added footsteps to the ambient sprite batch: every running footfall on grass and paths kicks up an earth-coloured dust puff that rises and thins in half a second, and every footfall on the beach, walking or running, leaves a `sand_0` print that lies on the slope, holds for a second and dithers away by two. Rock, snow, water, floors and steps raise nothing, and reduced motion clears every mark. The sprite batch's per-instance kind is now a flat varying: perspective interpolation across a quad lying on the ground let some fragments miss their kind and draw as butterflies. Explore on Medium shows 50 draws and 212k triangles, the diorama 38 and 288k. World scripts use 262,933 gzipped bytes (787 more, leaving 2,067).
 - 2026-12-10 — 7d.10 added the island's sound, off by default, with a Sound switch in Settings (D105). Waves swell and break, loudest on the shore, and the wind gusts, rising toward the summit; the owner dropped footstep sounds. Both are synthesised from noise with Web Audio in a 1,054-byte chunk that downloads only when Sound is turned on, so there are no audio files to download or license. Reading a section turns the island down; a hidden tab suspends it. The budget script gained a Sound scripts line (≤ 6,000 bytes). World scripts use 263,207 gzipped bytes (274 more, leaving 1,793). Assets are unchanged.
 - 2026-12-10 — 7d.11 lettered the junction signposts (D106). Each board names where its trail leads, in dark capitals five texels tall on the world's 16-texel grid, reading from the post toward the arrow's point on the front and the right way round on the back; boards grow to fit their names. The trailhead post gained a Cabin board beside Lighthouse, Campsite and Beach; the campsite post reads Ski lift and Cabin, the lift-base post Campsite. The labels are data in `islandDef`, and scatter keeps clear along each board. The names read in the diorama at its nearest zoom on Medium and in Explore from the junction. The signposts have 572, 236 and 184 triangles and stay in the outdoor merged draw. World scripts use 263,407 gzipped bytes (200 more, leaving 1,593); assets use 1,187,710 bytes.
+- 2026-12-10 — Split Phases 8–10 into steps at the owner's request. Phase 8 starts by freeing world-script room (8.0), then location interactables, the game core, a game host with its own budget line, snowboard art, course, riding, tricks, polish, map mode and an owner review. Phase 9 reuses the core and host for surfing. Phase 10 covers time-of-day presets, a clock setting, night lighting, weather, ski lift motion, sea life, more sound, the owner's easter eggs and vista points. Emotes and i18n stay outlined after Phase 10.
