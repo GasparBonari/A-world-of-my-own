@@ -95,6 +95,25 @@
   background: var(--mw-paper);
 }
 
+/* A 2 px pixel ledge that the button presses into (7d.2). */
+.actions > * {
+  --press: color-mix(in srgb, var(--mw-paper) 40%, var(--mw-ocean));
+  box-shadow: 0 2px 0 var(--press);
+}
+
+.actions > .explore {
+  --press: color-mix(in srgb, var(--mw-sand) 55%, var(--mw-ocean));
+}
+
+.actions > :focus-visible {
+  box-shadow: 0 2px 0 var(--press), 0 0 0 2px var(--mw-ink);
+}
+
+.actions > :active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: none;
+}
+
 .explore:disabled {
   opacity: 0.65;
   cursor: wait;
@@ -123,6 +142,10 @@
   background: var(--mw-sea);
 }
 
+.socials a:active {
+  translate: 0 2px;
+}
+
 .socials img {
   object-fit: contain;
 }
@@ -143,6 +166,54 @@
   position: relative;
   z-index: 2;
   pointer-events: none;
+}
+
+/*
+ * The entrance (7d.2): the name wipes in by pixel steps, then the rest rises in turn. It's CSS, so it runs from the
+ * first paint without JavaScript and ends by 0.9 s. Hero.tsx marks the in-app opt-outs with data-motion.
+ */
+@keyframes name-in {
+  from {
+    clip-path: inset(-0.3em 100% -0.3em -0.2em);
+  }
+
+  to {
+    clip-path: inset(-0.3em -0.2em -0.3em -0.2em);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage:not([data-motion="reduce"]) .hero h1 {
+    animation: name-in 480ms steps(8, end) backwards;
+  }
+
+  .stage:not([data-motion="reduce"]) .hero > :not(h1) {
+    animation: rise 320ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay, 0ms) backwards;
+  }
+
+  .role {
+    --delay: 260ms;
+  }
+
+  .pitch {
+    --delay: 360ms;
+  }
+
+  .actions {
+    --delay: 460ms;
+  }
+
+  .socials,
+  .note {
+    --delay: 560ms;
+  }
 }
 
 @media (scripting: none) {

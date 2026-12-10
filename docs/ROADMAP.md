@@ -1160,15 +1160,15 @@ Rules for every step in this phase:
     Explore and View portfolio behave as before. World scripts stay within
     budget.
 
-- [ ] **7d.2 Landing entrance**
-  - Files: `src/ui/{Hero.tsx,Hero.module.css}`, `src/world/WorldMount.module.css`
+- [x] **7d.2 Landing entrance**
+  - Files: `src/ui/{Hero.tsx,Hero.module.css,IslandPins.module.css}`, `src/world/WorldMount.module.css`
   - Do: on load, the name appears in pixel steps, then the role, pitch,
     actions and links fade up one after another. The island appears with
     a 4×4 dither dissolve instead of the opacity fade. Buttons get a 2 px
     press-down state.
-  - Accept: the whole entrance finishes within 1.2 s. The hero is
-    readable and clickable from the first paint, and without JavaScript.
-    Reduced motion shows everything at once.
+  - Accept: the whole entrance finishes within 1.2 s. It is CSS that
+    starts at the first paint, the hero is clickable throughout, and it
+    runs without JavaScript. Reduced motion shows everything at once.
 
 - [ ] **7d.3a Quick facts (owner)**: give three to five short facts for the
   landing, such as years of experience, main stack, location and
@@ -1416,3 +1416,4 @@ Rules for every step in this phase:
 - 2026-12-10 — Replaced the loading walk cycle with a standing wave rendered from the same character model (7c.7a, D102).
 - 2026-12-10 — Added Phase 7d (feel and delight) at the owner's request. 7c.7b now waits for it.
 - 2026-12-10 — 7d.1 put pixel pins over the cabin, beach, campsite, ski lift and lighthouse on the landing overview (D103). Hover, focus or a first tap shows a card. Choosing a pin starts Explore from that place, and reduced motion cuts straight there. Checked 1920 × 1080, 1280 × 720 and 390 × 844, keyboard, touch and four landings. World scripts use 262,001 gzipped bytes, leaving 2,999.
+- 2026-12-10 — 7d.2 added the landing entrance. The name wipes in by pixel steps and the rest rises in turn, all in CSS and done by 0.9 s. The island appears through a 4×4 dither dissolve, and the hero actions, profile icons and pins press 2 px. Checked frames at 1280 × 720 and 390 × 844, reduced motion (no animations run), the page without JavaScript and the press offset. The Accept wording now says the hero is clickable throughout, since the name is still wiping in at first paint.

@@ -113,6 +113,10 @@
   fill: var(--mw-paper);
 }
 
+.pin button:active {
+  translate: -50% 0;
+}
+
 .card {
   position: absolute;
   inset-block-start: 0;

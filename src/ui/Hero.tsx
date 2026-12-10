@@ -29,6 +29,7 @@ export function Hero({ name, role, pitch, links, world, children }: {
 }) {
   const main = useRef<HTMLElement>(null);
   const map = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
   const dismissed = useUiStore((state) => state.heroDismissed);
   const lite = useSettingsStore((state) => state.lite);
@@ -65,6 +66,13 @@ export function Hero({ name, role, pitch, links, world, children }: {
     };
   }, [playing]);
 
+  // The entrance is CSS from the first paint. Settings only exist on the client, so the in-app opt-outs land here.
+  useEffect(() => {
+    if (!stage.current) return;
+    if (reducedMotion || lite) stage.current.dataset.motion = "reduce";
+    else delete stage.current.dataset.motion;
+  }, [reducedMotion, lite, playing]);
+
   useEffect(() => {
     if ((!lite && status !== "failed" && status !== "lost") || !dismissed) return;
     if (useWorldStore.getState().arrival === "flight") {
@@ -90,7 +98,7 @@ export function Hero({ name, role, pitch, links, world, children }: {
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
       <div className={styles.world}>{world}</div>
       {playing ? <h1 className="mw-sr">{name}&apos;s island</h1> : (
-        <div className={styles.stage}>
+        <div ref={stage} className={styles.stage}>
           <section className={styles.hero} aria-labelledby="hero-title">
             <h1 id="hero-title">{name}</h1>
             <p className={styles.role}>{role}</p>

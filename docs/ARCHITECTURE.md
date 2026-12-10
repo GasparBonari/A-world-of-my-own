@@ -642,8 +642,9 @@ world error or context loss before landing → hero returns, stage resets to ove
   change or context restore. Hidden tabs and an overview covered by a
   panel or dialog stop rendering. A direct panel link still gets its
   initial backdrop frame before it pauses. Overview frames never feed
-  the Auto quality sample. The canvas fades in over 250 ms on its first
-  ready frame (CSS opacity, none with reduced motion).
+  the Auto quality sample. On its first ready frame the canvas appears
+  through a 320 ms 4×4 ordered dither: eight CSS mask steps in
+  `WorldMount.module.css`, none with reduced motion (7d.2).
 
 UI for the arrival is HTML at native resolution, outside the world chunk:
 
@@ -664,6 +665,13 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   `playerStore.state` every 250 ms outside the render loop. The hint sits
   bottom-left on wide screens with a fine pointer and below the top buttons
   otherwise. Settings lists all the controls during Explore.
+- **Hero entrance** (7d.2): pure CSS in `Hero.module.css`, so it runs from
+  the first paint without JavaScript. The name wipes in over eight steps
+  (480 ms), then the role, pitch, actions and links rise in turn, ending by
+  0.9 s. It runs only under `prefers-reduced-motion: no-preference`.
+  Settings exist only on the client, so `Hero` adds `data-motion="reduce"`
+  to the stage in an effect for the in-app setting and Lite mode. The
+  actions sit on a 2 px ledge and press into it.
 - **`IslandPins`** (7d.1, D103): pixel pins over the cabin, beach,
   campsite, ski lift and lighthouse while the overview is behind the hero.
   `layout/world.ts → landmarks` gives each pin's anchor and the start point

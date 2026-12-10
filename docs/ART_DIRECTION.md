@@ -583,6 +583,13 @@ camera lenses defined above.
   below the map. Explore is sand with a play triangle and View portfolio
   uses a cream outline. Profile and email links use compact icons with
   accessible names and 44 px targets.
+- **Entrance (7d.2).** The name wipes in from the left in eight pixel
+  steps over 480 ms. The role, pitch, actions and links then rise 0.5 rem
+  and fade in, 100 ms apart, all done by 0.9 s. The island appears through
+  a 4×4 ordered dither in eight steps over 320 ms, with 2 px cells. Both
+  actions stand on a 2 px ledge in a darker mix of their own colour and
+  press down into it, and the pins and profile icons press 2 px too.
+  Reduced motion and Lite mode show everything at once.
 - **Loading.** The character stands on a small teal platform and waves to
   the viewer. The frames use the in-game model and scale in whole pixels.
   A sand progress bar shows asset loading. Reduced motion holds the
