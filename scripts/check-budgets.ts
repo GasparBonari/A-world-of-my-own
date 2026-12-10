@@ -15,10 +15,14 @@ export const BUDGETS = {
   contentPageScripts: 100_000,
   /** Generated GLBs, atlas and sprites plus exported fonts. */
   assets: 3_000_000,
+  /** The sound engine, loaded only once the visitor turns Sound on (7d.10, D105), gzip level 9. */
+  soundScripts: 6_000,
 } as const;
 
 /** A string three.js's renderer keeps after minification; marks the world's import. */
 const WORLD_MARKER = "THREE.WebGLRenderer";
+/** A Web Audio call only the sound engine makes. */
+const SOUND_MARKER = "createBiquadFilter";
 
 export type LoadableManifest = Record<string, { files: string[] }>;
 
@@ -84,6 +88,17 @@ function main() {
     bytes: worldSizes.reduce((sum, size) => sum + size, 0),
     limit: BUDGETS.worldScripts,
     detail: `${world.length} chunks: ${worldSizes.map((size) => size.toLocaleString("en")).join(" + ")}`,
+  });
+
+  const sound = files(join(out, "_next/static/chunks"), (path) => path.endsWith(".js"))
+    .map((path) => relative(join(out, "_next"), path))
+    .filter((file) => !world.includes(file) && readStatic(file).includes(SOUND_MARKER));
+  if (sound.length === 0) throw new Error(`No chunk outside the world scripts contains ${SOUND_MARKER}`);
+  results.push({
+    name: "Sound scripts (gz)",
+    bytes: sound.reduce((sum, file) => sum + gzipSize(readStatic(file)), 0),
+    limit: BUDGETS.soundScripts,
+    detail: `${sound.length} chunk${sound.length === 1 ? "" : "s"}, loaded only with Sound on`,
   });
 
   let worstPage = { page: "", bytes: 0 };

@@ -12,7 +12,7 @@ const motionLabels = { system: "Use system setting", on: "On", off: "Off" };
 const cameraLabels = { diorama: "Diorama camera", explore: "Explore camera" };
 
 function SettingsFields() {
-  const { quality, reducedMotion, lite, setQuality, setReducedMotion, setLite } = useSettingsStore();
+  const { quality, reducedMotion, lite, sound, setQuality, setReducedMotion, setLite, setSound } = useSettingsStore();
   const autoQuality = useWorldStore((state) => state.autoQuality);
 
   return (
@@ -46,6 +46,14 @@ function SettingsFields() {
         </span>
         <input type="checkbox" role="switch" checked={lite} onChange={(event) => setLite(event.currentTarget.checked)}
           aria-labelledby="lite-label" aria-describedby="lite-description" />
+      </label>
+      <label className={styles.toggle}>
+        <span className={styles.toggleCopy}>
+          <span id="sound-label">Sound</span>
+          <span className={styles.hint} id="sound-description">Waves and wind on the island.</span>
+        </span>
+        <input type="checkbox" role="switch" checked={sound} onChange={(event) => setSound(event.currentTarget.checked)}
+          aria-labelledby="sound-label" aria-describedby="sound-description" />
       </label>
     </div>
   );

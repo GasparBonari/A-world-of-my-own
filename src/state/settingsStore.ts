@@ -13,12 +13,15 @@ type SettingsState = {
   quality: QualityPreference;
   lite: boolean;
   preferredCamera: CameraMode;
+  /** The island's sound: off until the visitor turns it on (7d.10). */
+  sound: boolean;
   /** The visitor has entered the cabin or opened a panel, so the cabin marker is done (7c.5). */
   cabinFound: boolean;
   setReducedMotion: (reducedMotion: ReducedMotion) => void;
   setQuality: (quality: QualityPreference) => void;
   setLite: (lite: boolean) => void;
   setPreferredCamera: (preferredCamera: CameraMode) => void;
+  setSound: (sound: boolean) => void;
   setCabinFound: () => void;
 };
 
@@ -38,11 +41,13 @@ export const useSettingsStore = create<SettingsState>()(
       quality: "auto",
       lite: false,
       preferredCamera: "explore",
+      sound: false,
       cabinFound: false,
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
       setQuality: (quality) => set({ quality }),
       setLite: (lite) => set({ lite }),
       setPreferredCamera: (preferredCamera) => set({ preferredCamera }),
+      setSound: (sound) => set({ sound }),
       setCabinFound: () => set({ cabinFound: true }),
     }),
     { name: "my-world-settings", version: 1, migrate: migrateSettings },

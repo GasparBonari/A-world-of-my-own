@@ -522,6 +522,15 @@ leaves a
 a second and dithers away by two. Only sand and grass take marks; rock,
 snow, water, floors and steps take none, and reduced motion shows none.
 
+## Sound
+
+Sound is off until the visitor turns it on in Settings, and it stays quiet
+and natural: no music, no UI clicks. The sea is a soft swell that breaks
+every few seconds, loudest on the beach and faint high on the mountain. The
+wind is a low gusting hiss that grows toward the summit. Footsteps are
+silent. Opening a section turns the island down so reading is quiet. The
+master level peaks well below full scale (7d.10, D105).
+
 ## Wildlife
 
 Wildlife is palette-painted geometry with closed undersides. Each species

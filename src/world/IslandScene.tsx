@@ -12,6 +12,7 @@ import type { InputIntent } from "./engine/inputIntent";
 import { qualityTiers, type QualityTier } from "./engine/quality";
 import { Ambience } from "./environment/Ambience";
 import { footholdAt, type Footing } from "./environment/footsteps";
+import { Soundscape } from "./environment/Soundscape";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
@@ -196,6 +197,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
         campfire={locations.campfire} lamp={locations.lamp} life={life}
         cottageChimney={locations.cottageChimney} footing={footing} reducedMotion={reducedMotion}
         roofFade={locations.cabin.roofFade} />
+      <Soundscape />
       <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}

@@ -193,6 +193,9 @@ src/
                   Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life and footsteps
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
                   footsteps.ts  footsteps.test.ts  ✅ footfalls, the ground underfoot, dust puffs and beach prints (7d.8)
+                  Soundscape.tsx         ✅ starts the sound engine while Sound is on (7d.10)
+                  soundEngine.ts         ✅ Web Audio sea and wind, a chunk loaded only with Sound on (D105)
+                  soundMix.ts  soundMix.test.ts  ✅ sea and wind levels by height, swell and gusts
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
@@ -249,7 +252,7 @@ src/
                   HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
                   TerrainPreview.tsx    ✅ full-island terrain, scatter and ground-level trail preview
   games/                                 🔲 later: core/, snowboard/, surf/
-  audio/                                 🔲 later
+  audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
 ## Hard boundaries
@@ -412,7 +415,7 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 | Store | Holds | Persisted |
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
-| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, and the first-visit flag `cabinFound` (7c). Audio is planned. | localStorage |
+| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, the first-visit flag `cabinFound` (7c), and `sound: boolean`, off by default (7d.10). | localStorage |
 | `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, and the cabin `marker` point (7c) | no |
@@ -1329,12 +1332,13 @@ paused and kept in memory, so the player returns to the same spot.
 | JS on content pages | ≤ 100 KB gz |
 | World chunk (three + R3F + world code) | ≤ 265 KB gz (265,000 bytes at gzip level 9, D83) |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
+| Sound engine chunk, loaded only with Sound on (D105) | ≤ 6 KB gz |
 | Draw calls (island) | Medium and High: ≤ 120. Low: ≤ 60. Measured in the worst case: zoomed-out diorama or explore looking across the island (D72) |
 | Triangles in view | Medium and High: ≤ 500k. Low: ≤ 200k. Same worst case (explore relies on fog distance and distance culling of scatter) |
 | Frame rate | 60 fps on a mid-range laptop iGPU (medium). ≥ 30 fps on a mid-range phone (low). |
 | Hero visible | before any world JS executes |
 
-The byte budgets (world scripts, content page JS, assets) are checked after
+The byte budgets (world scripts, the sound chunk, content page JS, assets) are checked after
 every export by `scripts/check-budgets.ts` (`npm run budgets`, run by
 `postbuild`), so `npm run build` and `check` fail when one is exceeded. The
 world scripts are every chunk of the `WorldCanvas` dynamic import, found
@@ -1998,6 +2002,15 @@ scripts use 261,618 gzipped bytes, leaving 3,382. Content routes ship no
 JavaScript and generated assets plus fonts use 1,131,989 bytes. The browser
 review used software WebGL. Physical phone measurements belong to 7.12.
 
+Ambient sound (7d.10): the sound engine is its own 1,054-byte gzipped
+chunk, outside the world scripts and fetched only after Sound is turned on;
+the budget script finds it by its Web Audio calls. With Sound off the
+browser makes no audio context and fetches no sound code. The world scripts
+use 263,207 gzipped bytes (274 more, leaving 1,793), in three chunks
+because the stores the sound chunk reads are now split into a small shared
+chunk. Measured in headless Chromium at volume 0.8, the output peaks at 0.35
+of full scale on the beach. Assets are unchanged.
+
 Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
 batch, so draws are unchanged. Running across the beach in Explore on
 Medium at 960 × 600 shows 50 draws and 212,419 triangles; the diorama
@@ -2065,6 +2078,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D105 | **The island's sound is synthesised, not recorded** (7d.10). `soundEngine.ts` builds the sea from looping brown noise under a lowpass that opens as each wave swells, and the wind from white noise through a band that gusts. Footstep sounds were tried and dropped by the owner. `Soundscape` imports it only while the stored `sound` setting is on, so it is a separate chunk of about 1 KB with its own budget line, and no audio file exists. Levels follow the player's height, sections over the island duck it to 40%, and a hidden tab suspends it. Amends the 7d.10 plan of CC0 files through the asset pipeline. | A few seconds of recorded sea and wind loops cost hundreds of kilobytes even compressed, need a licence check each, and Node has no encoder without a new dependency. Noise shaped in real time costs no download until the visitor asks for sound, never repeats audibly, and can follow where the player stands. Recordings can replace any layer later through the same switch. |
 | D104 | **The About portrait is a still of the island character** (7d.5a, owner choice, 2026-12-10). A 48 × 48 transparent PNG is rendered in the browser from `character.glb`, the atlas and golden-hour light, with the relaxed expression, in three-quarter view from mid-chest up. It's committed in `public/content/` and drawn at 3× on phones and 4× from 640 px, with pixelated scaling. The render script sits in the git-ignored `art/build/about-portrait/`, like the loader sprite's (D102). | The owner chose the character over a photo. A still costs 2.2 KB and no world code, and it renders on the content page without JavaScript. |
 | D103 | **Overview pins choose where Explore lands** (7d.1, owner request, 2026-12-10; amends D84). Pins over five landmarks show on the landing overview. Choosing one starts the normal arrival with the player moved to that place, so the flight is unchanged. The menu, View portfolio and `?s=` still open panels without travel, and pins open no panels. | Visitors see what the island holds before they commit to exploring, as in `landing-concept`. Reusing the arrival with a different spawn costs a few hundred bytes of world code and no camera changes. Phase 8's map mode can reuse the pins. |
 | D102 | **Animate a pre-rendered character in the island loading view** (7c.7a, owner request). Render a standing wave with the character atlas and warm lighting. Animate the PNG with CSS and report the highest asset progress until the first world frame. | A lightweight sprite can be shown while the world renderer starts. The loading view leaves the portfolio actions available and honours reduced motion. |

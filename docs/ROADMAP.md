@@ -1224,22 +1224,14 @@ Rules for every step in this phase:
     within 2 s. Draws and triangles stay within budget in Explore and the
     diorama. Reduced motion shows none.
 
-- [ ] **7d.9a Prop lines (owner)**: write the one-liners for the
-  surfboards, the beach chair and any other prop that should talk.
-
-- [ ] **7d.9b Prop interactions**
-  - Files: `src/world/interaction/**`, `src/world/layout/world.ts`, `src/ui/Prompt.tsx`
-  - Do: outdoor props can declare a short line, shown as a speech label
-    when the player walks up and interacts. The beach chair also lets the
-    character sit. Props are data in the layout (hard rule 6).
-  - Accept: keyboard, mouse and touch can trigger each line and stand up
-    again. No content is behind a prop.
-
-- [ ] **7d.10 Ambient sound**
+- [x] **7d.10 Ambient sound**
   - Files: `src/world/environment/**`, `src/state/settingsStore.ts`, `src/ui/Settings.tsx`,
-    `public/` audio via the asset pipeline, `art/LICENSES.md`
-  - Do: waves, wind and footsteps, muted by default, with a Sound switch
-    in Settings. Audio loads only after the visitor turns it on.
+    `scripts/check-budgets.ts`, `art/LICENSES.md`. The sounds are
+    synthesised with Web Audio in a chunk loaded only once Sound is on
+    (D105), so there are no audio files in `public/`.
+  - Do: waves and wind, muted by default, with a Sound switch in
+    Settings. Audio loads only after the visitor turns it on. The owner
+    dropped footstep sounds (2026-12-10).
   - Accept: every sound is CC0 or allowed for a public site and listed in
     `art/LICENSES.md`. No audio bytes download while sound is off. The
     asset budget holds.
@@ -1420,3 +1412,4 @@ Rules for every step in this phase:
 - 2026-12-10 — 7d.7: hovering or focusing a project card lifts it 2 px onto a ledge and grows its cover 4 px past each edge, both in two steps. The cover keeps its native sharpness because it grows by whole pixels instead of a fractional scale. Touch keeps the static card. The owner chose no tech tags on the cards. Checked `/projects` and the dialog with mouse and keyboard, a phone profile, and `/projects` without JavaScript.
 - 2026-12-10 — Owner request: project detail pages show the same parts for every project. SURFBIT's README description is now a hidden placeholder like the others, since the remaining READMEs are the Vite template or missing. Descriptions return once all five have one.
 - 2026-12-10 — 7d.8 added footsteps to the ambient sprite batch: every running footfall on grass and paths kicks up an earth-coloured dust puff that rises and thins in half a second, and every footfall on the beach, walking or running, leaves a `sand_0` print that lies on the slope, holds for a second and dithers away by two. Rock, snow, water, floors and steps raise nothing, and reduced motion clears every mark. The sprite batch's per-instance kind is now a flat varying: perspective interpolation across a quad lying on the ground let some fragments miss their kind and draw as butterflies. Explore on Medium shows 50 draws and 212k triangles, the diorama 38 and 288k. World scripts use 262,933 gzipped bytes (787 more, leaving 2,067).
+- 2026-12-10 — 7d.10 added the island's sound, off by default, with a Sound switch in Settings (D105). Waves swell and break, loudest on the shore, and the wind gusts, rising toward the summit; the owner dropped footstep sounds. Both are synthesised from noise with Web Audio in a 1,054-byte chunk that downloads only when Sound is turned on, so there are no audio files to download or license. Reading a section turns the island down; a hidden tab suspends it. The budget script gained a Sound scripts line (≤ 6,000 bytes). World scripts use 263,207 gzipped bytes (274 more, leaving 1,793). Assets are unchanged.
