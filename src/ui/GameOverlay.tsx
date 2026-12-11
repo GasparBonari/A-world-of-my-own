@@ -8,12 +8,17 @@ import styles from "./GameOverlay.module.css";
 import panel from "./Panel.module.css";
 
 const titles = { snowboard: "Snowboarding", surf: "Surfing" };
-const ridingActions = gameActions.filter((action) => action !== "trick");
 
-function GameTouchControls({ actions }: { actions: readonly (typeof gameActions)[number][] }) {
+function runTime(elapsedMs: number) {
+  const tenths = Math.floor(elapsedMs / 100);
+  const seconds = Math.floor(tenths / 10) % 60;
+  return `${Math.floor(tenths / 600)}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
+}
+
+function GameTouchControls() {
   return (
     <div className={styles.touchControls} role="group" aria-label="Game touch controls">
-      {actions.map((action) => (
+      {gameActions.map((action) => (
         <button key={action} type="button" className={panel.close} aria-keyshortcuts={gameControls[action].keys.join(" ")}
           onPointerDown={(event) => {
             if (event.button !== 0) return;
@@ -36,8 +41,6 @@ function GameTouchControls({ actions }: { actions: readonly (typeof gameActions)
 
 function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const title = titles[game];
-  const scoring = game !== "snowboard";
-  const actions = scoring ? gameActions : ridingActions;
   const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const reducedMotion = useReducedMotion();
@@ -46,11 +49,14 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const seconds = useGameStore(({ session }) => session?.phase === "countdown" ? Math.ceil(session.remainingMs / 1000) : 0);
   const points = useGameStore((state) => state.session?.score.points ?? 0);
   const combo = useGameStore((state) => state.session?.score.combo ?? 0);
+  const elapsedMs = useGameStore(({ session }) => session?.phase === "result" ? session.elapsedMs : null);
   const best = useGameStore((state) => state.best);
   const newRecord = useGameStore((state) => state.newRecord);
   const send = useGameStore((state) => state.send);
   const showHud = phase === "countdown" || phase === "playing";
   const focusStage = showHud ? "run" : phase;
+  const time = elapsedMs === null ? null : runTime(elapsedMs);
+  const recordLabel = newRecord ? "New record" : "Best score";
 
   useLayoutEffect(() => {
     const overlay = root.current;
@@ -116,20 +122,18 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   return (
     <div ref={root} hidden={covered} className={`${styles.overlay} ${panel.palette} ${showHud ? "" : panel.dither}`}>
       <div className="mw-sr" role="status" aria-atomic="true">
-        {phase === "result" && (scoring
-          ? `Run complete. Score ${points}. ${newRecord ? "New record" : "Best score"} ${best}.`
-          : "Run complete.")}
+        {phase === "result" && `Run complete. Score ${points}. ${time ? `Time ${time}. ` : ""}${recordLabel} ${best}.`}
       </div>
       {showHud ? (
         <>
           <div className={styles.hud} role="group" aria-label={`${title} run`} tabIndex={-1} data-game-focus="">
-            {(seconds > 0 || scoring) && <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>}
-            {phase === "playing" && combo > 1 && <span>{combo} combo</span>}
+            <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>
+            {phase === "playing" && combo > 0 && <span>{combo} combo</span>}
             <button type="button" className={panel.close} aria-keyshortcuts="Escape" onClick={() => send({ type: "pause" })}>
               Pause
             </button>
           </div>
-          {phase === "playing" && <GameTouchControls actions={actions} />}
+          {phase === "playing" && <GameTouchControls />}
         </>
       ) : (
         <section role="dialog" aria-labelledby={titleId} className={`${panel.panel} ${panel.compact} ${styles.card}`}
@@ -137,19 +141,23 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
           <h2 id={titleId} className={panel.title}>{heading}</h2>
           {phase === "intro" && <>
             <dl className={styles.controls} aria-label="Keyboard controls">
-              {actions.map((action) => (
+              {gameActions.map((action) => (
                 <div key={action}>
                   <dt>{gameControls[action].label}</dt>
                   <dd><kbd>{gameControls[action].hint}</kbd></dd>
                 </div>
               ))}
             </dl>
-            <p className={styles.touchHint}>Hold Left, Right or Brake. {scoring ? "Tap Jump or Trick." : "Tap Jump."}</p>
+            <p className={styles.touchHint}>Hold Left, Right or Brake. Tap Jump or Trick.</p>
+            {game === "snowboard" && <p className={styles.trickHint}>
+              Use Trick in the air to grab, or steer while using Trick to spin. Cross painted lanes and collect gold diamonds for points.
+            </p>}
           </>}
-          {phase === "result" && scoring && (
+          {phase === "result" && (
             <dl className={styles.result}>
               <div><dt>Score</dt><dd>{points}</dd></div>
-              <div><dt>{newRecord ? "New record" : "Best score"}</dt><dd>{best}</dd></div>
+              {time && <div><dt>Time</dt><dd>{time}</dd></div>}
+              <div><dt>{recordLabel}</dt><dd>{best}</dd></div>
             </dl>
           )}
           <div className={styles.actions}>

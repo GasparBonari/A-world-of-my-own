@@ -3,14 +3,16 @@ import { initialScore, scoreRun, type RunScore, type ScoreEvent } from "./scorin
 export type GameId = "snowboard" | "surf";
 
 type ActiveRun = { phase: "countdown"; remainingMs: number } | { phase: "playing" };
-type RunStage = ActiveRun | { phase: "paused"; resumeTo: ActiveRun } | { phase: "intro" | "result" };
+type RunStage = ActiveRun | { phase: "paused"; resumeTo: ActiveRun } | { phase: "intro" }
+  | { phase: "result"; elapsedMs: number | null };
 export type GameSession = { game: GameId; score: RunScore } & RunStage;
 
 export type GameEvent =
   | { type: "open"; game: GameId }
   | { type: "tick"; elapsedMs: number }
   | { type: "score"; event: ScoreEvent }
-  | { type: "start" | "pause" | "resume" | "finish" | "retry" | "leave" };
+  | { type: "finish"; elapsedMs?: number }
+  | { type: "start" | "pause" | "resume" | "retry" | "leave" };
 
 const countdownMs = 3000;
 
@@ -37,7 +39,11 @@ export function transition(session: GameSession | null, event: GameEvent): GameS
       break;
     case "playing":
       if (event.type === "pause") return { game, score, phase: "paused", resumeTo: { phase: "playing" } };
-      if (event.type === "finish") return { game, score, phase: "result" };
+      if (event.type === "finish") {
+        const { elapsedMs } = event;
+        const time = elapsedMs !== undefined && Number.isFinite(elapsedMs) && elapsedMs >= 0 ? Math.round(elapsedMs) : null;
+        return { game, score, phase: "result", elapsedMs: time };
+      }
       if (event.type === "score") {
         const nextScore = scoreRun(score, event.event);
         if (nextScore !== score) return { ...session, score: nextScore };

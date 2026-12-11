@@ -1362,8 +1362,9 @@ Rules for every step in this phase and in Phase 9:
     has unit tests, and Low holds 30 fps within the draw and triangle
     limits in the measured worst view.
 
-- [ ] **8.7 Tricks and scoring**
-  - Files: `src/games/snowboard/**`, `src/games/core/**`
+- [x] **8.7 Tricks and scoring**
+  - Files: `src/games/snowboard/**`, `src/games/core/**`,
+    `src/state/gameStore.ts`, `src/ui/GameOverlay.tsx`, `art/models/course_pickup.ts`
   - Do: in the air, spins and grabs score by rotation and hang time;
     clean landings build a combo, crashes break it; gates and pickups add
     points. The result shows the score, the time and the record.
@@ -1730,3 +1731,4 @@ emotes and i18n of the content.
 - 2026-12-11 — The site is named *A World of My Own*. The home tab and social card read "A World of My Own · Gaspar Bonari", other pages keep "<page> · Gaspar Bonari", the header badge says "My world" instead of "Island", and the docs and README carry the name. The repo and package stay `my_world`.
 - 2026-12-11 — 8.5 added the seeded downhill course with snow banks, pines, rocks, alternating gates, two kicker sizes, flags and pickups. All 256 sampled runs leave a continuous clear line and have no overlapping footprints. The center routes take about 52–76 seconds at 9 m/s. `npm run check` passed and world scripts use 263,785 gzipped bytes, leaving 1,215. The course is ready for the riding scene in 8.6.
 - 2026-12-11 — 8.6 replaced the lift's stub with a playable snowboard run. The chase camera follows the rider through 32 m chunks, and the board carves, brakes, jumps and rides off both kicker sizes. Tree and rock crashes cost time and recover on the center line. Keyboard and emulated touch runs reached the finish, retried and returned to the lift. The Low-tier samples stayed at 53–60 fps on desktop and 59–60 fps in the touch layout, peaking at 22 draws and 26,064 triangles. Captures show clear gates and kickers in the foreground and soft peach haze over distant banks. World scripts use 263,998 gzipped bytes and the game download uses 10,344. `npm run check` passed.
+- 2026-12-11 — 8.7 added airborne grabs and 360° spins, a landing combo, painted slalom lanes, gold pickups and timed results with the best score. Keyboard and touch runs showed a three-trick combo. Touch collected a gate and a pickup, and a lower finish after reload kept the previous best. Reviewed the HUD, results and the pickup from four lab angles. The paint and facets read most clearly up close. Low samples held 59–60 fps, peaking at 26 draws and 26,258 triangles. World scripts use 263,999 gzipped bytes and the game download uses 11,717. `npm run check` passed.

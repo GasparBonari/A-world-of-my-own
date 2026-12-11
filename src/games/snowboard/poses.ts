@@ -86,6 +86,18 @@ export const snowboardPoses = {
       },
     },
   },
+  grab: {
+    label: "Grab",
+    tilt: [-24, 0, 18],
+    height: 0.75,
+    rider: {
+      ...air, joints: {
+        ...air.joints, spine: [69, 3, 18], head: [-35, 30, -15],
+        arm_upper_l: [-22, 0, -58], arm_lower_l: [-20, 0, -13],
+        arm_upper_r: [-29, 4, 8], arm_lower_r: [-17, 0, -10],
+      },
+    },
+  },
   crash: {
     label: "Crash",
     tilt: [108, 0, 9],

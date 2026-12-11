@@ -55,9 +55,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.touchHint,
+.trickHint {
+  margin: 1rem 0 0;
+}
+
 .touchHint {
   display: none;
-  margin: 1rem 0 0;
 }
 
 .hud {

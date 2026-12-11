@@ -85,6 +85,7 @@ export const manifest: readonly ModelEntry[] = [
   { name: "slalom_gate_red", module: "slalom_gate", category: "small", params: {} },
   { name: "slalom_gate_blue", module: "slalom_gate", category: "small", params: { tint: 1 } },
   { name: "course_flag", module: "course_flag", category: "small", params: {} },
+  { name: "course_pickup", module: "course_pickup", category: "small", params: {} },
   { name: "kicker", module: "kicker", category: "prop", params: {} },
   { name: "kicker_big", module: "kicker", category: "prop", params: kickerSizes.kicker_big },
   { name: "finish_arch", module: "finish_arch", category: "building", params: { span: 12 } },

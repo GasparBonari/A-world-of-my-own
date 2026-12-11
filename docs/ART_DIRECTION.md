@@ -372,7 +372,10 @@ red shingles, mustard markers and stone footings, never chrome or neon.
   pushed into a small heap of `snow_3` on a dark rubber hinge. Between them
   hangs a fabric panel facing the rider, either red (`roof_2`, poles
   `roof_1`) or blue (`cloth_2`, poles `cloth_1`), with a two-texel cream
-  band across its middle. Courses alternate red and blue.
+  band across its middle. Courses alternate red and blue. A painted strip
+  in the panel's colour marks the scoring lane on the inside of each gate.
+- *Point pickups* are floating gold diamonds in the `mustard` ramp. Their
+  bright top and shaded lower facets read from above and from either side.
 - *Course flags* line the edges: a thin `wood_1` pole with a mustard tip and
   a mustard (`mustard_2`) pennant flying to one side.
 - *Kickers* are packed snow. A curved in-run steepens up to the lip, a short
@@ -402,10 +405,12 @@ the rider tips the board. The boots sit in two bindings angled out by
   toward the snow.
 - *crouch:* a low tuck before a kicker.
 - *air:* knees pulled up, one hand toward the board.
+- *grab:* the same planted boots, with the torso folded lower and the
+  trailing glove reaching toward the board edge.
 - *crash:* sprawled flat, board up.
 
-The six poses are held in the lab for review. Riding uses the island's
-12 fps stepped feel.
+The seven poses are held in the lab for review. Riding and spins use the
+island's 12 fps stepped feel while the chase camera follows the line downhill.
 
 ## Light
 

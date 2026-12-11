@@ -30,6 +30,8 @@ describe("snowboard riding", () => {
       const track = generateCourse(seed);
       const run = ride(track, startRide(track), 90, {}, 30);
       expect(run).toMatchObject({ distance: track.length, offset: 0, recovery: 0 });
+      expect(run.elapsedSeconds).toBeGreaterThan(45);
+      expect(run.elapsedSeconds).toBeLessThan(90);
       expect(stepRide(track, run, coast, 0.1)).toBe(run);
     }
   });
@@ -84,7 +86,9 @@ describe("snowboard riding", () => {
     const crash = stepRide(crashCourse, ride(crashCourse, run, 0.08), coast, 0.15);
     expect(crash.recovery).toBeGreaterThan(0);
     expect(crash.speed).toBe(0);
-    expect(ride(crashCourse, crash, 0.7).distance).toBe(crash.distance);
+    const recovering = ride(crashCourse, crash, 0.7);
+    expect(recovering.distance).toBe(crash.distance);
+    expect(recovering.elapsedSeconds - crash.elapsedSeconds).toBeCloseTo(0.7);
     const recovered = ride(crashCourse, crash, 2.5);
     expect(recovered).toMatchObject({ offset: 0, recovery: 0 });
     expect(recovered.distance).toBeGreaterThan(20);

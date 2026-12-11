@@ -93,6 +93,7 @@ art/                                     ✅ asset SOURCES (not served)
     ski_lift_chair.ts  ski_lift_cable.ts ✅ three-seat chair on a hanger; a 1 m cable piece scaled per segment
     slalom_gate.ts  course_flag.ts       ✅ snowboard run: red or blue two-pole gate panel; mustard marker pennant (8.4b)
     kicker.ts  finish_arch.ts            ✅ packed-snow jump with a dyed lip; timber finish arch with a chequered banner (8.4b)
+    course_pickup.ts                     ✅ faceted gold diamond for snowboard points (8.7)
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     rain_barrel.ts                      ✅ porch barrel with iron hoops, a brass tap and a timber stand
@@ -269,7 +270,9 @@ src/
                                          ✅ seeded downhill terrain and placements (8.5)
                   riding.ts  riding.test.ts  SnowboardGame.tsx  scenery.ts
                                          ✅ board physics, chase camera and streamed snow and scenery (8.6)
-                  poses.ts               ✅ six snowboard rider poses used by the game and the development lab (8.4c, 8.6)
+                  poses.ts               ✅ snowboard rider poses, including the grab, used by the game and the development lab
+                  scoring.ts  scoring.test.ts
+                                         ✅ airborne tricks, gate lanes, and point pickups (8.7)
     surf/                                🔲 later: wave scene
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
@@ -359,7 +362,7 @@ background so empty pixels stay out of the glow pass.
 
 Open `/lab?model=character_snow` for the snowboard rider and board on
 `snow_ground`. Choose a pose in the picker or link directly with
-`pose=ride`, `carve-left`, `carve-right`, `crouch`, `air` or `crash`.
+`pose=ride`, `carve-left`, `carve-right`, `crouch`, `air`, `grab` or `crash`.
 Q/E, the rotate buttons and `view=0…3` provide the same four angles.
 `/lab?model=board_snow` shows the board by itself.
 
@@ -1423,8 +1426,16 @@ code reaches the page's or the world's scripts).
   where there are props. The physics advances in steps of at most 1/120 s,
   sharing the kicker top profile with the asset generator. A crash holds the
   rider for 1.15 s and returns them to the clear line at the same distance.
-  The finish plane triggers the existing result and retry flow. Pickups,
-  tricks and scoring arrive in 8.7.
+  The finish plane triggers the existing result and retry flow.
+- **Snowboard scoring (8.7).** Press Trick in the air for a grab, or press
+  it while steering for a spin in that direction. A grab earns points by
+  the time spent grabbing. A spin needs a full 360° and adds a hang-time
+  bonus. Each clean trick landing banks its points and advances the combo.
+  A crash drops the pending trick and clears the multiplier. Crossing the
+  painted lane on the inside of a gate earns 40 points. Each gold pickup
+  earns 25 once per run and reappears on Retry. The result shows the score,
+  active riding time and the saved best score. Time includes recovery and
+  excludes paused time and the countdown.
 
 ## Performance budgets
 
@@ -2142,6 +2153,13 @@ Full Low-tier runs on the Iris Xe laptop measured 53–60 fps at
 1280 × 720 with keyboard and 59–60 fps in 390 × 844 touch emulation
 at 2× DPR. The worst sampled views used 22 draws and 26,064 triangles
 on desktop and 22 draws and 25,956 triangles in the touch layout.
+
+Snowboard scoring (8.7): world scripts use 263,999 gzipped bytes, leaving
+1,001. The game download uses 11,717 gzipped bytes. The eight-triangle
+pickup adds 2,756 bytes and brings generated assets plus fonts to
+1,275,734 bytes. Low-tier keyboard and touch runs on the Iris Xe laptop
+sampled 59–60 fps at 1280 × 720 and 60 fps in 390 × 844 touch emulation.
+The recorded runs peaked at 26 draws and 26,258 triangles.
 
 Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
 batch, so draws are unchanged. Running across the beach in Explore on

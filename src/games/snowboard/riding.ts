@@ -10,6 +10,7 @@ export type RidingState = {
   verticalSpeed: number;
   airborne: boolean;
   recovery: number;
+  elapsedSeconds: number;
 };
 
 export type RidingInput = { steer: number; brake: boolean; jump: boolean };
@@ -23,7 +24,7 @@ const profiles = {
 
 export function startRide(course: SnowboardCourse): RidingState {
   return { distance: 0, offset: 0, speed: 0, lateralSpeed: 0, y: sampleCourse(course, 0).y,
-    verticalSpeed: 0, airborne: false, recovery: 0 };
+    verticalSpeed: 0, airborne: false, recovery: 0, elapsedSeconds: 0 };
 }
 
 export function snowAtX(course: SnowboardCourse, distance: number, x: number) {
@@ -65,8 +66,9 @@ function approach(value: number, target: number, change: number) {
 function advance(course: SnowboardCourse, run: RidingState, input: RidingInput, dt: number): RidingState {
   if (run.recovery > 0) {
     const recovery = Math.max(0, run.recovery - dt);
-    if (recovery > 0) return { ...run, recovery };
-    return { ...startRide(course), distance: run.distance, y: sampleCourse(course, run.distance).y };
+    const elapsedSeconds = run.elapsedSeconds + dt;
+    if (recovery > 0) return { ...run, recovery, elapsedSeconds };
+    return { ...startRide(course), distance: run.distance, y: sampleCourse(course, run.distance).y, elapsedSeconds };
   }
 
   const steer = Math.max(-1, Math.min(1, input.steer));
@@ -76,6 +78,7 @@ function advance(course: SnowboardCourse, run: RidingState, input: RidingInput, 
   const edge = course.halfWidth - 0.8;
   const offset = Math.max(-edge, Math.min(edge, run.offset + lateralSpeed * dt));
   const distance = Math.min(course.length, run.distance + speed * dt);
+  const elapsedSeconds = run.elapsedSeconds + (distance === course.length ? (distance - run.distance) / speed : dt);
   const surface = ridingSurface(course, distance, offset);
   const x = sampleCourse(course, distance, offset).x;
 
@@ -99,11 +102,11 @@ function advance(course: SnowboardCourse, run: RidingState, input: RidingInput, 
     if (feature.kind === "rock" && boardY > feature.y + 1.35) continue;
     if ((feature.x - x) ** 2 + dz ** 2 < radius ** 2) {
       return { distance, offset, speed: 0, lateralSpeed: 0, y: surface.y, verticalSpeed: 0,
-        airborne: false, recovery: recoverySeconds };
+        airborne: false, recovery: recoverySeconds, elapsedSeconds };
     }
   }
   return { distance, offset, speed, lateralSpeed, y: boardY, verticalSpeed: airborne ? verticalSpeed : 0,
-    airborne, recovery: 0 };
+    airborne, recovery: 0, elapsedSeconds };
 }
 
 /** Small steps keep a dropped frame from skipping a lip, a landing or an obstacle. */

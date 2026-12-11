@@ -8,6 +8,7 @@ import { generateCourse, sampleCourse } from "./course";
 import { snowboardPoses, type SnowboardPoseName } from "./poses";
 import { ridingSurface, snowAtX, startRide, stepRide, type RidingState } from "./riding";
 import { courseModels, courseScenery, modelGeometry } from "./scenery";
+import { scoreRide, startProgress, type RunProgress } from "./scoring";
 
 const riderModels = ["character_snow", "board_snow"].map((name) => `/assets/gen/models/${name}.glb`);
 const sceneryModels = courseModels.map((name) => `/assets/gen/models/${name}.glb`);
@@ -15,9 +16,9 @@ const radians = Math.PI / 180;
 const chaseBack = 6.7;
 const lookAhead = 10;
 
-function ridingPose(run: RidingState, braking: boolean): SnowboardPoseName {
+function ridingPose(run: RidingState, braking: boolean, grabbing: boolean): SnowboardPoseName {
   if (run.recovery > 0) return "crash";
-  if (run.airborne) return "air";
+  if (run.airborne) return grabbing ? "grab" : "air";
   if (braking) return "crouch";
   if (run.lateralSpeed < -1.6) return "carve-left";
   if (run.lateralSpeed > 1.6) return "carve-right";
@@ -47,7 +48,8 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
   const rider = useRef<Group>(null);
   const stance = useRef<Group>(null);
   const run = useRef(startRide(course));
-  const animation = useRef<{ pose?: SnowboardPoseName; clock: number }>({ clock: 0 });
+  const progress = useRef<RunProgress>(startProgress());
+  const animation = useRef<{ pose?: SnowboardPoseName; clock: number; spin: number }>({ clock: 0, spin: 0 });
 
   useLayoutEffect(() => () => scenery.dispose(), [scenery]);
   useLayoutEffect(() => () => material.dispose(), [material]);
@@ -60,7 +62,8 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     const from = previous.session?.phase;
     if (session?.phase === "countdown" && (from === "intro" || from === "result")) {
       run.current = startRide(course);
-      animation.current = { clock: 0 };
+      progress.current = startProgress();
+      animation.current = { clock: 0, spin: 0 };
     }
   }), [course]);
 
@@ -71,10 +74,15 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     const brake = playing && gameInput.isHeld("brake");
     if (playing) {
       const steer = Number(gameInput.isHeld("right")) - Number(gameInput.isHeld("left"));
-      run.current = stepRide(course, run.current, { steer, brake, jump: gameInput.takePress("jump") }, delta);
+      const previous = run.current;
+      const next = stepRide(course, previous, { steer, brake, jump: gameInput.takePress("jump") }, delta);
+      const scored = scoreRide(course, progress.current, previous, next, steer, gameInput.takePress("trick"));
+      run.current = next;
+      progress.current = scored.progress;
+      for (const event of scored.events) send({ type: "score", event });
     }
     const current = run.current;
-    scenery.update(ground.current, current.distance, quality);
+    scenery.update(ground.current, current.distance, quality, progress.current.collected);
 
     const { distance, offset, speed, lateralSpeed, y, airborne } = current;
     const { x, z } = sampleCourse(course, distance, offset);
@@ -82,16 +90,18 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     const far = sampleCourse(course, distance + 0.25, offset);
     const turn = Math.atan((far.x - near.x) / 0.5 + lateralSpeed / Math.max(3, speed));
     rider.current.position.set(x, y, z);
-    rider.current.rotation.y = Math.PI / 2 - turn;
 
     const playback = animation.current;
     if (playing) playback.clock -= delta;
     if (!playback.pose || (playing && playback.clock <= 0)) {
-      const pose = ridingPose(current, brake);
+      const trick = progress.current.air?.trick;
+      const pose = ridingPose(current, brake, trick?.kind === "grab");
       if (playback.pose !== pose) character.setPose(snowboardPoses[pose].rider);
       playback.pose = pose;
+      playback.spin = trick?.kind === "spin" ? -trick.direction * trick.turns * 2 * Math.PI : 0;
       playback.clock = 1 / 12;
     }
+    rider.current.rotation.y = Math.PI / 2 - turn + (airborne ? playback.spin : 0);
     const pose = snowboardPoses[playback.pose];
     const pitch = airborne ? 0 : Math.atan2(
       ridingSurface(course, distance + 0.25, offset).y - ridingSurface(course, distance - 0.25, offset).y, 0.5,
@@ -109,7 +119,7 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     const leadLimit = (chaseBack + lookAhead) * Math.tan(camera.fov * radians / 2) * camera.aspect * 0.36;
     const lead = Math.max(-leadLimit, Math.min(leadLimit, look.x - throughRider));
     camera.lookAt(throughRider + lead, look.y + 0.45, look.z);
-    if (playing && distance >= course.length) send({ type: "finish" });
+    if (playing && distance >= course.length) send({ type: "finish", elapsedMs: current.elapsedSeconds * 1000 });
   }, -2);
 
   return (

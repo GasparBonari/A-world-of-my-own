@@ -47,7 +47,7 @@ export const useGameStore = create<GameState>((set, get) => {
       if (session === current.session) return;
       if (session?.phase !== current.session?.phase) gameInput.clear();
 
-      if (session?.phase === "result" && (session.game !== "snowboard" || session.score.points > 0)) {
+      if (session?.phase === "result") {
         const previousBest = bestFor(session.game);
         const points = session.score.points;
         const newRecord = previousBest === null || points > previousBest;

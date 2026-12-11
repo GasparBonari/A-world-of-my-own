@@ -31,8 +31,8 @@ it("keeps independent records across reloads, replaces a corrupt entry, and reta
   first.getState().send({ type: "open", game: "snowboard" });
   expect(first.getState().best).toBeNull();
   finishRun(first.getState().send, 0);
-  expect(first.getState()).toMatchObject({ best: null, newRecord: false });
-  expect(data.get(recordKey("snowboard"))).toBe("not JSON");
+  expect(first.getState()).toMatchObject({ best: 0, newRecord: true });
+  expect(readRecord(data.get(recordKey("snowboard")) ?? null)).toBe(0);
   first.getState().send({ type: "retry" });
   finishRun(first.getState().send, 120);
   expect(first.getState()).toMatchObject({ best: 120, newRecord: true });

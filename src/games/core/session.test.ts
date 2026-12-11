@@ -7,7 +7,7 @@ const countdown = transition(intro, { type: "start" });
 const playing = transition(countdown, { type: "tick", elapsedMs: 3000 });
 const scored = transition(playing, { type: "score", event: { type: "trick", points: 100 } });
 const paused = transition(scored, { type: "pause" });
-const result = transition(scored, { type: "finish" });
+const result = transition(scored, { type: "finish", elapsedMs: 55123.4 });
 
 it("opens, starts, counts down and starts a run at zero", () => {
   expect(intro).toMatchObject({ game: "snowboard", phase: "intro", score: { points: 0, combo: 0 } });
@@ -29,8 +29,13 @@ it("freezes a partially elapsed countdown and resumes from the same point", () =
 it("preserves score through a pause and finish and resets it on retry", () => {
   expect(paused).toMatchObject({ phase: "paused", score: { points: 100, combo: 1 } });
   expect(transition(paused, { type: "resume" })).toEqual(scored);
-  expect(result).toMatchObject({ phase: "result", score: { points: 100, combo: 1 } });
+  expect(result).toMatchObject({ phase: "result", score: { points: 100, combo: 1 }, elapsedMs: 55123 });
   expect(transition(result, { type: "retry" })).toEqual(countdown);
+});
+
+it("keeps untimed games and invalid times out of the result clock", () => {
+  expect(transition(playing, { type: "finish" })).toMatchObject({ phase: "result", elapsedMs: null });
+  expect(transition(playing, { type: "finish", elapsedMs: NaN })).toMatchObject({ phase: "result", elapsedMs: null });
 });
 
 it("can leave from any stage and reopen the same game", () => {
