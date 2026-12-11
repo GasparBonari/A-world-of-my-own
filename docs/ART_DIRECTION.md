@@ -412,6 +412,20 @@ the rider tips the board. The boots sit in two bindings angled out by
 The seven poses are held in the lab for review. Riding and spins use the
 island's 12 fps stepped feel while the chase camera follows the line downhill.
 
+**Snow and sound on the run (8.8).** A loaded board edge throws a short
+trail of snow behind the tail. Landing scatters four puffs outward at board
+height. Both use `snow_1` through `snow_3`, with lilac undersides and warm
+tops. The 16-texel-per-metre sprites drift and erode in whole texels at
+12 fps. A crash gives the chase camera a brief recoil. Reduced motion
+removes the puffs and recoil. The slope uses no flashes. With Sound on,
+wind builds with speed and the board hisses as the edge bites.
+
+**Touch controls.** Left and Right sit under the left thumb. Jump and
+Trick sit above the wider Brake button under the right thumb. The controls
+use the dialog's dark fill and 2 px ledge, with 56 px targets and a clear
+view down the middle. The intro gives first-time riders a cue about the
+clear line through the centre of the run.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,

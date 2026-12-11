@@ -91,8 +91,8 @@ function subscribeToVisibility(callback: () => void) {
 function OverviewFrames() {
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
-    const timer = window.setInterval(() => invalidate(), 1000 / 30);
-    return () => window.clearInterval(timer);
+    const timer = setInterval(invalidate, 1000 / 30);
+    return () => clearInterval(timer);
   }, [invalidate]);
   return null;
 }
@@ -141,7 +141,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const overview = (!development || !lab) && arrival === "overview" && !dismissed;
   const paused = hidden || status === "lost" || ((overview || arrival === "flight") && covered && status === "ready");
   const playing = dismissed && !covered && !paused;
-  const live = playing || (development && lab && !paused);
+  const live = development && lab ? !paused : playing;
   const reduceMotion = useReducedMotion() || (overview && quality === "low");
   const reducedMotion = useCallback(() => reduceMotion, [reduceMotion]);
   const animateOverview = overview && status === "ready" && !paused && !reduceMotion;

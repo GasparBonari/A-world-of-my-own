@@ -3,18 +3,21 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
 import { gameInput, useGameStore } from "../../state/gameStore";
+import { rideAudio } from "../../state/rideAudio";
 import type { GameProps } from "../GameScene";
 import { generateCourse, sampleCourse } from "./course";
 import { snowboardPoses, type SnowboardPoseName } from "./poses";
 import { ridingSurface, snowAtX, startRide, stepRide, type RidingState } from "./riding";
 import { courseModels, courseScenery, modelGeometry } from "./scenery";
 import { scoreRide, startProgress, type RunProgress } from "./scoring";
+import { createSnowSpray } from "./snowSpray";
 
 const riderModels = ["character_snow", "board_snow"].map((name) => `/assets/gen/models/${name}.glb`);
 const sceneryModels = courseModels.map((name) => `/assets/gen/models/${name}.glb`);
 const radians = Math.PI / 180;
 const chaseBack = 6.7;
 const lookAhead = 10;
+const impactDuration = 0.2;
 
 function ridingPose(run: RidingState, braking: boolean, grabbing: boolean): SnowboardPoseName {
   if (run.recovery > 0) return "crash";
@@ -31,6 +34,7 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     ...goldenHour, sky: { ...goldenHour.sky, distantSea: goldenHour.sky.bands[0] },
   }), [goldenHour]);
   const atlas = kit.useAtlas();
+  const spray = useMemo(() => createSnowSpray(kit, atlas), [kit, atlas]);
   const models = kit.useWorldModels(sceneryModels);
   const [{ scene: characterSource }, { scene: boardSource }] = kit.useWorldModels(riderModels);
   const [course] = useState(() => generateCourse(Math.random() * 0x100000000));
@@ -49,8 +53,10 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
   const stance = useRef<Group>(null);
   const run = useRef(startRide(course));
   const progress = useRef<RunProgress>(startProgress());
-  const animation = useRef<{ pose?: SnowboardPoseName; clock: number; spin: number }>({ clock: 0, spin: 0 });
+  const animation = useRef<{ pose?: SnowboardPoseName; clock: number; spin: number; impact: number }>({ clock: 0, spin: 0, impact: 0 });
 
+  useLayoutEffect(() => () => spray.dispose(), [spray]);
+  useLayoutEffect(() => () => { rideAudio.speed = rideAudio.edge = 0; }, []);
   useLayoutEffect(() => () => scenery.dispose(), [scenery]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => board.geometry.dispose(), [board]);
@@ -60,10 +66,11 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
   }, [character]);
   useLayoutEffect(() => useGameStore.subscribe(({ session }, previous) => {
     const from = previous.session?.phase;
+    if (from === "playing" && session?.phase !== "playing") rideAudio.speed = rideAudio.edge = 0;
     if (session?.phase === "countdown" && (from === "intro" || from === "result")) {
       run.current = startRide(course);
       progress.current = startProgress();
-      animation.current = { clock: 0, spin: 0 };
+      animation.current = { clock: 0, spin: 0, impact: 0 };
     }
   }), [course]);
 
@@ -72,9 +79,9 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     const { session, send } = useGameStore.getState();
     const playing = session?.phase === "playing";
     const brake = playing && gameInput.isHeld("brake");
+    const previous = run.current;
     if (playing) {
       const steer = Number(gameInput.isHeld("right")) - Number(gameInput.isHeld("left"));
-      const previous = run.current;
       const next = stepRide(course, previous, { steer, brake, jump: gameInput.takePress("jump") }, delta);
       const scored = scoreRide(course, progress.current, previous, next, steer, gameInput.takePress("trick"));
       run.current = next;
@@ -91,7 +98,22 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     const turn = Math.atan((far.x - near.x) / 0.5 + lateralSpeed / Math.max(3, speed));
     rider.current.position.set(x, y, z);
 
+    const grounded = playing && !airborne && current.recovery === 0;
+    const edge = grounded && speed > 1 ? Math.min(1, Math.abs(lateralSpeed) / 6 + (brake ? 0.65 : 0)) : 0;
+    rideAudio.speed = playing ? Math.min(speed / 10, 1) : 0;
+    rideAudio.edge = edge * rideAudio.speed;
+
     const playback = animation.current;
+    const animateEffects = playing && !reducedMotion();
+    if (animateEffects) {
+      const landed = grounded && previous.airborne;
+      spray.update(delta, rider.current.position, turn, edge, -Math.sign(lateralSpeed), landed);
+      const crashed = current.recovery > 0 && previous.recovery === 0;
+      playback.impact = crashed ? impactDuration : Math.max(0, playback.impact - delta);
+    } else {
+      spray.clear();
+      playback.impact = 0;
+    }
     if (playing) playback.clock -= delta;
     if (!playback.pose || (playing && playback.clock <= 0)) {
       const trick = progress.current.air?.trick;
@@ -112,13 +134,15 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     focus.set(x, y, z);
     const shoulder = Math.min(1.75, camera.aspect * 1.4);
     const cameraX = x - shoulder - Math.sin(turn) * 1.35;
-    camera.position.set(cameraX, snowAtX(course, distance - chaseBack, cameraX) + 3.2, z + chaseBack);
+    const recoil = playback.impact / impactDuration;
+    const shake = Math.cos(recoil * 14) * recoil * 0.09;
+    camera.position.set(cameraX, snowAtX(course, distance - chaseBack, cameraX) + 3.2 + shake, z + chaseBack);
     const look = sampleCourse(course, distance + lookAhead, offset * 0.7);
     // Lead the turn within a fraction of the frame so the rider stays visible in portrait.
     const throughRider = x + (x - cameraX) * lookAhead / chaseBack;
     const leadLimit = (chaseBack + lookAhead) * Math.tan(camera.fov * radians / 2) * camera.aspect * 0.36;
     const lead = Math.max(-leadLimit, Math.min(leadLimit, look.x - throughRider));
-    camera.lookAt(throughRider + lead, look.y + 0.45, look.z);
+    camera.lookAt(throughRider + lead, look.y + 0.45 + shake, look.z);
     if (playing && distance >= course.length) send({ type: "finish", elapsedMs: current.elapsedSeconds * 1000 });
   }, -2);
 
@@ -127,6 +151,7 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
       <Sky atlas={atlas} preset={mountainSky} quality={quality} reducedMotion={reducedMotion} />
       <Sun preset={goldenHour} focus={focus} />
       <group ref={ground} />
+      <primitive object={spray.mesh} />
       <group ref={rider}>
         <group ref={stance}>
           <primitive object={character.mesh} />

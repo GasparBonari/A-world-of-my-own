@@ -50,7 +50,7 @@ function SettingsFields() {
       <label className={styles.toggle}>
         <span className={styles.toggleCopy}>
           <span id="sound-label">Sound</span>
-          <span className={styles.hint} id="sound-description">Waves and wind on the island.</span>
+          <span className={styles.hint} id="sound-description">Island ambience and snowboarding sounds.</span>
         </span>
         <input type="checkbox" role="switch" checked={sound} onChange={(event) => setSound(event.currentTarget.checked)}
           aria-labelledby="sound-label" aria-describedby="sound-description" />

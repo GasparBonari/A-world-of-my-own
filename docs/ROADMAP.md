@@ -1371,9 +1371,10 @@ Rules for every step in this phase and in Phase 9:
   - Accept: scoring is unit-tested, a record survives a reload, and the
     overlay shows the combo while playing.
 
-- [ ] **8.8 Snowboard polish**
-  - Files: `src/games/snowboard/**`, `src/world/environment/soundEngine.ts`
-    only if sound is added, `docs/ART_DIRECTION.md`
+- [x] **8.8 Snowboard polish**
+  - Files: `src/games/snowboard/**`, `src/ui/GameOverlay*`,
+    `src/state/rideAudio.ts`, `src/world/environment/soundEngine.ts`,
+    `docs/ART_DIRECTION.md`
   - Do: snow spray and landing puffs as stepped sprites, a carve hiss and
     wind when Sound is on, on-screen touch controls sized for thumbs, and
     a first-run tip in the intro card.
@@ -1732,3 +1733,4 @@ emotes and i18n of the content.
 - 2026-12-11 — 8.5 added the seeded downhill course with snow banks, pines, rocks, alternating gates, two kicker sizes, flags and pickups. All 256 sampled runs leave a continuous clear line and have no overlapping footprints. The center routes take about 52–76 seconds at 9 m/s. `npm run check` passed and world scripts use 263,785 gzipped bytes, leaving 1,215. The course is ready for the riding scene in 8.6.
 - 2026-12-11 — 8.6 replaced the lift's stub with a playable snowboard run. The chase camera follows the rider through 32 m chunks, and the board carves, brakes, jumps and rides off both kicker sizes. Tree and rock crashes cost time and recover on the center line. Keyboard and emulated touch runs reached the finish, retried and returned to the lift. The Low-tier samples stayed at 53–60 fps on desktop and 59–60 fps in the touch layout, peaking at 22 draws and 26,064 triangles. Captures show clear gates and kickers in the foreground and soft peach haze over distant banks. World scripts use 263,998 gzipped bytes and the game download uses 10,344. `npm run check` passed.
 - 2026-12-11 — 8.7 added airborne grabs and 360° spins, a landing combo, painted slalom lanes, gold pickups and timed results with the best score. Keyboard and touch runs showed a three-trick combo. Touch collected a gate and a pickup, and a lower finish after reload kept the previous best. Reviewed the HUD, results and the pickup from four lab angles. The paint and facets read most clearly up close. Low samples held 59–60 fps, peaking at 26 draws and 26,258 triangles. World scripts use 263,999 gzipped bytes and the game download uses 11,717. `npm run check` passed.
+- 2026-12-11 — 8.8 added stepped carve spray and landing puffs, crash recoil that cuts with reduced motion, opt-in wind and edge hiss, 56 px two-thumb controls, and a first-run tip that stays hidden after reload. Reviewed the desktop and 390 × 844 touch captures against the written snowboarding direction. Low samples held 60 fps and peaked at 26 draws and 26,222 triangles. World scripts use 263,996 gzipped bytes, leaving 1,004. The game uses 13,295 and the sound engine uses 1,232. `npm run check` passed.

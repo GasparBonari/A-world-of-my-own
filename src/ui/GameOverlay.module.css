@@ -56,8 +56,15 @@
 }
 
 .touchHint,
-.trickHint {
+.trickHint,
+.firstRunTip {
   margin: 1rem 0 0;
+}
+
+.firstRunTip {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--mw-sand);
+  color: var(--panel-muted);
 }
 
 .touchHint {
@@ -104,19 +111,31 @@
   .touchControls {
     --panel-surface: var(--mw-ocean);
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
     position: absolute;
-    inset-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    inset-inline-start: max(0.75rem, env(safe-area-inset-left));
+    inset-inline-end: max(0.75rem, env(safe-area-inset-right));
     inset-block-end: max(1rem, env(safe-area-inset-bottom));
   }
 
+  .thumbGroup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(3.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
   .touchControls button {
-    min-inline-size: 3rem;
+    min-block-size: 3.5rem;
+    padding-inline: 0.5rem;
     justify-content: center;
     pointer-events: auto;
     touch-action: none;
     user-select: none;
+  }
+
+  .touchControls button[data-action="brake"] {
+    grid-column: span 2;
   }
 }

@@ -163,6 +163,7 @@ src/
                                          ✅ saved settings, world loading, camera controls, menu travel, interior state and the active game
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     gameStore.ts  gameStore.test.ts      ✅ game session, input and per-game bests
+    rideAudio.ts                        ✅ ride levels shared with the optional sound engine (8.8)
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts                           ✅ hero dismissal, settings dialog, open panel and section actions
     interactionStore.ts                  ✅ nearby targets, selected target and prompt activation
@@ -203,7 +204,7 @@ src/
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
                   footsteps.ts  footsteps.test.ts  ✅ footfalls, the ground underfoot, dust puffs and beach prints (7d.8)
                   Soundscape.tsx         ✅ starts the sound engine while Sound is on (7d.10)
-                  soundEngine.ts         ✅ Web Audio sea and wind, a chunk loaded only with Sound on (D105)
+                  soundEngine.ts         ✅ Web Audio sea, wind and board hiss, loaded only with Sound on (D105)
                   soundMix.ts  soundMix.test.ts  ✅ sea and wind levels by height, swell and gusts
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
@@ -273,6 +274,8 @@ src/
                   poses.ts               ✅ snowboard rider poses, including the grab, used by the game and the development lab
                   scoring.ts  scoring.test.ts
                                          ✅ airborne tricks, gate lanes, and point pickups (8.7)
+                  snowSpray.ts  snowSpray.glsl.ts
+                                         ✅ one bounded batch for stepped carve spray and landing puffs (8.8)
     surf/                                🔲 later: wave scene
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
@@ -1436,6 +1439,12 @@ code reaches the page's or the world's scripts).
   earns 25 once per run and reappears on Retry. The result shows the score,
   active riding time and the saved best score. Time includes recovery and
   excludes paused time and the countdown.
+- **Snowboard polish (8.8).** A single batch of up to 16 palette sprites
+  draws carve spray and a four-puff burst on landing at 12 fps. Reduced
+  motion clears the batch and cuts the crash camera recoil. The optional
+  sound engine reads two ride levels to mix wind and edge hiss in place
+  of the island ambience. The intro stores whether the visitor has
+  started a run so the first-run tip stays hidden on later visits.
 
 ## Performance budgets
 
@@ -2160,6 +2169,15 @@ pickup adds 2,756 bytes and brings generated assets plus fonts to
 1,275,734 bytes. Low-tier keyboard and touch runs on the Iris Xe laptop
 sampled 59–60 fps at 1280 × 720 and 60 fps in 390 × 844 touch emulation.
 The recorded runs peaked at 26 draws and 26,258 triangles.
+
+Snowboard polish (8.8): world scripts use 263,996 gzipped bytes, leaving
+1,004. The stage takes the shader material through `gameKit`. Simplifying
+the overview timer and the render-mode selection recovered the bytes it
+needed. The game downloads 13,295 gzipped bytes and the opt-in sound
+engine uses 1,232. Assets are unchanged. Spray adds at most one draw and
+32 triangles. Low-tier samples at 1280 × 720 with keyboard and during a
+complete 390 × 844 emulated touch run held 60 fps. The sampled gameplay
+views peaked at 26 draws and 26,222 triangles.
 
 Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
 batch, so draws are unchanged. Running across the beach in Explore on

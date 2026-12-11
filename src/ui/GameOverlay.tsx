@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { actionForKey, gameActions, gameControls, gameInput, useGameStore } from "../state/gameStore";
 import { useReducedMotion } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
@@ -8,6 +8,27 @@ import styles from "./GameOverlay.module.css";
 import panel from "./Panel.module.css";
 
 const titles = { snowboard: "Snowboarding", surf: "Surfing" };
+const thumbControls = [["left", "right"], ["jump", "trick", "brake"]] as const;
+const firstRunKey = "my-world-snowboard-started";
+let startedSnowboarding = false;
+
+function showSnowboardTip() {
+  if (startedSnowboarding) return false;
+  try {
+    return localStorage.getItem(firstRunKey) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+function rememberSnowboardStart() {
+  startedSnowboarding = true;
+  try {
+    localStorage.setItem(firstRunKey, "1");
+  } catch {
+    // Keep the tip dismissible for this visit when storage is disabled.
+  }
+}
 
 function runTime(elapsedMs: number) {
   const tenths = Math.floor(elapsedMs / 100);
@@ -18,22 +39,27 @@ function runTime(elapsedMs: number) {
 function GameTouchControls() {
   return (
     <div className={styles.touchControls} role="group" aria-label="Game touch controls">
-      {gameActions.map((action) => (
-        <button key={action} type="button" className={panel.close} aria-keyshortcuts={gameControls[action].keys.join(" ")}
-          onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            gameInput.press(action, `touch:${event.pointerId}`);
-          }}
-          onLostPointerCapture={(event) => { gameInput.release(`touch:${event.pointerId}`); }}
-          onClick={(event) => {
-            // Assistive technology can activate a button without a pointer.
-            if (event.detail !== 0) return;
-            gameInput.press(action, "activate");
-            gameInput.release("activate");
-          }}>
-          {gameControls[action].label}
-        </button>
+      {thumbControls.map((actions) => (
+        <div key={actions[0]} className={styles.thumbGroup}>
+          {actions.map((action) => (
+            <button key={action} type="button" className={panel.close} data-action={action}
+              aria-keyshortcuts={gameControls[action].keys.join(" ")}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                gameInput.press(action, `touch:${event.pointerId}`);
+              }}
+              onLostPointerCapture={(event) => { gameInput.release(`touch:${event.pointerId}`); }}
+              onClick={(event) => {
+                // Assistive technology can activate a button without a pointer.
+                if (event.detail !== 0) return;
+                gameInput.press(action, "activate");
+                gameInput.release("activate");
+              }}>
+              {gameControls[action].label}
+            </button>
+          ))}
+        </div>
       ))}
     </div>
   );
@@ -43,6 +69,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const title = titles[game];
   const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const [firstRunTip] = useState(() => game === "snowboard" && showSnowboardTip());
   const reducedMotion = useReducedMotion();
   const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
   const phase = useGameStore((state) => state.session?.phase);
@@ -152,6 +179,9 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
             {game === "snowboard" && <p className={styles.trickHint}>
               Use Trick in the air to grab, or steer while using Trick to spin. Cross painted lanes and collect gold diamonds for points.
             </p>}
+            {firstRunTip && <p className={styles.firstRunTip}>
+              The middle of the slope stays clear of trees and rocks while you get a feel for steering.
+            </p>}
           </>}
           {phase === "result" && (
             <dl className={styles.result}>
@@ -162,7 +192,10 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
           )}
           <div className={styles.actions}>
             <button type="button" className={`${panel.close} ${styles.primary}`} data-game-focus=""
-              onClick={() => send({ type: primary.event })}>
+              onClick={() => {
+                if (game === "snowboard" && primary.event === "start" && firstRunTip) rememberSnowboardStart();
+                send({ type: primary.event });
+              }}>
               {primary.label}
             </button>
             <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>Back to the island</button>

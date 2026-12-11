@@ -1,5 +1,5 @@
 import { useThree } from "@react-three/fiber";
-import { BufferGeometry, Float32BufferAttribute, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
+import { BufferGeometry, Float32BufferAttribute, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Vector3 } from "three";
 import { mergeModelGeometry } from "./assets/mergeModelGeometry";
 import { useWorldModels } from "./assets/useWorldModels";
 import { showStage, StageScope, useSceneFrame } from "./engine/stage";
@@ -19,7 +19,7 @@ import { createCharacter } from "./player/character";
  */
 export const gameKit = {
   useThree, useSceneFrame, StageScope, showStage,
-  BufferGeometry, Float32BufferAttribute, PerspectiveCamera, Scene, Vector3,
+  BufferGeometry, Float32BufferAttribute, PerspectiveCamera, Scene, ShaderMaterial, Vector3,
   Sky, Sun, goldenHour, useAtlas, createWorldMaterial,
   Mesh, mergeModelGeometry, useWorldModels, createCharacter,
 };
