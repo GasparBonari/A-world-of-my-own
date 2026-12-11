@@ -1,5 +1,6 @@
 import type { Params } from "../lib/mw";
 import type { ModelCategory } from "../../scripts/validateGlb";
+import { kickerSizes } from "../../src/games/snowboard/kickerProfile";
 import { bridgeDimensions } from "../../src/world/locations/bridgeGround";
 import { signpostLayout } from "../../src/world/locations/signposts";
 import { fenceFrame, trailFences } from "../../src/world/locations/trailFences";
@@ -85,7 +86,7 @@ export const manifest: readonly ModelEntry[] = [
   { name: "slalom_gate_blue", module: "slalom_gate", category: "small", params: { tint: 1 } },
   { name: "course_flag", module: "course_flag", category: "small", params: {} },
   { name: "kicker", module: "kicker", category: "prop", params: {} },
-  { name: "kicker_big", module: "kicker", category: "prop", params: { height: 1.6, length: 7.2, width: 4 } },
+  { name: "kicker_big", module: "kicker", category: "prop", params: kickerSizes.kicker_big },
   { name: "finish_arch", module: "finish_arch", category: "building", params: { span: 12 } },
   { name: "campervan", module: "campervan", category: "vehicle", params: {} },
   { name: "tent", module: "tent", category: "prop", params: {} },

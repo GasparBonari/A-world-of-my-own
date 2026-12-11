@@ -9,7 +9,7 @@ import { initialAutoQuality, type QualityTier } from "./engine/quality";
 import type { TimeOfDayPreset } from "./environment/timeOfDay";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
 import type { CharacterExpression, CharacterPoseName } from "./player/poses";
-import type { SnowboardPoseName } from "./player/poses/snowboard";
+import type { SnowboardPoseName } from "../games/snowboard/poses";
 import type { TerrainPoint } from "./terrain/islandDef";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import styles from "./WorldMount.module.css";

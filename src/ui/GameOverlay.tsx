@@ -8,11 +8,12 @@ import styles from "./GameOverlay.module.css";
 import panel from "./Panel.module.css";
 
 const titles = { snowboard: "Snowboarding", surf: "Surfing" };
+const ridingActions = gameActions.filter((action) => action !== "trick");
 
-function GameTouchControls() {
+function GameTouchControls({ actions }: { actions: readonly (typeof gameActions)[number][] }) {
   return (
     <div className={styles.touchControls} role="group" aria-label="Game touch controls">
-      {gameActions.map((action) => (
+      {actions.map((action) => (
         <button key={action} type="button" className={panel.close} aria-keyshortcuts={gameControls[action].keys.join(" ")}
           onPointerDown={(event) => {
             if (event.button !== 0) return;
@@ -33,7 +34,10 @@ function GameTouchControls() {
   );
 }
 
-function ActiveGameOverlay({ title }: { title: string }) {
+function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
+  const title = titles[game];
+  const scoring = game !== "snowboard";
+  const actions = scoring ? gameActions : ridingActions;
   const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const reducedMotion = useReducedMotion();
@@ -112,18 +116,20 @@ function ActiveGameOverlay({ title }: { title: string }) {
   return (
     <div ref={root} hidden={covered} className={`${styles.overlay} ${panel.palette} ${showHud ? "" : panel.dither}`}>
       <div className="mw-sr" role="status" aria-atomic="true">
-        {phase === "result" && `Run complete. Score ${points}. ${newRecord ? "New record" : "Best score"} ${best}.`}
+        {phase === "result" && (scoring
+          ? `Run complete. Score ${points}. ${newRecord ? "New record" : "Best score"} ${best}.`
+          : "Run complete.")}
       </div>
       {showHud ? (
         <>
           <div className={styles.hud} role="group" aria-label={`${title} run`} tabIndex={-1} data-game-focus="">
-            <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>
+            {(seconds > 0 || scoring) && <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>}
             {phase === "playing" && combo > 1 && <span>{combo} combo</span>}
             <button type="button" className={panel.close} aria-keyshortcuts="Escape" onClick={() => send({ type: "pause" })}>
               Pause
             </button>
           </div>
-          {phase === "playing" && <GameTouchControls />}
+          {phase === "playing" && <GameTouchControls actions={actions} />}
         </>
       ) : (
         <section role="dialog" aria-labelledby={titleId} className={`${panel.panel} ${panel.compact} ${styles.card}`}
@@ -131,16 +137,16 @@ function ActiveGameOverlay({ title }: { title: string }) {
           <h2 id={titleId} className={panel.title}>{heading}</h2>
           {phase === "intro" && <>
             <dl className={styles.controls} aria-label="Keyboard controls">
-              {gameActions.map((action) => (
+              {actions.map((action) => (
                 <div key={action}>
                   <dt>{gameControls[action].label}</dt>
                   <dd><kbd>{gameControls[action].hint}</kbd></dd>
                 </div>
               ))}
             </dl>
-            <p className={styles.touchHint}>Hold Left, Right or Brake. Tap Jump or Trick.</p>
+            <p className={styles.touchHint}>Hold Left, Right or Brake. {scoring ? "Tap Jump or Trick." : "Tap Jump."}</p>
           </>}
-          {phase === "result" && (
+          {phase === "result" && scoring && (
             <dl className={styles.result}>
               <div><dt>Score</dt><dd>{points}</dd></div>
               <div><dt>{newRecord ? "New record" : "Best score"}</dt><dd>{best}</dd></div>
@@ -161,5 +167,5 @@ function ActiveGameOverlay({ title }: { title: string }) {
 
 export function GameOverlay() {
   const game = useGameStore((state) => state.session?.game);
-  return game ? <ActiveGameOverlay key={game} title={titles[game]} /> : null;
+  return game ? <ActiveGameOverlay key={game} game={game} /> : null;
 }

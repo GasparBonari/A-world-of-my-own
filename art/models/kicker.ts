@@ -3,32 +3,19 @@
 // the course tilts it to the slope. Params: height (lip), length (in-run start to the foot of the back),
 // width (across the deck).
 import { cylinder, merge, mesh, model, type Params } from "../lib/mw";
+import { kickerHalfWidth, kickerLipIndex, kickerProfile, kickerSizes } from "../../src/games/snowboard/kickerProfile";
 
 type Point = [number, number, number];
 
-/** The profile as [share of the in-run, share of the lip height]: a transition that steepens toward the lip. */
-const inRun = [[0, 0], [0.22, 0.06], [0.44, 0.2], [0.64, 0.42], [0.82, 0.7], [1, 1]] as const;
-
 export function build(p: Params) {
-  const height = p.height ?? 1;
-  const length = p.length ?? 4.8;
-  const width = p.width ?? 3;
+  const height = p.height ?? kickerSizes.kicker.height;
+  const length = p.length ?? kickerSizes.kicker.length;
+  const width = p.width ?? kickerSizes.kicker.width;
   const root = model("kicker");
 
-  const run = length * 0.62;
-  const deck = length * 0.12;
-  const start = length / 2;
-  // [z, y] from the in-run's foot to the back's foot. The deck rises a little so the lip reads as an edge.
-  const profile: [number, number][] = [
-    ...inRun.map(([along, up]): [number, number] => [start - along * run, up * height]),
-    [start - run - deck, height * 1.04],
-    [-start, 0],
-  ];
-  const lip = inRun.length - 1;
-
-  // The walls slope outward, so the base is wider than the deck by the same batter on each side.
-  const batter = 0.35;
-  const half = (y: number) => width / 2 + batter * (1 - y / height);
+  const profile = kickerProfile(height, length);
+  const lip = kickerLipIndex;
+  const half = (y: number) => kickerHalfWidth(width, height, y);
   const positions: Point[] = [];
   const at = new Map<string, number>();
   const vertex = (point: Point) => {

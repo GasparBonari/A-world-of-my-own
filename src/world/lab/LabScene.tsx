@@ -16,7 +16,7 @@ import { exploreFogNear, goldenHour } from "../environment/timeOfDay";
 import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
 import { normalLightOutput, skipOutlineOutput } from "../materials/post.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
-import { snowboardPoses, type SnowboardPoseName } from "../player/poses/snowboard";
+import { snowboardPoses, type SnowboardPoseName } from "../../games/snowboard/poses";
 import type { LabOptions } from "../WorldMount";
 import { CabinInteriorPreview } from "./CabinInteriorPreview";
 import { DebugOverlay } from "./DebugOverlay";

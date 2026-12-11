@@ -242,7 +242,6 @@ src/
                   cabinInterior.ts        ✅ cabin-local furniture and wall placements
     player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
                   poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk, run, interact, sit and type at 12 fps
-                  poses/snowboard.ts      ✅ six snowboard rider poses with boot placement and board tilt (8.4c)
                   action.ts  action.test.ts  ✅ scripted reach, sit, type and stand-up placements
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement, actions and blended pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
@@ -265,10 +264,12 @@ src/
     core/         session.ts  scoring.ts  records.ts  input.ts (+ tests)
                                          ✅ pure game transitions, scoring, record format and input state
     stub/         StubGame.tsx  stubRun.ts  stubRun.test.ts
-                                         ✅ flat-slope stand-in that both games use until their own scenes exist (8.3)
-    snowboard/    course.ts  course.test.ts
+                                         ✅ flat-slope stand-in for surfing (8.3)
+    snowboard/    course.ts  course.test.ts  kickerProfile.ts
                                          ✅ seeded downhill terrain and placements (8.5)
-                                         🔲 later: riding and the course scene
+                  riding.ts  riding.test.ts  SnowboardGame.tsx  scenery.ts
+                                         ✅ board physics, chase camera and streamed snow and scenery (8.6)
+                  poses.ts               ✅ six snowboard rider poses used by the game and the development lab (8.4c, 8.6)
     surf/                                🔲 later: wave scene
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
@@ -280,7 +281,7 @@ src/
 | `content/` | nothing project-internal | everything else |
 | `ui/` | `content/`, `state/` | `world/`, `games/`, three |
 | `app/` | `content/`, `ui/`, `state/`, `world/WorldMount` (home page), `world/lab/LabMount` (dev-only lab page) | anything else in `world/` |
-| `world/` | `state/`, `content/sections.ts` (ids only), three, R3F; `games/GameScene` through `WorldCanvas`'s lazy import only | `ui/` components |
+| `world/` | `state/`, `content/sections.ts` (ids only), three and R3F. `WorldCanvas` may lazily import `games/GameScene`, and the development lab uses the snowboard pose data (D109). | `ui/` components |
 | `games/` | `state/`, other `games/` modules; types only from `world/`, three and R3F, whose values arrive in the `gameKit` prop (D107, enforced by ESLint) | `ui/` components, values from `world/`, three or R3F |
 | pure modules (`pixelMath`, `collision`, `heightField`, `poseSampler`, `nodeNames`, `games/core` logic) | other pure modules | React, R3F, DOM |
 
@@ -1403,8 +1404,7 @@ code reaches the page's or the world's scripts).
   (Lite mode, context loss) leaves the session.
 - **World code reaches games through `gameKit`** (D107). Each game is a
   lazy chunk of its own, given the kit, its stage's camera, the quality tier
-  and reduced motion. Until 8.6 and Phase 9 bring their own scenes, both
-  game ids use `games/stub`: a straight 120 m slope with a placeholder
+  and reduced motion. Surfing still uses `games/stub`: a straight 120 m slope with a placeholder
   rider, the island's sky and sun, a chase camera, and pure, tested rules
   for steering, braking, a hop and a trick that build the overlay's score
   and combo.
@@ -1415,6 +1415,16 @@ code reaches the page's or the world's scripts).
   any distance and lateral offset, including the start and finish at zero
   offset. Features are ordered downhill. Their ground footprints fit in
   staggered rows to keep a 1.25 m radius clear along the center line.
+- **Snowboard riding (8.6).** The lift samples a new seed on entry and Retry
+  uses the same course. The chase camera and articulated rider reuse the
+  island's pixel pipeline. The scene keeps one 32 m chunk behind the rider,
+  the current chunk and three to five ahead, according to quality. Each chunk
+  has one snow mesh with the island terrain shader and one merged prop mesh
+  where there are props. The physics advances in steps of at most 1/120 s,
+  sharing the kicker top profile with the asset generator. A crash holds the
+  rider for 1.15 s and returns them to the clear line at the same distance.
+  The finish plane triggers the existing result and retry flow. Pickups,
+  tricks and scoring arrive in 8.7.
 
 ## Performance budgets
 
@@ -2123,6 +2133,16 @@ stub draws 12 calls and 5,934 triangles, shadow pass included; Low has no
 glow pass. Back on the island the view, draws and triangles match those
 before the run. Assets are unchanged.
 
+Snowboard riding (8.6): the deferred world scripts use 263,998 gzipped
+bytes, 213 more than 8.5, leaving 1,002. The largest game download is
+10,344 gzipped bytes including the shared host and overlay. The kicker
+GLBs are byte-identical to 8.4b, and generated assets plus fonts still
+use 1,272,978 bytes. The snowboard models and scene load at the lift.
+Full Low-tier runs on the Iris Xe laptop measured 53–60 fps at
+1280 × 720 with keyboard and 59–60 fps in 390 × 844 touch emulation
+at 2× DPR. The worst sampled views used 22 draws and 26,064 triangles
+on desktop and 22 draws and 25,956 triangles in the touch layout.
+
 Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
 batch, so draws are unchanged. Running across the beach in Explore on
 Medium at 960 × 600 shows 50 draws and 212,419 triangles; the diorama
@@ -2190,6 +2210,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D109 | **Authoring uses the game's pure snowboard data** (8.6). The development lab previews the pose definitions from `games/snowboard/poses.ts`, and the kicker generator and manifest take their profiles and dimensions from `games/snowboard/kickerProfile.ts`. | The production island ships neither the snowboard poses nor ramp physics. The lab and model generator stay in sync with what the player rides. |
 | D108 | **The snowboard and its rider share an outer transform** (8.4c). The board sits beside the skinned mesh, facing the rider's +X, and both follow the board tilt. The outfit reuses the exploration rig. | Moving the character's root to bend the knees leaves the board and both bindings in place. |
 | D107 | **Games take world code from a `gameKit` prop, never from imports** (8.3). `world/gameKit.ts` collects what games use from the world chunk (R3F's `useThree`, the stage hooks, a few three.js classes, `Sky`, `Sun`, the preset, the atlas and the world material) and `WorldCanvas` hands it to the lazy `GameScene`. Game code imports only types from `world/`, three and R3F, which ESLint enforces for `src/games/**`. The game stage is a child scene marked by a `StageScope` context rather than an R3F portal. The `?stats` readout gets R3F the same way, so it is a lazy chunk again. A kit entry costs a few bytes; prefer values the world already ships. | When a lazy chunk imports a module the world chunk also holds, Turbopack splits the world chunk around the shared modules even though the lazy chunk never fetches them again, and the split chunks compress worse. Importing three, R3F and the world's sky, sun and material from the game cost every visitor 5,952 gzipped bytes; no `turbopackChunking` setting merged them back. R3F's `createPortal` cost about 470 bytes, so a context-scoped stage replaced it. |
 | D105 | **The island's sound is synthesised, not recorded** (7d.10). `soundEngine.ts` builds the sea from looping brown noise under a lowpass that opens as each wave swells, and the wind from white noise through a band that gusts. Footstep sounds were tried and dropped by the owner. `Soundscape` imports it only while the stored `sound` setting is on, so it is a separate chunk of about 1 KB with its own budget line, and no audio file exists. Levels follow the player's height, sections over the island duck it to 40%, and a hidden tab suspends it. Amends the 7d.10 plan of CC0 files through the asset pipeline. | A few seconds of recorded sea and wind loops cost hundreds of kilobytes even compressed, need a licence check each, and Node has no encoder without a new dependency. Noise shaped in real time costs no download until the visitor asks for sound, never repeats audibly, and can follow where the player stands. Recordings can replace any layer later through the same switch. |

@@ -6,7 +6,7 @@ import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { isQualityTier, type QualityTier } from "../engine/quality";
 import { isCharacterExpression, isCharacterPoseName, type CharacterExpression, type CharacterPoseName } from "../player/poses";
-import { isSnowboardPoseName, snowboardPoses, type SnowboardPoseName } from "../player/poses/snowboard";
+import { isSnowboardPoseName, snowboardPoses, type SnowboardPoseName } from "../../games/snowboard/poses";
 import { forestCrossing } from "../terrain/islandDef";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";

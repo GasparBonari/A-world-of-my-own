@@ -2,7 +2,7 @@
 
 import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei/core/Progress";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
@@ -141,7 +141,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const overview = (!development || !lab) && arrival === "overview" && !dismissed;
   const paused = hidden || status === "lost" || ((overview || arrival === "flight") && covered && status === "ready");
   const playing = dismissed && !covered && !paused;
-  const live = !paused && ((development && Boolean(lab)) || playing);
+  const live = playing || (development && lab && !paused);
   const reduceMotion = useReducedMotion() || (overview && quality === "low");
   const reducedMotion = useCallback(() => reduceMotion, [reduceMotion]);
   const animateOverview = overview && status === "ready" && !paused && !reduceMotion;
@@ -153,7 +153,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
     grade: lab.grade,
     labSky: lab.diorama,
   } : undefined;
-  const stats = useMemo(() => (!development || !lab) && new URLSearchParams(location.search).has("stats"), [development, lab]);
+  const stats = (!development || !lab) && new URLSearchParams(location.search).has("stats");
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
 
   const SceneCanvas = development && lab ? Canvas : IslandCanvas;
@@ -162,7 +162,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
     <>
       <LoadingProgress />
       <SceneCanvas
-        key={perspective ? "perspective" : "orthographic"}
+        key={perspective ? 1 : 0}
         aria-hidden="true"
         orthographic={!perspective}
         flat
@@ -175,7 +175,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
         <WorldErrorBoundary>
           {/* Release scene-owned GPU objects while the context is still lost. */}
           {status !== "lost" && (
-            <Suspense fallback={null}>
+            <Suspense>
               <PixelPipeline
                 {...previewPipeline}
                 cameraReducedMotion={island || (development && lab?.diorama) ? reducedMotion : undefined}
@@ -193,13 +193,13 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
                   )}
                   {game && (
                     // Its own boundary, so the island keeps drawing while the game loads.
-                    <Suspense fallback={null}>
+                    <Suspense>
                       <GameScene kit={gameKit} game={game} quality={quality} reducedMotion={reducedMotion} />
                     </Suspense>
                   )}
                   {animateOverview && <OverviewFrames />}
                   {stats && (
-                    <Suspense fallback={null}>
+                    <Suspense>
                       <PerfReadout quality={quality} mode={paused ? "paused" : live || animateOverview ? "live" : "still"}
                         fiber={perfFiber} />
                     </Suspense>

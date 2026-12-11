@@ -1,4 +1,4 @@
-import type { CharacterPose, JointRotation } from "../poseSampler";
+import type { CharacterPose, JointRotation } from "../../world/player/poseSampler";
 
 type SnowboardPose = {
   label: string;

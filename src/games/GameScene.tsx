@@ -12,9 +12,10 @@ import type { GameId } from "./core/session";
 
 export type GameProps = { kit: GameKit; camera: PerspectiveCamera; quality: QualityTier; reducedMotion: () => boolean };
 
-// Each game is its own chunk with its own budget line. Both use the stub until their own games exist (8.6, 9.x).
+// Each game is its own chunk with its own budget line.
 const StubGame = lazy(() => import("./stub/StubGame").then((module) => ({ default: module.StubGame })));
-const games: Record<GameId, ComponentType<GameProps>> = { snowboard: StubGame, surf: StubGame };
+const SnowboardGame = lazy(() => import("./snowboard/SnowboardGame").then((module) => ({ default: module.SnowboardGame })));
+const games: Record<GameId, ComponentType<GameProps>> = { snowboard: SnowboardGame, surf: StubGame };
 // As far as the island's Explore camera sees, so the sky and its clouds draw the same.
 const cameraFar = 480;
 

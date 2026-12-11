@@ -1351,8 +1351,9 @@ Rules for every step in this phase and in Phase 9:
   - Accept: tests show every seed in a sample is passable, its length falls
     in the time window, and obstacles never overlap the line or each other.
 
-- [ ] **8.6 Riding**
-  - Files: `src/games/snowboard/**`
+- [x] **8.6 Riding**
+  - Files: `src/games/snowboard/**`, `src/games/GameScene.tsx`,
+    `src/world/gameKit.ts`, the game overlay and the shared kicker profile
   - Do: render the course in streamed chunks with the island's terrain
     material, a chase camera inside the pixel pipeline, and pure board
     physics: steer, carve speed, brake, jump off kickers and ground. Hitting
@@ -1728,3 +1729,4 @@ emotes and i18n of the content.
 - 2026-12-11 — 8.4c adds the snowboard outfit (936 triangles) and board (264). All 16 joints match the exploration rig, and the boots stay in the bindings across six poses. Reviewed all 24 pose views in the lab. The deck artwork reads as cream and seafoam accents on Low. World scripts use 263,785 gzipped bytes, leaving 1,215.
 - 2026-12-11 — The site is named *A World of My Own*. The home tab and social card read "A World of My Own · Gaspar Bonari", other pages keep "<page> · Gaspar Bonari", the header badge says "My world" instead of "Island", and the docs and README carry the name. The repo and package stay `my_world`.
 - 2026-12-11 — 8.5 added the seeded downhill course with snow banks, pines, rocks, alternating gates, two kicker sizes, flags and pickups. All 256 sampled runs leave a continuous clear line and have no overlapping footprints. The center routes take about 52–76 seconds at 9 m/s. `npm run check` passed and world scripts use 263,785 gzipped bytes, leaving 1,215. The course is ready for the riding scene in 8.6.
+- 2026-12-11 — 8.6 replaced the lift's stub with a playable snowboard run. The chase camera follows the rider through 32 m chunks, and the board carves, brakes, jumps and rides off both kicker sizes. Tree and rock crashes cost time and recover on the center line. Keyboard and emulated touch runs reached the finish, retried and returned to the lift. The Low-tier samples stayed at 53–60 fps on desktop and 59–60 fps in the touch layout, peaking at 22 draws and 26,064 triangles. Captures show clear gates and kickers in the foreground and soft peach haze over distant banks. World scripts use 263,998 gzipped bytes and the game download uses 10,344. `npm run check` passed.

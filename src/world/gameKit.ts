@@ -1,11 +1,14 @@
 import { useThree } from "@react-three/fiber";
-import { BufferGeometry, Float32BufferAttribute, PerspectiveCamera, Scene, Vector3 } from "three";
+import { BufferGeometry, Float32BufferAttribute, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
+import { mergeModelGeometry } from "./assets/mergeModelGeometry";
+import { useWorldModels } from "./assets/useWorldModels";
 import { showStage, StageScope, useSceneFrame } from "./engine/stage";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour } from "./environment/timeOfDay";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
+import { createCharacter } from "./player/character";
 
 /**
  * Everything a game takes from the world chunk, handed to `GameScene` at
@@ -18,6 +21,7 @@ export const gameKit = {
   useThree, useSceneFrame, StageScope, showStage,
   BufferGeometry, Float32BufferAttribute, PerspectiveCamera, Scene, Vector3,
   Sky, Sun, goldenHour, useAtlas, createWorldMaterial,
+  Mesh, mergeModelGeometry, useWorldModels, createCharacter,
 };
 
 export type GameKit = typeof gameKit;
