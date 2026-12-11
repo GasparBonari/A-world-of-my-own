@@ -390,16 +390,22 @@ red shingles, mustard markers and stone footings, never chrome or neon.
 **The rider (8.4c).** The rider is the island's chibi character in the
 snowboarding outfit (see Character → Snowboarding Outfit): dark olive
 jacket (`olive`), black pants and boots, a black helmet and orange-tinted
-goggles (`mustard_2` lens). The dark board is a `board.ts` snowboard with
-the minimalist mountain and wave on its deck. Poses are chunky and
-readable at game scale:
+goggles (`mustard_2` lens with a `mustard_3` upper edge). Keep the round
+cheeks and small smile visible beneath the goggles. The jacket has a
+raised storm collar, a dark hem and lighter shoulders. The 1.56 m board
+has a charcoal deck with a cream peak at the nose and a seafoam wave
+at the tail. The raised ends, metal rails and deep blue base read when
+the rider tips the board. The boots sit in two bindings angled out by
+12°. Poses are chunky and readable at game scale:
 - *ride:* a side-on stance, knees bent, arms loose.
-- *carve:* leaning hard into the turn, the near hand trailing toward the snow.
+- *carve left and right:* lean onto opposite edges, the near hand trailing
+  toward the snow.
 - *crouch:* a low tuck before a kicker.
 - *air:* knees pulled up, one hand toward the board.
 - *crash:* sprawled flat, board up.
 
-The rider keeps the island's 12 fps stepped feel.
+The six poses are held in the lab for review. Riding uses the island's
+12 fps stepped feel.
 
 ## Light
 

@@ -94,7 +94,7 @@ function artQuads(outline: Outline, length: number, art: BoardArt) {
 
 /** A closed board displayed upright, with its deck facing +Z. */
 export function uprightBoard(parent: ModelNode, name: string, {
-  style, length, band, art, artSides = "front", at, lean = 0,
+  style, length, band, art, artSides = "front", at, lean = 0, color,
 }: {
   style: keyof typeof outlines;
   length: number;
@@ -105,6 +105,7 @@ export function uprightBoard(parent: ModelNode, name: string, {
   artSides?: "front" | "both";
   at?: Vec3;
   lean?: number;
+  color?: Swatch;
 }) {
   const outline = outlines[style];
   const snowboard = style === "snowboard";
@@ -161,7 +162,7 @@ export function uprightBoard(parent: ModelNode, name: string, {
 
   const board = mesh(parent, name, {
     at, positions, faces: [...deckFaces, ...bandFaces, ...railFaces, ...artFaces],
-    color: snowboard ? "water_1" : "paper_3",
+    color: color ?? (snowboard ? "water_1" : "paper_3"),
   });
   const railStart = deckFaces.length + bandFaces.length;
   const artStart = railStart + railFaces.length;

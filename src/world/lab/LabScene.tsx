@@ -4,7 +4,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import {
-  Box3, Color, Float32BufferAttribute, Fog, GridHelper, Mesh, PerspectiveCamera, PlaneGeometry,
+  Box3, Color, Float32BufferAttribute, Fog, GridHelper, MathUtils, Mesh, PerspectiveCamera, PlaneGeometry,
   Vector3, type Group, type Material,
 } from "three";
 import palette from "../../../art/palette/palette.json";
@@ -16,6 +16,7 @@ import { exploreFogNear, goldenHour } from "../environment/timeOfDay";
 import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
 import { normalLightOutput, skipOutlineOutput } from "../materials/post.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
+import { snowboardPoses, type SnowboardPoseName } from "../player/poses/snowboard";
 import type { LabOptions } from "../WorldMount";
 import { CabinInteriorPreview } from "./CabinInteriorPreview";
 import { DebugOverlay } from "./DebugOverlay";
@@ -24,21 +25,21 @@ import { LabCameraPan } from "./LabCameraPan";
 import { LabCharacter } from "./LabCharacter";
 import { TerrainPreview } from "./TerrainPreview";
 
-function LabGround({ atlas, atlasPreview, material, size }: {
-  atlas: Atlas; atlasPreview: boolean; material: Material; size: number;
+function LabGround({ atlas, tile, material, size }: {
+  atlas: Atlas; tile?: string; material: Material; size: number;
 }) {
   const geometry = useMemo(() => {
     const plane = new PlaneGeometry(size, size);
-    const cell = atlasCell(atlas, atlasPreview ? "tile_planks" : "rock_2");
+    const cell = atlasCell(atlas, tile ?? "rock_2");
     const uv = plane.getAttribute("uv");
-    if (atlasPreview) {
+    if (tile) {
       for (let i = 0; i < uv.count; i++) {
         uv.setXY(i, (uv.getX(i) - 0.5) * size, (uv.getY(i) - 0.5) * size);
       }
     }
     plane.setAttribute("uv1", new Float32BufferAttribute(Array.from({ length: uv.count }).flatMap(() => cell), 2));
     return plane;
-  }, [atlas, atlasPreview, size]);
+  }, [atlas, tile, size]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
 
   return <mesh rotation-x={-Math.PI / 2} geometry={geometry} material={material} receiveShadow />;
@@ -62,26 +63,46 @@ function LabGrid({ size }: { size: number }) {
   return <primitive object={grid} />;
 }
 
-function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, poseFrame, expression, atlas, material, focus, reducedMotion }:
-  Pick<LabOptions, "model" | "view" | "grid" | "spin" | "atlasPreview" | "jointPose" | "pose" | "poseFrame" | "expression"> & {
+function loadPreviewModel(scene: Group, material: Material) {
+  const model = loadModel(scene, material);
+  model.traverse((node) => {
+    if (node instanceof Mesh) node.castShadow = node.receiveShadow = true;
+  });
+  return model;
+}
+
+function LabSnowboard({ scene, material, pose, reducedMotion }: {
+  scene: Group;
+  material: Material;
+  pose: SnowboardPoseName;
+  reducedMotion: () => boolean;
+}) {
+  const { scene: boardSource } = useGLTF("/assets/gen/models/board_snow.glb", false);
+  const board = useMemo(() => loadPreviewModel(boardSource, material), [boardSource, material]);
+  const { rider, tilt: [x, y, z], height } = snowboardPoses[pose];
+  const radians = MathUtils.degToRad;
+
+  return (
+    <group position-y={height} rotation={[radians(x), radians(y), radians(z)]}>
+      <LabCharacter scene={scene} material={material} fixedPose={rider} reducedMotion={reducedMotion} />
+      {/* The board's −Z nose points along the rider's +X stance. */}
+      <group rotation-y={-Math.PI / 2}>
+        <primitive object={board} />
+      </group>
+    </group>
+  );
+}
+
+function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, poseFrame, expression, snowboardPose, atlas, material, focus, reducedMotion }:
+  Pick<LabOptions, "model" | "view" | "grid" | "spin" | "atlasPreview" | "jointPose" | "pose" | "poseFrame" | "expression" | "snowboardPose"> & {
   atlas: Atlas;
   material: Material;
   focus: Vector3;
   reducedMotion: () => boolean;
 }) {
   const { scene } = useGLTF(`/assets/gen/models/${model}.glb`, false);
-  const isCharacter = jointPose !== undefined;
-  const previewModel = useMemo(() => {
-    if (isCharacter) return null;
-    const model = loadModel(scene, material);
-    model.traverse((node) => {
-      if (node instanceof Mesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
-      }
-    });
-    return model;
-  }, [scene, material, isCharacter]);
+  const isCharacter = jointPose !== undefined || snowboardPose !== undefined;
+  const previewModel = useMemo(() => isCharacter ? null : loadPreviewModel(scene, material), [scene, material, isCharacter]);
   const groundSize = useMemo(() => {
     const { min, max } = new Box3().setFromObject(scene);
     // Fit the full rotation and keep a border for cast shadows.
@@ -100,7 +121,7 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
 
   return (
     <>
-      <LabGround atlas={atlas} atlasPreview={atlasPreview} material={material} size={groundSize} />
+      <LabGround atlas={atlas} tile={atlasPreview ? "tile_planks" : snowboardPose ? "tile_snow_ground" : undefined} material={material} size={groundSize} />
       {grid && <LabGrid size={groundSize} />}
       <group ref={group}>
         {jointPose && (
@@ -114,6 +135,7 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
             reducedMotion={reducedMotion}
           />
         )}
+        {snowboardPose && <LabSnowboard scene={scene} material={material} pose={snowboardPose} reducedMotion={reducedMotion} />}
         {previewModel && <primitive object={previewModel} />}
       </group>
       <LabCameraPan focus={focus} reducedMotion={reducedMotion} />

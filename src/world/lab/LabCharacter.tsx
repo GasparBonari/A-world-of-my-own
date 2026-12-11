@@ -4,17 +4,18 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Box3, type Group, type Material, type Object3D } from "three";
 import { createCharacter } from "../player/character";
-import { poseFrameAt, samplePose } from "../player/poseSampler";
+import { poseFrameAt, samplePose, type CharacterPose } from "../player/poseSampler";
 import { characterPoses, expressionForPose, type CharacterExpression, type CharacterPoseName } from "../player/poses";
 import type { CharacterJointPose } from "./characterJointPreview";
 
-export function LabCharacter({ scene, material, jointPose, pose, poseFrame, expression, reducedMotion }: {
+export function LabCharacter({ scene, material, jointPose, pose, poseFrame, expression, fixedPose, reducedMotion }: {
   scene: Object3D;
   material: Material;
-  jointPose: CharacterJointPose;
+  jointPose?: CharacterJointPose;
   pose?: CharacterPoseName;
   poseFrame?: number;
   expression?: CharacterExpression;
+  fixedPose?: CharacterPose;
   reducedMotion: () => boolean;
 }) {
   const character = useMemo(() => createCharacter(scene, material), [scene, material]);
@@ -30,11 +31,13 @@ export function LabCharacter({ scene, material, jointPose, pose, poseFrame, expr
     if (!offset) return;
     const { mesh, setPose } = character;
     offset.position.y = 0;
-    if (pose) {
+    if (fixedPose) {
+      setPose(fixedPose);
+    } else if (pose) {
       const frame = poseFrame ?? 0;
       playback.current = { elapsed: 0, frame };
       setPose(samplePose(characterPoses[pose], frame));
-    } else {
+    } else if (jointPose) {
       const { x, y, z } = jointPose.angles;
       setPose({ joints: { [jointPose.joint]: [x, y, z] } });
       if (x || y || z) {
@@ -44,7 +47,7 @@ export function LabCharacter({ scene, material, jointPose, pose, poseFrame, expr
         offset.position.y = -new Box3().setFromObject(mesh, true).min.y;
       }
     }
-  }, [character, jointPose, pose, poseFrame]);
+  }, [character, fixedPose, jointPose, pose, poseFrame]);
 
   useLayoutEffect(() => () => {
     character.mesh.geometry.dispose();

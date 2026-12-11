@@ -6,9 +6,11 @@ import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { isQualityTier, type QualityTier } from "../engine/quality";
 import { isCharacterExpression, isCharacterPoseName, type CharacterExpression, type CharacterPoseName } from "../player/poses";
+import { isSnowboardPoseName, snowboardPoses, type SnowboardPoseName } from "../player/poses/snowboard";
 import { forestCrossing } from "../terrain/islandDef";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";
+import characterStyles from "./CharacterJointControls.module.css";
 import { readCharacterJointPose } from "./characterJointPreview";
 import { HeightMapPreview } from "./HeightMapPreview";
 import styles from "./DebugOverlay.module.css";
@@ -91,13 +93,17 @@ function WorldLab({
   const terrain = scene === "terrain";
   const inputPreview = playable && searchParams.get("input") === "1";
   const ready = useWorldStore((state) => state.status === "ready");
-  const characterPreview = !playable && !terrain && !cabinInterior && model === "character";
-  const rotatePreview = characterPreview || cabinInterior;
+  const modelPreview = !playable && !terrain && !cabinInterior;
+  const characterPreview = modelPreview && model === "character";
+  const snowboardPreview = modelPreview && model === "character_snow";
+  const rotatePreview = characterPreview || snowboardPreview || cabinInterior;
   const [jointPose, setJointPose] = useState(() => readCharacterJointPose(searchParams));
   const [selectedPose, setSelectedPose] = useState<CharacterPoseName | "joint">();
   const requestedPose = searchParams.get("pose");
   const poseMode = selectedPose ?? (isCharacterPoseName(requestedPose) ? requestedPose : "joint");
   const pose = characterPreview && poseMode !== "joint" ? poseMode : undefined;
+  const [selectedSnowboardPose, setSelectedSnowboardPose] = useState<SnowboardPoseName>();
+  const snowboardPose = selectedSnowboardPose ?? (isSnowboardPoseName(requestedPose) ? requestedPose : "ride");
   const [selectedExpression, setSelectedExpression] = useState<CharacterExpression | "auto">();
   const requestedExpression = searchParams.get("expression");
   const expression = selectedExpression ?? (isCharacterExpression(requestedExpression) ? requestedExpression : "auto");
@@ -187,6 +193,7 @@ function WorldLab({
           pose,
           poseFrame,
           expression: characterPreview && expression !== "auto" ? expression : undefined,
+          snowboardPose: snowboardPreview ? snowboardPose : undefined,
         }}
       />
       <label className={`${styles.readout} ${styles.quality}`}>
@@ -209,6 +216,17 @@ function WorldLab({
           onModeChange={setSelectedPose}
           onExpressionChange={setSelectedExpression}
         />
+      )}
+      {snowboardPreview && (
+        <fieldset className={`${styles.readout} ${characterStyles.controls}`}>
+          <legend>Snowboard rider</legend>
+          <select aria-label="Snowboard pose" value={snowboardPose} onChange={(event) => {
+            const value = event.currentTarget.value;
+            if (isSnowboardPoseName(value)) setSelectedSnowboardPose(value);
+          }}>
+            {Object.entries(snowboardPoses).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </fieldset>
       )}
       {(rotatePreview || (playable && ready && !arrivalPreview)) && (
         <div

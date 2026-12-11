@@ -1,4 +1,4 @@
-import { box, joint, merge, mesh, model, paint, smooth, type ModelNode } from "../lib/mw";
+import { box, joint, merge, mesh, model, paint, smooth, type ModelNode, type Params } from "../lib/mw";
 
 type Point = readonly [x: number, y: number, z: number];
 type Section = readonly [y: number, halfWidth: number, halfDepth: number, x?: number, z?: number];
@@ -72,8 +72,9 @@ function lock(head: ModelNode, name: string, [root, bend, tip]: readonly [Point,
   }));
 }
 
-function addExpressions(head: ModelNode) {
+function addExpressions(head: ModelNode, snow: boolean) {
   for (const expression of ["neutral", "grin", "focused"] as const) {
+    if (snow && expression !== "neutral") continue;
     const firstMark = head.children.length;
     for (const [side, sign] of [["l", -1], ["r", 1]] as const) {
       const x = sign * 0.109;
@@ -115,8 +116,30 @@ function addExpressions(head: ModelNode) {
   }
 }
 
-function addHead(head: ModelNode) {
-  // The crown and cheeks enclose the top of the head and neck respectively.
+function addHelmet(head: ModelNode) {
+  const shell = smooth(shape(head, "helmet", [
+    [0.273, 0.326, 0.258, 0, -0.02],
+    [0.354, 0.351, 0.285, 0, -0.01],
+    [0.525, 0.328, 0.267, 0, -0.017],
+    [0.667, 0.171, 0.142, 0, -0.03],
+  ], "metal_0", { hem: [0.09, 0.09, -0.037, -0.017, 0.017, 0.017, -0.017, -0.037] }));
+  paint(shell, "metal_1", ({ normal }) => normal[1] > 0.7);
+  shape(head, "goggle_strap", [
+    [0.247, 0.318, 0.265, 0, -0.018], [0.313, 0.342, 0.278, 0, -0.017],
+  ], "outline_0");
+  shape(head, "goggle_frame", [
+    [0.163, 0.177, 0.067, 0, 0.239], [0.207, 0.251, 0.103, 0, 0.238],
+    [0.331, 0.255, 0.096, 0, 0.24], [0.368, 0.194, 0.075, 0, 0.233],
+  ], "outline_0");
+  const lens = shape(head, "goggle_lens", [
+    [0.192, 0.172, 0.034, 0, 0.317], [0.221, 0.224, 0.048, 0, 0.327],
+    [0.314, 0.225, 0.045, 0, 0.321], [0.344, 0.181, 0.04, 0, 0.292],
+  ], "mustard_2");
+  paint(lens, "mustard_3", ({ normal }) => normal[1] > 0.3);
+}
+
+function addHead(head: ModelNode, snow: boolean) {
+  // The headgear caps the open cheeks and the cheeks enclose the neck.
   const face = smooth(shape(head, "cheeks", cheeks, "skin_3", { open: "top" }));
   paint(face, "skin_2", ({ normal }) => normal[1] < -0.3);
   smooth(shape(head, "neck", [
@@ -125,13 +148,25 @@ function addHead(head: ModelNode) {
 
   for (const [side, sign] of [["l", -1], ["r", 1]] as const) {
     const x = sign * 0.297;
-    smooth(shape(head, `ear_${side}`, [
+    smooth(shape(head, `ear_${side}`, snow ? [
+      [0.113, 0.042, 0.045, x, 0.115], [0.224, 0.06, 0.058, x, 0.121],
+    ] : [
       [0.113, 0.044, 0.046, x, 0.115],
       [0.177, 0.07, 0.059, x + sign * 0.01, 0.124],
       [0.238, 0.036, 0.04, x, 0.111],
     ], "skin_3", { sides: 6 }));
   }
 
+  if (snow) {
+    addHelmet(head);
+  } else {
+    addHair(head);
+  }
+  merge(head, "head", head.children);
+  addExpressions(head, snow);
+}
+
+function addHair(head: ModelNode) {
   smooth(shape(head, "crown", [
     [0.208, 0.33, 0.24, 0, -0.034], [0.463, 0.351, 0.277, 0, -0.016],
     [0.555, 0.32, 0.275, -0.017, -0.02],
@@ -151,8 +186,6 @@ function addHead(head: ModelNode) {
   lock(head, "right_sweep", [[0.234, 0.554, 0.019], [0.324, 0.503, 0.017], [0.385, 0.435, -0.025]], [0.019, 0.061], "hair_2");
   lock(head, "mullet_l", [[-0.186, 0.241, -0.219], [-0.255, 0.107, -0.24], [-0.318, 0.032, -0.276]], [0.06, -0.012], "hair_1");
   lock(head, "mullet_r", [[0.205, 0.24, -0.221], [0.256, 0.119, -0.246], [0.321, 0.061, -0.28]], [0.064, 0.007], "hair_1");
-  merge(head, "head", head.children);
-  addExpressions(head);
 }
 
 const backpackColor = "water_1";
@@ -220,23 +253,47 @@ function addTorso(spine: ModelNode) {
   merge(spine, "torso", spine.children);
 }
 
-function addArm(spine: ModelNode, side: "l" | "r", sign: number) {
+function addJacket(spine: ModelNode) {
+  const shell = smooth(shape(spine, "jacket", [
+    [-0.109, 0.221, 0.163], [-0.048, 0.243, 0.176], [0.225, 0.23, 0.186],
+    [0.352, 0.258, 0.172], [0.418, 0.163, 0.129],
+  ], "olive_1"));
+  for (const face of shell.faces) {
+    if (face.vertices.every((vertex) => vertex.y <= -0.048)) face.finish = { swatch: "olive_0" };
+    if (face.vertices.every((vertex) => vertex.y >= 0.352)) face.finish = { swatch: "olive_2" };
+  }
+  shape(spine, "storm_collar", [
+    [0.35, 0.151, 0.124], [0.444, 0.138, 0.126],
+  ], "olive_0", { sides: 6 });
+  box(spine, "storm_flap", { at: [0, -0.044, 0.175], size: [0.057, 0.4, 0.04], color: "olive_0" });
+  for (const sign of [-1, 1]) {
+    box(spine, sign < 0 ? "pocket_l" : "pocket_r", {
+      at: [sign * 0.121, 0.02, 0.167], size: [0.115, 0.102, 0.055], color: "olive_0",
+    });
+  }
+  merge(spine, "torso", spine.children);
+}
+
+function addArm(spine: ModelNode, side: "l" | "r", sign: number, snow: boolean) {
   const shoulder = joint(spine, `arm_upper_${side}`, { at: [sign * 0.205, 0.347, 0] });
   smooth(shape(shoulder, `arm_upper_${side}`, [
     [-0.207, 0.105, 0.104, sign * 0.052],
     [-0.10, 0.119, 0.117, sign * 0.033],
     [0.037, 0.104, 0.102, sign * 0.006],
-  ], "paper_3", {
-    hem: side === "l"
+  ], snow ? "olive_2" : "paper_3", {
+    hem: snow ? undefined : side === "l"
       ? [-0.016, 0.008, 0.03, 0.017, 0.02, 0.018, 0.013, 0.013]
       : [0.008, -0.016, 0.013, 0.013, 0.018, 0.02, 0.017, 0.03],
   }));
   const elbow = joint(shoulder, `arm_lower_${side}`, { at: [sign * 0.049, -0.178, 0.003] });
-  smooth(shape(elbow, side === "l" ? "forearm_l" : "arm_lower_r", [
+  smooth(shape(elbow, side === "l" && !snow ? "forearm_l" : `arm_lower_${side}`, snow ? [
+    [-0.223, 0.077, 0.084, sign * 0.025, 0.016],
+    [-0.146, 0.092, 0.099, sign * 0.02, 0.011], [0.068, 0.106, 0.109],
+  ] : [
     [-0.221, 0.058, 0.064, sign * 0.031, 0.019],
     [0.053, 0.076, 0.079],
-  ], "skin_3", { sides: 6 }));
-  if (side === "l") {
+  ], snow ? "olive_1" : "skin_3", { sides: 6 }));
+  if (side === "l" && !snow) {
     shape(elbow, "watch_band", [
       [-0.164, 0.071, 0.079, -0.025, 0.014], [-0.123, 0.074, 0.081, -0.021, 0.01],
     ], "hair_0", { sides: 6 });
@@ -247,30 +304,47 @@ function addArm(spine: ModelNode, side: "l" | "r", sign: number) {
   smooth(shape(wrist, `hand_${side}`, [
     [-0.12, 0.045, 0.06, sign * 0.008, 0.016], [-0.086, 0.076, 0.078, sign * 0.009, 0.02],
     [0.025, 0.062, 0.069],
-  ], "skin_3", { sides: 6 }));
+  ], snow ? "outline_0" : "skin_3", { sides: 6 }));
 }
 
-function addLeg(hips: ModelNode, side: "l" | "r", sign: number) {
+function addLeg(hips: ModelNode, side: "l" | "r", sign: number, snow: boolean) {
   const thigh = joint(hips, `leg_upper_${side}`, { at: [sign * 0.121, -0.015, 0] });
-  smooth(shape(thigh, `shorts_${side}`, [
+  smooth(shape(thigh, snow ? `leg_upper_${side}` : `shorts_${side}`, [
     [-0.241, 0.109, 0.117, sign * 0.016], [-0.19, 0.124, 0.133, sign * 0.009],
     [0.043, 0.12, 0.146],
-  ], "olive_2", { sides: 6 }));
-  box(thigh, `cargo_pocket_${side}`, {
-    at: [sign * 0.081, -0.172, 0.091], size: [0.11, 0.108, 0.076], color: "olive_1",
-  });
-  merge(thigh, `leg_upper_${side}`, thigh.children);
+  ], snow ? "metal_0" : "olive_2", { sides: 6 }));
+  if (!snow) {
+    box(thigh, `cargo_pocket_${side}`, {
+      at: [sign * 0.081, -0.172, 0.091], size: [0.11, 0.108, 0.076], color: "olive_1",
+    });
+    merge(thigh, `leg_upper_${side}`, thigh.children);
+  }
   const knee = joint(thigh, `leg_lower_${side}`, { at: [sign * 0.01, -0.199, 0] });
   // The socks and soles already close the hidden ends of the calf and shoe.
-  smooth(shape(knee, `calf_${side}`, [
+  smooth(shape(knee, snow ? `leg_lower_${side}` : `calf_${side}`, snow ? [
+    [-0.264, 0.094, 0.103], [0.077, 0.112, 0.116],
+  ] : [
     [-0.298, 0.063, 0.066], [0.065, 0.079, 0.072],
-  ], "skin_3", { sides: 6, open: "bottom" }));
-  shape(knee, `sock_${side}`, [
-    [-0.306, 0.066, 0.074], [-0.187, 0.076, 0.079, 0, -0.005],
-  ], "paper_3", { sides: 6 });
-  merge(knee, `leg_lower_${side}`, knee.children);
+  ], snow ? "metal_0" : "skin_3", { sides: 6, open: snow ? undefined : "bottom" }));
+  if (!snow) {
+    shape(knee, `sock_${side}`, [
+      [-0.306, 0.066, 0.074], [-0.187, 0.076, 0.079, 0, -0.005],
+    ], "paper_3", { sides: 6 });
+    merge(knee, `leg_lower_${side}`, knee.children);
+  }
   const ankle = joint(knee, `foot_${side}`, { at: [0, -0.279, 0] });
   const toe = sign * 0.018;
+  if (snow) {
+    const boot = smooth(shape(ankle, `foot_${side}`, [
+      [-0.127, 0.108, 0.18, toe, 0.067], [-0.081, 0.116, 0.186, toe, 0.069],
+      [0.042, 0.096, 0.118, 0, 0.035], [0.167, 0.079, 0.093],
+    ], "metal_0"));
+    paint(boot, "metal_1", ({ normal }) => normal[1] > 0.42 && normal[2] > 0.36);
+    for (const face of boot.faces) {
+      if (face.vertices.every((vertex) => vertex.y <= -0.081)) face.finish = { swatch: "outline_0" };
+    }
+    return;
+  }
   shape(ankle, `sole_${side}`, [
     [-0.127, 0.108, 0.18, toe, 0.067], [-0.081, 0.116, 0.186, toe, 0.069],
   ], "paper_2");
@@ -282,19 +356,21 @@ function addLeg(hips: ModelNode, side: "l" | "r", sign: number) {
   merge(ankle, `foot_${side}`, ankle.children);
 }
 
-export function build() {
-  const root = model("character");
+export function build({ snow: outfit }: Params = {}) {
+  const snow = outfit === 1;
+  const root = model(snow ? "character_snow" : "character");
   const ground = joint(root, "root", { at: [0, 0, 0] });
   const hips = joint(ground, "hips", { at: [0, 0.62, 0] });
   // Hide the waist's upper rim inside the shirt so it surrounds the spine pivot.
-  smooth(shape(hips, "hips", [[-0.122, 0.222, 0.137], [0.12, 0.174, 0.115]], "olive_1"));
+  smooth(shape(hips, "hips", [[-0.122, 0.222, 0.137], [0.12, 0.174, 0.115]], snow ? "metal_0" : "olive_1"));
   const spine = joint(hips, "spine", { at: [0, 0.073, 0] });
-  addTorso(spine);
-  addHead(joint(spine, "head", { at: [0, 0.414, 0.006] }));
+  if (snow) addJacket(spine);
+  else addTorso(spine);
+  addHead(joint(spine, "head", { at: [0, 0.414, 0.006] }), snow);
 
   for (const [side, sign] of [["l", -1], ["r", 1]] as const) {
-    addArm(spine, side, sign);
-    addLeg(hips, side, sign);
+    addArm(spine, side, sign, snow);
+    addLeg(hips, side, sign, snow);
   }
   return root;
 }

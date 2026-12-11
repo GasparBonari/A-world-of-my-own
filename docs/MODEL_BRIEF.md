@@ -203,8 +203,9 @@ j_root (ground, between feet)
   the painted marks above the cheek plane (eyes = `outline` swatch,
   0.06–0.08 units). The runtime draws one expression at a time under `j_head`.
   The asset triangle budget counts every expression.
-- Accessories (`board_surf`, `board_snow`, `laptop`) are separate small models
-  attached to `j_hand_*` or `j_root` at runtime.
+- Accessories (`board_surf`, `board_snow`, `laptop`) are separate small models.
+  Handheld accessories attach to `j_hand_*`. The snowboard shares the
+  rider's outer transform so the boots stay in the bindings when the hips lower.
 - Joint names are a contract with `src/world/player/poses`. Don't rename them.
 
 ### Fauna pose frames

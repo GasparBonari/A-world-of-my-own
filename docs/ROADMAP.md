@@ -1333,9 +1333,9 @@ Rules for every step in this phase and in Phase 9:
   - Accept: every model passes `npm run assets`, is finished on all sides,
     and is reviewed in the lab from four views against ART_DIRECTION.
 
-- [ ] **8.4c Snowboard rider**
+- [x] **8.4c Snowboard rider**
   - Files: `art/models/**` (character outfit, `board_snow`),
-    `src/world/player/poses/**` or `src/games/snowboard/poses/**`,
+    `src/world/player/poses/snowboard.ts`, `src/world/lab/**`,
     `docs/ART_DIRECTION.md`
   - Do: the character in the snowboarding outfit on a snowboard (reusing
     `board.ts`) in ride, carve left and right, crouch, air and crash poses.
@@ -1725,3 +1725,4 @@ emotes and i18n of the content.
 - 2026-12-10 — 8.2 added the three-second countdown, pause and retry states, trick combos, versioned per-game bests and the overlay. Checked keyboard and touch, focus return, the result live region, reduced motion and record reloads in a temporary browser preview. The overlay shares the portfolio dialog styling. The captures use an island still until the game host arrives in 8.3.
 - 2026-12-10 — 8.3 the lift starts a game. The island scene stays in memory with its frame callbacks held while the game draws in the same canvas and pipeline. The swap uses the dither dissolve, and reduced motion cuts. A stub plays a flat slope through the full overlay flow. Opening a panel from the menu pauses a run, and leaving returns the player to the same spot and camera with focus on the prompt. Checked the production export with mouse, keyboard and touch at 1280 × 720 and 390 × 844: no game code downloads before the game starts. Game scripts use 7,052 gzipped bytes per game against the new 40,000 line. World scripts use 263,785 (38 more, leaving 1,215) after the `?stats` readout became its own chunk. Game chunks take world code from a kit prop, since importing it split the world chunk and cost 5,952 bytes (D107). The stub uses the island's sky and sun with a placeholder rider until 8.4b and 8.6.
 - 2026-12-10 — 8.4a skipped at the owner's choice; 8.4b split into course art (8.4b) and the rider (8.4c). 8.4b adds the run's props as generators: red and blue slalom gates (244 triangles each), a mustard course flag (88), a packed-snow kicker in two sizes (90) and a timber finish arch with a chequered banner under a red shingled gable (292). No new colours. ART_DIRECTION gains a Snowboarding section for the run, its props and the rider. Reviewed in the lab from four views.
+- 2026-12-11 — 8.4c adds the snowboard outfit (936 triangles) and board (264). All 16 joints match the exploration rig, and the boots stay in the bindings across six poses. Reviewed all 24 pose views in the lab. The deck artwork reads as cream and seafoam accents on Low. World scripts use 263,785 gzipped bytes, leaving 1,215.

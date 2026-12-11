@@ -74,7 +74,8 @@ art/                                     ✅ asset SOURCES (not served)
   lib/mw/                                ✅ model helper library (geometry, paint, smooth shading, nodes, GLB document)
     board.ts                            ✅ shared surfboard and snowboard profiles, decks, rails and texel-grid deck art
   models/*.ts                            ✅ one generator per model (or model family)
-    character.ts                         ✅ segmented exploration character
+    character.ts                         ✅ shared segmented rig for the exploration and snowboard outfits
+    board_snow.ts                        ✅ snowboard deck, bindings and pixel artwork (8.4c)
     grass_tuft.ts                        ✅ closed, folded grass blades
     reed_clump.ts                        ✅ riverside reeds with cattails and fern fronds
     bridge.ts                            ✅ timber arch with railings and stone abutments
@@ -241,6 +242,7 @@ src/
                   cabinInterior.ts        ✅ cabin-local furniture and wall placements
     player/       character.ts  character.test.ts     ✅ rigid parts bound as one skinned mesh
                   poses/*.ts  poseSampler.ts  poseSampler.test.ts  ✅ idle, walk, run, interact, sit and type at 12 fps
+                  poses/snowboard.ts      ✅ six snowboard rider poses with boot placement and board tilt (8.4c)
                   action.ts  action.test.ts  ✅ scripted reach, sit, type and stand-up placements
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement, actions and blended pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
@@ -253,7 +255,7 @@ src/
                   LabCameraPan.tsx       ✅ lab-only camera panning
                   CharacterJointControls.tsx  CharacterJointControls.module.css
                   characterJointPreview.ts  characterJointPreview.test.ts  LabCharacter.tsx
-                                          ✅ joint controls, pose playback and repeatable frame links
+                                          ✅ joint controls, pose playback, snowboard turntable and repeatable pose links
                   Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
                   dioramaLayout.ts       ✅ diorama scenery placements
                   HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
@@ -350,6 +352,12 @@ first frame during playback. The expression picker can match the pose or hold
 a face for inspection. Use `&expression=neutral`, `grin` or `focused` for
 repeatable screenshots. The character preview uses the page's paper
 background so empty pixels stay out of the glow pass.
+
+Open `/lab?model=character_snow` for the snowboard rider and board on
+`snow_ground`. Choose a pose in the picker or link directly with
+`pose=ride`, `carve-left`, `carve-right`, `crouch`, `air` or `crash`.
+Q/E, the rotate buttons and `view=0…3` provide the same four angles.
+`/lab?model=board_snow` shows the board by itself.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc, the Close button
@@ -1300,6 +1308,11 @@ dolphin zones, one circuit on each coast, plus the boat and the whale.
   its resolved speed. A clip change blends from the displayed pose over two
   frames. Reduced motion holds idle and typing, turns the player instantly
   and cuts between clips.
+  The snowboard outfit uses the same joint names, hierarchy and rest
+  transforms. Its pose targets give the rider's joint angles and root
+  height, plus a shared tilt and height for the rider and board. The board
+  is a sibling of the skinned mesh so it follows the assembly while the
+  root lift bends the rider's legs over fixed bindings.
 - **Actions** (`action.ts`, pure): a scripted pose that replaces the
   controller and reports when the panel should open. `interact` turns toward
   the anchor over two frames and opens on the touch (frame 5). `sit` crouches
@@ -2167,6 +2180,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D108 | **The snowboard and its rider share an outer transform** (8.4c). The board sits beside the skinned mesh, facing the rider's +X, and both follow the board tilt. The outfit reuses the exploration rig. | Moving the character's root to bend the knees leaves the board and both bindings in place. |
 | D107 | **Games take world code from a `gameKit` prop, never from imports** (8.3). `world/gameKit.ts` collects what games use from the world chunk (R3F's `useThree`, the stage hooks, a few three.js classes, `Sky`, `Sun`, the preset, the atlas and the world material) and `WorldCanvas` hands it to the lazy `GameScene`. Game code imports only types from `world/`, three and R3F, which ESLint enforces for `src/games/**`. The game stage is a child scene marked by a `StageScope` context rather than an R3F portal. The `?stats` readout gets R3F the same way, so it is a lazy chunk again. A kit entry costs a few bytes; prefer values the world already ships. | When a lazy chunk imports a module the world chunk also holds, Turbopack splits the world chunk around the shared modules even though the lazy chunk never fetches them again, and the split chunks compress worse. Importing three, R3F and the world's sky, sun and material from the game cost every visitor 5,952 gzipped bytes; no `turbopackChunking` setting merged them back. R3F's `createPortal` cost about 470 bytes, so a context-scoped stage replaced it. |
 | D105 | **The island's sound is synthesised, not recorded** (7d.10). `soundEngine.ts` builds the sea from looping brown noise under a lowpass that opens as each wave swells, and the wind from white noise through a band that gusts. Footstep sounds were tried and dropped by the owner. `Soundscape` imports it only while the stored `sound` setting is on, so it is a separate chunk of about 1 KB with its own budget line, and no audio file exists. Levels follow the player's height, sections over the island duck it to 40%, and a hidden tab suspends it. Amends the 7d.10 plan of CC0 files through the asset pipeline. | A few seconds of recorded sea and wind loops cost hundreds of kilobytes even compressed, need a licence check each, and Node has no encoder without a new dependency. Noise shaped in real time costs no download until the visitor asks for sound, never repeats audibly, and can follow where the player stands. Recordings can replace any layer later through the same switch. |
 | D106 | **Signpost boards carry painted names** (7d.11). Each board in `islandDef.signposts` names its trail and a label. The generator letters the label in dark `wood_0` capitals from a 3 × 5-texel pixel font (M and N wider, I one texel), one texel per sixteenth of a metre, as flat quads 4 mm proud of both faces, mirrored on the back so it reads the right way. Runs repeated down a glyph merge into one quad. Boards grow to fit their names and are now 7 texels tall, 0.5 m apart, on a 2.4 m post. Amends ART_DIRECTION's "no lettering" for signposts and narrows hard rule 5 for in-world signs: a few place names painted on a model are world art, like the wall map, and repeat names already in HTML (the pins and the menu), so nothing depends on reading them. | Names have to keep the 16-texel grid to read in the diorama at its nearest zoom on Medium, where one buffer pixel is a sixteenth of a metre. That sets the five-texel letter height and makes Lighthouse a 2.7 m board. An HTML label would float above the post and break the diorama look; a texture would need a second material. The quads stay closer than the outline pass inks, so the letters get no outline. |
