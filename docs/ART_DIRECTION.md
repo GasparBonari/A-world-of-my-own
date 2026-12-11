@@ -158,7 +158,8 @@ asset "look pixelated" by itself.
    island at a fractional pixels-per-metre (pixels stay square and the blit
    scale stays an integer). Its 2 s flight down to the character zooms
    smoothly, unsnapped, and may shimmer like a quarter turn. It lands exactly
-   on the snapped play frame (D81). Reduced motion cuts.
+   on the snapped play frame (D81). Map mode reuses that flight in both
+   directions (8.9). Reduced motion cuts.
 
 ## Palette
 
@@ -743,6 +744,14 @@ camera lenses defined above.
   steps once a second (stepped motion), and holds still with reduced motion.
   Off screen it hides. There is no edge indicator (D86).
 - Colours come from the `--mw-*` tokens only. These pieces add no new hex.
+
+### Map mode (8.9)
+
+The overview fills the viewport while exploring. The five landing pins
+keep their stepped badges and cards. Cards say “Travel here”, and the ski
+lift card reads “Snowboarding starts here”. Map uses the same ocean and
+cream styling as Camera and Settings, with a sand fill while active.
+The menu and Settings stay in reach while the map is open.
 
 ## Review checklist (visual steps)
 

@@ -15,6 +15,7 @@ const overviewStart = {
   arrival: "overview",
   arrivalSkipped: false,
   startAt: null,
+  map: null,
   overviewInset: { left: 0, bottom: 0 },
   view: 0,
   zoom: 0,
@@ -36,7 +37,8 @@ type WorldState = {
   arrival: "overview" | "flight" | "landed";
   arrivalSkipped: boolean;
   /** The landmark the visitor chose to explore from, or the beach. */
-  startAt: LandmarkId | null;
+  startAt: { id: LandmarkId } | null;
+  map: "up" | "open" | "down" | null;
   overviewInset: OverviewInset;
   view: DioramaView;
   zoom: Zoom;
@@ -53,6 +55,8 @@ type WorldState = {
   resetArrival: () => void;
   startArrival: (reducedMotion: boolean, startAt?: LandmarkId) => boolean;
   land: (skipped?: boolean) => boolean;
+  toggleMap: (reducedMotion: boolean) => boolean;
+  chooseMapPin: (id: LandmarkId, reducedMotion: boolean) => void;
   rotate: (step: -1 | 1) => void;
   setZoom: (zoom: Zoom) => void;
   setCameraMode: (cameraMode: CameraMode) => void;
@@ -73,10 +77,21 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     const { status, arrival } = get();
     if (status !== "ready" || arrival !== "overview") return false;
     // Moves the player first, so the flight (or the cut) ends on the chosen place.
-    set({ startAt: startAt ?? null });
+    set({ startAt: startAt ? { id: startAt } : null });
     if (reducedMotion) return get().land();
     set({ arrival: "flight" });
     return true;
+  },
+  toggleMap: (reducedMotion) => {
+    const { status, arrival, game, map } = get();
+    if (status !== "ready" || arrival !== "landed" || game) return false;
+    const opening = !map || map === "down";
+    set({ map: opening ? (reducedMotion ? "open" : "up") : (reducedMotion ? null : "down"), travelTarget: null });
+    return true;
+  },
+  chooseMapPin: (id, reducedMotion) => {
+    if (get().map !== "open") return;
+    set({ startAt: { id }, map: reducedMotion ? null : "down", interior: false });
   },
   land: (skipped = false) => {
     const { status, arrival } = get();
@@ -94,8 +109,8 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     ? { exploreFar: zoom === -1 }
     : !state.interior && state.zoomAvailable && state.zoom !== zoom ? { zoom } : state),
   setCameraMode: (cameraMode) => set({ cameraMode, orbitButton: 0, orbitStep: 0 }),
-  // A panel opened mid-run leaves the player where the game started.
-  travelTo: (target) => set((state) => state.status === "ready" && state.arrival === "landed" && !state.game
+  // Browsing panels over the map or a game leaves the player in place.
+  travelTo: (target) => set((state) => state.status === "ready" && state.arrival === "landed" && !state.game && !state.map
     ? { travelTarget: target } : state),
   setInterior: (interior) => set((state) => state.interior === interior ? state : { interior }),
   toggleCameraMode: () => set(({ cameraMode }) => {
@@ -103,7 +118,7 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     useSettingsStore.getState().setPreferredCamera(preferredCamera);
     return { cameraMode: preferredCamera, orbitButton: 0, orbitStep: 0 };
   }),
-  startGame: (game) => set((state) => state.status === "ready" && state.arrival === "landed" && !state.game
+  startGame: (game) => set((state) => state.status === "ready" && state.arrival === "landed" && !state.game && !state.map
     ? { game, travelTarget: null } : state),
   endGame: () => set({ game: null }),
 }));

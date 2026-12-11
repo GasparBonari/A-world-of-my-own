@@ -128,23 +128,29 @@ function AutoQuality({ active }: { active: boolean }) {
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   // Keep the preview's camera and render settings out of the deferred production bundle.
   const development = process.env.NODE_ENV === "development";
+  const home = !development || !lab;
   const island = !development || !lab || Boolean(lab.island);
   const preference = useSettingsStore((state) => state.quality);
   const autoQuality = useWorldStore((state) => state.autoQuality);
   const status = useWorldStore((state) => state.status);
   const arrival = useWorldStore((state) => state.arrival);
+  const map = useWorldStore((state) => state.map);
   const game = useWorldStore((state) => state.game);
   const dismissed = useUiStore((state) => state.heroDismissed);
   const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
-  const overview = (!development || !lab) && arrival === "overview" && !dismissed;
-  const paused = hidden || status === "lost" || ((overview || arrival === "flight") && covered && status === "ready");
+  const overview = (home && arrival === "overview" && !dismissed) || map === "open";
+  const paused = hidden || status === "lost" || ((overview || arrival === "flight" || map) && covered && status === "ready");
   const playing = dismissed && !covered && !paused;
-  const live = development && lab ? !paused : playing;
-  const reduceMotion = useReducedMotion() || (overview && quality === "low");
-  const reducedMotion = useCallback(() => reduceMotion, [reduceMotion]);
-  const animateOverview = overview && status === "ready" && !paused && !reduceMotion;
+  const live = development && lab ? !paused : playing && !overview;
+  const reduceMotion = useReducedMotion();
+  const reducedMotion = useCallback(() => {
+    if (reduceMotion || quality !== "low") return reduceMotion;
+    const world = useWorldStore.getState();
+    return world.map === "open" || (home && world.arrival === "overview");
+  }, [reduceMotion, quality, home]);
+  const animateOverview = overview && status === "ready" && !paused && !reduceMotion && quality !== "low";
   const perspective = development && lab?.perspective && !lab.diorama && !island;
   const orthographicOptions = development && lab?.terrain ? terrainOrthographicCamera : dioramaCamera;
   const perspectiveOptions = development && lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
@@ -189,7 +195,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
                     scaleOverride={development ? lab?.scaleOverride : undefined}
                     onInput={development && lab?.inputPreview ? (intent) => inputReadout.current?.(intent) : undefined} />
                   {(!development || !lab) && (
-                    <AutoQuality active={preference === "auto" && playing && arrival === "landed" && status === "ready" && !game} />
+                    <AutoQuality active={preference === "auto" && playing && arrival === "landed" && status === "ready" && !game && !map} />
                   )}
                   {game && (
                     // Its own boundary, so the island keeps drawing while the game loads.

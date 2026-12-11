@@ -181,7 +181,7 @@
   animation: none;
 }
 
-.layer[data-reduced-motion="true"] .card {
+.layer[data-reduced-motion="true"] .pin button .card {
   transition: none;
 }
 

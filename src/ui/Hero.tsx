@@ -31,10 +31,14 @@ export function Hero({ name, role, pitch, links, world, children }: {
   const map = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
+  const mapMode = useWorldStore((state) => state.map);
+  const canMap = useWorldStore((state) => state.arrival === "landed" && !state.game);
+  const mapButton = useRef<HTMLButtonElement>(null);
   const dismissed = useUiStore((state) => state.heroDismissed);
   const lite = useSettingsStore((state) => state.lite);
   const reducedMotion = useReducedMotion();
   const playing = status === "ready" && dismissed && !lite;
+  const showMapButton = playing && canMap;
   const note = lite ? "Lite mode is on."
     : status === "unsupported" ? "This browser does not support WebGL2."
     : status === "failed" || status === "lost" ? "The island is unavailable. You can still browse the portfolio."
@@ -82,6 +86,26 @@ export function Hero({ name, role, pitch, links, world, children }: {
     if (document.activeElement === document.body) main.current?.focus();
   }, [status, dismissed, lite]);
 
+  useEffect(() => {
+    if (!showMapButton) return;
+    function mapShortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      const { panel, settingsOpen } = useUiStore.getState();
+      if (panel || settingsOpen) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;
+      const key = event.key.toLowerCase();
+      const world = useWorldStore.getState();
+      if (key !== "m" && (key !== "escape" || (world.map !== "up" && world.map !== "open"))) return;
+      if (world.toggleMap(reducedMotion)) {
+        event.preventDefault();
+        mapButton.current?.focus({ preventScroll: true });
+      }
+    }
+    window.addEventListener("keydown", mapShortcut);
+    return () => window.removeEventListener("keydown", mapShortcut);
+  }, [showMapButton, reducedMotion]);
+
   function explore(startAt?: LandmarkId) {
     if (lite) {
       main.current?.focus({ preventScroll: true });
@@ -92,6 +116,15 @@ export function Hero({ name, role, pitch, links, world, children }: {
     main.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
     useUiStore.setState({ heroDismissed: true });
+  }
+
+  function choosePin(id: LandmarkId) {
+    if (!playing) {
+      explore(id);
+      return;
+    }
+    useWorldStore.getState().chooseMapPin(id, reducedMotion);
+    main.current?.focus({ preventScroll: true });
   }
 
   return (
@@ -128,8 +161,17 @@ export function Hero({ name, role, pitch, links, world, children }: {
           </div>
         </div>
       )}
-      {!playing && !lite && <IslandPins reducedMotion={reducedMotion} onExplore={explore} />}
-      <div className={styles.tools}><Settings showTrigger={playing} /></div>
+      <div className={styles.tools}>
+        {showMapButton && (
+          <button type="button" className={styles.mapButton} ref={mapButton} aria-keyshortcuts="M"
+            aria-pressed={mapMode === "up" || mapMode === "open"}
+            onClick={() => useWorldStore.getState().toggleMap(reducedMotion)}>Map</button>
+        )}
+        <Settings showTrigger={playing} />
+      </div>
+      {status === "ready" && !lite && (!playing || mapMode === "open") && (
+        <IslandPins mapMode={mapMode === "open"} reducedMotion={reducedMotion} onExplore={choosePin} />
+      )}
       <div className={styles.hud}>{children}</div>
     </main>
   );

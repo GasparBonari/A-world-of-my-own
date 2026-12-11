@@ -33,8 +33,13 @@ export function ExploreRig({ camera, focus, buildings, interior, heightAt, input
   const tilt = useRef(0);
   const orbit = useRef<ReturnType<typeof createExploreOrbit> | null>(null);
   const opening = useRef({ yaw: initialYaw, pitch: initialPitch });
+  const lastSpawn = useRef(useWorldStore.getState().startAt);
 
   useSceneFrame(({ camera: active }, delta) => {
+    const { map, startAt } = useWorldStore.getState();
+    const respawned = startAt !== lastSpawn.current;
+    lastSpawn.current = startAt;
+    if (active !== camera && map && !respawned) return;
     if (active !== camera) {
       orbit.current = null;
       smoothedArm.current = null;
@@ -43,7 +48,8 @@ export function ExploreRig({ camera, focus, buildings, interior, heightAt, input
       return;
     }
     const { facing, velocity, position } = usePlayerStore.getState();
-    if (!orbit.current) {
+    if (respawned) smoothedArm.current = null;
+    if (!orbit.current || respawned) {
       orbit.current = createExploreOrbit(opening.current.yaw ?? facing + Math.PI, opening.current.pitch);
       aim.set(position.x, position.y + exploreFocusHeight, position.z);
     }

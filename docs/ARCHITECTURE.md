@@ -157,10 +157,10 @@ src/
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
     ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
     CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
-    IslandPins.tsx  IslandPins.module.css  ✅ overview landmark pins with hover cards; each starts Explore from its place (7d.1, D103)
+    IslandPins.tsx  IslandPins.module.css  ✅ landing and map landmark pins with hover cards (7d.1, 8.9)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
-                                         ✅ saved settings, world loading, camera controls, menu travel, interior state and the active game
+                                         ✅ saved settings, world loading, camera controls, map mode, menu travel, interior state and the active game
     inputStore.ts                        ✅ touch movement, run toggle and interact press
     gameStore.ts  gameStore.test.ts      ✅ game session, input and per-game bests
     rideAudio.ts                        ✅ ride levels shared with the optional sound engine (8.8)
@@ -735,6 +735,24 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   with a `behind` flag for points behind the Explore camera, which hide.
   Opening Settings hides it but doesn't count as finding the cabin. The lab
   island shows it too, for review.
+
+### Map mode (8.9)
+
+Once landed, **Map** or **M** reverses the arrival flight to the diorama
+overview, framed across the full viewport at view 0. `worldStore.map`
+tracks ascent, overview and descent while `arrival` stays landed. On
+Low or with reduced motion the settled map holds a still frame.
+The map uses the same five pins and input behavior as the landing.
+The ski lift card identifies the snowboard entrance.
+
+The player controller and world interactions hold during the map and its
+flights. **Esc** or **Map** flies back to the same position, with the
+previous view, zoom and Explore orbit retained. Choosing a pin spawns
+the player at its start point, clears their old interaction and flies
+down using the selected camera mode. Each pin choice is a fresh spawn
+request, including repeat visits to the same place. Reduced motion cuts
+to either endpoint. The Menu and Settings remain available. Portfolio
+panels overlay the map and suspend its rendering while open.
 
 ### Explore mode (third-person)
 
@@ -2179,6 +2197,12 @@ engine uses 1,232. Assets are unchanged. Spray adds at most one draw and
 complete 390 × 844 emulated touch run held 60 fps. The sampled gameplay
 views peaked at 26 draws and 26,222 triangles.
 
+Map mode (8.9) adds 413 gzipped bytes to the world scripts, which now use
+264,409 of 265,000 bytes. It reuses the island scene and adds no art assets.
+The Low overview uses 55 draws at 1280 × 720 and 390 × 844, with
+188,755 and 188,675 triangles respectively. The High overview uses
+72 draws and 472,569 triangles at 1920 × 1080.
+
 Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
 batch, so draws are unchanged. Running across the beach in Explore on
 Medium at 960 × 600 shows 50 draws and 212,419 triangles; the diorama
@@ -2271,7 +2295,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
 | D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
 | D85 | **Compact layouts place the controls hint under Settings, and the hint hides while the Prompt is up** (7c.4). On fine pointers above 900 px it sits bottom centre. The touch line for Explore says "Drag the right side to look around". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint follows the layout's flow. The Prompt follows objects anywhere on screen, and it already names its key. A right-side drag orbits in Explore. |
-| D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09; amended by D103, which adds landing pins that choose where Explore lands). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
+| D84 | **Reuse the arrival overview and pins for map mode** (owner, 2026-12-09; D103 and 8.9). While exploring, Map and M fly up to the overview. Choosing a pin flies to that landmark, and Esc or Map returns to the current spot. The ski lift pin marks the snowboard entrance. Menu links open panels over the overview without travel, both on the landing and in map mode. | Visitors can jump to an island landmark while exploring and open the portfolio from either overview. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
 | D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Water, smoke and wildlife show movement on the map. Rendering half as often reduces GPU use for visitors who only read the hero. |
 | D81 | **Home opens on the whole-island overview and a smooth flight lands on the character** (owner, 2026-12-09). The overview uses a fitted, fractional pixels-per-unit at the integer blit scale. The 2 s flight starts at the same camera-space framing in the play buffer and interpolates pixels per unit with snapping off. Snapping resumes on the last flight frame. Reduced motion cuts. | Continuous zoom reads as one camera move. Using the play buffer throughout lets the snapped endpoint share the landing's pixel scale. Stepped zooms with dissolves were rejected as choppy for a large scale change. |

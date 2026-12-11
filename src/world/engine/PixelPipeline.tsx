@@ -350,19 +350,21 @@ export function PixelPipeline({
 
     let scaleOffset = 0;
     const world = useWorldStore.getState();
-    const flying = world.arrival === "flight";
+    const mapFlight = world.map === "up" || world.map === "down";
+    const flying = world.arrival === "flight" || mapFlight;
     const projection: unknown = camera.userData.pixelsPerUnit;
     const overview = typeof projection === "number";
-    const interior = !stage && !overview && camera instanceof OrthographicCamera && world.interior;
+    const interior = !stage && (!overview || (mapFlight && world.cameraMode === "diorama")) &&
+      camera instanceof OrthographicCamera && world.interior;
     if (cameraReducedMotion) {
       const explore = camera instanceof PerspectiveCamera;
       const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, labScale);
       if (available !== world.zoomAvailable) useWorldStore.setState({ zoomAvailable: available });
-      const zoomedOut = !explore && available && world.zoom === -1;
+      const zoomedOut = !explore && (!world.map || world.cameraMode === "diorama") && available && world.zoom === -1;
       const playView = explore ? "explore" : interior ? "interior" : zoomedOut ? "wide" : "close";
       pass.updateView(
         // The whole flight is one view, so skipping either leg dissolves into the landed camera.
-        stage ? "game" : world.arrival === "overview" ? "overview" : flying ? "flight" : playView,
+        stage ? "game" : world.arrival === "overview" || world.map === "open" ? "overview" : flying ? "flight" : playView,
         deviceWidth, deviceHeight, performance.now() / 1000, world.status === "ready" && !flying && !cameraReducedMotion(),
       );
       if (pass.uniforms.dissolve.value < 1 && frameloop === "demand") invalidate();

@@ -49,7 +49,8 @@ function Icon({ rows }: { rows: readonly string[] }) {
  * Pins over the landmarks in the overview (7d.1, D103). Each one starts Explore from its place. Mouse and keyboard
  * explore on the first click; touch shows the card on the first tap and explores on the second.
  */
-export function IslandPins({ reducedMotion, onExplore }: {
+export function IslandPins({ mapMode, reducedMotion, onExplore }: {
+  mapMode: boolean;
   reducedMotion: boolean;
   onExplore: (startAt: LandmarkId) => void;
 }) {
@@ -67,22 +68,24 @@ export function IslandPins({ reducedMotion, onExplore }: {
   }, [selected]);
 
   if (!pins) return null;
+  const action = mapMode ? "Travel here" : "Explore from here";
   return (
-    <ul className={styles.layer} aria-label="Explore from a place" data-reduced-motion={reducedMotion}>
+    <ul className={styles.layer} aria-label={mapMode ? "Island destinations" : "Explore from a place"} data-reduced-motion={reducedMotion}>
       {pins.map(({ id, x, y }, index) => {
         const { name, line, icon } = places[id];
+        const snowboarding = mapMode && id === "lift";
         return (
           <li key={id} className={styles.pin} style={{ left: `${x}%`, top: `${y}%`, ["--order" as string]: index }}>
             <button
               type="button"
               data-mw="pin"
               data-side={x > 62 ? "left" : "right"}
-              aria-label={name}
+              aria-label={snowboarding ? "The ski lift, snowboarding" : name}
               aria-describedby={`pin-${id}`}
               aria-expanded={touch ? selected === id : undefined}
               onPointerDown={(event) => setTouch(event.pointerType === "touch")}
-              onClick={() => {
-                if (touch && selected !== id) setSelected(id);
+              onClick={(event) => {
+                if (event.detail > 0 && touch && selected !== id) setSelected(id);
                 else onExplore(id);
               }}
             >
@@ -93,8 +96,12 @@ export function IslandPins({ reducedMotion, onExplore }: {
               </svg>
               <span className={styles.card}>
                 <span className={styles.name}>{name}</span>
-                <span id={`pin-${id}`} className={styles.line}>{line}<span className="mw-sr">. Explore from here.</span></span>
-                <span className={styles.go} aria-hidden="true">{touch ? "Tap again to explore" : "Explore from here"}</span>
+                <span id={`pin-${id}`} className={styles.line}>
+                  {snowboarding ? "Snowboarding starts here" : line}<span className="mw-sr">. {action}.</span>
+                </span>
+                <span className={styles.go} aria-hidden="true">
+                  {touch ? (mapMode ? "Tap again to travel" : "Tap again to explore") : action}
+                </span>
               </span>
             </button>
           </li>

@@ -170,10 +170,10 @@ export function Cabin({ location, reducedMotion }: {
   }, -2.5);
 
   useSceneFrame(({ camera }, delta) => {
-    const { interior, status } = useWorldStore.getState();
+    const { interior, map, status } = useWorldStore.getState();
     camera.getWorldDirection(point);
     const step = status !== "ready" || reducedMotion() ? 1 : delta / 0.18;
-    location.updateCutaway(Math.atan2(-point.x, -point.z), interior, step);
+    location.updateCutaway(Math.atan2(-point.x, -point.z), interior && map !== "open", step);
   }, -1);
 
   return <primitive object={location.mesh} />;

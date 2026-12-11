@@ -15,10 +15,11 @@ const run: Control = { keys: ["Shift"], label: "Run" };
 // Interact is Enter, never E: E rotates the view.
 const interact: Control = { keys: ["Enter"], label: "Interact" };
 const switchCamera: Control = { keys: ["V"], label: "Camera" };
+const map: Control = { keys: ["M"], label: "Map" };
 
 export const keyboardControls: Record<CameraMode, readonly Control[]> = {
-  diorama: [move, run, interact, { keys: ["Q", "E"], label: "Rotate" }, switchCamera],
-  explore: [move, run, interact, { keys: ["Drag"], label: "Look around" }, { keys: ["Wheel"], label: "Zoom" }, switchCamera],
+  diorama: [move, run, interact, { keys: ["Q", "E"], label: "Rotate" }, switchCamera, map],
+  explore: [move, run, interact, { keys: ["Drag"], label: "Look around" }, { keys: ["Wheel"], label: "Zoom" }, switchCamera, map],
 };
 
 export const touchControls: Record<CameraMode, string> = {
@@ -78,7 +79,7 @@ const tick = 250;
 
 function Hint() {
   const cameraMode = useWorldStore((state) => state.cameraMode);
-  const ready = useWorldStore((state) => state.status === "ready" && !state.game);
+  const ready = useWorldStore((state) => state.status === "ready" && !state.game && !state.map);
   const lite = useSettingsStore((state) => state.lite);
   const covered = useUiStore((state) => Boolean(state.panel) || state.settingsOpen);
   const prompt = useInteractionStore((state) => state.focused !== null);

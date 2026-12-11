@@ -1382,7 +1382,7 @@ Rules for every step in this phase and in Phase 9:
     unless enabled, the touch layout works at 390 × 844, and the effects
     stay within budget.
 
-- [ ] **8.9 Map mode**
+- [x] **8.9 Map mode**
   - Files: `src/ui/**`, `src/state/worldStore.ts`,
     `src/world/engine/arrival.ts`, `src/world/interaction/useIslandPins.ts`
   - Do: per D84, an M key and a Map button fly back to the arrival overview
@@ -1734,3 +1734,4 @@ emotes and i18n of the content.
 - 2026-12-11 — 8.6 replaced the lift's stub with a playable snowboard run. The chase camera follows the rider through 32 m chunks, and the board carves, brakes, jumps and rides off both kicker sizes. Tree and rock crashes cost time and recover on the center line. Keyboard and emulated touch runs reached the finish, retried and returned to the lift. The Low-tier samples stayed at 53–60 fps on desktop and 59–60 fps in the touch layout, peaking at 22 draws and 26,064 triangles. Captures show clear gates and kickers in the foreground and soft peach haze over distant banks. World scripts use 263,998 gzipped bytes and the game download uses 10,344. `npm run check` passed.
 - 2026-12-11 — 8.7 added airborne grabs and 360° spins, a landing combo, painted slalom lanes, gold pickups and timed results with the best score. Keyboard and touch runs showed a three-trick combo. Touch collected a gate and a pickup, and a lower finish after reload kept the previous best. Reviewed the HUD, results and the pickup from four lab angles. The paint and facets read most clearly up close. Low samples held 59–60 fps, peaking at 26 draws and 26,258 triangles. World scripts use 263,999 gzipped bytes and the game download uses 11,717. `npm run check` passed.
 - 2026-12-11 — 8.8 added stepped carve spray and landing puffs, crash recoil that cuts with reduced motion, opt-in wind and edge hiss, 56 px two-thumb controls, and a first-run tip that stays hidden after reload. Reviewed the desktop and 390 × 844 touch captures against the written snowboarding direction. Low samples held 60 fps and peaked at 26 draws and 26,222 triangles. World scripts use 263,996 gzipped bytes, leaving 1,004. The game uses 13,295 and the sound engine uses 1,232. `npm run check` passed.
+- 2026-12-11 — 8.9 added Map and M during exploration. They fly up to the five landmark pins, including the snowboard entrance at the ski lift. A pin flies to its landmark, while Esc or Map returns to the previous position and camera. Checked mouse, keyboard, touch, both cameras, the menu and dialogs, and reduced-motion cuts in the static export. The Low map used 55 draws at 1280 × 720 and 390 × 844. World scripts use 264,409 gzipped bytes, up 413 with 591 left. `npm run check` passed.

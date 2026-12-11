@@ -100,16 +100,16 @@ it("starts from a chosen landmark, or the beach, and forgets it on reset", () =>
   useWorldStore.setState({ status: "ready" });
   const { startArrival, resetArrival, land } = useWorldStore.getState();
   expect(startArrival(false, "lighthouse")).toBe(true);
-  expect(useWorldStore.getState()).toMatchObject({ arrival: "flight", startAt: "lighthouse" });
+  expect(useWorldStore.getState()).toMatchObject({ arrival: "flight", startAt: { id: "lighthouse" } });
   // A second choice mid-flight doesn't move the player again.
   expect(startArrival(false, "cabin")).toBe(false);
-  expect(useWorldStore.getState().startAt).toBe("lighthouse");
+  expect(useWorldStore.getState().startAt?.id).toBe("lighthouse");
   land();
   resetArrival();
   expect(useWorldStore.getState().startAt).toBeNull();
 
   expect(startArrival(true, "campsite")).toBe(true);
-  expect(useWorldStore.getState()).toMatchObject({ arrival: "landed", startAt: "campsite" });
+  expect(useWorldStore.getState()).toMatchObject({ arrival: "landed", startAt: { id: "campsite" } });
   resetArrival();
   expect(startArrival(false)).toBe(true);
   expect(useWorldStore.getState().startAt).toBeNull();
@@ -132,4 +132,42 @@ it("hands the canvas to a game only once landed, keeps the player put mid-game, 
   world().startGame("snowboard");
   world().resetArrival();
   expect(world().game).toBeNull();
+});
+
+it("holds the current spawn and camera on the map, including while browsing panels", () => {
+  const world = () => useWorldStore.getState();
+  expect(world().toggleMap(true)).toBe(false);
+  useWorldStore.setState({
+    status: "ready", arrival: "landed", cameraMode: "explore", exploreFar: true, view: 3, interior: true,
+  });
+  world().startGame("snowboard");
+  expect(world().toggleMap(true)).toBe(false);
+  world().endGame();
+
+  expect(world().toggleMap(true)).toBe(true);
+  world().travelTo("about");
+  world().startGame("snowboard");
+  expect(world()).toMatchObject({ map: "open", travelTarget: null, game: null, startAt: null });
+  expect(world().toggleMap(true)).toBe(true);
+  expect(world()).toMatchObject({ map: null, arrival: "landed", cameraMode: "explore", exploreFar: true, view: 3, interior: true });
+});
+
+it("reverses an ascent and allows a second trip to the same landmark", () => {
+  const world = () => useWorldStore.getState();
+  useWorldStore.setState({ status: "ready", arrival: "landed" });
+  world().toggleMap(false);
+  expect(world().map).toBe("up");
+  world().chooseMapPin("lift", false);
+  expect(world().startAt).toBeNull();
+  world().toggleMap(false);
+  expect(world().map).toBe("down");
+  useWorldStore.setState({ map: "open" });
+  world().chooseMapPin("lift", false);
+  expect(world()).toMatchObject({ map: "down", startAt: { id: "lift" } });
+  const spawn = world().startAt;
+  useWorldStore.setState({ map: "open" });
+  world().chooseMapPin("lift", true);
+  expect(world().map).toBeNull();
+  expect(world().startAt).toEqual(spawn);
+  expect(world().startAt).not.toBe(spawn);
 });

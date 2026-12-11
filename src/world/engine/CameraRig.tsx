@@ -23,6 +23,7 @@ type CameraRigProps = {
   focus: Vector3;
   framingOffset: Vector3;
   interiorFocus?: Vector3;
+  interiorFitWidth?: number;
   travelFocus?: RefObject<Vector3 | null>;
   panOffset: Vector3;
   overview?: { quality: QualityTier; scaleOverride?: number; preview?: boolean; flightPreview?: number };
@@ -37,7 +38,7 @@ const playDistance = 33;
 const descentFogPush = 300;
 
 /** The flight's legs this frame (null when not flying), and the diorama frame height the descent starts from. */
-type Legs = ReturnType<typeof arrivalLegs> & { playHeight: number };
+type Legs = ReturnType<typeof arrivalLegs> & { play: ReturnType<typeof selectWorldBuffer>; playHeight: number };
 // World units between the player and the frame edge when the room is wider than the screen.
 const interiorEdgeMargin = 2;
 
@@ -81,37 +82,40 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
   const perspective = useMemo(() => new PerspectiveCamera(exploreFov, 1, 0.3, far), [far]);
   const flight = useRef<number | null>(null);
   const legs = useRef<Legs | null>(null);
-  const toExplore = useRef(false);
 
   useSceneFrame((state, delta) => {
     const { camera, set } = state;
-    const world = useWorldStore.getState();
-    // With Explore saved, the flight carries on down into the third-person camera.
-    if (world.arrival === "flight" && flight.current === null) {
-      toExplore.current = useSettingsStore.getState().preferredCamera === "explore";
-    }
-    if (world.arrival !== "flight") flight.current = null;
+    let world = useWorldStore.getState();
+    const rising = world.map === "up";
+    const toExplore = (world.map ? world.cameraMode : useSettingsStore.getState().preferredCamera) === "explore";
+    if (world.arrival !== "flight" && !rising && world.map !== "down") flight.current = null;
     else if (process.env.NODE_ENV === "development" && diorama.overview?.flightPreview !== undefined) {
       flight.current = diorama.overview.flightPreview;
-    } else if (diorama.reducedMotion() || flight.current === 1) {
-      // Hand over on the frame after the snapped diorama endpoint has rendered.
-      world.land();
+    } else if (diorama.reducedMotion() || flight.current === (rising ? 0 : 1)) {
+      // Draw the endpoint before handing off to gameplay or revealing the map pins.
+      if (world.map) useWorldStore.setState({ map: rising ? "open" : null });
+      else world.land();
+      world = useWorldStore.getState();
       flight.current = null;
     } else {
-      const seconds = toExplore.current ? exploreArrivalSeconds : arrivalSeconds;
-      flight.current = flight.current === null ? 0 : Math.min(1, flight.current + delta / seconds);
+      const step = delta / (toExplore ? exploreArrivalSeconds : arrivalSeconds);
+      flight.current = flight.current === null ? Number(rising)
+        : rising ? Math.max(0, flight.current - step) : Math.min(1, flight.current + step);
     }
     const overview = diorama.overview;
     if (flight.current !== null && overview) {
       const { width, height } = state.gl.domElement;
       const { targetArea, pixelSize } = qualityTiers[overview.quality];
-      const play = selectWorldBuffer(width, height, targetArea, pixelSize, overview.scaleOverride, 1);
+      const wide = world.map && !toExplore && world.zoomAvailable && world.zoom === -1;
+      const room = world.map && !toExplore && world.interior;
+      const play = selectWorldBuffer(width, height, targetArea, pixelSize, overview.scaleOverride, wide ? 0 : 1,
+        room ? { scaleBoost: 1, fitWidth: diorama.interiorFitWidth } : undefined);
       const playHeight = play.height / play.pixelsPerUnit;
-      const split = toExplore.current ? arrivalSplit(
+      const split = toExplore ? arrivalSplit(
         overviewAtScale(state, play.scale, world.overviewInset).pixelsPerUnit, play.pixelsPerUnit, playHeight,
         exploreFrameHeight(exploreDistances[world.exploreFar ? 1 : 0]),
       ) : null;
-      legs.current = { ...arrivalLegs(flight.current, split), playHeight };
+      legs.current = { ...arrivalLegs(flight.current, split), play, playHeight };
     } else legs.current = null;
     const descending = (legs.current?.descent ?? null) !== null;
     if (!descending && perspective.userData.fogOffset !== undefined) {
@@ -119,7 +123,7 @@ export function CameraRig({ explore, ...diorama }: CameraRigProps) {
       Object.assign(perspective, { fov: exploreFov, near: 0.3, far });
       perspective.updateProjectionMatrix();
     }
-    const active = useWorldStore.getState().cameraMode === "explore" || descending ? perspective : orthographic;
+    const active = descending || (!world.map && world.cameraMode === "explore") ? perspective : orthographic;
     if (camera !== active) set({ camera: active });
   }, -5);
 
@@ -181,6 +185,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
   const right = useMemo(() => new Vector3(), []);
   const up = useMemo(() => new Vector3(), []);
   const initialized = useRef(false);
+  const lastSpawn = useRef(useWorldStore.getState().startAt);
   const settlingTravel = useRef(false);
   const spin = useRef({ view: 0, yaw: yawForView(0), start: yawForView(0), arc: 0, progress: 1 });
   const invalidate = useThree((state) => state.invalidate);
@@ -202,7 +207,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
   // Movement uses this frame's heading, including the first frame after a cut.
   useSceneFrame(({ camera: active, frameloop, invalidate }, delta) => {
     if (active !== camera) return;
-    const { view, rotating } = useWorldStore.getState();
+    const { view, rotating, map } = useWorldStore.getState();
     const turn = spin.current;
     if (initialized.current && view !== turn.view) {
       turn.start = turn.yaw;
@@ -216,7 +221,8 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
     const t = turn.progress;
     const eased = t * t * (3 - 2 * t);
     turn.yaw = t === 1 ? yawForView(view) : turn.start + turn.arc * eased;
-    camera.rotation.set(-elevation, turn.yaw, 0, "YXZ");
+    const mapYaw = map ? shortestYawDelta(turn.yaw, yawForView(0)) * (1 - (legs.current?.zoom ?? 0)) : 0;
+    camera.rotation.set(-elevation, turn.yaw + mapYaw, 0, "YXZ");
     if (rotating !== (t < 1)) useWorldStore.setState({ rotating: t < 1 });
     if (t < 1 && frameloop === "demand" && !document.hidden) invalidate();
   }, -4);
@@ -227,18 +233,29 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
     const world = useWorldStore.getState();
     const player = usePlayerStore.getState();
     const reduceMotion = reducedMotion();
-    if (initialized.current) {
+    if (initialized.current && lastSpawn.current === world.startAt) {
       dampPlayerFocus(tracked, player, delta, reduceMotion);
     } else {
       tracked.copy(player.position);
       initialized.current = true;
+      lastSpawn.current = world.startAt;
     }
+    const leg = legs.current;
+    if (interiorFocus && world.interior) {
+      framing.copy(interiorFocus).sub(tracked);
+      // A narrow screen can't fit the whole room, so keep the player in view instead.
+      if (camera instanceof OrthographicCamera) {
+        keepTrackedInFrame(
+          framing, right.set(1, 0, 0).applyQuaternion(camera.quaternion), up.set(0, 1, 0).applyQuaternion(camera.quaternion),
+          leg ? leg.play.width / (2 * leg.play.pixelsPerUnit) : (camera.right - camera.left) / (2 * camera.zoom),
+          leg ? leg.playHeight / 2 : (camera.top - camera.bottom) / (2 * camera.zoom),
+          interiorEdgeMargin,
+        );
+      }
+    } else framing.copy(framingOffset).add(panOffset).addScaledVector(panAtStart, 1 - spin.current.progress);
     if (camera instanceof OrthographicCamera && overview) {
-      const leg = legs.current;
       if (active === camera && leg && leg.zoom < 1) {
-        const { width, height } = state.gl.domElement;
-        const { targetArea, pixelSize } = qualityTiers[overview.quality];
-        const play = selectWorldBuffer(width, height, targetArea, pixelSize, overview.scaleOverride, 1);
+        const { play } = leg;
         const start = overviewAtScale(state, play.scale, world.overviewInset);
         const { zoom, pan } = leg;
         const distance = overviewDistance + (playDistance - overviewDistance) * zoom;
@@ -246,11 +263,11 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
         setFarPlane(camera, overviewFar + (dioramaFar - overviewFar) * zoom);
         focus.set(...overviewAnchor).lerp(tracked, pan);
         camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(focus);
-        framing.set(start.x, start.y, 0).applyQuaternion(camera.quaternion).lerp(framingOffset, pan);
-        focus.addScaledVector(framingOffset, pan);
+        focus.addScaledVector(framing, pan);
+        framing.multiplyScalar(pan).addScaledVector(up.set(start.x, start.y, 0).applyQuaternion(camera.quaternion), 1 - pan);
         return;
       }
-      if (active === camera && (world.arrival === "overview" ||
+      if (active === camera && (world.arrival === "overview" || world.map === "open" ||
         (process.env.NODE_ENV === "development" && overview.preview && leg === null))) {
         const fit = setOverviewProjection(camera, state, overview.quality, world.overviewInset, overview.scaleOverride);
         focus.set(...overviewAnchor);
@@ -268,20 +285,7 @@ function DioramaRig({ camera, focus, framingOffset, interiorFocus, travelFocus, 
       settlingTravel.current = false;
       return;
     }
-    const { progress } = spin.current;
-    if (progress === 1) panAtStart.set(0, 0, 0);
-    // The lens frames the cabin independently of the camera's orbit around the player.
-    if (interiorFocus && world.interior) {
-      framing.copy(interiorFocus).sub(tracked);
-      // A narrow screen can't fit the whole room, so keep the player in view instead.
-      if (camera instanceof OrthographicCamera) {
-        keepTrackedInFrame(
-          framing, right.set(1, 0, 0).applyQuaternion(camera.quaternion), up.set(0, 1, 0).applyQuaternion(camera.quaternion),
-          (camera.right - camera.left) / (2 * camera.zoom), (camera.top - camera.bottom) / (2 * camera.zoom),
-          interiorEdgeMargin,
-        );
-      }
-    } else framing.copy(framingOffset).add(panOffset).addScaledVector(panAtStart, 1 - progress);
+    if (spin.current.progress === 1) panAtStart.set(0, 0, 0);
     const destination = travelFocus?.current;
     let centre = tracked;
     if (destination || settlingTravel.current) {

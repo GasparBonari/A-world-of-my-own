@@ -128,6 +128,10 @@ GitHub link, live link. Every project is presented the same way. There is no
   interactable walks there and opens it.
 - **Touch:** virtual joystick (bottom-left), interact button (bottom-right),
   tap an interactable to walk there and open it.
+- **Map:** press M or choose Map while exploring to fly up to the island
+  overview. The five landmark pins take visitors to those places. The ski
+  lift pin marks the start of snowboarding. Esc or Map returns to the
+  current spot and camera. Reduced motion cuts each flight.
 - **Two camera modes**, switched with V or from the **Camera** control.
   The control opens the on-screen orbit, rotation and zoom options.
   - **Diorama**: follows smoothly at a fixed isometric angle, as
@@ -163,8 +167,9 @@ GitHub link, live link. Every project is presented the same way. There is no
 - The **menu** is always visible. The landing header shows About, Skills,
   Projects, Contact and CV directly. During exploration they are available from
   a compact Menu button. Choosing a section opens its panel immediately.
-  If the world is running and the section has an island object, the camera
-  travels to it behind the panel.
+  If the visitor is exploring and the section has an island object, the
+  camera travels to it behind the panel. In map mode the menu opens panels
+  over the overview, with the player staying in place.
 - Every section has a route (`/about`, `/skills`,
   `/projects`, `/projects/<slug>`, `/contact`, `/cv`)
   that renders as a normal, fast page. It's server-rendered, shareable and

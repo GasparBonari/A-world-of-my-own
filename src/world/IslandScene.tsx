@@ -67,6 +67,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
 }) {
   const canvas = useThree((state) => state.gl.domElement);
   const landed = useWorldStore((state) => state.arrival === "landed");
+  const mapping = useWorldStore((state) => Boolean(state.map));
   const startAt = useWorldStore((state) => state.startAt);
   const input = useRef<WorldInput>(null);
   const development = process.env.NODE_ENV === "development";
@@ -146,7 +147,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
   const footing = useMemo<Footing>(() => (x, z, feet) =>
     footholdAt(field, islandDef.beach.southness, (wetX, wetZ) => islandRivers.surfaceAt(wetX, wetZ), x, z, feet), [field]);
   const spawn = useMemo(() => {
-    if (startAt) return landmarkSpawn(field, startAt);
+    if (startAt) return landmarkSpawn(field, startAt.id);
     if (!development) return islandSpawn(field);
     return door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start);
   }, [startAt, development, door, locations, field, atCabin, start]);
@@ -163,18 +164,21 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
   }), [field, locations, placements, density]);
   const interactions = useLocationInteractions(locations.cabin, locations.outdoor, world);
   useLayoutEffect(() => {
+    if (startAt) interactions.resetForTravel();
+  }, [interactions, startAt]);
+  useLayoutEffect(() => {
     if (process.env.NODE_ENV === "development" && flightPreview !== undefined) return;
     return bindArrivalSkip(canvas);
   }, [canvas, flightPreview]);
   useLayoutEffect(() => {
-    if (!landed) return;
+    if (!landed || mapping) return;
     const binding = bindInput(canvas, interactions);
     input.current = binding;
     return () => {
       input.current = null;
       binding.dispose();
     };
-  }, [canvas, interactions, landed]);
+  }, [canvas, interactions, landed, mapping]);
   const travel = useMenuTravel(locations.cabin.interactables, world, reducedMotion, interactions.resetForTravel);
 
   const focus = useMemo(() => new Vector3(), []);
@@ -205,6 +209,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       <Fauna material={material} heightAt={field.surfaceHeightAt} quality={quality} reducedMotion={reducedMotion} />
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
+        interiorFitWidth={cabin.interiorFitWidth}
         travelFocus={travel.focus}
         overview={{
           quality,

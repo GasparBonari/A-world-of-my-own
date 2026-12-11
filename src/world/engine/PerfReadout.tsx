@@ -32,7 +32,7 @@ export function PerfReadout({ quality, mode, fiber }: { quality: QualityTier; mo
 
     function showFrame(rate: string, duration: string) {
       const { calls, triangles } = gl.info.render;
-      const { cameraMode, game, overviewInset } = useWorldStore.getState();
+      const { cameraMode, game, map, overviewInset } = useWorldStore.getState();
       readout.style.insetBlockEnd = overviewInset.bottom ? `${overviewInset.bottom + 8}px` : "";
       const { width, height } = gl.domElement;
       readout.textContent = [
@@ -40,7 +40,7 @@ export function PerfReadout({ quality, mode, fiber }: { quality: QualityTier; mo
         duration,
         `${calls} draws`,
         `${triangles.toLocaleString("en")} tris`,
-        `${quality} · ${game ?? cameraMode}`,
+        `${quality} · ${game ?? (map ? "map" : cameraMode)}`,
         `${width}×${height} @${devicePixelRatio}x`,
       ].join(" · ");
     }

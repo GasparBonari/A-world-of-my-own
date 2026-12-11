@@ -257,8 +257,8 @@ export function useLocationInteractions(cabin: CabinLocation, outdoor: OutdoorLo
   // The first-visit marker over the door, published only when it moves by 0.5 % of the viewport.
   useSceneFrame(({ camera }) => {
     const { marker } = useInteractionStore.getState();
-    const { arrival, interior } = useWorldStore.getState();
-    if (arrival !== "landed" || interior || useSettingsStore.getState().cabinFound) {
+    const { arrival, interior, map } = useWorldStore.getState();
+    if (arrival !== "landed" || map || interior || useSettingsStore.getState().cabinFound) {
       if (marker) useInteractionStore.setState({ marker: null });
       return;
     }

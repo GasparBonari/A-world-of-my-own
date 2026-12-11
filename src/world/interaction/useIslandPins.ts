@@ -19,7 +19,8 @@ export function useIslandPins(field: HeightField) {
   useLayoutEffect(() => () => useInteractionStore.setState({ pins: null }), []);
   useSceneFrame(({ camera }) => {
     const { pins } = useInteractionStore.getState();
-    if (useWorldStore.getState().arrival !== "overview") {
+    const { arrival, map } = useWorldStore.getState();
+    if (arrival !== "overview" && map !== "open") {
       if (pins) useInteractionStore.setState({ pins: null });
       return;
     }

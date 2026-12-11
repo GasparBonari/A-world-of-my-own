@@ -72,12 +72,13 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt, gameOve
   const status = useWorldStore((state) => state.status);
   const progress = useWorldStore((state) => lab ? state.progress : 0);
   const arrival = useWorldStore((state) => state.arrival);
+  const mapping = useWorldStore((state) => Boolean(state.map));
   const game = useWorldStore((state) => state.game);
   const home = !lab;
   const reducedMotion = useReducedMotion();
   const lite = useSettingsStore((state) => home && state.lite);
   const active = !lite && (status === "loading" || status === "ready" || status === "lost");
-  const interactive = home ? arrival === "landed" && status === "ready" : !lab.island || arrival === "landed";
+  const interactive = home ? arrival === "landed" && !mapping && status === "ready" : !lab.island || arrival === "landed";
   const previewName = lab?.island ? "island" : lab?.diorama ? "diorama" : lab?.terrain ? "terrain" : lab?.model;
 
   useEffect(() => {
@@ -124,9 +125,9 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt, gameOve
     if (!home || !active) return;
     let restoreExplore = false;
     function setPanelCamera(panelOpen: boolean) {
-      const { cameraMode, setCameraMode } = useWorldStore.getState();
-      // Mid-game the island isn't drawn, and it should resume with the same camera.
-      if (panelOpen && cameraMode === "explore" && !useWorldStore.getState().game) {
+      const { cameraMode, setCameraMode, map, game } = useWorldStore.getState();
+      // The visitor's camera stays selected under a panel over the map or a game.
+      if (panelOpen && cameraMode === "explore" && !game && !map) {
         restoreExplore = true;
         setCameraMode("diorama");
       } else if (!panelOpen && restoreExplore) {
