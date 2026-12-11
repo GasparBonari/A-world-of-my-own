@@ -1,4 +1,4 @@
-# My Little World
+# A World of My Own
 
 Gaspar's personal portfolio is presented as an explorable 3D island rendered
 in pixel art. The portfolio will also be available as a static website.

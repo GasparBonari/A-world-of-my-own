@@ -11,17 +11,15 @@ import { PanelHost } from "../ui/PanelHost";
 import { Prompt } from "../ui/Prompt";
 import { TouchControls } from "../ui/TouchControls";
 import { WorldMount } from "../world/WorldMount";
-import { pageMetadata, siteUrl } from "./site";
-
-const title = `${profile.name} · ${profile.role}`;
+import { homeTitle, pageMetadata, siteUrl } from "./site";
 
 export const metadata: Metadata = {
   ...pageMetadata({
-    title,
+    title: homeTitle,
     description: `Portfolio of ${profile.name}, ${profile.role}. Explore a pixel-art island or browse projects, skills and contact details.`,
     path: "/",
   }),
-  title: { absolute: title },
+  title: { absolute: homeTitle },
 };
 
 const person = {

@@ -1,4 +1,4 @@
-# my_world — Art Direction
+# A World of My Own — Art Direction
 
 Every model, material, shader, sprite and UI element follows this document.
 If an asset breaks a rule, fix the asset, not the rule (or change the rule here

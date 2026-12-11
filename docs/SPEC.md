@@ -1,4 +1,4 @@
-# my_world — Product Specification
+# A World of My Own — Product Specification
 
 The source of truth for **what** we build and why. **How** is in
 [ARCHITECTURE.md](ARCHITECTURE.md), the look in
@@ -6,7 +6,10 @@ The source of truth for **what** we build and why. **How** is in
 
 ## 1. Purpose
 
-A personal portfolio that feels like stepping into Gaspar's own little world.
+A personal portfolio that feels like stepping into Gaspar's own little world,
+named for it: **A World of My Own**. The home page's tab and social card read
+"A World of My Own · Gaspar Bonari", other pages end with his name, and the
+header badge beside his name says "My world".
 He's a senior full-stack developer who surfs, snowboards, travels and explores.
 The site should:
 

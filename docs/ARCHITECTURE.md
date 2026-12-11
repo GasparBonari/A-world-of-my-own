@@ -1,4 +1,4 @@
-# my_world — Architecture
+# A World of My Own — Architecture
 
 How the site is built. Product intent is in [SPEC.md](SPEC.md), the look in
 [ART_DIRECTION.md](ART_DIRECTION.md), model rules in

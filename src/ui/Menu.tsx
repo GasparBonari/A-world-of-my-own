@@ -70,7 +70,7 @@ export function Menu({ name }: { name: string }) {
       ) : (
         <Link href="/" className={styles.home} aria-current={onIsland && !panel ? "page" : undefined}>
           {name}
-          <span className={styles.hint}>Island</span>
+          <span className={styles.hint}>My world</span>
         </Link>
       )}
       <nav id="section-menu" aria-label="Sections" hidden={compact && !expanded}>

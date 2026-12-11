@@ -1,4 +1,4 @@
-# my_world — Model Brief
+# A World of My Own — Model Brief
 
 How every 3D model is made. It applies to agents (Codex, Claude Code) and to
 humans. Models are **TypeScript generator modules** in `art/models/` that use
