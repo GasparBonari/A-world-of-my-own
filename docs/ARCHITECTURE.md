@@ -266,7 +266,10 @@ src/
                                          ✅ pure game transitions, scoring, record format and input state
     stub/         StubGame.tsx  stubRun.ts  stubRun.test.ts
                                          ✅ flat-slope stand-in that both games use until their own scenes exist (8.3)
-    snowboard/   surf/                   🔲 later: course and wave scenes
+    snowboard/    course.ts  course.test.ts
+                                         ✅ seeded downhill terrain and placements (8.5)
+                                         🔲 later: riding and the course scene
+    surf/                                🔲 later: wave scene
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -1405,6 +1408,13 @@ code reaches the page's or the world's scripts).
   rider, the island's sky and sun, a chase camera, and pure, tested rules
   for steering, braking, a hop and a trick that build the overlay's score
   and combo.
+- **Snowboard course (8.5).** `games/snowboard/course.ts` generates a
+  repeatable run from a 32-bit seed. Distance increases along −Z, with a
+  smooth winding center and raised snow banks on both sides. Seven to ten
+  64 m sections target 9 m/s. `sampleCourse` returns world coordinates for
+  any distance and lateral offset, including the start and finish at zero
+  offset. Features are ordered downhill. Their ground footprints fit in
+  staggered rows to keep a 1.25 m radius clear along the center line.
 
 ## Performance budgets
 

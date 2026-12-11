@@ -1343,7 +1343,7 @@ Rules for every step in this phase and in Phase 9:
     budget, the joint names are unchanged, and every pose is reviewed in the
     lab from four views against ART_DIRECTION.
 
-- [ ] **8.5 Downhill course**
+- [x] **8.5 Downhill course**
   - Files: `src/games/snowboard/course.ts`, `course.test.ts`
   - Do: a seeded course generator: a winding snow strip with banks, pines,
     rocks, gates, kickers and point pickups, sized for a 45–90 s run at the
@@ -1727,3 +1727,4 @@ emotes and i18n of the content.
 - 2026-12-10 — 8.4a skipped at the owner's choice; 8.4b split into course art (8.4b) and the rider (8.4c). 8.4b adds the run's props as generators: red and blue slalom gates (244 triangles each), a mustard course flag (88), a packed-snow kicker in two sizes (90) and a timber finish arch with a chequered banner under a red shingled gable (292). No new colours. ART_DIRECTION gains a Snowboarding section for the run, its props and the rider. Reviewed in the lab from four views.
 - 2026-12-11 — 8.4c adds the snowboard outfit (936 triangles) and board (264). All 16 joints match the exploration rig, and the boots stay in the bindings across six poses. Reviewed all 24 pose views in the lab. The deck artwork reads as cream and seafoam accents on Low. World scripts use 263,785 gzipped bytes, leaving 1,215.
 - 2026-12-11 — The site is named *A World of My Own*. The home tab and social card read "A World of My Own · Gaspar Bonari", other pages keep "<page> · Gaspar Bonari", the header badge says "My world" instead of "Island", and the docs and README carry the name. The repo and package stay `my_world`.
+- 2026-12-11 — 8.5 added the seeded downhill course with snow banks, pines, rocks, alternating gates, two kicker sizes, flags and pickups. All 256 sampled runs leave a continuous clear line and have no overlapping footprints. The center routes take about 52–76 seconds at 9 m/s. `npm run check` passed and world scripts use 263,785 gzipped bytes, leaving 1,215. The course is ready for the riding scene in 8.6.
