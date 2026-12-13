@@ -50,7 +50,11 @@ export type Crest = {
 };
 
 /** What the sea surface is doing at one point. `flow` is the water's speed along Z (negative is shoreward). */
-export type SurfPoint = { lift: number; foam: number; face: number; crest: number; flow: number; broken: boolean };
+export type SurfPoint = {
+  lift: number; foam: number; face: number; crest: number; flow: number; broken: boolean;
+  /** Strength and spawn time of the whitewater front, if it reaches this point. */
+  bore: number; boreStart: number | null;
+};
 
 /** Breaking starts once water is shallower than this multiple of the wave height. */
 const breakDepth = 1.25;
@@ -167,6 +171,8 @@ export function surfaceAt(def: SurfBreakDef, crest: Crest, u: number, depth: num
     out.face = 0;
     out.crest = shape;
     out.flow = -def.speed * (0.25 + 0.55 * shape) * fresh;
+    // The moving front carries the hit. Trailing foam still drifts shoreward.
+    out.bore = shape >= 0.32 && depth > 0 ? height * fresh : 0;
   } else {
     const front = mix(4.5, 1.4, steep * steep) * (1 - 0.3 * pocket);
     const peakHeight = height * (0.75 + 0.35 * steep) * (1 + 0.15 * pocket);
@@ -179,21 +185,26 @@ export function surfaceAt(def: SurfBreakDef, crest: Crest, u: number, depth: num
     out.face = unit(slope / 1.6);
     out.crest = shape;
     out.flow = -def.speed * 0.15 * shape;
+    out.bore = 0;
   }
   out.broken = crest.broken;
   return out;
 }
 
-/** Overlapping waves: the highest sets the surface, and foam is the most of either. */
-export function mergeSurf(into: SurfPoint, point: SurfPoint) {
+/** Overlapping waves share the highest surface and the strongest front. */
+function mergeSurf(into: SurfPoint, point: SurfPoint, waveStart: number) {
   const foam = Math.max(into.foam, point.foam);
+  const bore = Math.max(into.bore, point.bore);
+  const boreStart = point.bore > into.bore ? waveStart : into.boreStart;
   if (point.lift >= into.lift) Object.assign(into, point);
   into.foam = foam;
+  into.bore = bore;
+  into.boreStart = boreStart;
   return into;
 }
 
 export function emptySurfPoint(): SurfPoint {
-  return { lift: 0, foam: 0, face: 0, crest: 0, flow: 0, broken: false };
+  return { lift: 0, foam: 0, face: 0, crest: 0, flow: 0, broken: false, bore: 0, boreStart: null };
 }
 
 /**
@@ -212,7 +223,7 @@ export function createSurfBreak(def: SurfBreakDef, seabed: (x: number, z: number
       const crest = crestAt(def, wave, time, x, depthAt(x, def.spawn - def.speed * (time - wave.start)));
       const u = z - crest.z;
       if (u < -crestExtent[0] || u > crestExtent[1]) continue;
-      mergeSurf(out, surfaceAt(def, crest, u, depth, wavePoint));
+      mergeSurf(out, surfaceAt(def, crest, u, depth, wavePoint), wave.start);
     }
     return out;
   }

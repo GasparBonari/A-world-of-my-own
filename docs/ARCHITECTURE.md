@@ -217,6 +217,7 @@ src/
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
                   surfBreak.ts  surfBreak.test.ts  ✅ the surf break: sets, sandbar, peel, whitewater and gameplay queries (9.1)
+                  paddleOut.test.ts       ✅ paddle-out timing against the island's seeded break and channel (9.4)
                   surfPatch.ts  surfPatch.test.ts  ✅ the break's vertex grid, per-frame fill and the ocean mesh around it
                   seaClock.ts            ✅ one wave clock per ocean, shared with the surfer (9.3)
                   River.tsx  riverMesh.ts  riverMesh.test.ts  ✅ grid-aligned river water with flow and plunge attributes
@@ -281,7 +282,7 @@ src/
                                          ✅ one bounded batch for stepped carve spray and landing puffs (8.8)
     surf/         poses.ts  poses.test.ts  ✅ surfer poses on foot, paddling and riding, with their sampler; used by the lab (9.2b)
                   SurfGame.tsx  water.ts  water.test.ts
-                                         ✅ board pickup, wading, paddling and return to the beach (9.3)
+                                         ✅ board pickup, wading, paddling and return (9.3), duck-dives and lineup (9.4)
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -1487,6 +1488,17 @@ code reaches the page's or the world's scripts).
   beach or walking the board back to the rack after getting wet returns the
   board and restores the player's camera mode in one cut. The beach's Map pin
   points out where to pick up the board.
+- **Paddle-out (9.4).** The surfer starts facing the lineup. Each moving
+  whitewater front carries a hit based on the wave's height and age in the
+  break model. Each front can hit once, even if it catches the surfer again.
+  Smaller fronts push the surfer back, and strong fronts can
+  wash them off the board. Hold C or Duck-dive as the front approaches.
+  The surfer can pass under a front that arrives 0.35–1.2 s after starting
+  the dive and keeps most of their speed. A dive that starts too early
+  runs out of breath, while a late dive takes the hit and recovers. The
+  longer route through the river-mouth channel has fewer breaking fronts.
+  The surfer slows to a sit on reaching the lineup. Releasing Paddle and
+  pressing it again resumes paddling.
 - **Snowboard course (8.5).** `games/snowboard/course.ts` generates a
   repeatable run from a 32-bit seed. Distance increases along −Z, with a
   smooth winding center and raised snow banks on both sides. Seven to ten
@@ -2285,6 +2297,13 @@ export on Chromium with Intel Iris Xe, including the shadow pass:
 | 1920 × 1080, High | 72 / 494,149 | 53 / 330,261 |
 
 Steady paddling measured 60 fps in all four runs.
+
+Paddle-out and duck-dives (9.4) use 268,731 gzipped world bytes, 74 more
+than 9.3. Surfing loads 11,643 gzipped bytes including the host and overlay.
+Chromium on Intel Iris Xe measured 60 fps in sampled paddle and recovery
+views. Gameplay peaked at 33 draws and 180,931 triangles on Low in the
+390 × 844 touch layout, 51 draws and 303,119 triangles on Medium at
+1280 × 720, and 53 draws and 334,039 triangles on High at 1920 × 1080.
 
 Chairlift motion (10.5) adds 377 gzipped bytes, bringing world scripts to
 264,786 of 265,000. At 1280 × 720, the Low overview still uses 55 draws

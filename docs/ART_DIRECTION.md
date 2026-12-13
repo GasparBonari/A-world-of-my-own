@@ -489,6 +489,13 @@ paddler glides between strokes. On touch, Left and Right sit under the
 left thumb and Paddle under the right. Back to the beach stays above the
 water view.
 
+**Paddle-out (9.4).** The nose dips first on a duck-dive. The surfer
+tucks against the board, then resurfaces nose first through the same
+whitewater. A strong hit rolls the board aside before the surfer climbs
+back on. In the lineup the board settles, nose raised, with the surfer's
+legs in the water. Duck-dive sits above Paddle within reach of the right
+thumb.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,

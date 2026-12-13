@@ -309,6 +309,18 @@ export const surfPoses = {
 
 export type SurfPoseName = keyof typeof surfPoses;
 
+/** A paddler starts prone and climbs back aboard after the tail washes sideways. */
+export const paddleWipeout: SurfClip = {
+  label: "Washed off the board", duration: 15, once: true,
+  keys: [
+    { ...restingPaddle, frame: 0 },
+    { ...surfPoses.wipeout.keys[2], frame: 4 },
+    { ...surfPoses.wipeout.keys[3], frame: 7 },
+    { ...surfPoses.wipeout.keys[4], frame: 10 },
+    { ...restingPaddle, frame: 14 },
+  ],
+};
+
 export function isSurfPoseName(value: string | null): value is SurfPoseName {
   return value !== null && Object.hasOwn(surfPoses, value);
 }

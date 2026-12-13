@@ -193,6 +193,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       rack: { x, z, facing: Math.PI }, material, setBoardTaken,
       water: {
         bounds: waves.def.area,
+        lineup: waves.def.lineup,
         ground: field.surfaceHeightAt,
         sea: (x, z) => {
           waves.sample(seaClock.read(), x, z, point);

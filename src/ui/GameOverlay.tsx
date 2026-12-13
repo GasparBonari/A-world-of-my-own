@@ -12,7 +12,7 @@ const titles = { snowboard: "Snowboarding", surf: "Surfing" };
 /** Touch buttons under each thumb. */
 const thumbControls: Record<keyof typeof titles, readonly (readonly GameAction[])[]> = {
   snowboard: [["left", "right"], ["jump", "trick", "brake"]],
-  surf: [["left", "right"], ["paddle"]],
+  surf: [["left", "right"], ["dive", "paddle"]],
 };
 /** Leaving a game: back where it started. */
 const exits = { snowboard: "Back to the island", surf: "Back to the beach" };
@@ -184,6 +184,9 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
         <section role="dialog" aria-labelledby={titleId} className={`${panel.panel} ${panel.compact} ${styles.card}`}
           data-motion={reducedMotion ? "reduce" : "full"}>
           <h2 id={titleId} className={panel.title}>{heading}</h2>
+          {free && phase === "paused" && <p className={styles.trickHint}>
+            Hold Duck-dive as the whitewater reaches your board. The river mouth has fewer breaking waves.
+          </p>}
           {phase === "intro" && <>
             <dl className={styles.controls} aria-label="Keyboard controls">
               {gameActionsFor[game].map((action) => (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  backAtRack, modeDepths, startSurfer, stepSurfer, stillDepth, strokePeriod, strokePull, wadeSpeed,
+  backAtRack, diveDuration, diveWindow, modeDepths, startSurfer, stepSurfer, stillDepth, strokePeriod, strokePull, wadeSpeed, wipeoutDuration,
   type Surfer, type SurfInput, type SurfWater,
 } from "./water";
 
@@ -8,12 +8,13 @@ import {
 function beach(flow = 0, lift = 0): SurfWater {
   return {
     ground: (_, z) => 1.65 - (z - 100) * 0.15,
-    sea: () => ({ lift, flow }),
+    sea: () => ({ lift, flow, bore: 0, boreStart: null }),
     walk: (from, movement, allows) => {
       const to = { x: from.x + movement.x, z: from.z + movement.z };
       return allows(to) ? to : from;
     },
     bounds: { x: [-50, 50], z: [90, 200] },
+    lineup: { center: [30, 165], radius: 5 },
   };
 }
 
@@ -83,8 +84,8 @@ describe("paddling", () => {
     const water = beach();
     const cruising = run(afloat(water), forward, water, 10);
     expect(cruising.mode).toBe("paddle");
-    expect(cruising.speed).toBeGreaterThan(1.2);
-    expect(cruising.speed).toBeLessThan(1.6);
+    expect(cruising.speed).toBeGreaterThan(1.55);
+    expect(cruising.speed).toBeLessThan(2);
   });
 
   it("glides to a stop after the last stroke", () => {
@@ -152,5 +153,83 @@ describe("walking back", () => {
     expect(backAtRack({ ...dry, wet: true }, rack)).toBe(true);
     expect(backAtRack({ ...dry, wet: true, z: 104 }, rack)).toBe(false);
     expect(backAtRack({ ...dry, wet: true, mode: "wade" }, rack)).toBe(false);
+  });
+});
+
+describe("paddling through the break", () => {
+  const diving = { ...forward, dive: true };
+
+  function meetWhitewater(age: number, strength = 1.1, held = true) {
+    const water = beach();
+    const started = run(afloat(water, { speed: 1.7 }), diving, water, age);
+    water.sea = () => ({ lift: 0.4, flow: -1.6, bore: strength, boreStart: 0 });
+    return { started, water, hit: stepSurfer(started, { ...forward, dive: held }, water, 1 / 60) };
+  }
+
+  it("keeps most of the speed when the surfer is tucked and still holding the dive", () => {
+    const { started, water, hit } = meetWhitewater(diveWindow[0] + 0.15);
+    expect(hit.bore).toBe("under");
+    expect(hit.speed).toBeGreaterThan(started.speed * 0.85);
+    expect(run(hit, diving, water, 0.3).z).toBeGreaterThan(hit.z);
+  });
+
+  it.each([[0.05, true], [diveWindow[1] + 0.15, true], [diveWindow[0] + 0.15, false]])(
+    "washes the surfer back with dive age %s and the control held %s",
+    (age, held) => {
+      const { started, water, hit } = meetWhitewater(age, 1.1, held);
+      expect(hit.bore).toBe("hit");
+      expect(hit.speed).toBeLessThan(started.speed * 0.4);
+      expect(run(hit, diving, water, 0.35).z).toBeLessThan(hit.z - 0.5);
+    },
+  );
+
+  it("surfaces after an early dive and waits for a new press", () => {
+    const water = beach();
+    const expired = run(afloat(water), diving, water, diveDuration + 0.2);
+    expect(expired.diveTime).toBeNull();
+    expect(run(expired, diving, water, 0.4).diveTime).toBeNull();
+    const released = stepSurfer(expired, forward, water, 1 / 60);
+    expect(stepSurfer(released, diving, water, 1 / 60).diveTime).toBe(0);
+  });
+
+  it("knocks a late paddler off on a strong front and allows them to recover through the same bore", () => {
+    const { water, hit } = meetWhitewater(0, 1.8);
+    expect(hit.mode).toBe("wipeout");
+    expect(hit.speed).toBe(0);
+    const recovered = run(hit, diving, water, wipeoutDuration + 0.25);
+    expect(recovered.mode).toBe("paddle");
+    expect(recovered.wash).toBe(0);
+    expect(recovered.z).toBeLessThan(hit.z - 1);
+  });
+
+  it("takes one hit if the wash pushes the surfer out of the front and that wave catches up again", () => {
+    const { water, hit } = meetWhitewater(0, 1.8);
+    const sameWave = water.sea;
+    water.sea = beach().sea;
+    const pushedAhead = run(hit, forward, water, 0.6);
+    expect(pushedAhead.bore).toBe("clear");
+    water.sea = sameWave;
+    const caughtAgain = stepSurfer(pushedAhead, forward, water, 1 / 60);
+    expect(caughtAgain.wash).toBeLessThan(pushedAhead.wash);
+    const recovered = run(caughtAgain, forward, water, 1);
+    water.sea = () => ({ ...sameWave(0, 0), boreStart: 8 });
+    expect(stepSurfer(recovered, forward, water, 1 / 60).mode).toBe("wipeout");
+  });
+
+  it("puts the surfer on their feet if the wash reaches the shallows", () => {
+    const water = beach(-2);
+    const knockedOff = afloat(water, { z: 115.1, mode: "wipeout", wash: 1 });
+    const landed = run(knockedOff, still, water, 0.2);
+    expect(landed.mode).toBe("wade");
+    expect(landed.y).toBeCloseTo(water.ground(landed.x, landed.z));
+  });
+
+  it("slows to a sit at the lineup and leaves it on the next paddle press", () => {
+    const water = { ...beach(), lineup: { center: [0, 136] as const, radius: 3 } };
+    const stopped = run(afloat(water, { speed: 1.7 }), forward, water, 5);
+    expect(stopped.mode).toBe("sit");
+    expect(stopped.speed).toBeLessThan(0.05);
+    const released = stepSurfer({ ...stopped, z: 132.9 }, still, water, 1 / 60);
+    expect(run(released, forward, water, 1).mode).toBe("paddle");
   });
 });

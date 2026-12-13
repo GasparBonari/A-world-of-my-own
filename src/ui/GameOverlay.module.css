@@ -143,6 +143,7 @@
   }
 
   .touchControls button[data-action="brake"],
+  .touchControls button[data-action="dive"],
   .touchControls button[data-action="paddle"] {
     grid-column: span 2;
   }
