@@ -1,5 +1,6 @@
 import type { IslandDefinition, TerrainPoint } from "./islandDef";
 import { carveRiver, createRivers, type Rivers } from "./river";
+import { barHeight } from "../water/surfBreak";
 
 export type HeightField = {
   readonly min: number;
@@ -194,7 +195,9 @@ function shoalHeight({ stacks }: IslandDefinition, shoals: readonly SeaStack[], 
 function bakeHeight(definition: IslandDefinition, rivers: Rivers, shoals: readonly SeaStack[], x: number, z: number) {
   const { flattenZones, spacing } = definition;
   const { height: coastHeight, inland } = coastalHeight(definition, x, z);
-  if (inland <= 0) return Math.max(coastHeight, shoalHeight(definition, shoals, x, z));
+  if (inland <= 0) {
+    return Math.max(coastHeight, shoalHeight(definition, shoals, x, z), barHeight(definition.surf, x, z));
+  }
 
   let height = peakHeight(definition, x, z, coastHeight, inland);
 

@@ -1,5 +1,6 @@
 import { usePlayerStore } from "../../state/playerStore";
 import { rideAudio } from "../../state/rideAudio";
+import { seaAudio } from "../../state/seaAudio";
 import { useUiStore } from "../../state/uiStore";
 import { useWorldStore } from "../../state/worldStore";
 import { ambienceLevels, waveSwell, windGust } from "./soundMix";
@@ -82,7 +83,8 @@ export function startSound() {
       carve.gain.gain.setTargetAtTime(edge * 0.16 * duck, now, 0.05);
     } else {
       const level = ambienceLevels(usePlayerStore.getState().position.y);
-      const swell = waveSwell(now);
+      // The break's sets carry the sea; the steady wash keeps it alive in a lull.
+      const swell = 0.3 * waveSwell(now) + 0.7 * seaAudio.surf;
       waves.gain.gain.setTargetAtTime(level.waves * duck * (0.2 + 0.8 * swell) * 0.9, now, 0.15);
       waves.filter.frequency.setTargetAtTime(250 + 900 * swell, now, 0.15);
       wind.gain.gain.setTargetAtTime(level.wind * duck * (0.25 + 0.75 * gust) * 0.35, now, 0.15);

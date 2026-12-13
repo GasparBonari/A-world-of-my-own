@@ -194,7 +194,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <Sun preset={goldenHour} focus={focus} updateShadowBatch={locations.outdoor.updateShadow} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
-      <Ocean atlas={atlas} field={field} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
+      <Ocean atlas={atlas} field={field} surf={islandDef.surf} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <River atlas={atlas} field={field} rivers={islandRivers} preset={goldenHour} quality={quality}
         reducedMotion={reducedMotion} />
       <InstancedProps atlas={atlas} placements={placements} preset={goldenHour} quality={quality}

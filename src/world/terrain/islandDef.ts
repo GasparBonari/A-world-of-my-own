@@ -1,3 +1,5 @@
+import type { SurfBreakDef } from "../water/surfBreak";
+
 export type TerrainPoint = readonly [x: number, z: number];
 
 export type FlattenZone = {
@@ -96,6 +98,8 @@ export type IslandDefinition = {
    */
   signposts: readonly { at: TerrainPoint; boards: readonly { trail: string; label: string }[] }[];
   rivers: readonly IslandRiver[];
+  /** The surf break off the beach: its sandbar is part of the seabed (`water/surfBreak.ts`, 9.1). */
+  surf: SurfBreakDef;
 };
 
 const beachArrival = [12, 108] as const;
@@ -202,4 +206,21 @@ export const islandDef = {
       ],
     },
   ],
+  surf: {
+    seed: 0x5f1,
+    area: { x: [-50, 64], z: [92, 194] },
+    spawn: 186,
+    speed: 2.5,
+    // An A-frame off the middle of the beach: a short, quick left and a long right that runs past the sand. The bar
+    // stays outside the beach shelf, which would otherwise close waves out before the peel reaches them.
+    peak: [-4, 150],
+    peel: { left: { speed: 6, reach: 22 }, right: { speed: 5, reach: 46 } },
+    // A steep seaward flank keeps the seabed grid's edge (z = 160) deep.
+    bar: { depth: 1.8, slope: [0.4, 1.1], breaks: 1.1 },
+    sets: { every: [40, 60], waves: [3, 5], spacing: [7, 9], height: [1.4, 2.2] },
+    lull: { spacing: [6, 8], height: [0.4, 0.7] },
+    lineup: { center: [-3, 155], radius: 5 },
+    // The river mouth, past the left end of the bar.
+    channel: [-42, -31],
+  },
 } as const satisfies IslandDefinition;

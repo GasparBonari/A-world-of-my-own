@@ -1429,7 +1429,7 @@ Rules for every step in this phase, on top of the Phase 8 rules:
   during a session, and the session pauses when a panel opens, as in
   Phase 8.
 
-- [ ] **9.1 Surf break**
+- [x] **9.1 Surf break**
   - Files: `src/world/water/surfBreak.ts`, `surfBreak.test.ts`,
     `src/world/water/**`, `src/world/materials/water.glsl.ts`,
     `src/world/terrain/islandDef.ts`, `scripts/check-budgets.ts` if the cap
@@ -1447,7 +1447,8 @@ Rules for every step in this phase, on top of the Phase 8 rules:
     time, whitewater reach and the queries the game will use (surface
     height, slope, flow and "broken here?" at a point and time). Sets read
     clearly from the beach in Explore and from the diorama overview.
-    Reduced motion holds the sea in a calm frame. Draw and triangle limits
+    Reduced motion slows the sea to one fifth speed, like the rest of the
+    ocean, because the surf game will need moving waves. Draw and triangle limits
     hold on every tier, including Low's 60 draws. World script growth is
     recorded.
 
@@ -1817,3 +1818,6 @@ emotes and i18n of the content.
 - 2026-12-13 — 10.5 put the eleven chairs in continuous motion around both stations (D110). Shortened the base canopy and raised the pylon crossarms for clearance. Checked the full circuit against the terrain and support models, and reviewed the stations and line in the browser. System and in-app reduced motion hold the chairs in place. Low overview and lift-base views still use 55 and 37 draws. World scripts use 264,786 gzipped bytes, leaving 214. `npm run check` passed.
 - 2026-12-13 — 8.7a gave jumps an open stance, grabs a raised tail and a low reach, and spins a tucked stance. Holding Trick at touchdown now causes a fall and clears the combo. The chase camera frames the rider during recovery, including at 390 × 844. Reviewed all four lab angles and verified clean grabs and held-Trick falls with keyboard and touch in the static export. The game uses 13,602 gzipped bytes. `npm run check` passed.
 - 2026-12-13 — Rewrote Phase 9 at the owner's request: free-ride surfing on the island's own sea, with a surf break visible from the beach, paddle-out with duck-dives, a lineup, take-off and the ride, and a Back to the beach exit. Raised the world script cap to 280,000 bytes. Further raises are allowed as steps need them (D111).
+- 2026-12-13 — 9.1 added the surf break off the beach (D112). A chevron sandbar in the seabed breaks sets of 3–5 waves every 40–60 s. Each wave peels as a short left and a long right, with lull waves between sets and the river mouth as the channel. The ocean mesh carries a patch of waves refilled every frame, on every tier: swell lines, steepening faces with a lip, and stepped whitewater that runs to the sand. The sea's sound follows the sets. Reviewed Explore from the beach on Medium and Low, the shore and the overviews on all tiers. Overview triangles are 197,245 on Low, 475,097 on Medium and 494,125 on High, with draws unchanged. World scripts use 267,470 bytes.
+- 2026-12-13 — Owner request: moved the south coast's dolphin circuit from the surf break to open water east of it, south of the sailboat's route.
+- 2026-12-13 — Owner request: the sailboat now turns at (70, 128), east of the surf break, instead of sailing over its right-hand side.

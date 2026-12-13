@@ -215,6 +215,8 @@ src/
                   seaStacks.ts  seaStacks.test.ts  ✅ crags and rocks on the seeded sea stack shoals
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
+                  surfBreak.ts  surfBreak.test.ts  ✅ the surf break: sets, sandbar, peel, whitewater and gameplay queries (9.1)
+                  surfPatch.ts  surfPatch.test.ts  ✅ the break's vertex grid, per-frame fill and the ocean mesh around it
                   River.tsx  riverMesh.ts  riverMesh.test.ts  ✅ grid-aligned river water with flow and plunge attributes
     assets/       loadModel.ts              ✅ assign the shared material to model instances
                   useWorldModels.ts         ✅ load model GLBs through `glb.ts`
@@ -1080,6 +1082,35 @@ The effect runs in both camera modes and on all tiers.
   Deep water and the dome below the horizon sample the same angular blend
   from distant blue to peach. Fully hazed water hands off to the dome at the
   far plane. Reduced motion runs the water animation at one fifth speed.
+- **Surf break** (`surfBreak.ts`, pure, 9.1, D112): `islandDef.surf` places
+  a chevron sandbar off the beach. Its tip is the peak, and each side's
+  slope sets how fast the break peels that way. The height field bakes the
+  bar into the seabed (`barHeight`). Sets come from a seeded schedule that
+  is a function of time alone (`surfWaves`): 3–5 waves every 40–60 s, with
+  small lull waves between them. Crests travel toward −Z at `speed`. A
+  column of a set wave breaks once its crest crosses the bar line. Any wave
+  breaks where the water is shallower than 1.25× its height, so small waves
+  cross the bar and break on the sand, and the channel at the river mouth
+  stays unbroken until the shallows. `crestAt` and `surfaceAt` give the
+  lift, foam, face steepness, crest and flow at any point. Unbroken waves
+  steepen toward the bar and most beside the breaking section, and broken
+  ones become low bores trailing foam. Lift never exceeds a share of the
+  local depth. `createSurfBreak` answers gameplay queries (height, slope,
+  flow, whitewater), and `surfRoar` drives the sea's sound through
+  `state/seaAudio`.
+- **Surf patch** (`surfPatch.ts`, pure): the ocean mesh starts with a grid
+  over the break's area, at 1.5 × 0.75 m on Medium and High and
+  2.25 × 1.25 m on Low. The coarse plane follows, minus the cells inside the
+  patch's inset edges, so the two overlap by 1 m. The patch stays flat
+  there, so the seam never cracks, even under High's swell. Each frame
+  `fillSurf` writes lift, foam, face and crest into a dynamic `surf`
+  attribute, only for the patch's range. The vertex shader adds the lift. The
+  fragment shader reads depth below the resting sea, darkens the lower
+  face, turns the upper face `water_3`, and steps the whitewater on the
+  two-texel grid. Inside the patch the sets replace Medium's static outer
+  breaker. The break runs on every tier, with the ocean clock and its
+  reduced-motion rule. In development `?surf=<seconds>` starts the clock at a
+  chosen moment for screenshots.
 - **Rivers** (`river.ts`, pure): a polyline per river in `islandDef.rivers`,
   each point with a water surface, bed width and depth. Queries use the
   nearest centreline point and interpolate along it. Reaches steeper than 1
@@ -2212,6 +2243,15 @@ The Low overview uses 55 draws at 1280 × 720 and 390 × 844, with
 188,755 and 188,675 triangles respectively. The High overview uses
 72 draws and 472,569 triangles at 1920 × 1080.
 
+Surf break (9.1) adds 2,682 gzipped bytes, bringing world scripts to
+267,470 of 300,000 (D111), and 18 to the sound engine. The patch joins
+the ocean's draw. The overviews keep their draw counts: Low has 55 draws
+and 197,245 triangles at 1280 × 720, Medium has 72 and 475,097, and
+High has 72 and 494,125 at 1920 × 1080. Low and High now sit about 3k
+and 6k triangles under their limits, so later steps that add to the
+overview need room first. Explore from the beach on Low uses 30 draws
+and 164,305 triangles.
+
 Chairlift motion (10.5) adds 377 gzipped bytes, bringing world scripts to
 264,786 of 265,000. At 1280 × 720, the Low overview still uses 55 draws
 and now has 188,867 triangles. The Low lift-base view in Explore still uses
@@ -2285,6 +2325,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D112 | **The surf break is a pure function of time, drawn by the CPU into a patch of the ocean mesh** (9.1). The bar line sets where each column of a set wave breaks, so the peel speed is data. Depth-limited breaking handles small waves and the channel. The ocean mesh carries a fixed patch grid whose `surf` attribute is refilled each frame. It overlaps the coarse plane by a flat 1 m ring instead of stitching to it. | The game needs exact answers about the waves the visitor sees, and one TypeScript model gives both without a GLSL copy to keep in step. Breaking by depth alone let the beach shelf close waves out along its whole edge. A data-driven bar line keeps the ride tunable and the bathymetry matching it. The fill touches about 10k vertices for a few waves a frame, and the overlap avoids T-junction cracks without stitching code. The patch costs no draw. It adds about 21k triangles on Medium and High and 8k on Low. |
 | D111 | **Surfing is a free ride in place on the island's sea, and the world script cap becomes a tripwire** (owner, 2026-12-13). A pure surf-break model in `world/water` drives the ocean's waves for everyone and the surf game's physics. The surf chunk still loads only when the board is picked up. It mounts in the island scene with the Explore camera instead of swapping stages. There is no countdown or result card: each wave scores, the record is the best wave, and Back to the beach leaves at any time. The world script cap rises from 265,000 to 280,000 bytes. Later steps may raise it again when they need to, recording the size, and trimming waits until the owner finds that load time hurts the experience. Amends SPEC §8's "each game runs in its own scene" for surfing, and D83. | Paddling out, duck-diving and reading sets only make sense if the waves are the ones you see from the beach. The sea has to show them before any game code loads, so the break lives in the world chunk, which had 212 bytes left. The owner prefers to judge the byte budget by experience rather than hold every step to a fixed cap. Frame rate, draw and triangle budgets are unchanged. |
 | D110 | **Chairlift motion updates a range of the outdoor mesh** (10.5, brought forward at the owner's request). A closed rope path includes the sagged runs and both bullwheel turns. The eleven upright chairs circulate at 1.65 m/s. Only their positions and normals upload after the initial mesh. | The existing draw covers moving chairs in both colour and shadow on WebGL2, including browsers without `WEBGL_multi_draw`. Static vertex ranges keep the outdoor interaction anchors addressable. |
 | D109 | **Authoring uses the game's pure snowboard data** (8.6). The development lab previews the pose definitions from `games/snowboard/poses.ts`, and the kicker generator and manifest take their profiles and dimensions from `games/snowboard/kickerProfile.ts`. | The production island ships neither the snowboard poses nor ramp physics. The lab and model generator stay in sync with what the player rides. |

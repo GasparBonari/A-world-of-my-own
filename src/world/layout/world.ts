@@ -121,8 +121,9 @@ export const faunaPopulations: readonly {
     // Keep an offshore circuit on each coast on Low.
     lowCount: 2,
     zones: [
-      { center: [12, 151], radius: 8, height: -0.94,
-        stops: [[6, 149], [14, 146], [18, 153], [9, 156]] },
+      // East of the surf break (islandDef.surf) and south of the sailboat's route.
+      { center: [72, 150], radius: 8, height: -0.94,
+        stops: [[66, 148], [74, 144], [78, 151], [70, 156]] },
       { center: [153, 49], radius: 8, height: -0.94,
         stops: [[148, 45], [156, 43], [159, 50], [152, 55]] },
       { center: [-48, 151], radius: 8, height: -0.94,
@@ -142,7 +143,8 @@ export const seaTraffic: typeof faunaPopulations = [
   {
     poses: ["sailboat"],
     motion: { speed: 2.2 },
-    zones: [{ center: [78, 111], radius: 50, height: -0.3, stops: [[118, 84], [84, 118], [38, 138], [84, 118]] }],
+    // The western turn stays east of the surf break (islandDef.surf).
+    zones: [{ center: [78, 111], radius: 50, height: -0.3, stops: [[118, 84], [84, 118], [70, 128], [84, 118]] }],
   },
   {
     poses: ["whale", "whale_rise", "whale_spout", "whale_dive"],

@@ -429,6 +429,38 @@ use the dialog's dark fill and 2 px ledge, with 56 px targets and a clear
 view down the middle. The intro gives first-time riders a cue about the
 clear line through the centre of the run.
 
+## Surfing
+
+Surfing plays on the island's own sea (Phase 9, D111). The break is part
+of the island, so it is drawn for everyone, surfing or not.
+
+**The break (9.1).** Sets roll in from the south off the middle of the
+beach. A chevron sandbar points out to sea, shallower than the water
+around it, so it shows as a lighter teal stripe in the depth bands. Each set wave
+breaks first at the bar's tip and peels both ways: a short left toward
+the river mouth and a long right past the east end of the sand. The river
+mouth is the channel, where waves stay green until the shallows. Between
+sets, small waves cross the bar and only break on the sand.
+
+**How a wave is drawn.** The ocean mesh rises into the wave, so the
+silhouette and the outline pass do the shaping. Colour stays in the
+`water` and `foam` ramps:
+- *Swell lines* are low, wide humps in the plain depth colour. From the
+  beach they read through the outline along the crest.
+- *The face* steepens as it nears the bar. Its lower half drops one band
+  darker, and the top half under the lip turns translucent `water_3`.
+  Beside the breaking section it is steepest, with a feathering lip of
+  `foam_0` and `foam_2`.
+- *Whitewater* is a low bore with a bright `foam_2` front and a `foam_0`
+  trail that thins behind it. Both are stepped thresholds on the two-texel
+  grid with a churning noise. There are no smooth fades, and the foam
+  never needs a sprite.
+- Whitewater runs to the sand and joins the shoreline foam, so the beach
+  shows each set arriving.
+
+Reduced motion slows the break to one fifth speed, like the rest of the
+ocean. Low keeps the waves and the whitewater on a coarser mesh.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,
