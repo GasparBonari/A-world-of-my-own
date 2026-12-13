@@ -175,9 +175,10 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
                 </div>
               ))}
             </dl>
-            <p className={styles.touchHint}>Hold Left, Right or Brake. Tap Jump or Trick.</p>
+            <p className={styles.touchHint}>Hold Left, Right or Brake. Tap Jump{game === "surf" ? " or Trick" : ""}.</p>
             {game === "snowboard" && <p className={styles.trickHint}>
-              Use Trick in the air to grab, or steer while using Trick to spin. Cross painted lanes and collect gold diamonds for points.
+              Hold Trick in the air to grab, or steer and tap Trick to spin. Release Trick before landing to avoid a fall.
+              Cross painted lanes and collect gold diamonds for points.
             </p>}
             {firstRunTip && <p className={styles.firstRunTip}>
               The middle of the slope stays clear of trees and rocks while you get a feel for steering.

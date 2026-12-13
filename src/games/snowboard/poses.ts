@@ -76,25 +76,37 @@ export const snowboardPoses = {
   },
   air: {
     label: "Air",
-    tilt: [-16, 0, 22],
+    tilt: [-6, 0, 8],
     height: 0.75,
     rider: {
-      ...air, joints: {
-        ...air.joints, spine: [58, 4, 17], head: [-32, 34, -13],
-        arm_upper_l: [-25, 0, -65], arm_lower_l: [-16, 0, -13],
-        arm_upper_r: [-53, 0, 15], arm_lower_r: [-28, 0, -9],
+      ...carve, joints: {
+        ...carve.joints, spine: [22, 7, 4], head: [-13, 37, -5],
+        arm_upper_l: [-12, 0, -74], arm_lower_l: [-16, 0, -8],
+        arm_upper_r: [-17, 0, 80], arm_lower_r: [-25, 0, 5],
       },
     },
   },
   grab: {
     label: "Grab",
-    tilt: [-24, 0, 18],
+    tilt: [-24, 0, -36],
     height: 0.75,
     rider: {
       ...air, joints: {
-        ...air.joints, spine: [69, 3, 18], head: [-35, 30, -15],
-        arm_upper_l: [-22, 0, -58], arm_lower_l: [-20, 0, -13],
-        arm_upper_r: [-29, 4, 8], arm_lower_r: [-17, 0, -10],
+        ...air.joints, spine: [86, -7, 24], head: [-47, 35, -20],
+        arm_upper_l: [-72, 0, 2], arm_lower_l: [-4, 0, 0],
+        arm_upper_r: [80, 0, -18], arm_lower_r: [-20, 0, 0],
+      },
+    },
+  },
+  spin: {
+    label: "Spin",
+    tilt: [12, 0, -14],
+    height: 0.75,
+    rider: {
+      ...crouch, joints: {
+        ...crouch.joints, spine: [30, -21, -9], head: [-19, 38, 6],
+        arm_upper_l: [-42, 0, -16], arm_lower_l: [-55, 0, 29],
+        arm_upper_r: [-55, 0, 18], arm_lower_r: [-47, 0, -27],
       },
     },
   },

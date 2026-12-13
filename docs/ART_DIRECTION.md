@@ -406,12 +406,13 @@ the rider tips the board. The boots sit in two bindings angled out by
 - *carve left and right:* lean onto opposite edges, the near hand trailing
   toward the snow.
 - *crouch:* a low tuck before a kicker.
-- *air:* knees pulled up, one hand toward the board.
-- *grab:* the same planted boots, with the torso folded lower and the
-  trailing glove reaching toward the board edge.
+- *air:* an open torso and two outstretched arms, with the board nearly level.
+- *grab:* a deep tuck, tail raised, with one glove reaching for the tail edge
+  and the other arm extended for balance. The boots stay in the bindings.
+- *spin:* elbows drawn in and shoulders turned as the board comes around.
 - *crash:* sprawled flat, board up.
 
-The seven poses are held in the lab for review. Riding and spins use the
+The eight poses are held in the lab for review. Riding and spins use the
 island's 12 fps stepped feel while the chase camera follows the line downhill.
 
 **Snow and sound on the run (8.8).** A loaded board edge throws a short

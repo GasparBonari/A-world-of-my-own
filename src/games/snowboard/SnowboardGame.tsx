@@ -19,9 +19,9 @@ const chaseBack = 6.7;
 const lookAhead = 10;
 const impactDuration = 0.2;
 
-function ridingPose(run: RidingState, braking: boolean, grabbing: boolean): SnowboardPoseName {
+function ridingPose(run: RidingState, braking: boolean, trick?: "grab" | "spin"): SnowboardPoseName {
   if (run.recovery > 0) return "crash";
-  if (run.airborne) return grabbing ? "grab" : "air";
+  if (run.airborne) return trick ?? "air";
   if (braking) return "crouch";
   if (run.lateralSpeed < -1.6) return "carve-left";
   if (run.lateralSpeed > 1.6) return "carve-right";
@@ -48,6 +48,7 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     return mesh;
   }, [kit, boardSource, material]);
   const focus = useMemo(() => new kit.Vector3(), [kit]);
+  const fallCenter = useMemo(() => new kit.Vector3(), [kit]);
   const ground = useRef<Group>(null);
   const rider = useRef<Group>(null);
   const stance = useRef<Group>(null);
@@ -82,8 +83,9 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     const previous = run.current;
     if (playing) {
       const steer = Number(gameInput.isHeld("right")) - Number(gameInput.isHeld("left"));
-      const next = stepRide(course, previous, { steer, brake, jump: gameInput.takePress("jump") }, delta);
-      const scored = scoreRide(course, progress.current, previous, next, steer, gameInput.takePress("trick"));
+      const trickHeld = gameInput.isHeld("trick");
+      const next = stepRide(course, previous, { steer, brake, jump: gameInput.takePress("jump"), trickHeld }, delta);
+      const scored = scoreRide(course, progress.current, previous, next, { steer, pressed: gameInput.takePress("trick"), held: trickHeld });
       run.current = next;
       progress.current = scored.progress;
       for (const event of scored.events) send({ type: "score", event });
@@ -104,20 +106,22 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     rideAudio.edge = edge * rideAudio.speed;
 
     const playback = animation.current;
+    const crashed = current.recovery > 0 && previous.recovery === 0;
     const animateEffects = playing && !reducedMotion();
     if (animateEffects) {
       const landed = grounded && previous.airborne;
       spray.update(delta, rider.current.position, turn, edge, -Math.sign(lateralSpeed), landed);
-      const crashed = current.recovery > 0 && previous.recovery === 0;
       playback.impact = crashed ? impactDuration : Math.max(0, playback.impact - delta);
     } else {
       spray.clear();
       playback.impact = 0;
     }
     if (playing) playback.clock -= delta;
-    if (!playback.pose || (playing && playback.clock <= 0)) {
+    if (!playback.pose || (playing && (playback.clock <= 0 || crashed || previous.airborne !== airborne))) {
       const trick = progress.current.air?.trick;
-      const pose = ridingPose(current, brake, trick?.kind === "grab");
+      const activeTrick = trick?.kind === "grab" && !trick.released ? "grab"
+        : trick?.kind === "spin" && trick.turns < 1 ? "spin" : undefined;
+      const pose = ridingPose(current, brake, activeTrick);
       if (playback.pose !== pose) character.setPose(snowboardPoses[pose].rider);
       playback.pose = pose;
       playback.spin = trick?.kind === "spin" ? -trick.direction * trick.turns * 2 * Math.PI : 0;
@@ -125,11 +129,15 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     }
     rider.current.rotation.y = Math.PI / 2 - turn + (airborne ? playback.spin : 0);
     const pose = snowboardPoses[playback.pose];
-    const pitch = airborne ? 0 : Math.atan2(
+    const pitch = Math.atan2(
       ridingSurface(course, distance + 0.25, offset).y - ridingSurface(course, distance - 0.25, offset).y, 0.5,
     );
+    // Ease the board toward the slope while there is little room under its tips.
+    const clearance = airborne ? Math.min(1, (y - ridingSurface(course, distance, offset).y) / 0.55) : 1;
+    const slope = airborne ? pitch * (1 - clearance) : pitch;
     stance.current.position.y = airborne ? 0 : pose.height;
-    stance.current.rotation.set(pose.tilt[0] * radians, pose.tilt[1] * radians, pitch + pose.tilt[2] * radians, "ZXY");
+    stance.current.rotation.set(pose.tilt[0] * radians * clearance, pose.tilt[1] * radians * clearance,
+      slope + pose.tilt[2] * radians * clearance, "ZXY");
 
     focus.set(x, y, z);
     const shoulder = Math.min(1.75, camera.aspect * 1.4);
@@ -138,11 +146,18 @@ export function SnowboardGame({ kit, camera, quality, reducedMotion }: GameProps
     const shake = Math.cos(recoil * 14) * recoil * 0.09;
     camera.position.set(cameraX, snowAtX(course, distance - chaseBack, cameraX) + 3.2 + shake, z + chaseBack);
     const look = sampleCourse(course, distance + lookAhead, offset * 0.7);
-    // Lead the turn within a fraction of the frame so the rider stays visible in portrait.
-    const throughRider = x + (x - cameraX) * lookAhead / chaseBack;
-    const leadLimit = (chaseBack + lookAhead) * Math.tan(camera.fov * radians / 2) * camera.aspect * 0.36;
-    const lead = Math.max(-leadLimit, Math.min(leadLimit, look.x - throughRider));
-    camera.lookAt(throughRider + lead, look.y + 0.45 + shake, look.z);
+    let lookX: number;
+    if (current.recovery > 0) {
+      // Frame the sprawled rider around their torso instead of their board.
+      stance.current.localToWorld(fallCenter.set(0, 0.65, 0));
+      const projection = (camera.position.z - look.z) / (camera.position.z - fallCenter.z);
+      lookX = cameraX + (fallCenter.x - cameraX) * projection;
+    } else {
+      const throughRider = x + (x - cameraX) * lookAhead / chaseBack;
+      const leadLimit = (chaseBack + lookAhead) * Math.tan(camera.fov * radians / 2) * camera.aspect * 0.36;
+      lookX = throughRider + Math.max(-leadLimit, Math.min(leadLimit, look.x - throughRider));
+    }
+    camera.lookAt(lookX, look.y + 0.45 + shake, look.z);
     if (playing && distance >= course.length) send({ type: "finish", elapsedMs: current.elapsedSeconds * 1000 });
   }, -2);
 

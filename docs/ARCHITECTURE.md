@@ -365,7 +365,7 @@ background so empty pixels stay out of the glow pass.
 
 Open `/lab?model=character_snow` for the snowboard rider and board on
 `snow_ground`. Choose a pose in the picker or link directly with
-`pose=ride`, `carve-left`, `carve-right`, `crouch`, `air`, `grab` or `crash`.
+`pose=ride`, `carve-left`, `carve-right`, `crouch`, `air`, `grab`, `spin` or `crash`.
 Q/E, the rotate buttons and `view=0…3` provide the same four angles.
 `/lab?model=board_snow` shows the board by itself.
 
@@ -1451,15 +1451,17 @@ code reaches the page's or the world's scripts).
   sharing the kicker top profile with the asset generator. A crash holds the
   rider for 1.15 s and returns them to the clear line at the same distance.
   The finish plane triggers the existing result and retry flow.
-- **Snowboard scoring (8.7).** Press Trick in the air for a grab, or press
-  it while steering for a spin in that direction. A grab earns points by
-  the time spent grabbing. A spin needs a full 360° and adds a hang-time
-  bonus. Each clean trick landing banks its points and advances the combo.
-  A crash drops the pending trick and clears the multiplier. Crossing the
-  painted lane on the inside of a gate earns 40 points. Each gold pickup
-  earns 25 once per run and reappears on Retry. The result shows the score,
-  active riding time and the saved best score. Time includes recovery and
-  excludes paused time and the countdown.
+- **Snowboard scoring (8.7, 8.7a).** Hold Trick in the air for a grab or tap
+  for a short grab. Press it while steering for a spin in that direction.
+  A grab earns points by the time spent grabbing. A spin needs a full 360°
+  and adds a hang-time bonus. The physics checks the held action when the
+  board touches down. Holding it causes a crash, which drops the pending
+  trick and clears the multiplier. Each clean trick landing banks its points
+  and advances the combo. The chase camera centers on the fall during
+  recovery. Crossing the painted lane on the inside of a gate earns 40
+  points. Each gold pickup earns 25 once per run and reappears on Retry.
+  The result shows the score, active riding time and the saved best score.
+  Time includes recovery and excludes paused time and the countdown.
 - **Snowboard polish (8.8).** A single batch of up to 16 palette sprites
   draws carve spray and a four-puff burst on landing at 12 fps. Reduced
   motion clears the batch and cuts the crash camera recoil. The optional
@@ -2199,6 +2201,9 @@ engine uses 1,232. Assets are unchanged. Spray adds at most one draw and
 32 triangles. Low-tier samples at 1280 × 720 with keyboard and during a
 complete 390 × 844 emulated touch run held 60 fps. The sampled gameplay
 views peaked at 26 draws and 26,222 triangles.
+
+Trick pose and landing timing (8.7a): the game download uses 13,602 gzipped
+bytes, and world scripts use 264,788 of 265,000.
 
 Map mode (8.9) adds 413 gzipped bytes to the world scripts, which now use
 264,409 of 265,000 bytes. It reuses the island scene and adds no art assets.

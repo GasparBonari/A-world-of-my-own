@@ -1371,6 +1371,12 @@ Rules for every step in this phase and in Phase 9:
   - Accept: scoring is unit-tested, a record survives a reload, and the
     overlay shows the combo while playing.
 
+- [x] **8.7a Trick pose and landing timing (owner feedback)**
+  - Do: distinguish a plain jump from a grab. Holding Trick at touchdown
+    causes a crash. Releasing it in the air allows a clean landing.
+  - Accept: compare the poses in the lab and during a run. Verify clean
+    landings and crashes with keyboard and touch, and test the scoring.
+
 - [x] **8.8 Snowboard polish**
   - Files: `src/games/snowboard/**`, `src/ui/GameOverlay*`,
     `src/state/rideAudio.ts`, `src/world/environment/soundEngine.ts`,
@@ -1737,3 +1743,4 @@ emotes and i18n of the content.
 - 2026-12-11 — 8.8 added stepped carve spray and landing puffs, crash recoil that cuts with reduced motion, opt-in wind and edge hiss, 56 px two-thumb controls, and a first-run tip that stays hidden after reload. Reviewed the desktop and 390 × 844 touch captures against the written snowboarding direction. Low samples held 60 fps and peaked at 26 draws and 26,222 triangles. World scripts use 263,996 gzipped bytes, leaving 1,004. The game uses 13,295 and the sound engine uses 1,232. `npm run check` passed.
 - 2026-12-11 — 8.9 added Map and M during exploration. They fly up to the five landmark pins, including the snowboard entrance at the ski lift. A pin flies to its landmark, while Esc or Map returns to the previous position and camera. Checked mouse, keyboard, touch, both cameras, the menu and dialogs, and reduced-motion cuts in the static export. The Low map used 55 draws at 1280 × 720 and 390 × 844. World scripts use 264,409 gzipped bytes, up 413 with 591 left. `npm run check` passed.
 - 2026-12-13 — 10.5 put the eleven chairs in continuous motion around both stations (D110). Shortened the base canopy and raised the pylon crossarms for clearance. Checked the full circuit against the terrain and support models, and reviewed the stations and line in the browser. System and in-app reduced motion hold the chairs in place. Low overview and lift-base views still use 55 and 37 draws. World scripts use 264,786 gzipped bytes, leaving 214. `npm run check` passed.
+- 2026-12-13 — 8.7a gave jumps an open stance, grabs a raised tail and a low reach, and spins a tucked stance. Holding Trick at touchdown now causes a fall and clears the combo. The chase camera frames the rider during recovery, including at 390 × 844. Reviewed all four lab angles and verified clean grabs and held-Trick falls with keyboard and touch in the static export. The game uses 13,602 gzipped bytes. `npm run check` passed.

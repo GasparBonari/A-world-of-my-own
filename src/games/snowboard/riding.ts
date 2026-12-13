@@ -13,7 +13,7 @@ export type RidingState = {
   elapsedSeconds: number;
 };
 
-export type RidingInput = { steer: number; brake: boolean; jump: boolean };
+export type RidingInput = { steer: number; brake: boolean; jump: boolean; trickHeld: boolean };
 
 const gravity = 12;
 const recoverySeconds = 1.15;
@@ -63,6 +63,18 @@ function approach(value: number, target: number, change: number) {
   return value + Math.sign(target - value) * Math.min(Math.abs(target - value), change);
 }
 
+function hitsObstacle(course: SnowboardCourse, distance: number, x: number, boardY: number) {
+  for (const feature of course.features) {
+    const dz = feature.distance - distance;
+    if (dz > 2.6) break;
+    if (dz < -2.6 || (feature.kind !== "pine" && feature.kind !== "rock")) continue;
+    const radius = feature.radius + 0.4;
+    if (feature.kind === "rock" && boardY > feature.y + 1.35) continue;
+    if ((feature.x - x) ** 2 + dz ** 2 < radius ** 2) return true;
+  }
+  return false;
+}
+
 function advance(course: SnowboardCourse, run: RidingState, input: RidingInput, dt: number): RidingState {
   if (run.recovery > 0) {
     const recovery = Math.max(0, run.recovery - dt);
@@ -94,16 +106,10 @@ function advance(course: SnowboardCourse, run: RidingState, input: RidingInput, 
   airborne = airborne && y > surface.y;
   const boardY = airborne ? y : surface.y;
 
-  for (const feature of course.features) {
-    const dz = feature.distance - distance;
-    if (dz > 2.6) break;
-    if (dz < -2.6 || (feature.kind !== "pine" && feature.kind !== "rock")) continue;
-    const radius = feature.radius + 0.4;
-    if (feature.kind === "rock" && boardY > feature.y + 1.35) continue;
-    if ((feature.x - x) ** 2 + dz ** 2 < radius ** 2) {
-      return { distance, offset, speed: 0, lateralSpeed: 0, y: surface.y, verticalSpeed: 0,
-        airborne: false, recovery: recoverySeconds, elapsedSeconds };
-    }
+  const heldThroughLanding = run.airborne && !airborne && input.trickHeld;
+  if (heldThroughLanding || hitsObstacle(course, distance, x, boardY)) {
+    return { distance, offset, speed: 0, lateralSpeed: 0, y: surface.y, verticalSpeed: 0,
+      airborne: false, recovery: recoverySeconds, elapsedSeconds };
   }
   return { distance, offset, speed, lateralSpeed, y: boardY, verticalSpeed: airborne ? verticalSpeed : 0,
     airborne, recovery: 0, elapsedSeconds };

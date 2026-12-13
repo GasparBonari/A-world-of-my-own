@@ -9,8 +9,10 @@ const pickupPoints = 25;
 const rotationSpeed = 2.5;
 const minimumGrab = 0.15;
 
-type Trick = { kind: "spin"; direction: number; turns: number } | { kind: "grab"; heldSeconds: number };
+type Trick = { kind: "spin"; direction: number; turns: number }
+  | { kind: "grab"; heldSeconds: number; released: boolean };
 type Air = { seconds: number; trick: Trick | null };
+type TrickInput = { steer: number; pressed: boolean; held: boolean };
 
 export type RunProgress = { air: Air | null; collected: ReadonlySet<CourseFeature> };
 
@@ -26,13 +28,18 @@ export function gateLane(course: SnowboardCourse, gate: CourseFeature): [number,
   return [Math.min(near, far), Math.max(near, far)];
 }
 
-function airStep(previous: Air | null, seconds: number, steer: number, trickPressed: boolean): Air {
+function airStep(previous: Air | null, seconds: number, { steer, pressed, held }: TrickInput): Air {
   let trick = previous?.trick ?? null;
-  if (!trick && trickPressed) {
-    trick = steer ? { kind: "spin", direction: Math.sign(steer), turns: 0 } : { kind: "grab", heldSeconds: 0 };
+  if (!trick && pressed) {
+    trick = steer ? { kind: "spin", direction: Math.sign(steer), turns: 0 }
+      : { kind: "grab", heldSeconds: 0, released: false };
   }
   if (trick?.kind === "spin") trick = { ...trick, turns: Math.min(1, trick.turns + rotationSpeed * seconds) };
-  else if (trick?.kind === "grab") trick = { ...trick, heldSeconds: trick.heldSeconds + seconds };
+  else if (trick?.kind === "grab" && !trick.released) {
+    // A tap still gives the rider time to make a short grab.
+    const heldSeconds = held ? trick.heldSeconds + seconds : Math.max(trick.heldSeconds, Math.min(minimumGrab, trick.heldSeconds + seconds));
+    trick = { kind: "grab", heldSeconds, released: !held && heldSeconds >= minimumGrab };
+  }
   return { seconds: (previous?.seconds ?? 0) + seconds, trick };
 }
 
@@ -44,14 +51,14 @@ function landingPoints({ seconds, trick }: Air) {
 
 /** Uses the physics clock and swept positions so a render frame cannot skip a scoring line. */
 export function scoreRide(course: SnowboardCourse, progress: RunProgress, from: RidingState, to: RidingState,
-  steer: number, trickPressed: boolean): { progress: RunProgress; events: ScoreEvent[] } {
+  trick: TrickInput): { progress: RunProgress; events: ScoreEvent[] } {
   const events: ScoreEvent[] = [];
   if (from.recovery > 0 || from === to) return { progress, events };
   if (to.recovery > 0) return { progress: { ...progress, air: null }, events: [{ type: "breakCombo" }] };
 
   let air = progress.air;
   if (to.airborne || air) {
-    air = airStep(air, to.elapsedSeconds - from.elapsedSeconds, steer, trickPressed && to.airborne);
+    air = airStep(air, to.elapsedSeconds - from.elapsedSeconds, to.airborne ? trick : { ...trick, pressed: false, held: false });
     if (!to.airborne) {
       const points = landingPoints(air);
       if (points > 0) events.push({ type: "trick", points });

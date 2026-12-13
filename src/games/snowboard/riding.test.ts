@@ -3,7 +3,7 @@ import { generateCourse, sampleCourse, snowboardTargetSpeed, type CourseFeature,
 import { kickerSizes } from "./kickerProfile";
 import { ridingSurface, startRide, stepRide, type RidingInput, type RidingState } from "./riding";
 
-const coast: RidingInput = { steer: 0, brake: false, jump: false };
+const coast: RidingInput = { steer: 0, brake: false, jump: false, trickHeld: false };
 const course = generateCourse(2026);
 
 function withFeature(variant: CourseFeature["variant"], kind: CourseFeature["kind"], radius: number) {
@@ -58,6 +58,23 @@ describe("snowboard riding", () => {
     const landed = ride(course, jump, 1.5);
     expect(landed.airborne).toBe(false);
     expect(landed.y).toBe(ridingSurface(course, landed.distance, landed.offset).y);
+  });
+
+  it("crashes only on touchdown if Trick is still held", () => {
+    const track = { ...course, features: [] };
+    const ground = atDistance(track, 2);
+    const held = { ...coast, trickHeld: true };
+    const jump = stepRide(track, ground, { ...held, jump: true }, 1 / 30);
+    expect(jump).toMatchObject({ airborne: true, recovery: 0 });
+    expect(stepRide(track, ground, held, 0.15).recovery).toBe(0);
+
+    const descent = { ...jump, y: ground.y + 0.05, verticalSpeed: -3 };
+    const fallen = stepRide(track, descent, held, 0.15);
+    expect(fallen).toMatchObject({ airborne: false, speed: 0, verticalSpeed: 0 });
+    expect(fallen.recovery).toBeGreaterThan(1);
+    expect(fallen.y).toBe(ridingSurface(track, fallen.distance, fallen.offset).y);
+    expect(ride(track, fallen, 1.5, held)).toMatchObject({ airborne: false, recovery: 0 });
+    expect(stepRide(track, descent, coast, 0.15)).toMatchObject({ airborne: false, recovery: 0 });
   });
 
   it.each(["kicker", "kicker_big"] as const)("rides up %s, launches off the deck and lands beyond the ramp", (variant) => {
