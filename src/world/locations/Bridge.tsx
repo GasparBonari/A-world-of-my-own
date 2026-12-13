@@ -12,7 +12,7 @@ export function prepareBridge(scene: Group) {
   return { model, colliders: readModelColliders(model), cameraBounds: bridgeCameraBounds(bridge.position) };
 }
 
-export function prepareOutdoorProps(models: readonly Group[], material: Material) {
+export function prepareOutdoorProps(models: readonly Group[], material: Material, moving: readonly Group[]) {
   const parts: Mesh[] = [];
   let end = 0;
   const hitRanges: InteractionRange[] = [];
@@ -26,12 +26,14 @@ export function prepareOutdoorProps(models: readonly Group[], material: Material
     });
     if (items.length) hitRanges.push({ start, end, items });
   }
+  for (const model of moving) model.traverse((part) => { if (part instanceof Mesh) parts.push(part); });
   const mesh = new Mesh(mergeModelGeometry(parts), material);
   mesh.name = "outdoor_props";
   mesh.receiveShadow = true;
   const bounds = models.map((model) => new Box3().setFromObject(model));
   return {
     mesh,
+    movingStart: end * 3,
     interactables: hitRanges.flatMap(({ items }) => items),
     itemAtVertex(vertex: number, point: Vector3) {
       return interactableAtVertex(hitRanges, vertex, point);

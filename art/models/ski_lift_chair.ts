@@ -9,7 +9,7 @@ export function build(p: Params) {
   const seatY = 0.42;
   const barY = 1.05;
 
-  box(root, "grip", { at: [0, drop - 0.26, 0.02], size: [0.2, 0.26, 0.42], color: "metal_0" });
+  box(root, "grip", { at: [0, drop - 0.26, 0.02], size: [0.125, 0.26, 0.42], color: "metal_0" });
   strut(root, "hanger", { from: [0, drop - 0.24, 0.02], to: [0, barY, -0.1], radius: 0.07, sides: 4, color: "metal_1" });
   strut(root, "back_bar", { from: [-halfWidth, barY, -0.1], to: [halfWidth, barY, -0.1], radius: 0.07, sides: 4, color: "metal_1" });
   for (const [index, x] of [-halfWidth, halfWidth].entries()) {

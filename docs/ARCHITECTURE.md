@@ -1243,12 +1243,15 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   fractions along it on their lowest ground. They are raised until every
   chair clears the ground by `clearance` away from the stations, then rounded
   up to half a metre. Each span sags by the same fraction of its length, and
-  chairs are spaced evenly by arc length along each cable. The manifest reads
-  the same layout to generate one pylon variant per computed height.
-  `skiLiftSite.ts` places the stations, pylons, chairs and scaled cable
-  pieces into the outdoor merge, adds station and pylon colliders, and gives
-  scatter a keep-clear box along the line. The base station's
-  `ix_ski_lift` anchor is reserved for the Phase 8 game.
+  eleven chairs are spaced evenly by length around one closed loop. The
+  straight runs follow the sagging cable segments. A semicircle at each
+  bullwheel turns the chairs to face the return line. The manifest reads the
+  same layout to generate one pylon variant per computed height.
+  `skiLiftSite.ts` places the stations, pylons and scaled cable pieces into
+  the outdoor merge, adds station and pylon colliders, and gives scatter a
+  keep-clear box along the line. It updates the repeated chair vertices at
+  the end of the same mesh (D110). Reduced motion holds their current pose.
+  The base station's `ix_ski_lift` anchor opens the Phase 8 game.
 - `IslandScene` loads the locations and reads their authored GLB colliders.
   The bridge, the campsite and the headland share the static beach gear draw in the colour
   pass and, when any placed model intersects the sun's shadow frustum, in
@@ -2203,6 +2206,12 @@ The Low overview uses 55 draws at 1280 × 720 and 390 × 844, with
 188,755 and 188,675 triangles respectively. The High overview uses
 72 draws and 472,569 triangles at 1920 × 1080.
 
+Chairlift motion (10.5) adds 377 gzipped bytes, bringing world scripts to
+264,786 of 265,000. At 1280 × 720, the Low overview still uses 55 draws
+and now has 188,867 triangles. The Low lift-base view in Explore still uses
+37 draws and now has 167,985 triangles. The turnaround rope adds 192
+triangles per pass. Generated assets plus fonts use 1,275,926 bytes.
+
 Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
 batch, so draws are unchanged. Running across the beach in Explore on
 Medium at 960 × 600 shows 50 draws and 212,419 triangles; the diorama
@@ -2270,6 +2279,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D110 | **Chairlift motion updates a range of the outdoor mesh** (10.5, brought forward at the owner's request). A closed rope path includes the sagged runs and both bullwheel turns. The eleven upright chairs circulate at 1.65 m/s. Only their positions and normals upload after the initial mesh. | The existing draw covers moving chairs in both colour and shadow on WebGL2, including browsers without `WEBGL_multi_draw`. Static vertex ranges keep the outdoor interaction anchors addressable. |
 | D109 | **Authoring uses the game's pure snowboard data** (8.6). The development lab previews the pose definitions from `games/snowboard/poses.ts`, and the kicker generator and manifest take their profiles and dimensions from `games/snowboard/kickerProfile.ts`. | The production island ships neither the snowboard poses nor ramp physics. The lab and model generator stay in sync with what the player rides. |
 | D108 | **The snowboard and its rider share an outer transform** (8.4c). The board sits beside the skinned mesh, facing the rider's +X, and both follow the board tilt. The outfit reuses the exploration rig. | Moving the character's root to bend the knees leaves the board and both bindings in place. |
 | D107 | **Games take world code from a `gameKit` prop, never from imports** (8.3). `world/gameKit.ts` collects what games use from the world chunk (R3F's `useThree`, the stage hooks, a few three.js classes, `Sky`, `Sun`, the preset, the atlas and the world material) and `WorldCanvas` hands it to the lazy `GameScene`. Game code imports only types from `world/`, three and R3F, which ESLint enforces for `src/games/**`. The game stage is a child scene marked by a `StageScope` context rather than an R3F portal. The `?stats` readout gets R3F the same way, so it is a lazy chunk again. A kit entry costs a few bytes; prefer values the world already ships. | When a lazy chunk imports a module the world chunk also holds, Turbopack splits the world chunk around the shared modules even though the lazy chunk never fetches them again, and the split chunks compress worse. Importing three, R3F and the world's sky, sun and material from the game cost every visitor 5,952 gzipped bytes; no `turbopackChunking` setting merged them back. R3F's `createPortal` cost about 470 bytes, so a context-scoped stage replaced it. |

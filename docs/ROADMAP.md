@@ -1521,10 +1521,11 @@ Rules for every step in this phase:
   - Accept: the cycle is a pure, tested module; rain holds with reduced
     motion; budgets hold.
 
-- [ ] **10.5 Ski lift motion**
+- [x] **10.5 Ski lift motion**
+  - Pulled forward at the owner's request, after 8.9.
   - Files: `src/world/locations/skiLift*.ts`, `src/world/**`
   - Do: per D69, the chairs travel the cable and turn round the stations,
-    moved as instances so the draw count stays flat. Reduced motion holds
+    sharing the outdoor batch so the draw count stays flat. Reduced motion holds
     them still.
   - Accept: chairs follow the sagged cable without clipping pylons, and
     draws are unchanged.
@@ -1735,3 +1736,4 @@ emotes and i18n of the content.
 - 2026-12-11 — 8.7 added airborne grabs and 360° spins, a landing combo, painted slalom lanes, gold pickups and timed results with the best score. Keyboard and touch runs showed a three-trick combo. Touch collected a gate and a pickup, and a lower finish after reload kept the previous best. Reviewed the HUD, results and the pickup from four lab angles. The paint and facets read most clearly up close. Low samples held 59–60 fps, peaking at 26 draws and 26,258 triangles. World scripts use 263,999 gzipped bytes and the game download uses 11,717. `npm run check` passed.
 - 2026-12-11 — 8.8 added stepped carve spray and landing puffs, crash recoil that cuts with reduced motion, opt-in wind and edge hiss, 56 px two-thumb controls, and a first-run tip that stays hidden after reload. Reviewed the desktop and 390 × 844 touch captures against the written snowboarding direction. Low samples held 60 fps and peaked at 26 draws and 26,222 triangles. World scripts use 263,996 gzipped bytes, leaving 1,004. The game uses 13,295 and the sound engine uses 1,232. `npm run check` passed.
 - 2026-12-11 — 8.9 added Map and M during exploration. They fly up to the five landmark pins, including the snowboard entrance at the ski lift. A pin flies to its landmark, while Esc or Map returns to the previous position and camera. Checked mouse, keyboard, touch, both cameras, the menu and dialogs, and reduced-motion cuts in the static export. The Low map used 55 draws at 1280 × 720 and 390 × 844. World scripts use 264,409 gzipped bytes, up 413 with 591 left. `npm run check` passed.
+- 2026-12-13 — 10.5 put the eleven chairs in continuous motion around both stations (D110). Shortened the base canopy and raised the pylon crossarms for clearance. Checked the full circuit against the terrain and support models, and reviewed the stations and line in the browser. System and in-app reduced motion hold the chairs in place. Low overview and lift-base views still use 55 and 37 draws. World scripts use 264,786 gzipped bytes, leaving 214. `npm run check` passed.

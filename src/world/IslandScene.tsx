@@ -10,6 +10,7 @@ import { CameraRig } from "./engine/CameraRig";
 import { bindArrivalSkip, bindInput, type WorldInput } from "./engine/input";
 import type { InputIntent } from "./engine/inputIntent";
 import { qualityTiers, type QualityTier } from "./engine/quality";
+import { useSceneFrame } from "./engine/stage";
 import { Ambience } from "./environment/Ambience";
 import { footholdAt, type Footing } from "./environment/footsteps";
 import { Soundscape } from "./environment/Soundscape";
@@ -29,7 +30,7 @@ import { OutdoorProps, prepareBridge, prepareOutdoorProps } from "./locations/Br
 import { Cabin, prepareCabin } from "./locations/Cabin";
 import { prepareHeadland } from "./locations/headland";
 import { prepareSite } from "./locations/site";
-import { prepareSkiLift, skiLiftModels } from "./locations/skiLiftSite";
+import { animateLiftChairs, prepareSkiLift, skiLiftModels } from "./locations/skiLiftSite";
 import { prepareTrails, trailModels } from "./locations/trails";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
@@ -91,12 +92,14 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
     const skiLift = prepareSkiLift(scenes, field);
     const trails = prepareTrails(scenes, field);
     const cabinProps = files.slice(fixedModels.length + siteModels.length).map(({ scene }) => scene);
+    const outdoor = prepareOutdoorProps(
+      [beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models, ...trails.models],
+      outdoorMaterial, skiLift.chairs,
+    );
     return {
       cabin: prepareCabin(cabinFile.scene, cabinProps, cabinMaterial),
-      outdoor: prepareOutdoorProps(
-        [beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models, ...trails.models],
-        outdoorMaterial,
-      ),
+      outdoor,
+      moveLift: animateLiftChairs(outdoor.mesh.geometry, outdoor.movingStart, skiLift.loop),
       outdoorColliders: [
         ...beach.colliders, ...bridge.colliders, ...campsite.colliders, ...headland.colliders, ...skiLift.colliders,
         ...trails.colliders,
@@ -110,6 +113,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       cottageChimney: headland.chimney,
     };
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, outdoorMaterial, field]);
+  useSceneFrame((_, delta) => locations.moveLift(delta, reducedMotion()));
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => cabinMaterial.dispose(), [cabinMaterial]);

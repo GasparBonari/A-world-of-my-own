@@ -345,9 +345,10 @@ to a shelf below the snow horn. The base station is an open log frame under
 a red shingled roof, with a plank deck, a mustard boarding line, a dark
 metal bullwheel and a log ticket hut with a lit window. The top station
 matches it with a stone hut. Two tapered dark metal pylons on stone
-footings carry crossarms and sheave trains, and the dark cables sag visibly
-between supports. Mustard three-seat chairs hang from both lines, facing the
-way they travel.
+footings carry overhead crossarms and sheave trains, and the dark cable sags
+visibly between supports. Eleven mustard three-seat chairs hang upright and
+face the way they travel, rounding the bullwheel under each roof. The lower
+canopy ends before the rope climbs toward the first pylon.
 
 On the forest trail, the bridge uses warm planks laid across a low timber
 arch. Chunky posts and two rails frame the deck. Dark stringers and cobbled
