@@ -1453,16 +1453,20 @@ Rules for every step in this phase, on top of the Phase 8 rules:
     recorded.
 
 - [ ] **9.2a Surf references (owner)**: optional concept art for the break,
-  the surfer and the poses. Doesn't block 9.2b.
+  the surfer and the poses. Doesn't block 9.2b. Owner answers (2026-12-13):
+  regular stance, boardshorts with no wetsuit, and the board is picked up
+  off the sand (9.3). The images are still optional.
 
 - [ ] **9.2b Surfer art**
-  - Files: `art/models/**` (wetsuit outfit, `board_surf` from the beach
+  - Files: `art/models/**` (boardshorts outfit, `board_surf` from the beach
     shortboard), `src/world/player/poses/surf.ts`, `src/world/lab/**`,
     `docs/ART_DIRECTION.md`
-  - Do: the character in a surfing outfit. Poses for walking with the board
-    under the arm, wading, lying and paddling, the duck-dive (board pushed
-    under, body following), sitting on the board, turning while sitting,
-    pop-up, stand, carve left and right, crouch, and a wipeout.
+  - Do: the character in the surfing outfit from ART_DIRECTION (boardshorts,
+    barefoot) with a regular stance, left foot forward. Poses for walking
+    with the board under the arm, wading, lying and paddling, the duck-dive
+    (board pushed under, body following), sitting on the board, turning
+    while sitting, pop-up, stand, carve left and right, crouch, and a
+    wipeout.
   - Accept: models pass `npm run assets` within the character budget, the
     joint names are unchanged, and every pose is reviewed in the lab from
     four views against ART_DIRECTION.
@@ -1473,8 +1477,11 @@ Rules for every step in this phase, on top of the Phase 8 rules:
     `src/games/GameScene.tsx`, `src/games/surf/**`, `src/ui/GameOverlay*`,
     `docs/ARCHITECTURE.md`
   - Do: an `ix_surfboard` anchor on the beach boards with the action
-    `game: "surf"` and the prompt "Go surfing". The beach pin marks the game
-    in map mode. Add an in-place mode to the 8.3 host: the surf chunk loads
+    `game: "surf"` and the prompt "Go surfing", shown when the player walks
+    up. Interact (Enter, Space or the touch button) picks the shortboard up
+    off the sand. It leaves the beach gear while carried, as a vertex range
+    of the outdoor mesh like the chairs (D110), and is back in the sand
+    when the session ends. The beach pin marks the game in map mode. Add an in-place mode to the 8.3 host: the surf chunk loads
     on demand, mounts inside the island scene with the Explore camera and
     takes over the player, with no stage swap. The surfer walks into the
     water with the board, lies down once it's deep enough and paddles with
@@ -1821,3 +1828,4 @@ emotes and i18n of the content.
 - 2026-12-13 — 9.1 added the surf break off the beach (D112). A chevron sandbar in the seabed breaks sets of 3–5 waves every 40–60 s. Each wave peels as a short left and a long right, with lull waves between sets and the river mouth as the channel. The ocean mesh carries a patch of waves refilled every frame, on every tier: swell lines, steepening faces with a lip, and stepped whitewater that runs to the sand. The sea's sound follows the sets. Reviewed Explore from the beach on Medium and Low, the shore and the overviews on all tiers. Overview triangles are 197,245 on Low, 475,097 on Medium and 494,125 on High, with draws unchanged. World scripts use 267,470 bytes.
 - 2026-12-13 — Owner request: moved the south coast's dolphin circuit from the surf break to open water east of it, south of the sailboat's route.
 - 2026-12-13 — Owner request: the sailboat now turns at (70, 128), east of the surf break, instead of sailing over its right-hand side.
+- 2026-12-13 — Owner answers for 9.2a: regular stance, boardshorts with no wetsuit, and the shortboard is picked up off the sand with Interact. Recorded in ART_DIRECTION → Surfing Outfit, 9.2b and 9.3.

@@ -560,9 +560,11 @@ running. The interaction grin lifts the eyes into arcs and opens the mouth.
 
 #### Surfing Outfit
 
-- Black wetsuit or dark boardshorts, depending on the environment.
+- Dark boardshorts only: no wetsuit and no top (owner, 2026-12-13).
 - Barefoot.
-- Off-white surfboard with a muted teal stripe.
+- Regular stance: left foot forward (owner).
+- The board is the pointed shortboard the player picks up off the beach
+  (see the beach boards under the ocean notes), so it can duck-dive.
 
 #### Snowboarding Outfit
 
