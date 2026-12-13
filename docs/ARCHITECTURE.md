@@ -74,8 +74,9 @@ art/                                     ✅ asset SOURCES (not served)
   lib/mw/                                ✅ model helper library (geometry, paint, smooth shading, nodes, GLB document)
     board.ts                            ✅ shared surfboard and snowboard profiles, decks, rails and texel-grid deck art
   models/*.ts                            ✅ one generator per model (or model family)
-    character.ts                         ✅ shared segmented rig for the exploration and snowboard outfits
+    character.ts  character.test.ts      ✅ shared segmented rig for the exploration, snowboard and surf outfits
     board_snow.ts                        ✅ snowboard deck, bindings and pixel artwork (8.4c)
+    board_surf.ts                        ✅ the beach shortboard with thruster fins, its origin at the fin tips (9.2b)
     grass_tuft.ts                        ✅ closed, folded grass blades
     reed_clump.ts                        ✅ riverside reeds with cattails and fern fronds
     bridge.ts                            ✅ timber arch with railings and stone abutments
@@ -278,7 +279,8 @@ src/
                                          ✅ airborne tricks, gate lanes, and point pickups (8.7)
                   snowSpray.ts  snowSpray.glsl.ts
                                          ✅ one bounded batch for stepped carve spray and landing puffs (8.8)
-    surf/                                🔲 later: wave scene
+    surf/         poses.ts  poses.test.ts  ✅ surfer poses on foot, paddling and riding, with their sampler; used by the lab (9.2b)
+                  SurfGame.tsx …         🔲 the free ride (9.3+)
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -289,7 +291,7 @@ src/
 | `content/` | nothing project-internal | everything else |
 | `ui/` | `content/`, `state/` | `world/`, `games/`, three |
 | `app/` | `content/`, `ui/`, `state/`, `world/WorldMount` (home page), `world/lab/LabMount` (dev-only lab page) | anything else in `world/` |
-| `world/` | `state/`, `content/sections.ts` (ids only), three and R3F. `WorldCanvas` may lazily import `games/GameScene`, and the development lab uses the snowboard pose data (D109). | `ui/` components |
+| `world/` | `state/`, `content/sections.ts` (ids only), three and R3F. `WorldCanvas` may lazily import `games/GameScene`, and the development lab uses the snowboard and surf pose data (D109, D113). | `ui/` components |
 | `games/` | `state/`, other `games/` modules; types only from `world/`, three and R3F, whose values arrive in the `gameKit` prop (D107, enforced by ESLint) | `ui/` components, values from `world/`, three or R3F |
 | pure modules (`pixelMath`, `collision`, `heightField`, `poseSampler`, `nodeNames`, `games/core` logic) | other pure modules | React, R3F, DOM |
 
@@ -370,6 +372,13 @@ Open `/lab?model=character_snow` for the snowboard rider and board on
 `pose=ride`, `carve-left`, `carve-right`, `crouch`, `air`, `grab`, `spin` or `crash`.
 Q/E, the rotate buttons and `view=0…3` provide the same four angles.
 `/lab?model=board_snow` shows the board by itself.
+
+Open `/lab?model=character_surf` for the surfer and `board_surf`. The picker
+or `pose=` chooses `carry`, `wade`, `paddle`, `duck-dive`, `sit`, `sit-turn`,
+`pop-up`, `stand`, `carve-left`, `carve-right`, `crouch` or `wipeout`, and
+`frame=` holds one frame. Poses on the board show a `water_2` plane at the
+surface; `water=0` hides it to check what is under the water.
+`/lab?model=board_surf` shows the board by itself.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc, the Close button
@@ -2325,6 +2334,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D113 | **Surf poses are game data with their own surf frame** (9.2b). They live in `games/surf/poses.ts`, not `world/player/poses/`, like the snowboard poses (D109), and the lab previews them. A key places the rider's root, the joints and the board in one frame at the water surface, plus an optional tilt that leans board and rider together. Rotations apply yaw, pitch, then roll (Euler `YXZ`). `board_surf`'s origin is at its fin tips, 7.5 cm under the bottom, so it passes the ground-origin check. A floating board sits 12 cm below the surface. | Paddling, duck-diving and wipeouts move the board against the rider, so one body offset is not enough. With three's default `XYZ`, a pitched and yawed body pitched about the world axis instead of its own. The fins stay below the board in every pose. |
 | D112 | **The surf break is a pure function of time, drawn by the CPU into a patch of the ocean mesh** (9.1). The bar line sets where each column of a set wave breaks, so the peel speed is data. Depth-limited breaking handles small waves and the channel. The ocean mesh carries a fixed patch grid whose `surf` attribute is refilled each frame. It overlaps the coarse plane by a flat 1 m ring instead of stitching to it. | The game needs exact answers about the waves the visitor sees, and one TypeScript model gives both without a GLSL copy to keep in step. Breaking by depth alone let the beach shelf close waves out along its whole edge. A data-driven bar line keeps the ride tunable and the bathymetry matching it. The fill touches about 10k vertices for a few waves a frame, and the overlap avoids T-junction cracks without stitching code. The patch costs no draw. It adds about 21k triangles on Medium and High and 8k on Low. |
 | D111 | **Surfing is a free ride in place on the island's sea, and the world script cap becomes a tripwire** (owner, 2026-12-13). A pure surf-break model in `world/water` drives the ocean's waves for everyone and the surf game's physics. The surf chunk still loads only when the board is picked up. It mounts in the island scene with the Explore camera instead of swapping stages. There is no countdown or result card: each wave scores, the record is the best wave, and Back to the beach leaves at any time. The world script cap rises from 265,000 to 280,000 bytes. Later steps may raise it again when they need to, recording the size, and trimming waits until the owner finds that load time hurts the experience. Amends SPEC §8's "each game runs in its own scene" for surfing, and D83. | Paddling out, duck-diving and reading sets only make sense if the waves are the ones you see from the beach. The sea has to show them before any game code loads, so the break lives in the world chunk, which had 212 bytes left. The owner prefers to judge the byte budget by experience rather than hold every step to a fixed cap. Frame rate, draw and triangle budgets are unchanged. |
 | D110 | **Chairlift motion updates a range of the outdoor mesh** (10.5, brought forward at the owner's request). A closed rope path includes the sagged runs and both bullwheel turns. The eleven upright chairs circulate at 1.65 m/s. Only their positions and normals upload after the initial mesh. | The existing draw covers moving chairs in both colour and shadow on WebGL2, including browsers without `WEBGL_multi_draw`. Static vertex ranges keep the outdoor interaction anchors addressable. |

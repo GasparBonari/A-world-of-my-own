@@ -1452,14 +1452,16 @@ Rules for every step in this phase, on top of the Phase 8 rules:
     hold on every tier, including Low's 60 draws. World script growth is
     recorded.
 
-- [ ] **9.2a Surf references (owner)**: optional concept art for the break,
+- [x] **9.2a Surf references (owner)**: optional concept art for the break,
   the surfer and the poses. Doesn't block 9.2b. Owner answers (2026-12-13):
   regular stance, boardshorts with no wetsuit, and the board is picked up
-  off the sand (9.3). The images are still optional.
+  off the sand (9.3). Images skipped on 2026-12-13 at the owner's request:
+  9.2b works from ART_DIRECTION → Surfing and Surfing Outfit.
 
-- [ ] **9.2b Surfer art**
+- [x] **9.2b Surfer art**
   - Files: `art/models/**` (boardshorts outfit, `board_surf` from the beach
-    shortboard), `src/world/player/poses/surf.ts`, `src/world/lab/**`,
+    shortboard), `src/games/surf/poses.ts` (game data like the snowboard
+    poses, D113), `src/world/lab/**`,
     `docs/ART_DIRECTION.md`
   - Do: the character in the surfing outfit from ART_DIRECTION (boardshorts,
     barefoot) with a regular stance, left foot forward. Poses for walking
@@ -1829,3 +1831,5 @@ emotes and i18n of the content.
 - 2026-12-13 — Owner request: moved the south coast's dolphin circuit from the surf break to open water east of it, south of the sailboat's route.
 - 2026-12-13 — Owner request: the sailboat now turns at (70, 128), east of the surf break, instead of sailing over its right-hand side.
 - 2026-12-13 — Owner answers for 9.2a: regular stance, boardshorts with no wetsuit, and the shortboard is picked up off the sand with Interact. Recorded in ART_DIRECTION → Surfing Outfit, 9.2b and 9.3.
+- 2026-12-13 — Closed 9.2a without images at the owner's request. 9.2b works from ART_DIRECTION.
+- 2026-12-13 — 9.2b: `character_surf` (boardshorts, bare torso and feet, 894 triangles), `board_surf` from the beach shortboard with thruster fins (188 triangles), and twelve surf poses in `games/surf/poses.ts`, reviewed in the lab from four views (D113).

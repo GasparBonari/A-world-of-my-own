@@ -461,6 +461,27 @@ silhouette and the outline pass do the shaping. Colour stays in the
 Reduced motion slows the break to one fifth speed, like the rest of the
 ocean. Low keeps the waves and the whitewater on a coarser mesh.
 
+**The surfer (9.2b).** The rider wears the Surfing Outfit: bare skin to the
+waist, `water_0` boardshorts with a `water_2` side panel, bare feet and the
+watch. `board_surf` is the beach shortboard with its pinlines and three
+`metal_0` fins. Poses, all at 12 fps:
+- *Carry*: the board rides on its rail under the right arm, nose forward,
+  fins out. *Wade*: the rider takes high, slow steps behind the floating
+  board through knee-deep water, with both hands on its rails near the tail.
+- *Paddle*: prone with the chest arched and the head up, arms stroking half
+  a cycle apart, feet together at the tail. *Duck-dive*: both hands push the
+  nose under, a knee pushes the tail, the body follows and the board
+  resurfaces. The wave passes over it.
+- *Sit*: upright astride the board with the nose tipped up and the legs in
+  the water. *Sit and turn*: the rider slides back, the tail sinks, and one
+  hand sweeps the water.
+- *Pop-up*: from prone to a crouch in one hop. *Stand*, *crouch* and the
+  carves share the snowboarder's planted stance, sideways with the left
+  foot to the nose. *Carve left* is heelside and *carve right* is toeside.
+  Board and rider lean 30° together, with the rail in the water.
+- *Wipeout*: the rider falls back off the heels and goes under, then
+  surfaces treading water. The board floats nearby, fins up.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,

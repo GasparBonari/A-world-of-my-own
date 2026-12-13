@@ -188,7 +188,35 @@ function addHair(head: ModelNode) {
   lock(head, "mullet_r", [[0.205, 0.24, -0.221], [0.256, 0.119, -0.246], [0.321, 0.061, -0.28]], [0.064, 0.007], "hair_1");
 }
 
+type Outfit = "explore" | "snow" | "surf";
+
 const backpackColor = "water_1";
+const boardshorts = "water_0";
+
+/** The surfer's bare torso: the tee's silhouette, a little slimmer, in skin with a shaded underside. */
+function addBareTorso(spine: ModelNode) {
+  const torso = smooth(shape(spine, "chest", [
+    [-0.07, 0.205, 0.134, 0, 0.006], [0.009, 0.218, 0.146], [0.243, 0.19, 0.134],
+    [0.365, 0.226, 0.13], [0.438, 0.126, 0.092],
+  ], "skin_3"));
+  paint(torso, "skin_2", ({ normal }) => normal[1] < -0.4);
+  merge(spine, "torso", spine.children);
+}
+
+/** A bare calf and foot. The sole sits where the sneaker's does, so poses keep their ground contact. */
+function addBareLeg(thigh: ModelNode, side: "l" | "r", sign: number) {
+  const knee = joint(thigh, `leg_lower_${side}`, { at: [sign * 0.01, -0.199, 0] });
+  smooth(shape(knee, `leg_lower_${side}`, [
+    [-0.298, 0.058, 0.061], [0.065, 0.079, 0.072],
+  ], "skin_3", { sides: 6, open: "bottom" }));
+  const ankle = joint(knee, `foot_${side}`, { at: [0, -0.279, 0] });
+  const toe = sign * 0.014;
+  const foot = smooth(shape(ankle, `foot_${side}`, [
+    [-0.127, 0.082, 0.155, toe, 0.06], [-0.088, 0.09, 0.164, toe, 0.064],
+    [-0.035, 0.074, 0.112, toe, 0.034], [0.012, 0.06, 0.066],
+  ], "skin_3"));
+  paint(foot, "skin_2", ({ normal }) => normal[1] < -0.5);
+}
 
 // Each section gives the centre and half-width vector of the padded webbing.
 const strapSections = [
@@ -274,9 +302,17 @@ function addJacket(spine: ModelNode) {
   merge(spine, "torso", spine.children);
 }
 
-function addArm(spine: ModelNode, side: "l" | "r", sign: number, snow: boolean) {
+function addArm(spine: ModelNode, side: "l" | "r", sign: number, outfit: Outfit) {
+  const snow = outfit === "snow";
   const shoulder = joint(spine, `arm_upper_${side}`, { at: [sign * 0.205, 0.347, 0] });
-  smooth(shape(shoulder, `arm_upper_${side}`, [
+  if (outfit === "surf") {
+    // A bare upper arm, slimmer than the tee's sleeve, tapering from the shoulder.
+    smooth(shape(shoulder, `arm_upper_${side}`, [
+      [-0.207, 0.068, 0.07, sign * 0.04],
+      [-0.1, 0.08, 0.082, sign * 0.026],
+      [0.037, 0.088, 0.086, sign * 0.006],
+    ], "skin_3", { sides: 6 }));
+  } else smooth(shape(shoulder, `arm_upper_${side}`, [
     [-0.207, 0.105, 0.104, sign * 0.052],
     [-0.10, 0.119, 0.117, sign * 0.033],
     [0.037, 0.104, 0.102, sign * 0.006],
@@ -307,8 +343,19 @@ function addArm(spine: ModelNode, side: "l" | "r", sign: number, snow: boolean) 
   ], snow ? "outline_0" : "skin_3", { sides: 6 }));
 }
 
-function addLeg(hips: ModelNode, side: "l" | "r", sign: number, snow: boolean) {
+function addLeg(hips: ModelNode, side: "l" | "r", sign: number, outfit: Outfit) {
+  const snow = outfit === "snow";
   const thigh = joint(hips, `leg_upper_${side}`, { at: [sign * 0.121, -0.015, 0] });
+  if (outfit === "surf") {
+    // Loose boardshorts to just below the knee, with a teal panel down the outer seam.
+    const shorts = smooth(shape(thigh, `leg_upper_${side}`, [
+      [-0.252, 0.122, 0.13, sign * 0.02], [-0.19, 0.128, 0.138, sign * 0.01],
+      [0.043, 0.122, 0.148],
+    ], boardshorts, { sides: 6 }));
+    paint(shorts, "water_2", ({ normal }) => normal[0] * sign > 0.8);
+    addBareLeg(thigh, side, sign);
+    return;
+  }
   smooth(shape(thigh, snow ? `leg_upper_${side}` : `shorts_${side}`, [
     [-0.241, 0.109, 0.117, sign * 0.016], [-0.19, 0.124, 0.133, sign * 0.009],
     [0.043, 0.12, 0.146],
@@ -356,21 +403,23 @@ function addLeg(hips: ModelNode, side: "l" | "r", sign: number, snow: boolean) {
   merge(ankle, `foot_${side}`, ankle.children);
 }
 
-export function build({ snow: outfit }: Params = {}) {
-  const snow = outfit === 1;
-  const root = model(snow ? "character_snow" : "character");
+export function build({ snow, surf }: Params = {}) {
+  const outfit: Outfit = snow === 1 ? "snow" : surf === 1 ? "surf" : "explore";
+  const root = model(outfit === "explore" ? "character" : `character_${outfit}`);
   const ground = joint(root, "root", { at: [0, 0, 0] });
   const hips = joint(ground, "hips", { at: [0, 0.62, 0] });
   // Hide the waist's upper rim inside the shirt so it surrounds the spine pivot.
-  smooth(shape(hips, "hips", [[-0.122, 0.222, 0.137], [0.12, 0.174, 0.115]], snow ? "metal_0" : "olive_1"));
+  const waist = { explore: "olive_1", snow: "metal_0", surf: boardshorts } as const;
+  smooth(shape(hips, "hips", [[-0.122, 0.222, 0.137], [0.12, 0.174, 0.115]], waist[outfit]));
   const spine = joint(hips, "spine", { at: [0, 0.073, 0] });
-  if (snow) addJacket(spine);
+  if (outfit === "snow") addJacket(spine);
+  else if (outfit === "surf") addBareTorso(spine);
   else addTorso(spine);
-  addHead(joint(spine, "head", { at: [0, 0.414, 0.006] }), snow);
+  addHead(joint(spine, "head", { at: [0, 0.414, 0.006] }), outfit === "snow");
 
   for (const [side, sign] of [["l", -1], ["r", 1]] as const) {
-    addArm(spine, side, sign, snow);
-    addLeg(hips, side, sign, snow);
+    addArm(spine, side, sign, outfit);
+    addLeg(hips, side, sign, outfit);
   }
   return root;
 }

@@ -10,6 +10,7 @@ import type { TimeOfDayPreset } from "./environment/timeOfDay";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
 import type { CharacterExpression, CharacterPoseName } from "./player/poses";
 import type { SnowboardPoseName } from "../games/snowboard/poses";
+import type { SurfPoseName } from "../games/surf/poses";
 import type { TerrainPoint } from "./terrain/islandDef";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import styles from "./WorldMount.module.css";
@@ -48,6 +49,8 @@ export type LabOptions = {
   poseFrame?: number;
   expression?: CharacterExpression;
   snowboardPose?: SnowboardPoseName;
+  /** The surfer and board (9.2b): a fixed frame, or playback when it is undefined, with or without the waterline. */
+  surf?: { pose: SurfPoseName; frame?: number; water: boolean };
 };
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas").then((module) => module.WorldCanvas), {

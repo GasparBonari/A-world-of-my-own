@@ -129,6 +129,8 @@ export const manifest: readonly ModelEntry[] = [
   { name: "bush_flowers_gold", module: "bush", category: "vegetation", params: { flowers: 2, seed: 3 } },
   { name: "character", module: "character", category: "character", params: {} },
   { name: "character_snow", module: "character", category: "character", params: { snow: 1 } },
+  { name: "character_surf", module: "character", category: "character", params: { surf: 1 } },
   { name: "board_snow", module: "board_snow", category: "small", params: {} },
+  { name: "board_surf", module: "board_surf", category: "small", params: {} },
   { name: "cloud_bank", module: "cloud_bank", category: "prop", params: {} },
 ];

@@ -1,4 +1,5 @@
 import { box, colliderBox, group, merge, mesh, model, uprightBoard, type BoardArt } from "../lib/mw";
+import { shortboard, shortboardArt } from "./board_surf";
 
 // Leave a diagonal of bare cream deck between the nose and tail colours.
 const colorBlocks: BoardArt = ({ x, y }) => {
@@ -8,14 +9,12 @@ const colorBlocks: BoardArt = ({ x, y }) => {
   if (diagonal < 1.00) return "water_2";
 };
 
-// Two one-texel pinlines either side of the stringer, running the board's length.
-const doubleStripe: BoardArt = ({ x }) => Math.abs(x) > 1 / 16 && Math.abs(x) < 2 / 16 ? "roof_2" : undefined;
-
 export function build() {
   const root = model("beach_gear");
   for (const { style, at, rotY, length, art, lean } of [
     { style: "midlength", at: [-1.22, 0, 0.3], rotY: -19, length: 2.28, art: colorBlocks, lean: -0.13 },
-    { style: "shortboard", at: [-0.38, 0, 0.15], rotY: 15, length: 1.83, art: doubleStripe, lean: 0.13 },
+    // The board the surfer picks up (board_surf).
+    { ...shortboard, at: [-0.38, 0, 0.15], rotY: 15, art: shortboardArt, lean: 0.13 },
   ] as const) {
     const mount = group(root, `${style}_mount`, { at, rotY });
     uprightBoard(mount, style, { style, length, art, artSides: "both", lean });
