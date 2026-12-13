@@ -180,17 +180,23 @@ GitHub link, live link. Every project is presented the same way. There is no
 
 ## 8. Mini-games (after launch)
 
-Optional, short (45–90 s), simple to control, never required.
+Optional, simple to control, never required. A snowboard run lasts 45–90 s,
+and a surf session lasts as long as the visitor wants.
 
 - **Snowboarding:** take the ski lift, ride a procedurally generated downhill
   run. Steer, avoid trees and rocks, jump, do basic tricks, collect points,
   beat your record.
-- **Surfing:** grab the board on the beach, paddle into a wave, move along
-  the face, keep speed, turn, avoid obstacles, score, beat your record.
+- **Surfing:** free ride on the island's own sea. Pick a board up off the
+  sand, paddle out through the whitewater and duck-dive the broken waves,
+  wait in the lineup, then catch a wave and ride its face. Each wave scores,
+  and the record is the best wave. Paddle back in or tap Back to the beach
+  to leave. The sets are visible from the shore at all times.
 
-Each game runs in **its own scene** with the same renderer and art style. The
-island is the entrance, not the course. Both share one game core: session
-states, input, scoring, local records and overlays. Snowboarding comes first.
+Snowboarding runs in **its own scene** with the same renderer and art style,
+and the island is its entrance, not the course. Surfing plays in place on
+the island's sea, because the waves are part of the island (D111). Both
+share one game core: session states, input, scoring, local records and
+overlays. Snowboarding comes first.
 
 ## 9. Atmosphere
 

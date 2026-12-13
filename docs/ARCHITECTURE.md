@@ -1403,7 +1403,8 @@ buttons send the same actions. The game loop can read held actions and
 consume buffered presses independently of React.
 
 The host (8.3) starts when a world interactable's action names a game
-(`ix_ski_lift` today, `ix_surfboard` in 9.1): `worldStore.startGame(id)`.
+(`ix_ski_lift` today, `ix_surfboard` in 9.3): `worldStore.startGame(id)`.
+Surfing runs in place, inside the island scene, with no stage swap (D111, 9.3).
 Only then does `WorldCanvas` import `games/GameScene` and the page import
 `ui/GameOverlay` through `LazyGameOverlay`, so nothing from `src/games`
 downloads before a game starts (the budget script fails the build if game
@@ -1474,7 +1475,7 @@ code reaches the page's or the world's scripts).
 | Budget | Limit |
 |---|---|
 | JS on content pages | ≤ 100 KB gz |
-| World chunk (three + R3F + world code) | ≤ 265 KB gz (265,000 bytes at gzip level 9, D83) |
+| World chunk (three + R3F + world code) | ≤ 280 KB gz (280,000 bytes at gzip level 9, D111). A tripwire: raise it in the step that needs more and record the size |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
 | Sound engine chunk, loaded only with Sound on (D105) | ≤ 6 KB gz |
 | Game scripts, per game: game core, overlay, host and the game's own chunks (8.3) | ≤ 40 KB gz |
@@ -2284,6 +2285,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D111 | **Surfing is a free ride in place on the island's sea, and the world script cap becomes a tripwire** (owner, 2026-12-13). A pure surf-break model in `world/water` drives the ocean's waves for everyone and the surf game's physics. The surf chunk still loads only when the board is picked up. It mounts in the island scene with the Explore camera instead of swapping stages. There is no countdown or result card: each wave scores, the record is the best wave, and Back to the beach leaves at any time. The world script cap rises from 265,000 to 280,000 bytes. Later steps may raise it again when they need to, recording the size, and trimming waits until the owner finds that load time hurts the experience. Amends SPEC §8's "each game runs in its own scene" for surfing, and D83. | Paddling out, duck-diving and reading sets only make sense if the waves are the ones you see from the beach. The sea has to show them before any game code loads, so the break lives in the world chunk, which had 212 bytes left. The owner prefers to judge the byte budget by experience rather than hold every step to a fixed cap. Frame rate, draw and triangle budgets are unchanged. |
 | D110 | **Chairlift motion updates a range of the outdoor mesh** (10.5, brought forward at the owner's request). A closed rope path includes the sagged runs and both bullwheel turns. The eleven upright chairs circulate at 1.65 m/s. Only their positions and normals upload after the initial mesh. | The existing draw covers moving chairs in both colour and shadow on WebGL2, including browsers without `WEBGL_multi_draw`. Static vertex ranges keep the outdoor interaction anchors addressable. |
 | D109 | **Authoring uses the game's pure snowboard data** (8.6). The development lab previews the pose definitions from `games/snowboard/poses.ts`, and the kicker generator and manifest take their profiles and dimensions from `games/snowboard/kickerProfile.ts`. | The production island ships neither the snowboard poses nor ramp physics. The lab and model generator stay in sync with what the player rides. |
 | D108 | **The snowboard and its rider share an outer transform** (8.4c). The board sits beside the skinned mesh, facing the rider's +X, and both follow the board tilt. The outfit reuses the exploration rig. | Moving the character's root to bend the knees leaves the board and both bindings in place. |

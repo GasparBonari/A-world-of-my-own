@@ -1263,10 +1263,12 @@ Rules for every step in this phase and in Phase 9:
   only when a game starts. It reuses three and the pipeline from the world
   chunk through the `gameKit` prop, importing only their types (D107), and
   is measured by its own budget line (8.3). World-side code
-  records the world scripts' size and keeps at least 1,000 bytes of
-  headroom, or frees room first.
+  records the world scripts' size. If it passes the cap, raise the cap in
+  the same step and record it (D111). Trim only when the owner finds that
+  load time hurts the experience.
 - One renderer, one palette, 16 texels per metre: a game is a scene in the
   same canvas and pixel pipeline, and its models are TypeScript generators.
+  Surfing is the exception: it plays in place on the island (D111).
 - Rules, scoring, records, course generation and physics are pure modules
   with unit tests (hard rule 7). Hot state stays outside React.
 - Keyboard and touch drive every control, and every menu in a game works
@@ -1399,79 +1401,149 @@ Rules for every step in this phase and in Phase 9:
     instead of flying, panels and the menu still work in map mode, and the
     world scripts' growth is recorded.
 
-- [ ] **8.10 Snowboard review (owner)**: play several runs on desktop and a
+- [x] **8.10 Snowboard review (owner)**: play several runs on desktop and a
   phone and note what to tune (speed, difficulty, scoring, controls). The
   next agent step applies the notes.
 
 ## Phase 9 — Surfing
 
-Goal: grab the board on the beach, paddle into a wave and ride its face
-for a score, on the Phase 8 core and host.
-Specs: [SPEC §8](SPEC.md#8-mini-games-after-launch), the Phase 8 rules.
+Goal: free-ride surfing on the island's own sea (D111). A visitor picks a
+board up off the sand, walks into the water and paddles out through the
+whitewater, duck-diving the broken waves. They wait in the lineup, read the
+sets, catch a wave and ride it. Then they paddle back out or tap Back to the
+beach. The waves are part of the island, so anyone standing on the shore
+sees the sets come in whether or not they are surfing.
+Specs: [SPEC §8](SPEC.md#8-mini-games-after-launch), the Phase 8 rules
+(surfing is the in-place exception to "a game is a scene", D111).
 References: add `surf-*` images to `docs/art-references/` (9.2a).
 
-- [ ] **9.1 Surf entrance**
-  - Files: `art/models/beach_gear.ts`, `src/world/layout/world.ts`
-  - Do: an `ix_surfboard` anchor on the beach's boards with the action
-    `game: "surf"` and the prompt "Go surfing", through 8.1, and a stub
-    surf game through the 8.3 host. The beach pin marks the game in map
-    mode.
-  - Accept: the prompt works by keyboard, mouse and touch, and the stub
-    game returns the player to the beach.
+Rules for every step in this phase, on top of the Phase 8 rules:
+- **One wave model.** A pure surf-break module drives both what the ocean
+  draws and what the surfer feels. The game never keeps its own copy of
+  the waves.
+- **Free ride.** There is no countdown, timer or result card. Each ridden
+  wave scores on its own, and the record is the best wave. Leaving is
+  always one action away: the Back to the beach button, Esc's pause card,
+  or paddling in and walking out.
+- **The island keeps running.** Ambient life, sound and the sea carry on
+  during a session, and the session pauses when a panel opens, as in
+  Phase 8.
 
-- [ ] **9.2a Surf references (owner)**: optional concept art for the wave,
-  the surfer and the obstacles. Doesn't block 9.2b.
+- [ ] **9.1 Surf break**
+  - Files: `src/world/water/surfBreak.ts`, `surfBreak.test.ts`,
+    `src/world/water/**`, `src/world/materials/water.glsl.ts`,
+    `src/world/terrain/islandDef.ts`, `scripts/check-budgets.ts` if the cap
+    moves, `docs/ART_DIRECTION.md`, `docs/ARCHITECTURE.md`
+  - Do: a surf break off the beach as data in `islandDef` (sandbar, peak,
+    peel direction, lineup zone, channel) and a pure, seeded model of it:
+    sets of 3–5 waves every 40–60 s *(tune)*, with lulls between them. Each
+    wave swells as it crosses the sandbar, peaks and peels along the bar,
+    then runs to the sand as whitewater. The island's ocean draws the swell
+    lines, the steepening face, the lip and stepped whitewater from the
+    model, on a denser patch at the break that joins the existing ocean
+    draw. The beach foam and the sea's sound follow the sets. Add the break
+    to ART_DIRECTION → Surfing.
+  - Accept: tests cover set timing, the height, slope and break point over
+    time, whitewater reach and the queries the game will use (surface
+    height, slope, flow and "broken here?" at a point and time). Sets read
+    clearly from the beach in Explore and from the diorama overview.
+    Reduced motion holds the sea in a calm frame. Draw and triangle limits
+    hold on every tier, including Low's 60 draws. World script growth is
+    recorded.
 
-- [ ] **9.2b Surf art**
-  - Files: `art/models/**`, `docs/ART_DIRECTION.md`
-  - Do: the character on a surfboard in paddle, pop-up, stand, carve,
-    crouch, air and wipeout poses, plus rocks, buoys and a pier piling for
-    obstacles. Add a surfing section to ART_DIRECTION, including how the
-    wave is drawn.
-  - Accept: models pass `npm run assets` and are reviewed in the lab from
-    four views.
+- [ ] **9.2a Surf references (owner)**: optional concept art for the break,
+  the surfer and the poses. Doesn't block 9.2b.
 
-- [ ] **9.3 Wave**
-  - Files: `src/games/surf/wave.ts`, `wave.test.ts`, `src/games/surf/**`
-  - Do: a pure wave profile that rolls along the shore with a face, a lip,
-    a curling section and foam, rendered in the pixel pipeline with the
-    ocean's palette and stepped foam. Sets of waves arrive over a 45–90 s
-    session.
-  - Accept: the profile is unit-tested (height, slope and curl position
-    over time), and the wave scene meets the draw and triangle limits on
-    Low.
+- [ ] **9.2b Surfer art**
+  - Files: `art/models/**` (wetsuit outfit, `board_surf` from the beach
+    shortboard), `src/world/player/poses/surf.ts`, `src/world/lab/**`,
+    `docs/ART_DIRECTION.md`
+  - Do: the character in a surfing outfit. Poses for walking with the board
+    under the arm, wading, lying and paddling, the duck-dive (board pushed
+    under, body following), sitting on the board, turning while sitting,
+    pop-up, stand, carve left and right, crouch, and a wipeout.
+  - Accept: models pass `npm run assets` within the character budget, the
+    joint names are unchanged, and every pose is reviewed in the lab from
+    four views against ART_DIRECTION.
 
-- [ ] **9.4 Paddle and pop-up**
+- [ ] **9.3 Grab the board and paddle**
+  - Files: `art/models/beach_gear.ts`, `src/world/layout/world.ts`,
+    `src/world/WorldCanvas.tsx`, `src/world/gameKit.ts`,
+    `src/games/GameScene.tsx`, `src/games/surf/**`, `src/ui/GameOverlay*`,
+    `docs/ARCHITECTURE.md`
+  - Do: an `ix_surfboard` anchor on the beach boards with the action
+    `game: "surf"` and the prompt "Go surfing". The beach pin marks the game
+    in map mode. Add an in-place mode to the 8.3 host: the surf chunk loads
+    on demand, mounts inside the island scene with the Explore camera and
+    takes over the player, with no stage swap. The surfer walks into the
+    water with the board, lies down once it's deep enough and paddles with
+    pure water physics: stroke speed, glide, turning, drift from the flow.
+    A Back to the beach button (keyboard, mouse and touch) cuts back to the
+    board rack. Map mode and the diorama camera are hidden while surfing.
+  - Accept: water physics is unit-tested, nothing from `src/games`
+    downloads before the board is picked up, and the prompt, paddling and
+    Back to the beach work with keyboard and touch. The player ends on
+    the sand with the camera they had before, and the island's draw and
+    triangle limits hold.
+
+- [ ] **9.4 Paddle-out and duck-dive**
   - Files: `src/games/surf/**`
-  - Do: paddle to match the wave's speed and pop up at the right moment;
-    too early or late misses the wave and the next one comes.
-  - Accept: the timing window is unit-tested, and it plays with keyboard
-    and touch.
+  - Do: whitewater and breaking waves push the paddler back toward the
+    beach and can knock them off the board. A duck-dive held as the white
+    water arrives goes under it and keeps most of the speed. Too early runs
+    out of breath, and too late gets washed back. The channel beside the
+    peak is an easier, longer way out. Reaching the lineup zone slows the
+    surfer to a sit.
+  - Accept: the duck-dive window and the push-back are unit-tested. Paddle-out
+    takes 15–30 s on an average set *(tune)*, and it plays with keyboard and
+    touch.
 
-- [ ] **9.5 Riding the face**
+- [ ] **9.5 Lineup and take-off**
   - Files: `src/games/surf/**`
-  - Do: speed comes from the line on the face: pump high and low, turn,
-    and stay ahead of the curl. Outrunning the shoulder, falling behind the
-    curl or hitting an obstacle wipes out.
-  - Accept: physics is unit-tested and a session plays start to finish at
-    30 fps on Low.
+  - Do: sit and drift in the lineup, turning the board to face the shore.
+    Approaching sets show early as dark lines on the horizon. Paddling into
+    a wave matches its speed. Popping up inside the window catches it,
+    while popping up too early or too late misses it, goes over the falls
+    or nose-dives into a wipeout.
+  - Accept: the take-off window is unit-tested against the surf-break
+    model, and catching, missing and wiping out all work with keyboard and
+    touch.
 
-- [ ] **9.6 Tricks and scoring**
-  - Files: `src/games/surf/**`, `src/games/core/**`
-  - Do: cutbacks, airs off the lip and time in the curl score through the
-    core's combos; the result shows the score and the record.
-  - Accept: scoring is unit-tested and the record survives a reload.
+- [ ] **9.6 Riding the face**
+  - Files: `src/games/surf/**`
+  - Do: speed comes from the line on the face: drop, bottom turn, pump high
+    and low, and stay ahead of the breaking section as the wave peels. Falling
+    behind into the whitewater ends the ride, and so does running out onto
+    the flat shoulder or into the shallows. After the ride the surfer lies
+    back down to paddle out again.
+  - Accept: the ride physics is unit-tested, and a full loop (paddle out,
+    wait, catch, ride, paddle back) plays at 30 fps on Low.
 
-- [ ] **9.7 Surf polish**
-  - Files: `src/games/surf/**`, `src/world/environment/soundEngine.ts` only
-    if sound is added
-  - Do: spray and splash sprites, louder surf when Sound is on, the touch
-    layout and a first-run tip.
+- [ ] **9.7 Scoring and records**
+  - Files: `src/games/surf/**`, `src/games/core/**`, `src/ui/GameOverlay*`,
+    `src/state/gameStore.ts`
+  - Do: a free-ride session in the core: no countdown or result card, and
+    the session stays open until the surfer leaves. Each wave scores ride
+    length, speed, turns, cutbacks and time near the breaking section
+    through the core's combos. A short card shows the wave's score as the
+    ride ends, and the HUD shows the best wave of the session and the
+    stored record.
+  - Accept: scoring and the free-ride session are unit-tested, the record
+    survives a reload, and the wave score is announced to screen readers.
+
+- [ ] **9.8 Surf polish**
+  - Files: `src/games/surf/**`, `src/ui/GameOverlay*`,
+    `src/world/environment/soundEngine.ts` only if sound is added
+  - Do: spray off turns, the duck-dive splash and wipeout tumbles as
+    stepped sprites, a louder close surf when Sound is on, the touch layout
+    (paddle, duck-dive, pop-up and steer sized for thumbs) and a first-run
+    tip.
   - Accept: reduced motion removes shake and flashes, the touch layout
     works at 390 × 844, and budgets hold.
 
-- [ ] **9.8 Surf review (owner)**: play several sessions and note what to
-  tune. The next agent step applies the notes.
+- [ ] **9.9 Surf review (owner)**: surf several sessions on desktop and a
+  phone and note what to tune (set timing, paddle speed, duck-dive and
+  take-off windows, scoring). The next agent step applies the notes.
 
 ## Phase 10 — Atmosphere
 
@@ -1744,3 +1816,4 @@ emotes and i18n of the content.
 - 2026-12-11 — 8.9 added Map and M during exploration. They fly up to the five landmark pins, including the snowboard entrance at the ski lift. A pin flies to its landmark, while Esc or Map returns to the previous position and camera. Checked mouse, keyboard, touch, both cameras, the menu and dialogs, and reduced-motion cuts in the static export. The Low map used 55 draws at 1280 × 720 and 390 × 844. World scripts use 264,409 gzipped bytes, up 413 with 591 left. `npm run check` passed.
 - 2026-12-13 — 10.5 put the eleven chairs in continuous motion around both stations (D110). Shortened the base canopy and raised the pylon crossarms for clearance. Checked the full circuit against the terrain and support models, and reviewed the stations and line in the browser. System and in-app reduced motion hold the chairs in place. Low overview and lift-base views still use 55 and 37 draws. World scripts use 264,786 gzipped bytes, leaving 214. `npm run check` passed.
 - 2026-12-13 — 8.7a gave jumps an open stance, grabs a raised tail and a low reach, and spins a tucked stance. Holding Trick at touchdown now causes a fall and clears the combo. The chase camera frames the rider during recovery, including at 390 × 844. Reviewed all four lab angles and verified clean grabs and held-Trick falls with keyboard and touch in the static export. The game uses 13,602 gzipped bytes. `npm run check` passed.
+- 2026-12-13 — Rewrote Phase 9 at the owner's request: free-ride surfing on the island's own sea, with a surf break visible from the beach, paddle-out with duck-dives, a lineup, take-off and the ride, and a Back to the beach exit. Raised the world script cap to 280,000 bytes. Further raises are allowed as steps need them (D111).

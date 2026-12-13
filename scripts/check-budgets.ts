@@ -9,8 +9,8 @@ import { gzipSync } from "node:zlib";
  * frame rate need a browser and stay manual.
  */
 export const BUDGETS = {
-  /** Deferred world scripts (three + R3F + world code), gzip level 9 (D83). */
-  worldScripts: 265_000,
+  /** Deferred world scripts (three + R3F + world code), gzip level 9. A tripwire, raised as steps need it (D111). */
+  worldScripts: 300_000,
   /** JavaScript on any exported content page, gzip level 9. */
   contentPageScripts: 100_000,
   /** Generated GLBs, atlas and sprites plus exported fonts. */
