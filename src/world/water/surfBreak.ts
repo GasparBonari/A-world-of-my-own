@@ -49,7 +49,7 @@ export type Crest = {
   pocket: number;
 };
 
-export type SetCrest = Crest & { start: number; face: number };
+export type SetCrest = Crest & { start: number; face: number; faceWidth: number };
 
 /** What the sea surface is doing at one point. `flow` is the water's speed along Z (negative is shoreward). */
 export type SurfPoint = {
@@ -157,6 +157,8 @@ function bump(u: number, front: number, back: number) {
 /** Where a crest's shape reaches along Z: [ahead, behind]. */
 export const crestExtent = [4.5, 12] as const;
 
+const faceWidth = ({ steep, pocket }: Crest) => mix(crestExtent[0], 1.4, steep * steep) * (1 - 0.3 * pocket);
+
 /**
  * The surface at offset `u` behind a crest (negative is ahead of it, shoreward), over water `depth` deep.
  * Unbroken waves steepen toward the break and steepest beside the breaking section. Broken waves are low bores
@@ -176,7 +178,7 @@ export function surfaceAt(def: SurfBreakDef, crest: Crest, u: number, depth: num
     // The moving front carries the hit. Trailing foam still drifts shoreward.
     out.bore = shape >= 0.32 && depth > 0 ? height * fresh : 0;
   } else {
-    const front = mix(4.5, 1.4, steep * steep) * (1 - 0.3 * pocket);
+    const front = faceWidth(crest);
     const peakHeight = height * (0.75 + 0.35 * steep) * (1 + 0.15 * pocket);
     const shape = bump(u, front, mix(7, 5, steep));
     const t = u / front;
@@ -247,13 +249,13 @@ export function createSurfBreak(def: SurfBreakDef, seabed: (x: number, z: number
   return {
     def,
     sample,
-    /** Set crests at the board's column and their face slope at the board. */
+    /** Set crests at the board's column, with the extent and local slope of each face. */
     setCrests(time: number, x: number, z: number): SetCrest[] {
       const depth = depthAt(x, z);
       return wavesAt(time).filter((wave) => wave.set).map((wave) => {
         const crest = column(time, wave, x);
         const { face } = surfaceAt(def, crest, z - crest.z, depth, wavePoint);
-        return { ...crest, start: wave.start, face };
+        return { ...crest, start: wave.start, face, faceWidth: faceWidth(crest) };
       });
     },
     /** Surface height above sea level. */

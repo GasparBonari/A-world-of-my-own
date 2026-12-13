@@ -6,20 +6,20 @@ import { gameInput, useGameStore } from "../../state/gameStore";
 import type { GameKit } from "../../world/gameKit";
 import type { SurfSite } from "../../world/locations/beach";
 import { mixSurfFrames, paddleWipeout, placeSurfRig, restingCarry, restingPaddle, sampleSurfPose, surfPoses, type SurfClip } from "./poses";
-import { popUpDuration } from "./takeoff";
 import { backAtRack, startSurfer, stepSurfer, wipeoutDuration } from "./water";
 
 const urls = ["character_surf", "board_surf"].map((name) => `/assets/gen/models/${name}.glb`);
-const takeoffPitch = 42 * Math.PI / 180;
+const ridingPitch = 42 * Math.PI / 180;
 const surfMessages = {
   turn: "Turn toward the beach",
   wait: "Wait for a set",
   paddle: "Wave approaching. Paddle!",
   pop: "Pop up now!",
-  caught: "Wave caught",
+  ride: "Hold Pump to climb. Release to drop.",
   miss: "Missed the wave",
   "over-falls": "Wipeout · Over the falls",
   "nose-dive": "Wipeout · Nose dive",
+  whitewater: "Wipeout · Caught by whitewater",
   wipeout: "Wipeout",
 };
 
@@ -58,7 +58,7 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
 
   kit.useSceneFrame((_, delta) => {
     if (!root.current || !frame.current || !body.current || !boardGroup.current) return;
-    const { session, send, surfMessage } = useGameStore.getState();
+    const { session, send, surfMessage, surfRiding } = useGameStore.getState();
     const playing = session?.phase === "playing";
     const paddle = playing && (gameInput.takePress("paddle") || gameInput.isHeld("paddle"));
     const left = playing && (gameInput.takePress("left") || gameInput.isHeld("left"));
@@ -73,9 +73,10 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
       return;
     }
     surfer.current = current;
-    const { x, z, y, speed, mode, heading, stroke, diveTime, wash, takeoff, fall, cue } = current;
+    const { x, z, y, speed, mode, heading, stroke, diveTime, wash, takeoff, ride, fall, cue } = current;
     const message = cue ? surfMessages[cue] : null;
-    if (playing && surfMessage !== message) useGameStore.setState({ surfMessage: message });
+    const riding = mode === "ride";
+    if (playing && (surfMessage !== message || surfRiding !== riding)) useGameStore.setState({ surfMessage: message, surfRiding: riding });
     const afloat = mode !== "carry" && mode !== "wade";
     // Let the board bob with the island while a panel holds the paddler in place.
     const height = afloat && !playing ? water.sea(x, z).lift : y;
@@ -83,14 +84,17 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
     root.current.rotation.y = heading;
     kit.usePlayerStore.setState({
       position: { x, y: height, z }, facing: heading, velocity: { x: 0, z: 0 },
-      focusHeight: takeoff ? 1 : mode === "sit" ? 0.8 : afloat ? 0.5 : undefined,
-      focusPitch: takeoff ? takeoffPitch : undefined,
+      focusHeight: takeoff || ride ? 1 : mode === "sit" ? 0.8 : afloat ? 0.5 : undefined,
+      focusPitch: takeoff || ride ? ridingPitch : undefined,
       state: "idle",
     }, true);
 
-    const popTime = takeoff?.elapsed ?? 0;
-    const clip: SurfClip = mode === "wipeout" ? paddleWipeout
-      : mode === "takeoff" ? (popTime < popUpDuration ? surfPoses["pop-up"] : surfPoses.stand)
+    const turning = ride && Math.abs(ride.across - ride.side * ride.speed) > 0.8;
+    const ridePose = turning ? (ride.side < 0 ? surfPoses["carve-left"] : surfPoses["carve-right"])
+      : ride && ride.line > 0.57 ? surfPoses.crouch : surfPoses.stand;
+    const clip: SurfClip = mode === "wipeout" ? (fall === "whitewater" ? surfPoses.wipeout : paddleWipeout)
+      : mode === "takeoff" ? surfPoses["pop-up"]
+      : mode === "ride" ? ridePose
       : diveTime !== null ? surfPoses["duck-dive"]
       : mode === "sit" && steer ? surfPoses["sit-turn"]
       : surfPoses[mode];
@@ -104,7 +108,8 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
     if (playing) playback.elapsed += Math.min(delta, 0.05) * Math.min(1, speed / 1.5);
     const resting = (mode === "paddle" && diveTime === null && ((!paddle && !steer) || wash > 0)) ||
       (mode === "carry" && speed < 0.08);
-    const time = mode === "wipeout" ? wipeoutDuration - wash : diveTime ?? takeoff?.elapsed ?? (afloat ? stroke : playback.elapsed);
+    const time = mode === "wipeout" ? wipeoutDuration - wash
+      : diveTime ?? takeoff?.elapsed ?? (afloat ? stroke : playback.elapsed);
     const tick = Math.floor(time * 12);
     const key = resting ? -1 : clip.once ? Math.min(tick, clip.duration - 1) : tick % clip.duration;
     if (playback.key === -2 || (playing && (changed || key !== playback.key || playback.blend < 1))) {
@@ -116,7 +121,7 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
       placeSurfRig({ frame: frame.current, body: body.current, board: boardGroup.current }, playback.pose);
       character.setPose({ joints: playback.pose.joints });
     }
-    if ((mode === "paddle" && diveTime === null) || mode === "sit" || takeoff) {
+    if ((mode === "paddle" && diveTime === null) || mode === "sit" || takeoff || ride) {
       // Follow the slope under the rails so the nose and tail read against the same wave as the rider.
       const dx = Math.sin(heading) * 0.65;
       const dz = Math.cos(heading) * 0.65;
@@ -125,7 +130,7 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
       const pitch = -Math.atan2(nose - tail, 1.3);
       frame.current.rotation.x = playback.pose.tilt[0] * Math.PI / 180 + pitch * playback.blend;
     }
-    if (mode === "wipeout" && fall && !reducedMotion()) {
+    if (mode === "wipeout" && (fall === "nose-dive" || fall === "over-falls") && !reducedMotion()) {
       // The board's nose buries on the drop before it washes sideways.
       frame.current.rotation.x = playback.pose.tilt[0] * Math.PI / 180 + Math.min(1, wash / wipeoutDuration) ** 4 * 0.65;
     }

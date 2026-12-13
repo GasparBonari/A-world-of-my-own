@@ -12,6 +12,7 @@ type GameState = {
   best: number | null;
   newRecord: boolean;
   surfMessage: string | null;
+  surfRiding: boolean;
   send: (event: GameEvent) => void;
 };
 
@@ -43,6 +44,7 @@ export const useGameStore = create<GameState>((set, get) => {
     best: null,
     newRecord: false,
     surfMessage: null,
+    surfRiding: false,
     send(event) {
       const current = get();
       const session = transition(current.session, event);
@@ -64,7 +66,11 @@ export const useGameStore = create<GameState>((set, get) => {
       let best = current.best;
       if (!session) best = null;
       else if (!current.session) best = bestFor(session.game);
-      set({ session, best, newRecord: false, surfMessage: session ? current.surfMessage : null });
+      set({
+        session, best, newRecord: false,
+        surfMessage: session ? current.surfMessage : null,
+        surfRiding: session !== null && current.surfRiding,
+      });
     },
   };
 });

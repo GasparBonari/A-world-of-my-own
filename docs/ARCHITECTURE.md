@@ -218,6 +218,7 @@ src/
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
                   surfBreak.ts  surfBreak.test.ts  ✅ the surf break: sets, sandbar, peel, whitewater and gameplay queries (9.1)
                   takeoff.test.ts         ✅ the take-off window against the island's sets (9.5)
+                  riding.test.ts          ✅ pump, peel and ride endings against the island's break (9.6)
                   paddleOut.test.ts       ✅ paddle-out timing against the island's seeded break and channel (9.4)
                   surfPatch.ts  surfPatch.test.ts  ✅ the break's vertex grid, per-frame fill and the ocean mesh around it
                   seaClock.ts            ✅ one wave clock per ocean, shared with the surfer (9.3)
@@ -285,6 +286,7 @@ src/
                   SurfGame.tsx  water.ts  water.test.ts
                                          ✅ board pickup, wading, paddling and return (9.3), duck-dives and lineup (9.4)
                   takeoff.ts             ✅ take-off window and paddle speed on the wave face (9.5)
+                  riding.ts              ✅ speed, steering and line on the peeling wave (9.6)
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -1508,10 +1510,17 @@ code reaches the page's or the world's scripts).
   ocean. Facing shore, paddle as the set approaches and tap Space or
   Pop up when the board gains speed on a steep, unbroken face. An early
   press misses. Too little speed on the face buries the nose, and a late
-  press goes over the falls. Once caught, the surfer pops to their feet and
-  briefly glides shoreward with that crest. Explore raises the camera during
-  the take-off to keep the board visible. The movement settles back into
-  paddling until face riding arrives in 9.6.
+  press goes over the falls. Once caught, the surfer pops to their feet.
+  Explore raises the camera during the take-off to keep the board visible.
+- **Riding the face (9.6).** The board rides the same crest it caught. The
+  crest supplies the moving lip, the width of the face and the slope under
+  the board. The surfer drops and turns along the face, taking the side
+  chosen with Left or Right or the side of the peak where they took off.
+  Holding W, Up or Pump climbs the face. Letting go drops the board and
+  trades height for speed. Changing sides makes a slower turn back toward
+  the breaking section. Both the ride and the wave follow the slower clock
+  with reduced motion. A broken section washes the surfer off the board.
+  At the flat shoulder or in the shallows they lie down to paddle again.
 - **Snowboard course (8.5).** `games/snowboard/course.ts` generates a
   repeatable run from a 32-bit seed. Distance increases along −Z, with a
   smooth winding center and raised snow banks on both sides. Seven to ten
@@ -2324,6 +2333,13 @@ The offshore stripes use the existing ocean mesh and palette atlas. Static
 export samples on Chromium with Intel Iris Xe held 60 fps. Peak surfing
 frames used 34 draws and 182,011 triangles on Low at 390 × 844, and
 51 draws and 306,827 triangles on Medium at 1280 × 720.
+
+Face riding (9.6) uses 268,978 gzipped world bytes, 38 more than 9.5.
+Surfing loads 13,743 gzipped bytes including the host and overlay.
+The ride uses the existing surfboard, character and ocean mesh. Low samples
+held 60 fps in Chromium on Intel Iris Xe, peaking at 37 draws and 179,987
+triangles in the 1280 × 720 keyboard loop and 34 draws and 182,011
+triangles in the 390 × 844 touch run.
 
 Chairlift motion (10.5) adds 377 gzipped bytes, bringing world scripts to
 264,786 of 265,000. At 1280 × 720, the Low overview still uses 55 draws

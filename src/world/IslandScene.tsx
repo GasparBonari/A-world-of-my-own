@@ -194,9 +194,11 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       water: {
         bounds: waves.def.area,
         lineup: waves.def.lineup,
+        peakX: waves.def.peak[0],
         ground: field.surfaceHeightAt,
         setCrests: (x, z) => waves.setCrests(seaClock.read(), x, z),
         waveSpeed: () => waves.def.speed * seaClock.rate(),
+        waveRate: seaClock.rate,
         sea: (x, z) => {
           waves.sample(seaClock.read(), x, z, point);
           point.lift = seaHeight.current?.(x, z) ?? point.lift;

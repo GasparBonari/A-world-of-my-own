@@ -504,6 +504,13 @@ crest during the pop-up so the board stays in view. A late pop-up sends the nose
 under before the board rolls away. On touch, Pop up sits beside Duck-dive
 above Paddle. A short HUD cue marks when to paddle and when to pop up.
 
+**Riding the face (9.6).** The rider bends low through the drop and bottom
+turn, leans onto a rail when turning across the wave, and straightens as
+the board climbs. Explore stays above the crest and follows the direction
+of travel. The gold-hour light, teal face and cream board share the island
+palette. The paddle button reads Pump while standing, and the surfer
+settles back onto the deck to paddle again at the end of the ride.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,

@@ -11,6 +11,8 @@ function beach(flow = 0, lift = 0): SurfWater {
     sea: () => ({ lift, flow, bore: 0, boreStart: null }),
     setCrests: () => [],
     waveSpeed: () => 2.5,
+    waveRate: () => 1,
+    peakX: 0,
     walk: (from, movement, allows) => {
       const to = { x: from.x + movement.x, z: from.z + movement.z };
       return allows(to) ? to : from;

@@ -1,16 +1,17 @@
 import type { PointXZ } from "../../world/collision/colliders";
 import type { SetCrest, SurfBreakDef, SurfPoint } from "../../world/water/surfBreak";
+import { startRide, stepRide, type Ride } from "./riding";
 import { approachingSet, facesShore, paddleIntoWave, popUpDuration, takeoffPaddleDistance, takeoffWindow } from "./takeoff";
 
 /**
- * Carries the surfer from the beach through take-off. The island supplies the wave
+ * Carries the surfer from the beach through the ride. The island supplies the wave
  * height, shoreward flow and strength of the whitewater front.
  */
-export type SurfMode = "carry" | "wade" | "paddle" | "sit" | "takeoff" | "wipeout";
+export type SurfMode = "carry" | "wade" | "paddle" | "sit" | "takeoff" | "ride" | "wipeout";
 
-type Takeoff = { start: number; gap: number; elapsed: number };
-type Fall = "over-falls" | "nose-dive";
-type SurfCue = "turn" | "wait" | "paddle" | "pop" | "miss" | "caught" | "wipeout" | Fall;
+type Takeoff = { start: number; gap: number; elapsed: number; side: Ride["side"] };
+type Fall = "over-falls" | "nose-dive" | "whitewater";
+type SurfCue = "turn" | "wait" | "paddle" | "pop" | "miss" | "ride" | "wipeout" | Fall;
 
 export type Surfer = {
   x: number;
@@ -35,6 +36,7 @@ export type Surfer = {
   wash: number;
   inLineup: boolean;
   takeoff: Takeoff | null;
+  ride: Ride | null;
   fall: Fall | null;
   missTime: number;
   cue: SurfCue | null;
@@ -50,11 +52,13 @@ export type SurfWater = {
   sea: (x: number, z: number) => Pick<SurfPoint, "lift" | "flow" | "bore" | "boreStart">;
   setCrests: (x: number, z: number) => readonly SetCrest[];
   waveSpeed: () => number;
+  waveRate: () => number;
   /** Moves a walker through the island's solid props, refusing points `allows` rejects. */
   walk: (from: PointXZ, movement: PointXZ, allows: (to: PointXZ) => boolean) => PointXZ;
   /** The water the surfer may use, in world X and Z. */
   bounds: { x: readonly [number, number]; z: readonly [number, number] };
   lineup: SurfBreakDef["lineup"];
+  peakX: number;
 };
 
 const carrySpeed = 2.4;
@@ -87,8 +91,6 @@ export const wipeoutDuration = 1.25;
 const washDuration = 0.7;
 const wipeoutBore = 1.45;
 const missDuration = 1.4;
-/** A short straight glide completes the take-off. Face riding starts in 9.6. */
-const takeoffDuration = 1.65;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -97,7 +99,7 @@ export function startSurfer(at: { x: number; y: number; z: number }, heading: nu
     x: at.x, y: at.y, z: at.z, heading, speed: 0, mode: "carry", stroke: 0, wet: false,
     diveTime: null, diveHeld: false, paddleHeld: false, popHeld: false,
     bore: "clear", lastBore: null, wash: 0, inLineup: false,
-    takeoff: null, fall: null, missTime: 0, cue: null,
+    takeoff: null, ride: null, fall: null, missTime: 0, cue: null,
   };
 }
 
@@ -200,9 +202,10 @@ function stepPaddling(surfer: Surfer, input: SurfInput, water: SurfWater, dt: nu
   const attempt = takeoffWindow(wave, surfer.z, heading, speed, pace, waveSpeed);
   if (input.pop && !surfer.popHeld && (canStroke || mode === "sit")) {
     if (wave && attempt === "catch") {
+      const side = (input.steer || surfer.x - water.peakX) < 0 ? -1 : 1;
       return {
         ...surfer, mode: "takeoff", heading, speed: waveSpeed, diveTime: null, wash: 0, missTime: 0, cue: null,
-        takeoff: { start: wave.start, gap: wave.z - surfer.z, elapsed: 0 },
+        takeoff: { start: wave.start, gap: wave.z - surfer.z, elapsed: 0, side },
       };
     }
     if (wave && (attempt === "over-falls" || attempt === "nose-dive")) {
@@ -234,26 +237,33 @@ function stepPaddling(surfer: Surfer, input: SurfInput, water: SurfWater, dt: nu
 function fallFromWave(surfer: Surfer, waveStart: number, fall: Fall): Surfer {
   return {
     ...surfer, mode: "wipeout", speed: 0, wash: wipeoutDuration, lastBore: waveStart,
-    bore: "hit", diveTime: null, takeoff: null, fall, missTime: 0, cue: fall,
+    bore: "hit", diveTime: null, takeoff: null, ride: null, fall, missTime: 0, cue: fall,
   };
 }
 
-function stepTakeoff(surfer: Surfer, takeoff: Takeoff, water: SurfWater, dt: number): Surfer {
+function stepTakeoff(surfer: Surfer, takeoff: Takeoff, steer: number, water: SurfWater, dt: number): Surfer {
   const crest = water.setCrests(surfer.x, surfer.z).find((wave) => wave.start === takeoff.start);
   const elapsed = takeoff.elapsed + dt;
   const target = crest ? crest.z - takeoff.gap : surfer.z;
-  const lost = !crest || crest.broken || surfer.z - target > 1.5;
-  if (lost || elapsed >= takeoffDuration) {
-    if (lost && elapsed < popUpDuration) return fallFromWave(surfer, takeoff.start, "over-falls");
-    return { ...surfer, mode: "paddle", speed: 0.8, takeoff: null, stroke: 0, cue: null };
-  }
+  if (!crest || crest.broken || surfer.z - target > 1.5) return fallFromWave(surfer, takeoff.start, "over-falls");
   const speed = water.waveSpeed();
   const z = clamp(target, surfer.z - speed * dt, surfer.z);
   const x = clamp(surfer.x + Math.tan(surfer.heading) * (z - surfer.z), ...water.bounds.x);
+  const next = { ...surfer, x, z, speed, y: water.sea(x, z).lift };
+  const side = steer === 0 ? takeoff.side : steer < 0 ? -1 : 1;
+  if (elapsed < popUpDuration) return { ...next, takeoff: { ...takeoff, elapsed, side } };
   return {
-    ...surfer, x, z, speed, y: water.sea(x, z).lift, takeoff: { ...takeoff, elapsed },
-    cue: elapsed >= popUpDuration ? "caught" : null,
+    ...next, mode: "ride", takeoff: null, cue: "ride",
+    ride: startRide(crest, next, surfer.heading, side, speed / water.waveRate()),
   };
+}
+
+function stepRiding(surfer: Surfer, ride: Ride, input: SurfInput, water: SurfWater, dt: number): Surfer {
+  const result = stepRide(ride, surfer, input.steer, input.paddle, water, dt);
+  if (result.end === "whitewater") return fallFromWave(surfer, ride.waveStart, "whitewater");
+  if (result.end) return { ...surfer, mode: "paddle", ride: null, speed: 0.8, stroke: 0, cue: null };
+  const { x, z, heading } = result;
+  return { ...surfer, x, z, heading, y: water.sea(x, z).lift, speed: result.ride.speed, ride: result.ride };
 }
 
 /** Advances the surfer by `delta` seconds, in steps short enough for the stroke rhythm. */
@@ -265,7 +275,8 @@ export function stepSurfer(surfer: Surfer, input: SurfInput, water: SurfWater, d
     remaining -= dt;
     const onFoot = next.mode === "carry" || next.mode === "wade";
     const moved = onFoot ? stepOnFoot(next, input, water, dt)
-      : next.takeoff ? stepTakeoff(next, next.takeoff, water, dt)
+      : next.takeoff ? stepTakeoff(next, next.takeoff, input.steer, water, dt)
+      : next.ride ? stepRiding(next, next.ride, input, water, dt)
       : stepPaddling(next, input, water, dt);
     const mode = nextMode(moved.mode, stillDepth(water, moved.x, moved.z));
     next = {
@@ -280,7 +291,7 @@ function changeMode(surfer: Surfer, mode: SurfMode, water: SurfWater): Surfer {
   const depth = stillDepth(water, surfer.x, surfer.z);
   if (mode === "paddle") return { ...surfer, mode, wet: true, stroke: 0, y: water.sea(surfer.x, surfer.z).lift };
   return {
-    ...surfer, diveTime: null, wash: 0, bore: "clear", inLineup: false, takeoff: null, fall: null, missTime: 0, cue: null,
+    ...surfer, diveTime: null, wash: 0, bore: "clear", inLineup: false, takeoff: null, ride: null, fall: null, missTime: 0, cue: null,
     mode,
     wet: surfer.wet || mode === "wade",
     speed: Math.min(surfer.speed, mode === "wade" ? wadeSpeed(depth) : carrySpeed),

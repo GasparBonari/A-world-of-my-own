@@ -18,6 +18,8 @@ function setup(gap: number, rate = 1, start = set[0].start, z = 153.2) {
     sea: (x, z) => sea.sample(time, x, z),
     setCrests: (x, z) => sea.setCrests(time, x, z),
     waveSpeed: () => def.speed * rate,
+    waveRate: () => rate,
+    peakX: def.peak[0],
   };
   let surfer: Surfer = { ...startSurfer({ x: -3.4, y: 0, z }, Math.PI), mode: "sit", inLineup: true, wet: true };
   return {
@@ -57,7 +59,8 @@ describe("take-off at the island break", () => {
       expect(caught.mode).toBe("takeoff");
       expect(caught.takeoff?.start).toBe(wave.start);
       const standing = ride.advance({}, Math.ceil(popUpDuration / dt));
-      expect(standing.cue).toBe("caught");
+      expect(standing.mode).toBe("ride");
+      expect(standing.ride?.waveStart).toBe(wave.start);
       expect(standing.z).toBeLessThan(caught.z);
       expect((ride.crest()?.z ?? 0) - standing.z).toBeCloseTo(caught.takeoff?.gap ?? 0, 1);
       expect(ride.advance({}, 70).mode).not.toBe("takeoff");

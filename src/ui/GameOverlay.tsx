@@ -43,7 +43,13 @@ function runTime(elapsedMs: number) {
   return `${Math.floor(tenths / 600)}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
 }
 
-function GameTouchControls({ game }: { game: keyof typeof titles }) {
+function surfControlLabel(action: GameAction, riding: boolean) {
+  if (action === "jump") return "Pop up";
+  if (action === "paddle" && riding) return "Pump";
+  return gameControls[action].label;
+}
+
+function GameTouchControls({ game, riding }: { game: keyof typeof titles; riding: boolean }) {
   return (
     <div className={styles.touchControls} role="group" aria-label="Game touch controls">
       {thumbControls[game].map((actions) => (
@@ -51,6 +57,7 @@ function GameTouchControls({ game }: { game: keyof typeof titles }) {
           {actions.map((action) => (
             <button key={action} type="button" className={panel.close} data-action={action}
               aria-keyshortcuts={gameControls[action].keys.join(" ")}
+              disabled={game === "surf" && riding && (action === "jump" || action === "dive")}
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -63,7 +70,7 @@ function GameTouchControls({ game }: { game: keyof typeof titles }) {
                 gameInput.press(action, "activate");
                 gameInput.release("activate");
               }}>
-              {game === "surf" && action === "jump" ? "Pop up" : gameControls[action].label}
+              {game === "surf" ? surfControlLabel(action, riding) : gameControls[action].label}
             </button>
           ))}
         </div>
@@ -87,6 +94,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const best = useGameStore((state) => state.best);
   const newRecord = useGameStore((state) => state.newRecord);
   const surfMessage = useGameStore((state) => state.surfMessage);
+  const riding = useGameStore((state) => state.surfRiding);
   const send = useGameStore((state) => state.send);
   const showHud = phase === "countdown" || phase === "playing";
   const focusStage = showHud ? "run" : phase;
@@ -170,8 +178,8 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
             {free ? <>
               <span>{title}</span>
               <span className={styles.keys}>
-                {gameActionsFor[game].map((action) =>
-                  `${action === "jump" ? "Pop up" : gameControls[action].label} ${gameControls[action].hint}`).join(" · ")}
+                {gameActionsFor[game].filter((action) => !riding || action === "paddle" || action === "left" || action === "right")
+                  .map((action) => `${surfControlLabel(action, riding)} ${gameControls[action].hint}`).join(" · ")}
               </span>
             </> : <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>}
             {phase === "playing" && combo > 0 && <span>{combo} combo</span>}
@@ -181,7 +189,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
             {free && <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>}
             {free && <span className={styles.surfMessage} role="status">{surfMessage}</span>}
           </div>
-          {phase === "playing" && <GameTouchControls game={game} />}
+          {phase === "playing" && <GameTouchControls game={game} riding={riding} />}
         </>
       ) : (
         <section role="dialog" aria-labelledby={titleId} className={`${panel.panel} ${panel.compact} ${styles.card}`}
@@ -189,7 +197,8 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
           <h2 id={titleId} className={panel.title}>{heading}</h2>
           {free && phase === "paused" && <p className={styles.trickHint}>
             Hold Duck-dive before the whitewater reaches you. At the lineup, turn toward the beach,
-            paddle as a set approaches and tap Pop up as the wave lifts the board.
+            paddle as a set approaches and tap Pop up as the wave lifts the board. On the wave, steer
+            along the face. Hold Pump to climb, then release to drop and gain speed.
           </p>}
           {phase === "intro" && <>
             <dl className={styles.controls} aria-label="Keyboard controls">
