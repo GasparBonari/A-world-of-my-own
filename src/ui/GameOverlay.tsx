@@ -1,14 +1,21 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { actionForKey, gameActions, gameControls, gameInput, useGameStore } from "../state/gameStore";
+import { actionForKey, gameActionsFor, gameControls, gameInput, useGameStore, type GameAction } from "../state/gameStore";
 import { useReducedMotion } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
+import { useWorldStore } from "../state/worldStore";
 import styles from "./GameOverlay.module.css";
 import panel from "./Panel.module.css";
 
 const titles = { snowboard: "Snowboarding", surf: "Surfing" };
-const thumbControls = [["left", "right"], ["jump", "trick", "brake"]] as const;
+/** Touch buttons under each thumb. */
+const thumbControls: Record<keyof typeof titles, readonly (readonly GameAction[])[]> = {
+  snowboard: [["left", "right"], ["jump", "trick", "brake"]],
+  surf: [["left", "right"], ["paddle"]],
+};
+/** Leaving a game: back where it started. */
+const exits = { snowboard: "Back to the island", surf: "Back to the beach" };
 const firstRunKey = "my-world-snowboard-started";
 let startedSnowboarding = false;
 
@@ -36,10 +43,10 @@ function runTime(elapsedMs: number) {
   return `${Math.floor(tenths / 600)}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
 }
 
-function GameTouchControls() {
+function GameTouchControls({ game }: { game: keyof typeof titles }) {
   return (
     <div className={styles.touchControls} role="group" aria-label="Game touch controls">
-      {thumbControls.map((actions) => (
+      {thumbControls[game].map((actions) => (
         <div key={actions[0]} className={styles.thumbGroup}>
           {actions.map((action) => (
             <button key={action} type="button" className={panel.close} data-action={action}
@@ -84,6 +91,8 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const focusStage = showHud ? "run" : phase;
   const time = elapsedMs === null ? null : runTime(elapsedMs);
   const recordLabel = newRecord ? "New record" : "Best score";
+  const free = game === "surf";
+  const exit = exits[game];
 
   useLayoutEffect(() => {
     const overlay = root.current;
@@ -113,20 +122,23 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
     function keyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       const { panel, settingsOpen } = useUiStore.getState();
-      const target = event.target;
-      if (panel || settingsOpen || (target instanceof Element && target !== document.body && !root.current?.contains(target))) return;
+      if (panel || settingsOpen) return;
       const phase = useGameStore.getState().session?.phase;
+      const target = event.target;
       if (event.key === "Escape" && phase) {
         event.preventDefault();
         if (event.repeat) return;
+        // A closed portfolio panel may have returned focus to the menu trigger.
+        if (target instanceof HTMLElement && !root.current?.contains(target)) target.blur();
         if (phase === "paused") send({ type: "resume" });
         else if (phase === "playing" || phase === "countdown") send({ type: "pause" });
         else send({ type: "leave" });
         return;
       }
+      if (target instanceof Element && target !== document.body && !root.current?.contains(target)) return;
       if (phase !== "playing" || (event.key === " " && target instanceof Element && target.closest("button"))) return;
       const action = actionForKey(event.key);
-      if (!action) return;
+      if (!action || !(gameActionsFor[game] as readonly GameAction[]).includes(action)) return;
       event.preventDefault();
       if (!event.repeat) gameInput.press(action, keySource(event));
     }
@@ -139,7 +151,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
       listeners.abort();
       gameInput.clear();
     };
-  }, [send]);
+  }, [send, game]);
 
   const heading = phase === "paused" ? "Paused" : phase === "result" ? "Run complete" : title;
   const primary = phase === "intro" ? { event: "start", label: "Start run" } as const
@@ -153,14 +165,20 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
       </div>
       {showHud ? (
         <>
-          <div className={styles.hud} role="group" aria-label={`${title} run`} tabIndex={-1} data-game-focus="">
-            <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>
+          <div className={styles.hud} role="group" aria-label={free ? title : `${title} run`} tabIndex={-1} data-game-focus="">
+            {free ? <>
+              <span>{title}</span>
+              <span className={styles.keys}>
+                {gameActionsFor[game].map((action) => `${gameControls[action].label} ${gameControls[action].hint}`).join(" · ")}
+              </span>
+            </> : <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>}
             {phase === "playing" && combo > 0 && <span>{combo} combo</span>}
             <button type="button" className={panel.close} aria-keyshortcuts="Escape" onClick={() => send({ type: "pause" })}>
               Pause
             </button>
+            {free && <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>}
           </div>
-          {phase === "playing" && <GameTouchControls />}
+          {phase === "playing" && <GameTouchControls game={game} />}
         </>
       ) : (
         <section role="dialog" aria-labelledby={titleId} className={`${panel.panel} ${panel.compact} ${styles.card}`}
@@ -168,14 +186,14 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
           <h2 id={titleId} className={panel.title}>{heading}</h2>
           {phase === "intro" && <>
             <dl className={styles.controls} aria-label="Keyboard controls">
-              {gameActions.map((action) => (
+              {gameActionsFor[game].map((action) => (
                 <div key={action}>
                   <dt>{gameControls[action].label}</dt>
                   <dd><kbd>{gameControls[action].hint}</kbd></dd>
                 </div>
               ))}
             </dl>
-            <p className={styles.touchHint}>Hold Left, Right or Brake. Tap Jump{game === "surf" ? " or Trick" : ""}.</p>
+            <p className={styles.touchHint}>Hold Left, Right or Brake. Tap Jump.</p>
             {game === "snowboard" && <p className={styles.trickHint}>
               Hold Trick in the air to grab, or steer and tap Trick to spin. Release Trick before landing to avoid a fall.
               Cross painted lanes and collect gold diamonds for points.
@@ -199,7 +217,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
               }}>
               {primary.label}
             </button>
-            <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>Back to the island</button>
+            <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>
           </div>
         </section>
       )}
@@ -209,5 +227,13 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
 
 export function GameOverlay() {
   const game = useGameStore((state) => state.session?.game);
-  return game ? <ActiveGameOverlay key={game} game={game} /> : null;
+  const loadingSurf = useWorldStore((state) => state.game === "surf");
+  const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
+  if (game) return <ActiveGameOverlay key={game} game={game} />;
+  return loadingSurf && <div hidden={covered} className={`${styles.overlay} ${panel.palette}`}>
+    <div className={styles.hud}>
+      <span role="status">Getting the board…</span>
+      <button type="button" className={panel.close} onClick={() => useWorldStore.getState().endGame()}>{exits.surf}</button>
+    </div>
+  </div>;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bakeHeightField } from "../terrain/heightField";
 import { islandDef } from "../terrain/islandDef";
 import { createSurfBreak, surfWaves } from "./surfBreak";
-import { fillSurf, oceanMesh, surfGrid, surfOverlap, surfStride } from "./surfPatch";
+import { fillSurf, oceanMesh, surfGrid, surfOverlap, surfPatchHeight, surfStride } from "./surfPatch";
 
 const def = islandDef.surf;
 const field = bakeHeightField(islandDef);
@@ -10,6 +10,17 @@ const seabed = field.surfaceHeightAt;
 const grid = surfGrid(def, [3, 1.5], seabed);
 
 describe("surf patch", () => {
+  it("samples across the rendered triangles and holds the mesh heights at its corners", () => {
+    const firstCell = { ...grid, cols: 2, rows: 2 };
+    const lifts = new Float32Array(4 * surfStride);
+    [0, 1, 2, 4].forEach((value, index) => { lifts[index * surfStride] = value; });
+    const at = (col: number, row: number) => surfPatchHeight(firstCell, lifts, grid.x0 + col * grid.dx, grid.z0 + row * grid.dz);
+    expect(at(0, 0)).toBeCloseTo(0);
+    expect(at(1, 1)).toBeCloseTo(4);
+    expect(at(0.25, 0.25)).toBeCloseTo(0.75);
+    expect(at(0.75, 0.75)).toBeCloseTo(2.75);
+    expect(at(-0.2, 0)).toBe(0);
+  });
   it("writes the same sea the game samples", () => {
     const surf = createSurfBreak(def, seabed);
     const out = new Float32Array(grid.cols * grid.rows * surfStride);

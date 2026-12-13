@@ -34,6 +34,11 @@ const places: Record<LandmarkId, { name: string; line: string; icon: readonly st
   },
 };
 
+const activities = {
+  beach: { name: "surfing", line: "Pick up the shortboard to go surfing" },
+  lift: { name: "snowboarding", line: "Snowboarding starts here" },
+} as const;
+
 function Icon({ rows }: { rows: readonly string[] }) {
   const width = rows[0].length;
   const path = rows.flatMap((row, y) => [...row].map((cell, x) => cell === "X" ? `M${x} ${y}h1v1H${x}z` : "")).join("");
@@ -73,14 +78,14 @@ export function IslandPins({ mapMode, reducedMotion, onExplore }: {
     <ul className={styles.layer} aria-label={mapMode ? "Island destinations" : "Explore from a place"} data-reduced-motion={reducedMotion}>
       {pins.map(({ id, x, y }, index) => {
         const { name, line, icon } = places[id];
-        const snowboarding = mapMode && id === "lift";
+        const activity = mapMode && (id === "beach" || id === "lift") ? activities[id] : undefined;
         return (
           <li key={id} className={styles.pin} style={{ left: `${x}%`, top: `${y}%`, ["--order" as string]: index }}>
             <button
               type="button"
               data-mw="pin"
               data-side={x > 62 ? "left" : "right"}
-              aria-label={snowboarding ? "The ski lift, snowboarding" : name}
+              aria-label={activity ? `${name}, ${activity.name}` : name}
               aria-describedby={`pin-${id}`}
               aria-expanded={touch ? selected === id : undefined}
               onPointerDown={(event) => setTouch(event.pointerType === "touch")}
@@ -97,7 +102,7 @@ export function IslandPins({ mapMode, reducedMotion, onExplore }: {
               <span className={styles.card}>
                 <span className={styles.name}>{name}</span>
                 <span id={`pin-${id}`} className={styles.line}>
-                  {snowboarding ? "Snowboarding starts here" : line}<span className="mw-sr">. {action}.</span>
+                  {activity?.line ?? line}<span className="mw-sr">. {action}.</span>
                 </span>
                 <span className={styles.go} aria-hidden="true">
                   {touch ? (mapMode ? "Tap again to travel" : "Tap again to explore") : action}

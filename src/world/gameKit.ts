@@ -9,6 +9,7 @@ import { goldenHour } from "./environment/timeOfDay";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
 import { createCharacter } from "./player/character";
+import { usePlayerStore } from "../state/playerStore";
 
 /**
  * Everything a game takes from the world chunk, handed to `GameScene` at
@@ -21,7 +22,7 @@ export const gameKit = {
   useThree, useSceneFrame, StageScope, showStage,
   BufferGeometry, Float32BufferAttribute, PerspectiveCamera, Scene, ShaderMaterial, Vector3,
   Sky, Sun, goldenHour, useAtlas, createWorldMaterial,
-  Mesh, mergeModelGeometry, useWorldModels, createCharacter,
+  Mesh, mergeModelGeometry, useWorldModels, createCharacter, usePlayerStore,
 };
 
 export type GameKit = typeof gameKit;

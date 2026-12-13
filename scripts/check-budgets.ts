@@ -116,7 +116,11 @@ function main() {
   const home = pageScriptUrls(readFileSync(join(out, "index.html"), "utf8"))
     .filter((url) => url.startsWith("/_next/"))
     .map((url) => url.slice("/_next/".length));
-  const early = [...new Set([...world, ...home])].filter((file) => GAME_MARKERS.some((marker) => readStatic(file).includes(marker)));
+  const earlyMarkers = [...GAME_MARKERS, '"character_surf"', '"character_snow"'];
+  const early = [...new Set([...world, ...home])].filter((file) => {
+    const code = readStatic(file);
+    return earlyMarkers.some((marker) => code.includes(marker));
+  });
   if (early.length > 0) throw new Error(`Game code loads with the page or the world: ${early.join(", ")}`);
   const lazy = files(join(out, "_next/static/chunks"), (path) => path.endsWith(".js"))
     .map((path) => relative(join(out, "_next"), path))

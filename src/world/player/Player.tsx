@@ -26,13 +26,14 @@ type PlayerProps = {
   world: PlayerWorld;
   reducedMotion: () => boolean;
   input: RefObject<WorldInput | null>;
+  takenOver?: boolean;
   onInput?: (intent: InputIntent) => void;
   resolveIntent?: (player: PlayerState, intent: InputIntent, blocked: boolean, delta: number) => InputIntent;
   /** A scripted action (sitting, reaching) that replaces the controller while it returns a state. */
   perform?: (player: PlayerState, delta: number, reducedMotion: boolean) => PlayerState | null;
 };
 
-export function Player({ scene, material, spawn, world, reducedMotion, input, onInput, resolveIntent, perform }: PlayerProps) {
+export function Player({ scene, material, spawn, world, reducedMotion, input, takenOver = false, onInput, resolveIntent, perform }: PlayerProps) {
   const character = useMemo(() => createCharacter(scene, material), [scene, material]);
   const forward = useMemo(() => new Vector3(), []);
   const group = useRef<Group>(null);
@@ -55,7 +56,7 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
   }, [character]);
 
   useSceneFrame(({ camera }, delta) => {
-    if (!group.current || !input.current) return;
+    if (!group.current || !input.current || takenOver) return;
     const raw = input.current.read(camera.getWorldDirection(forward));
     const previous = usePlayerStore.getState();
     const reduceMotion = reducedMotion();
@@ -94,7 +95,7 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
   }, -3);
 
   return (
-    <group ref={group} name="player">
+    <group ref={group} name={takenOver ? "explorer" : "player"} visible={!takenOver}>
       <primitive object={character.mesh} />
     </group>
   );

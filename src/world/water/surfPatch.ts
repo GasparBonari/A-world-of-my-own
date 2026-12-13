@@ -17,6 +17,12 @@ export const surfStride = 4;
 /** The patch's outer ring overlaps the coarse ocean by this much, so their seam never cracks. */
 export const surfOverlap = 1;
 
+/** Slow background swell on High, shared with the water vertex shader. */
+export const oceanSwells = [
+  { amplitude: 0.08, x: 0.13, z: 0.05, speed: 0.55 },
+  { amplitude: 0.04, x: -0.04, z: 0.09, speed: 0.39 },
+] as const;
+
 const unit = (value: number) => Math.min(1, Math.max(0, value));
 
 export function surfGrid(def: SurfBreakDef, step: readonly [x: number, z: number], seabed: (x: number, z: number) => number): SurfGrid {
@@ -68,6 +74,32 @@ export function fillSurf(def: SurfBreakDef, grid: SurfGrid, time: number, seabed
       }
     }
   }
+}
+
+/** The rendered surface at the board: interpolate along the same diagonal as `oceanMesh`. */
+export function surfPatchHeight(grid: SurfGrid, lifts: Float32Array, x: number, z: number, swellTime?: number) {
+  const { x0, dx, cols, z0, dz, rows } = grid;
+  const gx = (x - x0) / dx;
+  const gz = (z - z0) / dz;
+  if (gx < 0 || gx > cols - 1 || gz < 0 || gz > rows - 1) return 0;
+  const col = Math.min(cols - 2, Math.floor(gx));
+  const row = Math.min(rows - 2, Math.floor(gz));
+  const tx = gx - col;
+  const tz = gz - row;
+  const at = (col: number, row: number) => {
+    let height = lifts[(row * cols + col) * surfStride];
+    if (swellTime !== undefined) {
+      for (const wave of oceanSwells) {
+        height += wave.amplitude * Math.sin((x0 + col * dx) * wave.x + (z0 + row * dz) * wave.z - swellTime * wave.speed);
+      }
+    }
+    return height;
+  };
+  const ne = at(col + 1, row);
+  const sw = at(col, row + 1);
+  return tx + tz <= 1
+    ? at(col, row) * (1 - tx - tz) + ne * tx + sw * tz
+    : at(col + 1, row + 1) * (tx + tz - 1) + ne * (1 - tz) + sw * (1 - tx);
 }
 
 /**

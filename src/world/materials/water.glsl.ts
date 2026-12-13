@@ -1,3 +1,4 @@
+import { oceanSwells } from "../water/surfPatch";
 import { horizonColor } from "./horizon.glsl";
 import { normalLightOutput } from "./post.glsl";
 
@@ -55,8 +56,8 @@ export const waterVertexShader = /* glsl */ `
     surface.y += surf.x;
     vSurf = surf;
     #ifdef OCEAN_SWELL
-      surface.y += 0.08 * sin(dot(surface.xz, vec2(0.13, 0.05)) - waterTime * 0.55)
-                 + 0.04 * sin(dot(surface.xz, vec2(-0.04, 0.09)) - waterTime * 0.39);
+      surface.y += ${oceanSwells.map(({ amplitude, x, z, speed }) =>
+        `${amplitude} * sin(dot(surface.xz, vec2(${x}, ${z})) - waterTime * ${speed})`).join(" + ")};
     #endif
     vSurface = surface;
     vec4 mvPosition = viewMatrix * vec4(surface, 1.0);

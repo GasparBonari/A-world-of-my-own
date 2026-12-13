@@ -30,6 +30,7 @@ const cabinInteractions = {
 
 export const outdoorInteractions = {
   ski_lift: { game: "snowboard", label: "Ride the lift" },
+  surfboard: { game: "surf", label: "Go surfing" },
 } satisfies Record<string, InteractionAction>;
 
 export const cabin = {
@@ -319,7 +320,8 @@ export const landmarks = {
   lighthouse: { pin: [119.5, 1.2, 12.5], start: [110, 7.2], look: [119.5, 1.2] },
 } satisfies Record<LandmarkId, Landmark>;
 
-export function landmarkSpawn(field: HeightField, id: LandmarkId): PlayerSpawn {
+export function landmarkSpawn(field: HeightField, id: LandmarkId, at?: { x: number; z: number; facing: number }): PlayerSpawn {
+  if (at) return { ...islandSpawn(field, false, [at.x, at.z]), facing: at.facing };
   const { start, look } = landmarks[id];
   return { ...islandSpawn(field, false, start), facing: Math.atan2(look[0] - start[0], look[1] - start[1]) };
 }

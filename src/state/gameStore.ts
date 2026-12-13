@@ -3,7 +3,7 @@ import { createGameInput } from "../games/core/input";
 import { readRecord, recordKey, writeRecord } from "../games/core/records";
 import { transition, type GameEvent, type GameId, type GameSession } from "../games/core/session";
 
-export { actionForKey, gameActions, gameControls, type GameAction } from "../games/core/input";
+export { actionForKey, gameActionsFor, gameControls, type GameAction } from "../games/core/input";
 
 export const gameInput = createGameInput();
 

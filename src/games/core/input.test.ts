@@ -6,7 +6,8 @@ it("maps the displayed keyboard shortcuts to the same actions as touch controls"
     for (const key of gameControls[action].keys) expect(actionForKey(key)).toBe(action);
   }
   expect(actionForKey(" ")).toBe("jump");
-  expect(actionForKey("ArrowUp")).toBeUndefined();
+  expect(actionForKey("ArrowUp")).toBe("paddle");
+  expect(actionForKey("Tab")).toBeUndefined();
 });
 
 it("holds an action until all its sources release and buffers a quick tap once", () => {

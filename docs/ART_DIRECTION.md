@@ -482,6 +482,13 @@ watch. `board_surf` is the beach shortboard with its pinlines and three
 - *Wipeout*: the rider falls back off the heels and goes under, then
   surfaces treading water. The board floats nearby, fins up.
 
+**Beach entry (9.3).** The shortboard leaves the sand beside the painted
+midlength. Explore frames the surfer over one shoulder and lowers its aim
+once they lie on the board. The board follows the face of the swell while the
+paddler glides between strokes. On touch, Left and Right sit under the
+left thumb and Paddle under the right. Back to the beach stays above the
+water view.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,

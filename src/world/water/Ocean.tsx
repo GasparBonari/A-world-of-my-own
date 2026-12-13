@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FloatType, GLSL3, RGFormat, ShaderMaterial,
   UniformsLib, UniformsUtils, Vector4, type Mesh,
@@ -11,32 +11,30 @@ import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import { waterFragmentShader, waterVertexShader } from "../materials/water.glsl";
 import type { HeightField } from "../terrain/heightField";
 import { surfRoar, type SurfBreakDef } from "./surfBreak";
-import { fillSurf, oceanMesh, surfGrid, surfStride } from "./surfPatch";
+import { fillSurf, oceanMesh, surfGrid, surfPatchHeight, surfStride } from "./surfPatch";
 import { bakeOceanHeight } from "./oceanHeight";
 import { useSceneFrame } from "../engine/stage";
 import { seaAudio } from "../../state/seaAudio";
+import { createSeaClock } from "./seaClock";
 
 const swatches = ["water_0", "water_1", "water_2", "water_3", "foam_0", "foam_2"];
 /** Surf patch vertex spacing (X, Z): Low trades wave detail for its triangle budget. */
 const surfSteps = { low: [2.25, 1.25], medium: [1.5, 0.75], high: [1.5, 0.75] } as const;
 
-/** Development screenshots can start the sea at a moment of the sets with `?surf=<seconds>`. */
-function initialSurfTime() {
-  if (process.env.NODE_ENV !== "development") return 0;
-  return Number(new URLSearchParams(window.location.search).get("surf")) || 0;
-}
-
-export function Ocean({ atlas, field, surf, preset, quality, reducedMotion }: {
+export function Ocean({ atlas, field, surf, preset, quality, reducedMotion, clock, bindHeight }: {
   atlas: Atlas;
   field: HeightField;
   surf: SurfBreakDef;
   preset: TimeOfDayPreset;
   quality: QualityTier;
   reducedMotion: () => boolean;
+  clock?: ReturnType<typeof createSeaClock>;
+  bindHeight?: (sample: ((x: number, z: number) => number) | null) => void;
 }) {
   const swell = quality === "high";
+  const [previewClock] = useState(createSeaClock);
+  const seaClock = clock ?? previewClock;
   const mesh = useRef<Mesh<BufferGeometry, ShaderMaterial>>(null);
-  const time = useRef(initialSurfTime());
   const heightTexture = useMemo(() => {
     // Float texels preserve the mesh heights on both sides of sea level.
     const texture = new DataTexture(bakeOceanHeight(field), field.size, field.size, RGFormat, FloatType);
@@ -83,21 +81,27 @@ export function Ocean({ atlas, field, surf, preset, quality, reducedMotion }: {
   useLayoutEffect(() => () => heightTexture.dispose(), [heightTexture]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => () => material.dispose(), [material]);
+  useLayoutEffect(() => {
+    if (!bindHeight) return;
+    const lifts = geometry.getAttribute("surf").array as Float32Array;
+    bindHeight((x, z) => surfPatchHeight(grid, lifts, x, z, swell ? seaClock.read() : undefined));
+    return () => bindHeight(null);
+  }, [bindHeight, geometry, grid, seaClock, swell]);
 
   useSceneFrame((_, delta) => {
     if (!mesh.current) return;
     // Accumulate at the preferred rate so switching motion settings keeps the current phase.
-    time.current += Math.min(delta, 0.05) * (reducedMotion() ? 0.2 : 1);
+    const time = seaClock.advance(delta, reducedMotion());
     const { geometry, material } = mesh.current;
-    material.uniforms.waterTime.value = time.current;
+    material.uniforms.waterTime.value = time;
     // The surf break moves on every tier: it is the island's sea, and later the surf game's.
     const attribute = geometry.getAttribute("surf") as BufferAttribute;
-    fillSurf(surf, grid, time.current, field.surfaceHeightAt, attribute.array as Float32Array);
+    fillSurf(surf, grid, time, field.surfaceHeightAt, attribute.array as Float32Array);
     attribute.clearUpdateRanges();
     attribute.addUpdateRange(0, grid.cols * grid.rows * surfStride);
     attribute.needsUpdate = true;
-    seaAudio.surf = surfRoar(surf, time.current, (z) => Math.max(0, -field.surfaceHeightAt(surf.peak[0], z)));
-  });
+    seaAudio.surf = surfRoar(surf, time, (z) => Math.max(0, -field.surfaceHeightAt(surf.peak[0], z)));
+  }, -4);
 
   return <mesh ref={mesh} geometry={geometry} material={material} />;
 }

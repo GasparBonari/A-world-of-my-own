@@ -1,3 +1,4 @@
+import type { Object3D } from "three";
 import type { CharacterPose, JointRotation } from "../../world/player/poseSampler";
 
 /**
@@ -149,6 +150,15 @@ const pushed: SurfTransform = { at: [0, 0.42, 1.02], rot: [-4, 0, 0] };
 const wadeArms: Joints = pair("arm", [-58, 0, -14], [-14, 0, 0]);
 const wadeStep = walkKey(0, 0.8, 22, wadeArms, pushed);
 const wadePass = walkKey(4, 0, 46, wadeArms, pushed, 0.03);
+
+export const restingCarry: SurfFrame = {
+  tilt: [0, 0, 0], body: { at: [0, 0, 0], rot: [0, 0, 0] }, joints: carryArm, board: carried,
+};
+
+export const restingPaddle: SurfFrame = {
+  tilt: [0, 0, 0], body: prone(), board: floating,
+  joints: { ...proneLegs, ...archedBack, ...pair("arm", [-95, 0, -18], [-52, 0, 0]) },
+};
 
 export const surfPoses = {
   carry: {
@@ -317,6 +327,24 @@ function mixKeys(a: Key, b: Key, t: number): SurfFrame {
     joints,
     board: { at: lerp3(a.board.at, b.board.at, t), rot: lerp3(a.board.rot, b.board.rot, t) },
   };
+}
+
+/** Eases one sampled frame into another, as a clip change blends over a couple of frames. */
+export function mixSurfFrames(from: SurfFrame, to: SurfFrame, t: number): SurfFrame {
+  return mixKeys({ frame: 0, ...from }, { frame: 1, ...to }, t);
+}
+
+const radians = Math.PI / 180;
+function place(node: Object3D, { at, rot }: SurfTransform) {
+  node.position.set(at[0], at[1], at[2]);
+  node.rotation.set(rot[0] * radians, rot[1] * radians, rot[2] * radians, surfRotationOrder);
+}
+
+/** Poses the rider's nested groups: the frame (tilt), then the body and the board inside it. */
+export function placeSurfRig(rig: { frame: Object3D; body: Object3D; board: Object3D }, pose: SurfFrame) {
+  place(rig.frame, { at: [0, 0, 0], rot: pose.tilt });
+  place(rig.body, pose.body);
+  place(rig.board, pose.board);
 }
 
 /** A clip's frame, stepped at whole frames like the island's clips. Looping clips blend their last key into the first. */

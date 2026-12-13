@@ -17,7 +17,7 @@ export type ModelCategory = keyof typeof budgets;
 
 const BOUNDS_TOLERANCE = 0.001;
 const NODE_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
-const RESERVED = /^(ix|col|cut|zone|j|fx|spawn)(_|$)/;
+const RESERVED = /^(ix|col|cut|zone|j|fx|spawn|pick)(_|$)/;
 
 function checkName(name: string) {
   const base = name.replace(/_?\d{3}$/, "");

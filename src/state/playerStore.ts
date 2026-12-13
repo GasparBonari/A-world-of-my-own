@@ -4,6 +4,8 @@ export type PlayerState = {
   position: { x: number; y: number; z: number };
   velocity: { x: number; z: number };
   facing: number;
+  /** Override the Explore framing when the player is lying on a surfboard. */
+  focusHeight?: number;
   state: "idle" | "walk" | "run" | "interact" | "sit" | "type" | "stand";
 };
 

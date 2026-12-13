@@ -56,3 +56,13 @@ it("ignores out-of-phase events and invalid countdown deltas", () => {
   ];
   for (const [session, event] of ignored) expect(transition(session, event)).toBe(session);
 });
+
+it("opens a free ride straight into play, pauses and resumes it, and keeps it open until the player leaves", () => {
+  const riding = transition(null, { type: "open", game: "surf" });
+  expect(riding).toMatchObject({ game: "surf", phase: "playing", score: { points: 0 } });
+  expect(transition(riding, { type: "finish", elapsedMs: 1000 })).toBe(riding);
+  const held = transition(riding, { type: "pause" });
+  expect(held).toMatchObject({ phase: "paused", resumeTo: { phase: "playing" } });
+  expect(transition(held, { type: "resume" })).toEqual(riding);
+  expect(transition(riding, { type: "leave" })).toBeNull();
+});

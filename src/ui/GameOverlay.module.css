@@ -97,12 +97,19 @@
   outline: none;
 }
 
+/* A free ride's keyboard reminder; touch shows the buttons instead. */
+.keys {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
 @media (pointer: coarse) {
   .touchHint {
     display: block;
   }
 
-  .controls {
+  .controls,
+  .keys {
     display: none;
   }
 }
@@ -135,7 +142,8 @@
     user-select: none;
   }
 
-  .touchControls button[data-action="brake"] {
+  .touchControls button[data-action="brake"],
+  .touchControls button[data-action="paddle"] {
     grid-column: span 2;
   }
 }

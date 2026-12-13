@@ -1,11 +1,12 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Vector3 } from "three";
 import { useWorldStore } from "../state/worldStore";
 import { useWorldModels } from "./assets/useWorldModels";
 import { createColliderIndex } from "./collision/colliders";
+import { resolveMovement } from "./collision/resolve";
 import { CameraRig } from "./engine/CameraRig";
 import { bindArrivalSkip, bindInput, type WorldInput } from "./engine/input";
 import type { InputIntent } from "./engine/inputIntent";
@@ -18,6 +19,7 @@ import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
 import { Fauna } from "./fauna/Fauna";
+import { gameKit } from "./gameKit";
 import { useIslandPins } from "./interaction/useIslandPins";
 import { useLocationInteractions } from "./interaction/useLocationInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
@@ -25,7 +27,7 @@ import {
   beach, bridge, cabin, cabinPropModels, campsite as campsiteLayout, campsiteModels, headlandModels, islandGround,
   ambientPlaces, islandRivers, islandSpawn, landmarkSpawn, placeLandmarkPlants, scatterFootprints,
 } from "./layout/world";
-import { prepareBeach } from "./locations/beach";
+import { prepareBeach, type SurfSite } from "./locations/beach";
 import { OutdoorProps, prepareBridge, prepareOutdoorProps } from "./locations/Bridge";
 import { Cabin, prepareCabin } from "./locations/Cabin";
 import { prepareHeadland } from "./locations/headland";
@@ -35,6 +37,7 @@ import { prepareTrails, trailModels } from "./locations/trails";
 import { useAtlas } from "./materials/atlas";
 import { createWorldMaterial } from "./materials/worldMaterial";
 import { Player } from "./player/Player";
+import { playerRadius } from "./player/controller";
 import { InstancedProps } from "./props/InstancedProps";
 import { bakeHeightField } from "./terrain/heightField";
 import { islandDef, type TerrainPoint } from "./terrain/islandDef";
@@ -45,6 +48,8 @@ import { placeSeaStackRocks } from "./terrain/seaStacks";
 import { Terrain } from "./terrain/Terrain";
 import { Ocean } from "./water/Ocean";
 import { River } from "./water/River";
+import { createSeaClock } from "./water/seaClock";
+import { createSurfBreak, emptySurfPoint } from "./water/surfBreak";
 
 const fixedModels = [cabin.model, beach.model, bridge.model, "character"];
 // The cabin takes the trailing files in `cabinPropModels` order.
@@ -52,6 +57,7 @@ const siteModels = [...new Set([...campsiteModels, ...headlandModels, ...skiLift
 const modelNames = [...fixedModels, ...siteModels, ...cabinPropModels];
 const campsiteSolid = new Set(["campervan", "tent"]);
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
+const GameScene = lazy(() => import("../games/GameScene").then((module) => ({ default: module.GameScene })));
 
 export function IslandScene({ quality, reducedMotion, overview, flightPreview, scaleOverride, atCabin, door, start, initialYaw, initialPitch, onInput }: {
   quality: QualityTier;
@@ -70,6 +76,11 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
   const landed = useWorldStore((state) => state.arrival === "landed");
   const mapping = useWorldStore((state) => Boolean(state.map));
   const startAt = useWorldStore((state) => state.startAt);
+  const game = useWorldStore((state) => state.game);
+  const [boardTaken, setBoardTaken] = useState(false);
+  const [seaClock] = useState(createSeaClock);
+  const seaHeight = useRef<((x: number, z: number) => number) | null>(null);
+  const bindSeaHeight = useCallback((sample: typeof seaHeight.current) => { seaHeight.current = sample; }, []);
   const input = useRef<WorldInput>(null);
   const development = process.env.NODE_ENV === "development";
 
@@ -100,8 +111,9 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       cabin: prepareCabin(cabinFile.scene, cabinProps, cabinMaterial),
       outdoor,
       moveLift: animateLiftChairs(outdoor.mesh.geometry, outdoor.movingStart, skiLift.loop),
+      beach,
       outdoorColliders: [
-        ...beach.colliders, ...bridge.colliders, ...campsite.colliders, ...headland.colliders, ...skiLift.colliders,
+        ...bridge.colliders, ...campsite.colliders, ...headland.colliders, ...skiLift.colliders,
         ...trails.colliders,
       ],
       outdoorCameraBounds: [
@@ -113,7 +125,11 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       cottageChimney: headland.chimney,
     };
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, outdoorMaterial, field]);
-  useSceneFrame((_, delta) => locations.moveLift(delta, reducedMotion()));
+  useSceneFrame((_, delta) => {
+    locations.moveLift(delta, reducedMotion());
+    locations.outdoor.pickups.set("surfboard", boardTaken && game === "surf");
+    locations.outdoor.pickups.flush();
+  });
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => cabinMaterial.dispose(), [cabinMaterial]);
@@ -128,7 +144,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
     const bankPlants = plantRiverBanks(islandDef, field);
     const stackRocks = placeSeaStackRocks(islandDef, field);
     const vergePlants = plantPathEdges(islandDef, field, [
-      ...locations.cabin.colliders, ...locations.outdoorColliders, ...locations.scatterFootprints,
+      ...locations.cabin.colliders, ...locations.beach.colliders, ...locations.outdoorColliders, ...locations.scatterFootprints,
     ]);
     // Each batch draws a prefix by rank on the lower tiers, so keep one sorted order.
     return [
@@ -138,6 +154,7 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       ...vergePlants,
       ...buildScatter(islandDef, field, [
         ...locations.cabin.colliders,
+        ...locations.beach.colliders,
         ...locations.outdoorColliders,
         ...locations.scatterFootprints,
         ...scatterFootprints(landmarkPlants, 1),
@@ -151,21 +168,41 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
   const footing = useMemo<Footing>(() => (x, z, feet) =>
     footholdAt(field, islandDef.beach.southness, (wetX, wetZ) => islandRivers.surfaceAt(wetX, wetZ), x, z, feet), [field]);
   const spawn = useMemo(() => {
-    if (startAt) return landmarkSpawn(field, startAt.id);
+    if (startAt) return landmarkSpawn(field, startAt.id, startAt.at);
     if (!development) return islandSpawn(field);
     return door ? locations.cabin.doorSpawns[door] : islandSpawn(field, atCabin, start);
   }, [startAt, development, door, locations, field, atCabin, start]);
   useIslandPins(field);
   const density = qualityTiers[quality].scatterDensity;
+  const fixedColliders = useMemo(() => [
+    ...locations.cabin.colliders, ...locations.cabin.furnitureColliders, ...locations.outdoorColliders,
+    ...scatterFootprints(placements, density),
+  ], [locations, placements, density]);
   const world = useMemo(() => ({
-    sampleGround: islandGround(field),
-    nearby: createColliderIndex([
-      ...locations.cabin.colliders,
-      ...locations.cabin.furnitureColliders,
-      ...locations.outdoorColliders,
-      ...scatterFootprints(placements, density),
-    ]),
-  }), [field, locations, placements, density]);
+    sampleGround: islandGround(field), nearby: createColliderIndex([...fixedColliders, ...locations.beach.colliders]),
+  }), [field, fixedColliders, locations]);
+  const surfSite = useMemo<SurfSite | undefined>(() => {
+    if (game !== "surf") return;
+    const anchor = locations.outdoor.interactables.find(({ id }) => id === "surfboard");
+    if (!anchor) throw new Error("The beach gear is missing its surfboard anchor");
+    const { x, z } = anchor.position;
+    const waves = createSurfBreak(islandDef.surf, field.surfaceHeightAt);
+    const point = emptySurfPoint();
+    const nearby = createColliderIndex([...fixedColliders, ...locations.beach.withoutSurfboard]);
+    return {
+      rack: { x, z, facing: Math.PI }, material, setBoardTaken,
+      water: {
+        bounds: waves.def.area,
+        ground: field.surfaceHeightAt,
+        sea: (x, z) => {
+          waves.sample(seaClock.read(), x, z, point);
+          point.lift = seaHeight.current?.(x, z) ?? point.lift;
+          return point;
+        },
+        walk: (from, movement, allows) => resolveMovement(from, movement, playerRadius, nearby, allows),
+      },
+    };
+  }, [game, locations, field, fixedColliders, material, seaClock]);
   const interactions = useLocationInteractions(locations.cabin, locations.outdoor, world);
   useLayoutEffect(() => {
     if (startAt) interactions.resetForTravel();
@@ -194,7 +231,8 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
       <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <Sun preset={goldenHour} focus={focus} updateShadowBatch={locations.outdoor.updateShadow} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
-      <Ocean atlas={atlas} field={field} surf={islandDef.surf} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
+      <Ocean atlas={atlas} field={field} surf={islandDef.surf} preset={goldenHour} quality={quality} reducedMotion={reducedMotion}
+        clock={seaClock} bindHeight={bindSeaHeight} />
       <River atlas={atlas} field={field} rivers={islandRivers} preset={goldenHour} quality={quality}
         reducedMotion={reducedMotion} />
       <InstancedProps atlas={atlas} placements={placements} preset={goldenHour} quality={quality}
@@ -207,10 +245,13 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
         roofFade={locations.cabin.roofFade} />
       <Soundscape />
       <OutdoorProps mesh={locations.outdoor.mesh} />
-      <Player scene={characterFile.scene} material={material} spawn={spawn} world={world}
+      <Player scene={characterFile.scene} material={material} spawn={spawn} world={world} takenOver={boardTaken && game === "surf"}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}
         perform={(player, delta, reduce) => travel.perform(player, delta, reduce) ?? interactions.perform(player, delta, reduce)} />
       <Fauna material={material} heightAt={field.surfaceHeightAt} quality={quality} reducedMotion={reducedMotion} />
+      {game && <Suspense>
+        <GameScene kit={gameKit} game={game} quality={quality} reducedMotion={reducedMotion} surfSite={surfSite} />
+      </Suspense>}
       <CameraRig focus={focus} framingOffset={framing} panOffset={panOffset} reducedMotion={reducedMotion}
         interiorFocus={locations.cabin.interiorFocus}
         interiorFitWidth={cabin.interiorFitWidth}

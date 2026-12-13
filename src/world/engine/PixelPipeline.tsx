@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   Camera, DepthTexture, GLSL3, HalfFloatType, LinearFilter, Matrix4, Mesh, MeshDepthMaterial, NearestFilter, NoBlending, NoColorSpace,
   OrthographicCamera, PerspectiveCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3,
@@ -329,6 +329,7 @@ export function PixelPipeline({
   const snapOrthographicCamera = useMemo(() => createCameraSnap(), []);
   const deviceSize = useMemo(() => new Vector2(), []);
   const invalidate = useThree((state) => state.invalidate);
+  const wasSurfing = useRef(false);
 
   useLayoutEffect(() => () => pass.dispose(), [pass]);
   useLayoutEffect(() => {
@@ -350,6 +351,8 @@ export function PixelPipeline({
 
     let scaleOffset = 0;
     const world = useWorldStore.getState();
+    const backToBeach = wasSurfing.current && !world.game;
+    wasSurfing.current = world.game === "surf";
     const mapFlight = world.map === "up" || world.map === "down";
     const flying = world.arrival === "flight" || mapFlight;
     const projection: unknown = camera.userData.pixelsPerUnit;
@@ -365,7 +368,8 @@ export function PixelPipeline({
       pass.updateView(
         // The whole flight is one view, so skipping either leg dissolves into the landed camera.
         stage ? "game" : world.arrival === "overview" || world.map === "open" ? "overview" : flying ? "flight" : playView,
-        deviceWidth, deviceHeight, performance.now() / 1000, world.status === "ready" && !flying && !cameraReducedMotion(),
+        deviceWidth, deviceHeight, performance.now() / 1000,
+        world.status === "ready" && !flying && !backToBeach && !cameraReducedMotion(),
       );
       if (pass.uniforms.dissolve.value < 1 && frameloop === "demand") invalidate();
       scaleOffset = zoomedOut || (overview && !flying) ? 0 : 1;

@@ -1,8 +1,9 @@
 import { create } from "zustand";
+import type { GameId } from "../games/core/session";
 import type { PanelId } from "./uiStore";
 import type { LandmarkId } from "./worldStore";
 
-export type InteractionAction = { panel: PanelId } | { game: "snowboard"; label: string };
+export type InteractionAction = { panel: PanelId } | { game: GameId; label: string };
 export type InteractionFocus = { id: string; action: InteractionAction };
 
 type InteractionState = {

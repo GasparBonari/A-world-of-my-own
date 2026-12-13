@@ -1,4 +1,7 @@
+import type { GameId } from "./session";
+
 export const gameControls = {
+  paddle: { label: "Paddle", keys: ["W", "ArrowUp"], hint: "W / ↑" },
   left: { label: "Left", keys: ["A", "ArrowLeft"], hint: "A / ←" },
   right: { label: "Right", keys: ["D", "ArrowRight"], hint: "D / →" },
   brake: { label: "Brake", keys: ["S", "ArrowDown"], hint: "S / ↓" },
@@ -8,6 +11,11 @@ export const gameControls = {
 
 export type GameAction = keyof typeof gameControls;
 export const gameActions = Object.keys(gameControls) as GameAction[];
+/** Each game's actions, in the order its controls list and touch buttons show them. */
+export const gameActionsFor = {
+  snowboard: ["left", "right", "brake", "jump", "trick"],
+  surf: ["paddle", "left", "right"],
+} as const satisfies Record<GameId, readonly GameAction[]>;
 
 const bindings = new Map(gameActions.flatMap((action) => gameControls[action].keys.map((key) =>
   [key.toLowerCase(), action] as const)));

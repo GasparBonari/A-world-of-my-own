@@ -90,8 +90,8 @@ export function animateLiftChairs(geometry: BufferGeometry, start: number, loop:
       }
     }
     for (const attribute of attributes) {
-      attribute.clearUpdateRanges();
-      attribute.addUpdateRange(start, size * chairCount);
+      // A pending pickup range may still need uploading if the batch was offscreen.
+      if (!attribute.updateRanges.some((range) => range.start === start)) attribute.addUpdateRange(start, size * chairCount);
       attribute.needsUpdate = true;
     }
   }

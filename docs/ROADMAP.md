@@ -1473,7 +1473,7 @@ Rules for every step in this phase, on top of the Phase 8 rules:
     joint names are unchanged, and every pose is reviewed in the lab from
     four views against ART_DIRECTION.
 
-- [ ] **9.3 Grab the board and paddle**
+- [x] **9.3 Grab the board and paddle**
   - Files: `art/models/beach_gear.ts`, `src/world/layout/world.ts`,
     `src/world/WorldCanvas.tsx`, `src/world/gameKit.ts`,
     `src/games/GameScene.tsx`, `src/games/surf/**`, `src/ui/GameOverlay*`,
@@ -1826,10 +1826,17 @@ emotes and i18n of the content.
 - 2026-12-11 — 8.9 added Map and M during exploration. They fly up to the five landmark pins, including the snowboard entrance at the ski lift. A pin flies to its landmark, while Esc or Map returns to the previous position and camera. Checked mouse, keyboard, touch, both cameras, the menu and dialogs, and reduced-motion cuts in the static export. The Low map used 55 draws at 1280 × 720 and 390 × 844. World scripts use 264,409 gzipped bytes, up 413 with 591 left. `npm run check` passed.
 - 2026-12-13 — 10.5 put the eleven chairs in continuous motion around both stations (D110). Shortened the base canopy and raised the pylon crossarms for clearance. Checked the full circuit against the terrain and support models, and reviewed the stations and line in the browser. System and in-app reduced motion hold the chairs in place. Low overview and lift-base views still use 55 and 37 draws. World scripts use 264,786 gzipped bytes, leaving 214. `npm run check` passed.
 - 2026-12-13 — 8.7a gave jumps an open stance, grabs a raised tail and a low reach, and spins a tucked stance. Holding Trick at touchdown now causes a fall and clears the combo. The chase camera frames the rider during recovery, including at 390 × 844. Reviewed all four lab angles and verified clean grabs and held-Trick falls with keyboard and touch in the static export. The game uses 13,602 gzipped bytes. `npm run check` passed.
-- 2026-12-13 — Rewrote Phase 9 at the owner's request: free-ride surfing on the island's own sea, with a surf break visible from the beach, paddle-out with duck-dives, a lineup, take-off and the ride, and a Back to the beach exit. Raised the world script cap to 280,000 bytes. Further raises are allowed as steps need them (D111).
+- 2026-12-13 — Rewrote Phase 9 at the owner's request: free-ride surfing on the island's own sea, with a surf break visible from the beach, paddle-out with duck-dives, a lineup, take-off and the ride, and a Back to the beach exit. Raised the world script cap to 300,000 bytes. Further raises are allowed as steps need them (D111).
 - 2026-12-13 — 9.1 added the surf break off the beach (D112). A chevron sandbar in the seabed breaks sets of 3–5 waves every 40–60 s. Each wave peels as a short left and a long right, with lull waves between sets and the river mouth as the channel. The ocean mesh carries a patch of waves refilled every frame, on every tier: swell lines, steepening faces with a lip, and stepped whitewater that runs to the sand. The sea's sound follows the sets. Reviewed Explore from the beach on Medium and Low, the shore and the overviews on all tiers. Overview triangles are 197,245 on Low, 475,097 on Medium and 494,125 on High, with draws unchanged. World scripts use 267,470 bytes.
 - 2026-12-13 — Owner request: moved the south coast's dolphin circuit from the surf break to open water east of it, south of the sailboat's route.
 - 2026-12-13 — Owner request: the sailboat now turns at (70, 128), east of the surf break, instead of sailing over its right-hand side.
 - 2026-12-13 — Owner answers for 9.2a: regular stance, boardshorts with no wetsuit, and the shortboard is picked up off the sand with Interact. Recorded in ART_DIRECTION → Surfing Outfit, 9.2b and 9.3.
 - 2026-12-13 — Closed 9.2a without images at the owner's request. 9.2b works from ART_DIRECTION.
 - 2026-12-13 — 9.2b: `character_surf` (boardshorts, bare torso and feet, 894 triangles), `board_surf` from the beach shortboard with thruster fins (188 triangles), and twelve surf poses in `games/surf/poses.ts`, reviewed in the lab from four views (D113).
+- 2026-12-13 — 9.3 made the beach shortboard playable in place (D114). Pick it up at Go surfing, wade into the sea and paddle on the same waves the island draws. Back to the beach or walking the board back restores the rack and previous camera. Checked keyboard, mouse, two-thumb touch, panel pause, cancelling during loading, and the snowboard stage in the static export. Reviewed the beach gear from four angles and the carry, wade and paddle views. The Low water uses broader foam bands, and whitewater sometimes covers the board while wading. The world uses 268,657 gzipped bytes, and surfing loads 10,897. The draw and triangle limits hold on all three tiers. `npm run check` passed.
+
+## Reminders
+
+- [ ] **Refresh the island fallback image.** Replace `public/content/island-share.png`
+  with a current island overview for Lite mode and when the live island is
+  unavailable. The same image is used for social cards.

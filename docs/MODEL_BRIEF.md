@@ -64,9 +64,9 @@ validator (unless the rule is wrong, in which case change it in the docs first).
 
 ## 4. Helper library (`art/lib/mw`)
 
-Generators import only from `art/lib/mw` (and plain math). The one
-exception is `world_map`, which reads the country outlines in
-`art/maps/world.svg` (ARCHITECTURE D88). The library owns
+Generators use `art/lib/mw` and plain math. The beach gear shares its
+shortboard generator with the carried model. `world_map` reads the country
+outlines in `art/maps/world.svg` (ARCHITECTURE D88). The library owns
 geometry, UVs, the single `world` material, naming and the GLB document. It
 uses three.js geometry classes in Node and writes with `@gltf-transform/core`.
 The API (built in roadmap step 0.6; keep this section in sync):
@@ -75,7 +75,7 @@ The API (built in roadmap step 0.6; keep this section in sync):
 import {
   model, group, box, cylinder, cone, strut, sphere, prism, extrude, mesh,
   paint, tile, smooth, array, jitter, merge, rng,
-  interact, colliderBox, colliderCircle, cutaway, zone, fx, spawn, joint,
+  interact, pickup, colliderBox, colliderCircle, cutaway, zone, fx, spawn, joint,
   type Params, type ModelNode,
 } from "../lib/mw";
 
@@ -106,6 +106,7 @@ const r = rng(p.seed ?? 1);                        // deterministic: r.next(), r
 
 // Special nodes (see §5)
 interact(parent, "computer", { at, radius: 1.2 });          // → ix_computer
+pickup(parent, "surfboard", { at, rotY });                 // → pick_surfboard, parent of the carried parts
 colliderBox(parent, { at, size: [sx, sz], rotY });          // → col_box (XZ footprint)
 colliderCircle(parent, { at, radius });                     // → col_circle
 cutaway(node, "roof");                                      // → cut_roof
@@ -133,7 +134,8 @@ vertices on the local base plane at `y = 0`. After editing the palette, run
 
 | Node | When | Notes |
 |---|---|---|
-| `ix_<id>` | Anything the player can interact with | Place at the object's front, at hand height. The location config maps `<id>` to a section. |
+| `ix_<id>` | Anything the player can interact with | Place at the object's front, at hand height. The location config maps `<id>` to a section or action. |
+| `pick_<id>` | Outdoor parts that can be carried | Group the object's geometry and colliders together. Place the matching `ix_<id>` outside this group. |
 | `col_box` / `col_circle` | Everything the player shouldn't walk through | Footprints only (2D on XZ). Pass full width and depth as box `size`. The library writes half-extents to node scale. Leave doorways open. |
 | `cut_<group>` | Parts hiding an interior | `cut_roof` (always fades) and one group per wall by its outward side: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. The runtime fades the two walls facing the camera, whatever the view. Keep each wall's furniture-free inner face clean, since it's the backdrop in other views. Leave the bottom course in an uncut sibling group (`wall_base_<side>`) so a faded wall still outlines the room and its doorway. |
 | `zone_<id>` | Trigger volumes | `zone_interior` covers the walkable interior. |

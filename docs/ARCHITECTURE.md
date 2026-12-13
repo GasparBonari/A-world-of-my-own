@@ -218,6 +218,7 @@ src/
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
                   surfBreak.ts  surfBreak.test.ts  ✅ the surf break: sets, sandbar, peel, whitewater and gameplay queries (9.1)
                   surfPatch.ts  surfPatch.test.ts  ✅ the break's vertex grid, per-frame fill and the ocean mesh around it
+                  seaClock.ts            ✅ one wave clock per ocean, shared with the surfer (9.3)
                   River.tsx  riverMesh.ts  riverMesh.test.ts  ✅ grid-aligned river water with flow and plunge attributes
     assets/       loadModel.ts              ✅ assign the shared material to model instances
                   useWorldModels.ts         ✅ load model GLBs through `glb.ts`
@@ -232,6 +233,7 @@ src/
                   behaviour.ts  behaviour.test.ts  ✅ seeded wander, idle, flight, return and stepped poses
     locations/    Cabin.tsx  beach.ts    ✅ cabin cutaway and beach gear placement
                   Bridge.tsx             ✅ bridge colliders and merged outdoor mesh with interactable hit ranges
+                  pickups.ts  pickups.test.ts  ✅ removable vertex ranges in the outdoor mesh (9.3)
                   site.ts                ✅ layout props on the terrain: colliders, `fx_*` anchors and camera bounds
                   headland.ts            ✅ headland props and lamp anchor
                   trailSteps.ts  trailSteps.test.ts  ✅ each trail's flights: terrain-derived tread profile and walkable treads
@@ -265,11 +267,9 @@ src/
                   HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
                   TerrainPreview.tsx    ✅ full-island terrain, scatter and ground-level trail preview
   games/
-    GameScene.tsx                        ✅ game host: loads a game's chunk, shows its stage, ticks the countdown and pauses on panels (8.3)
+    GameScene.tsx                        ✅ lazy host for staged and in-place games, countdown and pause (8.3, 9.3)
     core/         session.ts  scoring.ts  records.ts  input.ts (+ tests)
                                          ✅ pure game transitions, scoring, record format and input state
-    stub/         StubGame.tsx  stubRun.ts  stubRun.test.ts
-                                         ✅ flat-slope stand-in for surfing (8.3)
     snowboard/    course.ts  course.test.ts  kickerProfile.ts
                                          ✅ seeded downhill terrain and placements (8.5)
                   riding.ts  riding.test.ts  SnowboardGame.tsx  scenery.ts
@@ -280,7 +280,8 @@ src/
                   snowSpray.ts  snowSpray.glsl.ts
                                          ✅ one bounded batch for stepped carve spray and landing puffs (8.8)
     surf/         poses.ts  poses.test.ts  ✅ surfer poses on foot, paddling and riding, with their sampler; used by the lab (9.2b)
-                  SurfGame.tsx …         🔲 the free ride (9.3+)
+                  SurfGame.tsx  water.ts  water.test.ts
+                                         ✅ board pickup, wading, paddling and return to the beach (9.3)
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -1214,6 +1215,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 | Prefix | Meaning at runtime |
 |---|---|
 | `ix_<id>` | Interactable anchor (Empty). Location config maps `<id>` → section id or action. Optional `extras.radius`. |
+| `pick_<id>` | Outdoor pickup group (Empty). The merged mesh records its descendant vertex ranges. Its collider is omitted while the item is carried. |
 | `col_box`, `col_circle` | Collider (Empty). Box: half-extents = scale x/z. Circle: radius = scale x. Rotation around Y respected. |
 | `cut_<group>` | Cutaway part, faded when the player is inside the matching zone. `cut_roof` (and anything above the interior) always fades. Walls are named by their **outward side in model space**: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. A wall fades when its outward direction (after the location's `rotationY`) faces the current camera view, so the two walls nearest the camera are always the ones removed. Each wall's bottom course sits in an uncut `wall_base_<side>` group and stays visible (D52). |
 | `zone_<id>` | Trigger volume (Empty, cube display, scale = half-extents), e.g. `zone_interior`. |
@@ -1442,40 +1444,49 @@ trick, A/D or the horizontal arrows steer, and S or Down brakes. Touch
 buttons send the same actions. The game loop can read held actions and
 consume buffered presses independently of React.
 
-The host (8.3) starts when a world interactable's action names a game
-(`ix_ski_lift` today, `ix_surfboard` in 9.3): `worldStore.startGame(id)`.
-Surfing runs in place, inside the island scene, with no stage swap (D111, 9.3).
-Only then does `WorldCanvas` import `games/GameScene` and the page import
+The host starts when a world interactable names a game (`ix_ski_lift` or
+`ix_surfboard`) and calls `worldStore.startGame(id)`.
+Only then does `IslandScene` import `games/GameScene` and the page import
 `ui/GameOverlay` through `LazyGameOverlay`, so nothing from `src/games`
 downloads before a game starts (the budget script fails the build if game
 code reaches the page's or the world's scripts).
 
-- **One canvas, one pipeline.** `GameScene` builds its own `Scene` and
-  perspective camera and mounts the game's content in them, as an invisible
+- **One canvas, one pipeline.** For snowboarding, `GameScene` builds a `Scene`
+  and perspective camera and mounts the course in them as an invisible
   child of the island's scene. Once the game's assets have loaded it shows
   that stage (`engine/stage.ts`). `PixelPipeline` then draws the stage's
   scene and camera instead of R3F's, in the same buffers and passes, and
   treats the swap as a view change, so the 4×4 dither dissolve covers it
   both ways. Reduced motion cuts.
-- **The island pauses in memory.** Island components use `useSceneFrame`,
+- **The island pauses for a staged game.** Island components use `useSceneFrame`,
   which holds their callbacks while another stage is shown. Content inside
   the stage's `StageScope` runs only while its stage is shown and sees the
   stage's scene and camera, so the game reuses `Sky` and `Sun` unchanged.
   Island input, menu travel and the island's controls, prompt, marker and
-  hint wait during a game. On exit the player stands where the reach
+  hint wait during a game. On exit from a staged game the player stands where the reach
   started, under the same camera, and focus returns to the control that
   started the game.
-- **The session follows the host.** The stage opens the session, ticks the
+- **The session follows the host.** The host opens the session when the game's assets are ready, ticks the
   countdown with frame time and pauses a countdown or run when a panel,
   Settings or a hidden tab covers it. The overlay then offers Resume.
   Leaving the session ends the game and swaps back. Unmounting the host
   (Lite mode, context loss) leaves the session.
 - **World code reaches games through `gameKit`** (D107). Each game is a
-  lazy chunk of its own, given the kit, its stage's camera, the quality tier
-  and reduced motion. Surfing still uses `games/stub`: a straight 120 m slope with a placeholder
-  rider, the island's sky and sun, a chase camera, and pure, tested rules
-  for steering, braking, a hop and a trick that build the overlay's score
-  and combo.
+  lazy chunk of its own. Snowboarding receives the kit, its stage camera,
+  the quality tier and reduced motion. Surfing receives the kit and the island's
+  material, water and collision queries, and rack placement.
+- **Surfing on the island (9.3, D114).** Interact at the beach, then hold
+  W or Up to walk and paddle. A/D or the horizontal arrows turn, and the
+  touch buttons send the same actions. The surf chunk replaces the explorer
+  with the surf outfit, and the Explore camera follows the board's heading.
+  The ocean advances one shared clock, with reduced motion at one fifth speed.
+  The pure paddle physics uses the break's flow and the rendered wave height.
+  Sand, wading and paddling use still-water depths with separate thresholds for
+  entering and leaving the water. Strokes alternate with glide, and steering
+  turns faster at rest. The free ride starts without a countdown. Back to the
+  beach or walking the board back to the rack after getting wet returns the
+  board and restores the player's camera mode in one cut. The beach's Map pin
+  points out where to pick up the board.
 - **Snowboard course (8.5).** `games/snowboard/course.ts` generates a
   repeatable run from a 32-bit seed. Distance increases along −Z, with a
   smooth winding center and raised snow banks on both sides. Seven to ten
@@ -1515,7 +1526,7 @@ code reaches the page's or the world's scripts).
 | Budget | Limit |
 |---|---|
 | JS on content pages | ≤ 100 KB gz |
-| World chunk (three + R3F + world code) | ≤ 280 KB gz (280,000 bytes at gzip level 9, D111). A tripwire: raise it in the step that needs more and record the size |
+| World chunk (three + R3F + world code) | ≤ 300 KB gz (300,000 bytes at gzip level 9, D111). A tripwire: raise it in the step that needs more and record the size |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
 | Sound engine chunk, loaded only with Sound on (D105) | ≤ 6 KB gz |
 | Game scripts, per game: game core, overlay, host and the game's own chunks (8.3) | ≤ 40 KB gz |
@@ -2261,6 +2272,20 @@ and 6k triangles under their limits, so later steps that add to the
 overview need room first. Explore from the beach on Low uses 30 draws
 and 164,305 triangles.
 
+Board pickup and paddling (9.3) use 268,657 gzipped world bytes, 1,187 more
+than 9.1. Surfing loads 10,897 gzipped bytes on pickup, including the shared
+host and overlay. Assets and fonts use 1,337,258 bytes. Measured in the static
+export on Chromium with Intel Iris Xe, including the shadow pass:
+
+| Viewport and tier | Overview draws / triangles | Peak surfing draws / triangles |
+|---|---:|---:|
+| 1280 × 720, Low | 55 / 197,269 | 37 / 180,219 |
+| 390 × 844, Low (touch emulation) | 55 / 197,269 | 34 / 182,011 |
+| 1280 × 720, Medium | 72 / 475,041 | 51 / 307,653 |
+| 1920 × 1080, High | 72 / 494,149 | 53 / 330,261 |
+
+Steady paddling measured 60 fps in all four runs.
+
 Chairlift motion (10.5) adds 377 gzipped bytes, bringing world scripts to
 264,786 of 265,000. At 1280 × 720, the Low overview still uses 55 draws
 and now has 188,867 triangles. The Low lift-base view in Explore still uses
@@ -2334,9 +2359,10 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D114 | **Surfing takes over the explorer and uses the existing Explore camera** (9.3). The ocean fills the patch before the surfer steps, height is sampled on the rendered triangles, and flow uses the shared break model. The shortboard's `pick_surfboard` ranges collapse in the outdoor batch while the board is carried. | This keeps the board on the visible surface at every tier and preserves the single outdoor draw. The same transform and model are available to the colour, depth and shadow passes. |
 | D113 | **Surf poses are game data with their own surf frame** (9.2b). They live in `games/surf/poses.ts`, not `world/player/poses/`, like the snowboard poses (D109), and the lab previews them. A key places the rider's root, the joints and the board in one frame at the water surface, plus an optional tilt that leans board and rider together. Rotations apply yaw, pitch, then roll (Euler `YXZ`). `board_surf`'s origin is at its fin tips, 7.5 cm under the bottom, so it passes the ground-origin check. A floating board sits 12 cm below the surface. | Paddling, duck-diving and wipeouts move the board against the rider, so one body offset is not enough. With three's default `XYZ`, a pitched and yawed body pitched about the world axis instead of its own. The fins stay below the board in every pose. |
 | D112 | **The surf break is a pure function of time, drawn by the CPU into a patch of the ocean mesh** (9.1). The bar line sets where each column of a set wave breaks, so the peel speed is data. Depth-limited breaking handles small waves and the channel. The ocean mesh carries a fixed patch grid whose `surf` attribute is refilled each frame. It overlaps the coarse plane by a flat 1 m ring instead of stitching to it. | The game needs exact answers about the waves the visitor sees, and one TypeScript model gives both without a GLSL copy to keep in step. Breaking by depth alone let the beach shelf close waves out along its whole edge. A data-driven bar line keeps the ride tunable and the bathymetry matching it. The fill touches about 10k vertices for a few waves a frame, and the overlap avoids T-junction cracks without stitching code. The patch costs no draw. It adds about 21k triangles on Medium and High and 8k on Low. |
-| D111 | **Surfing is a free ride in place on the island's sea, and the world script cap becomes a tripwire** (owner, 2026-12-13). A pure surf-break model in `world/water` drives the ocean's waves for everyone and the surf game's physics. The surf chunk still loads only when the board is picked up. It mounts in the island scene with the Explore camera instead of swapping stages. There is no countdown or result card: each wave scores, the record is the best wave, and Back to the beach leaves at any time. The world script cap rises from 265,000 to 280,000 bytes. Later steps may raise it again when they need to, recording the size, and trimming waits until the owner finds that load time hurts the experience. Amends SPEC §8's "each game runs in its own scene" for surfing, and D83. | Paddling out, duck-diving and reading sets only make sense if the waves are the ones you see from the beach. The sea has to show them before any game code loads, so the break lives in the world chunk, which had 212 bytes left. The owner prefers to judge the byte budget by experience rather than hold every step to a fixed cap. Frame rate, draw and triangle budgets are unchanged. |
+| D111 | **Surfing is a free ride in place on the island's sea, and the world script cap becomes a tripwire** (owner, 2026-12-13). A pure surf-break model in `world/water` drives the ocean's waves for everyone and the surf game's physics. The surf chunk still loads only when the board is picked up. It mounts in the island scene with the Explore camera instead of swapping stages. There is no countdown or result card: each wave scores, the record is the best wave, and Back to the beach leaves at any time. The world script cap rises from 265,000 to 300,000 bytes. Later steps may raise it again when they need to, recording the size, and trimming waits until the owner finds that load time hurts the experience. Amends SPEC §8's "each game runs in its own scene" for surfing, and D83. | Paddling out, duck-diving and reading sets only make sense if the waves are the ones you see from the beach. The sea has to show them before any game code loads, so the break lives in the world chunk, which had 212 bytes left. The owner prefers to judge the byte budget by experience rather than hold every step to a fixed cap. Frame rate, draw and triangle budgets are unchanged. |
 | D110 | **Chairlift motion updates a range of the outdoor mesh** (10.5, brought forward at the owner's request). A closed rope path includes the sagged runs and both bullwheel turns. The eleven upright chairs circulate at 1.65 m/s. Only their positions and normals upload after the initial mesh. | The existing draw covers moving chairs in both colour and shadow on WebGL2, including browsers without `WEBGL_multi_draw`. Static vertex ranges keep the outdoor interaction anchors addressable. |
 | D109 | **Authoring uses the game's pure snowboard data** (8.6). The development lab previews the pose definitions from `games/snowboard/poses.ts`, and the kicker generator and manifest take their profiles and dimensions from `games/snowboard/kickerProfile.ts`. | The production island ships neither the snowboard poses nor ramp physics. The lab and model generator stay in sync with what the player rides. |
 | D108 | **The snowboard and its rider share an outer transform** (8.4c). The board sits beside the skinned mesh, facing the rider's +X, and both follow the board tilt. The outfit reuses the exploration rig. | Moving the character's root to bend the knees leaves the board and both bindings in place. |

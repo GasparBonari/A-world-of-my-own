@@ -17,7 +17,7 @@ import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
 import { normalLightOutput, skipOutlineOutput } from "../materials/post.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
 import { snowboardPoses, type SnowboardPoseName } from "../../games/snowboard/poses";
-import { sampleSurfPose, surfPoses, surfRotationOrder, type SurfPoseName, type SurfTransform } from "../../games/surf/poses";
+import { placeSurfRig, sampleSurfPose, surfPoses, type SurfPoseName } from "../../games/surf/poses";
 import { createCharacter } from "../player/character";
 import { poseFrameAt } from "../player/poseSampler";
 import type { LabOptions } from "../WorldMount";
@@ -96,12 +96,6 @@ function LabSnowboard({ scene, material, pose, reducedMotion }: {
   );
 }
 
-function place(group: Group | null, { at, rot }: SurfTransform) {
-  if (!group) return;
-  group.position.set(...at);
-  group.rotation.set(MathUtils.degToRad(rot[0]), MathUtils.degToRad(rot[1]), MathUtils.degToRad(rot[2]), surfRotationOrder);
-}
-
 /** The surfer and board in their shared frame. Once-only clips replay after a one-second hold. */
 function LabSurf({ scene, material, pose, frame, reducedMotion }: {
   scene: Group;
@@ -120,11 +114,11 @@ function LabSurf({ scene, material, pose, frame, reducedMotion }: {
   const clip = surfPoses[pose];
 
   const apply = useCallback((step: number) => {
-    const { tilt, body, joints, board: boardAt } = sampleSurfPose(clip, step);
-    place(frameGroup.current, { at: [0, 0, 0], rot: tilt });
-    place(bodyGroup.current, body);
-    place(boardGroup.current, boardAt);
-    character.setPose({ joints });
+    const pose = sampleSurfPose(clip, step);
+    if (frameGroup.current && bodyGroup.current && boardGroup.current) {
+      placeSurfRig({ frame: frameGroup.current, body: bodyGroup.current, board: boardGroup.current }, pose);
+    }
+    character.setPose({ joints: pose.joints });
   }, [character, clip]);
 
   useLayoutEffect(() => {

@@ -10,6 +10,10 @@ type Zoom = -1 | 0;
 /** Overview pins (7d.1, D103). The world places them and the UI names them, both by these ids. */
 export const landmarkIds = ["cabin", "beach", "campsite", "lift", "lighthouse"] as const;
 export type LandmarkId = (typeof landmarkIds)[number];
+/** Games played in place on the island under the Explore camera, rather than on a stage of their own (D111). */
+export const inPlaceGames: ReadonlySet<GameId> = new Set(["surf"]);
+/** A spot to stand on and the heading to face, in world X and Z. */
+export type StandPoint = { x: number; z: number; facing: number };
 
 const overviewStart = {
   arrival: "overview",
@@ -28,6 +32,7 @@ const overviewStart = {
   orbitButton: 0,
   orbitStep: 0,
   game: null,
+  gameCamera: null,
 } as const;
 
 type WorldState = {
@@ -36,8 +41,8 @@ type WorldState = {
   autoQuality: Exclude<QualityPreference, "auto">;
   arrival: "overview" | "flight" | "landed";
   arrivalSkipped: boolean;
-  /** The landmark the visitor chose to explore from, or the beach. */
-  startAt: { id: LandmarkId } | null;
+  /** The landmark the visitor chose to explore from, or the beach. `at` stands the player at a spot there. */
+  startAt: { id: LandmarkId; at?: StandPoint } | null;
   map: "up" | "open" | "down" | null;
   overviewInset: OverviewInset;
   view: DioramaView;
@@ -50,8 +55,10 @@ type WorldState = {
   exploreFar: boolean;
   orbitButton: -1 | 0 | 1;
   orbitStep: number;
-  /** The game the island has handed the canvas to (8.3). The island stays paused in memory meanwhile. */
+  /** The game active on the island or on its own stage. */
   game: GameId | null;
+  /** The camera to restore when an in-place game ends. */
+  gameCamera: CameraMode | null;
   resetArrival: () => void;
   startArrival: (reducedMotion: boolean, startAt?: LandmarkId) => boolean;
   land: (skipped?: boolean) => boolean;
@@ -64,7 +71,7 @@ type WorldState = {
   setInterior: (inside: boolean) => void;
   toggleCameraMode: () => void;
   startGame: (game: GameId) => void;
-  endGame: () => void;
+  endGame: (returnTo?: { id: LandmarkId; at: StandPoint }) => void;
 };
 
 export const useWorldStore = create<WorldState>((set, get) => ({
@@ -118,7 +125,14 @@ export const useWorldStore = create<WorldState>((set, get) => ({
     useSettingsStore.getState().setPreferredCamera(preferredCamera);
     return { cameraMode: preferredCamera, orbitButton: 0, orbitStep: 0 };
   }),
-  startGame: (game) => set((state) => state.status === "ready" && state.arrival === "landed" && !state.game && !state.map
-    ? { game, travelTarget: null } : state),
-  endGame: () => set({ game: null }),
+  startGame: (game) => set((state) => {
+    if (state.status !== "ready" || state.arrival !== "landed" || state.game || state.map) return state;
+    if (!inPlaceGames.has(game)) return { game, travelTarget: null };
+    return { game, travelTarget: null, gameCamera: state.cameraMode, cameraMode: "explore", orbitButton: 0, orbitStep: 0 };
+  }),
+  endGame: (returnTo) => set(({ gameCamera, cameraMode, startAt, interior }) => ({
+    game: null, gameCamera: null, cameraMode: gameCamera ?? cameraMode,
+    startAt: gameCamera && returnTo ? { ...returnTo } : startAt,
+    interior: gameCamera && returnTo ? false : interior,
+  })),
 }));

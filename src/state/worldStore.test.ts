@@ -171,3 +171,27 @@ it("reverses an ascent and allows a second trip to the same landmark", () => {
   expect(world().startAt).toEqual(spawn);
   expect(world().startAt).not.toBe(spawn);
 });
+
+it("surfs in place under the Explore camera, then restores the visitor's camera and cuts back to the boards", () => {
+  const world = () => useWorldStore.getState();
+  useWorldStore.setState({ status: "ready", arrival: "landed", cameraMode: "diorama", orbitButton: 1 });
+  useSettingsStore.getState().setPreferredCamera("diorama");
+  world().startGame("surf");
+  expect(world()).toMatchObject({ game: "surf", cameraMode: "explore", gameCamera: "diorama", orbitButton: 0 });
+  expect(useSettingsStore.getState().preferredCamera).toBe("diorama");
+  expect(world().toggleMap(true)).toBe(false);
+  const rack = { x: 7, z: 107, facing: 1 };
+  const returnTo = { id: "beach", at: rack } as const;
+  world().endGame(returnTo);
+  expect(world()).toMatchObject({ game: null, cameraMode: "diorama", gameCamera: null, startAt: returnTo });
+  const first = world().startAt;
+
+  world().startGame("snowboard");
+  expect(world()).toMatchObject({ game: "snowboard", cameraMode: "diorama", gameCamera: null });
+  world().endGame();
+  expect(world().startAt).toBe(first);
+
+  world().startGame("surf");
+  world().endGame(returnTo);
+  expect(world().startAt).not.toBe(first);
+});

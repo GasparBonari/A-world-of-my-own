@@ -1,13 +1,14 @@
 import { group, mesh, model, uprightBoard, type BoardArt, type ModelNode } from "../lib/mw";
 
 /** The beach's pointed shortboard (7b.17), which the surfer picks up off the sand (9.3). */
-export const shortboard = { style: "shortboard", length: 1.83 } as const;
+const shortboard = { style: "shortboard", length: 1.83 } as const;
 
 /** The fins hang this far below the bottom; the model's origin is at their tips. */
-export const finDraft = 0.075;
+const finDraft = 0.075;
+const deckBase = 0.06;
 
 // Two one-texel pinlines either side of the stringer, running the board's length.
-export const shortboardArt: BoardArt = ({ x }) => Math.abs(x) > 1 / 16 && Math.abs(x) < 2 / 16 ? "roof_2" : undefined;
+const shortboardArt: BoardArt = ({ x }) => Math.abs(x) > 1 / 16 && Math.abs(x) < 2 / 16 ? "roof_2" : undefined;
 
 type Point = readonly [number, number, number];
 
@@ -27,13 +28,21 @@ function fin(parent: ModelNode, name: string, [x, y, z]: Point, chord: number, d
   });
 }
 
-export function build() {
-  const root = model("board_surf");
+export function addShortboard(parent: ModelNode, upright = false) {
   const { length } = shortboard;
-  const board = group(root, "board", { at: [0, finDraft, 0] });
+  if (upright) {
+    const lean = group(parent, "shortboard_lean", { at: [0, 0.02, 0] });
+    const halfAngle = Math.atan(0.13) / 2;
+    lean.rotation.set(Math.sin(halfAngle), 0, 0, Math.cos(halfAngle));
+    parent = group(lean, "shortboard_upright", { at: [0, length / 2, -finDraft - deckBase] });
+    parent.rotation.set(0, Math.SQRT1_2, Math.SQRT1_2, 0);
+  }
+  const board = group(parent, "board", { at: [0, finDraft, 0] });
   // Lay the upright board flat, deck up, with its nose toward +Z.
   const flat = group(board, "flat", { rotY: 180 });
-  const deck = uprightBoard(flat, "deck", { ...shortboard, art: shortboardArt, at: [0, 0.06, length / 2] });
+  const deck = uprightBoard(flat, "deck", {
+    ...shortboard, art: shortboardArt, artSides: upright ? "both" : "front", at: [0, deckBase, length / 2],
+  });
   deck.rotation.set(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
 
   // A thruster: a centre fin near the tail and two side fins toed in toward the nose.
@@ -42,5 +51,10 @@ export function build() {
   for (const sign of [-1, 1]) {
     fin(board, sign < 0 ? "fin_l" : "fin_r", [sign * 0.15, 0.028, tail + 0.4], 0.1, 0.1, -sign * 4);
   }
+}
+
+export function build() {
+  const root = model("board_surf");
+  addShortboard(root);
   return root;
 }

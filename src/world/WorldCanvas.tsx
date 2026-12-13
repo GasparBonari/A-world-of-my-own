@@ -12,7 +12,6 @@ import { IslandCanvas } from "./engine/IslandCanvas";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import { nextAutoQuality, type QualityTier } from "./engine/quality";
 import { islandExploreFar } from "./environment/timeOfDay";
-import { gameKit } from "./gameKit";
 import { IslandScene } from "./IslandScene";
 import { cabin } from "./layout/world";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
@@ -23,8 +22,6 @@ const LabScene = process.env.NODE_ENV === "development"
   : null;
 const PerfReadout = lazy(() => import("./engine/PerfReadout").then((module) => ({ default: module.PerfReadout })));
 const perfFiber = { useThree, addAfterEffect };
-// Nothing from `src/games` downloads before a game starts (8.3).
-const GameScene = lazy(() => import("../games/GameScene").then((module) => ({ default: module.GameScene })));
 const DebugOverlay = process.env.NODE_ENV === "development"
   ? lazy(() => import("./lab/DebugOverlay").then((module) => ({ default: module.DebugOverlay })))
   : null;
@@ -143,7 +140,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const overview = (home && arrival === "overview" && !dismissed) || map === "open";
   const paused = hidden || status === "lost" || ((overview || arrival === "flight" || map) && covered && status === "ready");
   const playing = dismissed && !covered && !paused;
-  const live = development && lab ? !paused : playing && !overview;
+  const live = development && lab ? !paused : (playing || (dismissed && game === "surf" && !paused)) && !overview;
   const reduceMotion = useReducedMotion();
   const reducedMotion = useCallback(() => {
     if (reduceMotion || quality !== "low") return reduceMotion;
@@ -196,12 +193,6 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
                     onInput={development && lab?.inputPreview ? (intent) => inputReadout.current?.(intent) : undefined} />
                   {(!development || !lab) && (
                     <AutoQuality active={preference === "auto" && playing && arrival === "landed" && status === "ready" && !game && !map} />
-                  )}
-                  {game && (
-                    // Its own boundary, so the island keeps drawing while the game loads.
-                    <Suspense>
-                      <GameScene kit={gameKit} game={game} quality={quality} reducedMotion={reducedMotion} />
-                    </Suspense>
                   )}
                   {animateOverview && <OverviewFrames />}
                   {stats && (
