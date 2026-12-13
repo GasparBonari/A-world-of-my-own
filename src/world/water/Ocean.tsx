@@ -17,7 +17,7 @@ import { useSceneFrame } from "../engine/stage";
 import { seaAudio } from "../../state/seaAudio";
 import { createSeaClock } from "./seaClock";
 
-const swatches = ["water_0", "water_1", "water_2", "water_3", "foam_0", "foam_2"];
+const swatches = ["water_0", "water_1", "water_2", "water_3", "foam_0", "foam_2", "outline_0"];
 /** Surf patch vertex spacing (X, Z): Low trades wave detail for its triangle budget. */
 const surfSteps = { low: [2.25, 1.25], medium: [1.5, 0.75], high: [1.5, 0.75] } as const;
 

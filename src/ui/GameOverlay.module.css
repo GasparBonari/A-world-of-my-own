@@ -103,6 +103,16 @@
   opacity: 0.85;
 }
 
+.surfMessage {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--mw-sand);
+}
+
+.surfMessage:empty {
+  position: absolute;
+}
+
 @media (pointer: coarse) {
   .touchHint {
     display: block;
@@ -143,7 +153,6 @@
   }
 
   .touchControls button[data-action="brake"],
-  .touchControls button[data-action="dive"],
   .touchControls button[data-action="paddle"] {
     grid-column: span 2;
   }

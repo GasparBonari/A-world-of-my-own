@@ -70,7 +70,7 @@ export const waterVertexShader = /* glsl */ `
 export const waterFragmentShader = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D atlasTexture;
-  uniform vec2 swatchUv[6];
+  uniform vec2 swatchUv[7];
   ${horizonColor}
   ${terrainFloor}
   uniform float texelsPerMetre;
@@ -137,6 +137,10 @@ export const waterFragmentShader = /* glsl */ `
     // A wave's face darkens toward its foot and turns translucent turquoise under the lip.
     if (vSurf.z > 0.3) band = vSurf.w > 0.55 ? 3 : max(band - 1, 0);
     vec3 color = swatch(band);
+    // The higher set crests read as a dark stripe offshore before their faces steepen.
+    if (vSurf.w > 0.56 && vSurf.x > 0.62 && vSurf.z < 0.28 && vSurf.y < 0.02) {
+      color = mix(color, swatch(6), 0.55);
+    }
     #ifdef OCEAN_FOAM
       if (depth < 9.0) {
         // A shallow beach and a steep cliff both need a readable band at the waterline.

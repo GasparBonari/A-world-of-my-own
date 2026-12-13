@@ -217,6 +217,7 @@ src/
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
                   surfBreak.ts  surfBreak.test.ts  ✅ the surf break: sets, sandbar, peel, whitewater and gameplay queries (9.1)
+                  takeoff.test.ts         ✅ the take-off window against the island's sets (9.5)
                   paddleOut.test.ts       ✅ paddle-out timing against the island's seeded break and channel (9.4)
                   surfPatch.ts  surfPatch.test.ts  ✅ the break's vertex grid, per-frame fill and the ocean mesh around it
                   seaClock.ts            ✅ one wave clock per ocean, shared with the surfer (9.3)
@@ -283,6 +284,7 @@ src/
     surf/         poses.ts  poses.test.ts  ✅ surfer poses on foot, paddling and riding, with their sampler; used by the lab (9.2b)
                   SurfGame.tsx  water.ts  water.test.ts
                                          ✅ board pickup, wading, paddling and return (9.3), duck-dives and lineup (9.4)
+                  takeoff.ts             ✅ take-off window and paddle speed on the wave face (9.5)
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -1499,6 +1501,17 @@ code reaches the page's or the world's scripts).
   longer route through the river-mouth channel has fewer breaking fronts.
   The surfer slows to a sit on reaching the lineup. Releasing Paddle and
   pressing it again resumes paddling.
+- **Lineup and take-off (9.5).** Sitting allows steering and a little
+  shoreward drift. The lineup's center moved 3 m seaward to leave enough
+  runway before breaking. The sea exposes set crests, their break state
+  and the face slope at the board using the same clock and model as the
+  ocean. Facing shore, paddle as the set approaches and tap Space or
+  Pop up when the board gains speed on a steep, unbroken face. An early
+  press misses. Too little speed on the face buries the nose, and a late
+  press goes over the falls. Once caught, the surfer pops to their feet and
+  briefly glides shoreward with that crest. Explore raises the camera during
+  the take-off to keep the board visible. The movement settles back into
+  paddling until face riding arrives in 9.6.
 - **Snowboard course (8.5).** `games/snowboard/course.ts` generates a
   repeatable run from a 32-bit seed. Distance increases along −Z, with a
   smooth winding center and raised snow banks on both sides. Seven to ten
@@ -2304,6 +2317,13 @@ Chromium on Intel Iris Xe measured 60 fps in sampled paddle and recovery
 views. Gameplay peaked at 33 draws and 180,931 triangles on Low in the
 390 × 844 touch layout, 51 draws and 303,119 triangles on Medium at
 1280 × 720, and 53 draws and 334,039 triangles on High at 1920 × 1080.
+
+Lineup and take-off (9.5) use 268,940 gzipped world bytes, 209 more
+than 9.4. Surfing loads 12,796 gzipped bytes including the host and overlay.
+The offshore stripes use the existing ocean mesh and palette atlas. Static
+export samples on Chromium with Intel Iris Xe held 60 fps. Peak surfing
+frames used 34 draws and 182,011 triangles on Low at 390 × 844, and
+51 draws and 306,827 triangles on Medium at 1280 × 720.
 
 Chairlift motion (10.5) adds 377 gzipped bytes, bringing world scripts to
 264,786 of 265,000. At 1280 × 720, the Low overview still uses 55 draws

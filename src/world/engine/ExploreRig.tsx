@@ -87,9 +87,10 @@ export function ExploreRig({ camera, focus, buildings, interior, heightAt, input
   useSceneFrame(({ camera: active }, delta) => {
     const angles = orbit.current;
     if (active !== camera || !angles) return;
-    const { yaw, pitch } = angles;
-    const { position, focusHeight = exploreFocusHeight } = usePlayerStore.getState();
+    const { yaw } = angles;
+    const { position, focusHeight = exploreFocusHeight, focusPitch } = usePlayerStore.getState();
     const world = useWorldStore.getState();
+    const pitch = world.game === "surf" ? focusPitch ?? angles.pitch : angles.pitch;
     const room = world.interior && interior;
     const dt = frameStep(delta);
     anchor.set(position.x, position.y + focusHeight, position.z);

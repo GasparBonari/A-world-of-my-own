@@ -49,6 +49,8 @@ export type Crest = {
   pocket: number;
 };
 
+export type SetCrest = Crest & { start: number; face: number };
+
 /** What the sea surface is doing at one point. `flow` is the water's speed along Z (negative is shoreward). */
 export type SurfPoint = {
   lift: number; foam: number; face: number; crest: number; flow: number; broken: boolean;
@@ -214,13 +216,27 @@ export function createSurfBreak(def: SurfBreakDef, seabed: (x: number, z: number
   const depthAt = (x: number, z: number) => Math.max(0, -seabed(x, z));
   const wavePoint = emptySurfPoint();
   const scratch = emptySurfPoint();
+  let sampledTime = NaN;
+  let active: Wave[] = [];
+
+  function wavesAt(time: number) {
+    if (time !== sampledTime) {
+      active = surfWaves(def, time);
+      sampledTime = time;
+    }
+    return active;
+  }
+
+  function column(time: number, wave: Wave, x: number) {
+    return crestAt(def, wave, time, x, depthAt(x, def.spawn - def.speed * (time - wave.start)));
+  }
 
   function sample(time: number, x: number, z: number, out = emptySurfPoint()): SurfPoint {
     Object.assign(out, emptySurfPoint());
     if (x < def.area.x[0] || x > def.area.x[1] || z < def.area.z[0] || z > def.area.z[1]) return out;
     const depth = depthAt(x, z);
-    for (const wave of surfWaves(def, time)) {
-      const crest = crestAt(def, wave, time, x, depthAt(x, def.spawn - def.speed * (time - wave.start)));
+    for (const wave of wavesAt(time)) {
+      const crest = column(time, wave, x);
       const u = z - crest.z;
       if (u < -crestExtent[0] || u > crestExtent[1]) continue;
       mergeSurf(out, surfaceAt(def, crest, u, depth, wavePoint), wave.start);
@@ -231,6 +247,15 @@ export function createSurfBreak(def: SurfBreakDef, seabed: (x: number, z: number
   return {
     def,
     sample,
+    /** Set crests at the board's column and their face slope at the board. */
+    setCrests(time: number, x: number, z: number): SetCrest[] {
+      const depth = depthAt(x, z);
+      return wavesAt(time).filter((wave) => wave.set).map((wave) => {
+        const crest = column(time, wave, x);
+        const { face } = surfaceAt(def, crest, z - crest.z, depth, wavePoint);
+        return { ...crest, start: wave.start, face };
+      });
+    },
     /** Surface height above sea level. */
     height: (time: number, x: number, z: number) => sample(time, x, z, scratch).lift,
     /** Surface slope (rise per metre along X and Z), by central differences. */

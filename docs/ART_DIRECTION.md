@@ -496,6 +496,14 @@ back on. In the lineup the board settles, nose raised, with the surfer's
 legs in the water. Duck-dive sits above Paddle within reach of the right
 thumb.
 
+**Lineup and take-off (9.5).** The taller swells show a dark stripe offshore
+before the face steepens. In the lineup the rider leans back and trails a
+hand while pivoting. The board pitches down with the face as the rider
+pops from prone to a crouch and stands. The chase camera rises over the
+crest during the pop-up so the board stays in view. A late pop-up sends the nose
+under before the board rolls away. On touch, Pop up sits beside Duck-dive
+above Paddle. A short HUD cue marks when to paddle and when to pop up.
+
 ## Light
 
 - **One warm sun** (golden hour: from the south-west at about 25° elevation,

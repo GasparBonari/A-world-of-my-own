@@ -1509,8 +1509,11 @@ Rules for every step in this phase, on top of the Phase 8 rules:
     takes 15–30 s on an average set *(tune)*, and it plays with keyboard and
     touch.
 
-- [ ] **9.5 Lineup and take-off**
-  - Files: `src/games/surf/**`
+- [x] **9.5 Lineup and take-off**
+  - Files: `src/games/surf/**`, `src/world/water/**`,
+    `src/world/IslandScene.tsx`, `src/world/materials/water.glsl.ts`,
+    `src/world/terrain/islandDef.ts`, `src/world/engine/ExploreRig.tsx`,
+    `src/games/core/input.ts`, `src/state/{game,player}Store.ts`, `src/ui/GameOverlay*`
   - Do: sit and drift in the lineup, turning the board to face the shore.
     Approaching sets show early as dark lines on the horizon. Paddling into
     a wave matches its speed. Popping up inside the window catches it,
@@ -1836,6 +1839,7 @@ emotes and i18n of the content.
 - 2026-12-13 — 9.2b: `character_surf` (boardshorts, bare torso and feet, 894 triangles), `board_surf` from the beach shortboard with thruster fins (188 triangles), and twelve surf poses in `games/surf/poses.ts`, reviewed in the lab from four views (D113).
 - 2026-12-13 — 9.3 made the beach shortboard playable in place (D114). Pick it up at Go surfing, wade into the sea and paddle on the same waves the island draws. Back to the beach or walking the board back restores the rack and previous camera. Checked keyboard, mouse, two-thumb touch, panel pause, cancelling during loading, and the snowboard stage in the static export. Reviewed the beach gear from four angles and the carry, wade and paddle views. The Low water uses broader foam bands, and whitewater sometimes covers the board while wading. The world uses 268,657 gzipped bytes, and surfing loads 10,897. The draw and triangle limits hold on all three tiers. `npm run check` passed.
 - 2026-12-13 — 9.4 added timed duck-dives on C and touch, one hit per whitewater front, wipeouts and recovery, and a sit at the lineup. The river-mouth channel has fewer breaking fronts offshore. Keyboard and 390 × 844 touch runs took about 20 seconds from prone to the lineup. Reviewed the dive, wipeout and sit in live captures. Low renders broad foam bands that briefly hide the board during the dive. Draw and triangle budgets hold, world scripts use 268,731 gzipped bytes, and surfing loads 11,643. `npm run check` passed with 588 tests.
+- 2026-12-13 — 9.5 added seated turns, dark swell lines, and Space or Pop up to catch an unbroken set wave. Moved the lineup 3 m seaward and raised the camera as the surfer stands and glides. Checked catches, misses and wipeouts with keyboard and 390 × 844 touch in the static export. The crest can still hide part of the board, especially on Low. World scripts use 268,940 gzipped bytes and surfing loads 12,796. `npm run check` passed with 595 tests.
 
 ## Reminders
 

@@ -33,6 +33,8 @@ describe("the island paddle-out", () => {
     let divedThrough = false;
     const water: SurfWater = {
       ground, sea: (x, z) => waves.sample(time, x, z), bounds: surf.area, lineup: surf.lineup,
+      setCrests: (x, z) => waves.setCrests(time, x, z),
+      waveSpeed: () => surf.speed,
       walk: (from, movement, allows) => {
         const to = { x: from.x + movement.x, z: from.z + movement.z };
         return allows(to) ? to : from;

@@ -12,7 +12,7 @@ const titles = { snowboard: "Snowboarding", surf: "Surfing" };
 /** Touch buttons under each thumb. */
 const thumbControls: Record<keyof typeof titles, readonly (readonly GameAction[])[]> = {
   snowboard: [["left", "right"], ["jump", "trick", "brake"]],
-  surf: [["left", "right"], ["dive", "paddle"]],
+  surf: [["left", "right"], ["dive", "jump", "paddle"]],
 };
 /** Leaving a game: back where it started. */
 const exits = { snowboard: "Back to the island", surf: "Back to the beach" };
@@ -63,7 +63,7 @@ function GameTouchControls({ game }: { game: keyof typeof titles }) {
                 gameInput.press(action, "activate");
                 gameInput.release("activate");
               }}>
-              {gameControls[action].label}
+              {game === "surf" && action === "jump" ? "Pop up" : gameControls[action].label}
             </button>
           ))}
         </div>
@@ -86,6 +86,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const elapsedMs = useGameStore(({ session }) => session?.phase === "result" ? session.elapsedMs : null);
   const best = useGameStore((state) => state.best);
   const newRecord = useGameStore((state) => state.newRecord);
+  const surfMessage = useGameStore((state) => state.surfMessage);
   const send = useGameStore((state) => state.send);
   const showHud = phase === "countdown" || phase === "playing";
   const focusStage = showHud ? "run" : phase;
@@ -169,7 +170,8 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
             {free ? <>
               <span>{title}</span>
               <span className={styles.keys}>
-                {gameActionsFor[game].map((action) => `${gameControls[action].label} ${gameControls[action].hint}`).join(" · ")}
+                {gameActionsFor[game].map((action) =>
+                  `${action === "jump" ? "Pop up" : gameControls[action].label} ${gameControls[action].hint}`).join(" · ")}
               </span>
             </> : <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>}
             {phase === "playing" && combo > 0 && <span>{combo} combo</span>}
@@ -177,6 +179,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
               Pause
             </button>
             {free && <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>}
+            {free && <span className={styles.surfMessage} role="status">{surfMessage}</span>}
           </div>
           {phase === "playing" && <GameTouchControls game={game} />}
         </>
@@ -185,7 +188,8 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
           data-motion={reducedMotion ? "reduce" : "full"}>
           <h2 id={titleId} className={panel.title}>{heading}</h2>
           {free && phase === "paused" && <p className={styles.trickHint}>
-            Hold Duck-dive as the whitewater reaches your board. The river mouth has fewer breaking waves.
+            Hold Duck-dive before the whitewater reaches you. At the lineup, turn toward the beach,
+            paddle as a set approaches and tap Pop up as the wave lifts the board.
           </p>}
           {phase === "intro" && <>
             <dl className={styles.controls} aria-label="Keyboard controls">

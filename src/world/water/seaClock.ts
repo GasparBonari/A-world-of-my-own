@@ -7,10 +7,13 @@ function initialSurfTime() {
 /** One clock per island or lab preview, advanced by its ocean before the surfer samples it. */
 export function createSeaClock() {
   let time = initialSurfTime();
+  let rate = 1;
   return {
     read: () => time,
+    rate: () => rate,
     advance(delta: number, reducedMotion: boolean) {
-      time += Math.min(delta, 0.05) * (reducedMotion ? 0.2 : 1);
+      rate = reducedMotion ? 0.2 : 1;
+      time += Math.min(delta, 0.05) * rate;
       return time;
     },
   };

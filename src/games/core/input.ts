@@ -15,7 +15,7 @@ export const gameActions = Object.keys(gameControls) as GameAction[];
 /** Each game's actions, in the order its controls list and touch buttons show them. */
 export const gameActionsFor = {
   snowboard: ["left", "right", "brake", "jump", "trick"],
-  surf: ["paddle", "left", "right", "dive"],
+  surf: ["paddle", "left", "right", "dive", "jump"],
 } as const satisfies Record<GameId, readonly GameAction[]>;
 
 const bindings = new Map(gameActions.flatMap((action) => gameControls[action].keys.map((key) =>

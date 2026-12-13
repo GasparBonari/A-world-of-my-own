@@ -219,7 +219,8 @@ export const islandDef = {
     bar: { depth: 1.8, slope: [0.4, 1.1], breaks: 1.1 },
     sets: { every: [40, 60], waves: [3, 5], spacing: [7, 9], height: [1.4, 2.2] },
     lull: { spacing: [6, 8], height: [0.4, 0.7] },
-    lineup: { center: [-3, 155], radius: 5 },
+    // Leave room to build speed before the peak breaks under a shoreward paddler.
+    lineup: { center: [-3, 158], radius: 5 },
     // The river mouth, past the left end of the bar.
     channel: [-42, -31],
   },
