@@ -66,3 +66,27 @@ it("opens a free ride straight into play, pauses and resumes it, and keeps it op
   expect(transition(held, { type: "resume" })).toEqual(riding);
   expect(transition(riding, { type: "leave" })).toBeNull();
 });
+
+it("banks each free-ride wave on its own and keeps the session's best", () => {
+  const riding = transition(null, { type: "open", game: "surf" });
+  expect(riding?.waves).toEqual({ count: 0, last: null, best: null });
+  const ride = (session: GameSession | null, points: number) =>
+    transition(transition(transition(session, { type: "score", event: { type: "trick", points } }), { type: "score",
+      event: { type: "trick", points } }), { type: "endWave" });
+  const first = ride(riding, 100);
+  expect(first).toMatchObject({ phase: "playing", score: { points: 0, combo: 0 }, waves: { count: 1, last: 300, best: 300 } });
+  const second = ride(first, 20);
+  expect(second?.waves).toEqual({ count: 2, last: 60, best: 300 });
+  const paused = transition(second, { type: "pause" });
+  expect(transition(paused, { type: "endWave" })).toBe(paused);
+  expect(transition(paused, { type: "resume" })?.waves).toEqual(second?.waves);
+});
+
+it("drops a pointless wave's combo without counting it, and ignores wave ends outside a free ride", () => {
+  const riding = transition(null, { type: "open", game: "surf" });
+  expect(transition(riding, { type: "endWave" })).toBe(riding);
+  const comboOnly = { ...riding!, score: { points: 0, combo: 2 } };
+  expect(transition(comboOnly, { type: "endWave" })).toMatchObject({ score: { points: 0, combo: 0 }, waves: { count: 0 } });
+  expect(transition(scored, { type: "endWave" })).toBe(scored);
+  expect(transition(result, { type: "retry" })?.waves).toEqual(scored?.waves);
+});

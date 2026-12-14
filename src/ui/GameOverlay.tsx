@@ -16,6 +16,8 @@ const thumbControls: Record<keyof typeof titles, readonly (readonly GameAction[]
 };
 /** Leaving a game: back where it started. */
 const exits = { snowboard: "Back to the island", surf: "Back to the beach" };
+/** How long a wave's score stays on screen after the ride ends. */
+const waveCardMs = 3500;
 const firstRunKey = "my-world-snowboard-started";
 let startedSnowboarding = false;
 
@@ -41,6 +43,17 @@ function runTime(elapsedMs: number) {
   const tenths = Math.floor(elapsedMs / 100);
   const seconds = Math.floor(tenths / 10) % 60;
   return `${Math.floor(tenths / 600)}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
+}
+
+/** True for a few seconds after `count` rises, and not again when the overlay remounts. */
+function useFreshCount(count: number, ms: number) {
+  const [expired, setExpired] = useState(count);
+  useEffect(() => {
+    if (!count) return;
+    const timer = setTimeout(() => setExpired(count), ms);
+    return () => clearTimeout(timer);
+  }, [count, ms]);
+  return count > expired;
 }
 
 function surfControlLabel(action: GameAction, riding: boolean) {
@@ -93,6 +106,10 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const elapsedMs = useGameStore(({ session }) => session?.phase === "result" ? session.elapsedMs : null);
   const best = useGameStore((state) => state.best);
   const newRecord = useGameStore((state) => state.newRecord);
+  const waveCount = useGameStore((state) => state.session?.waves.count ?? 0);
+  const lastWave = useGameStore((state) => state.session?.waves.last ?? null);
+  const sessionBest = useGameStore((state) => state.session?.waves.best ?? null);
+  const showWave = useFreshCount(waveCount, waveCardMs);
   const surfMessage = useGameStore((state) => state.surfMessage);
   const riding = useGameStore((state) => state.surfRiding);
   const send = useGameStore((state) => state.send);
@@ -171,12 +188,15 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
     <div ref={root} hidden={covered} className={`${styles.overlay} ${panel.palette} ${showHud ? "" : panel.dither}`}>
       <div className="mw-sr" role="status" aria-atomic="true">
         {phase === "result" && `Run complete. Score ${points}. ${time ? `Time ${time}. ` : ""}${recordLabel} ${best}.`}
+        {free && lastWave !== null && `Wave ${waveCount} scored ${lastWave} points.${newRecord ? " New record." : ""}`}
       </div>
       {showHud ? (
         <>
           <div className={styles.hud} role="group" aria-label={free ? title : `${title} run`} tabIndex={-1} data-game-focus="">
             {free ? <>
               <span>{title}</span>
+              <span>Best wave {sessionBest ?? "–"}</span>
+              <span>Record {best ?? "–"}</span>
               <span className={styles.keys}>
                 {gameActionsFor[game].filter((action) => !riding || action === "paddle" || action === "left" || action === "right")
                   .map((action) => `${surfControlLabel(action, riding)} ${gameControls[action].hint}`).join(" · ")}
@@ -189,6 +209,13 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
             {free && <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>}
             {free && <span className={styles.surfMessage} role="status">{surfMessage}</span>}
           </div>
+          {free && showWave && lastWave !== null && (
+            <div className={styles.waveCard} aria-hidden="true">
+              <span>Wave score</span>
+              <strong>{lastWave}</strong>
+              {newRecord && <span className={styles.waveRecord}>New record</span>}
+            </div>
+          )}
           {phase === "playing" && <GameTouchControls game={game} riding={riding} />}
         </>
       ) : (

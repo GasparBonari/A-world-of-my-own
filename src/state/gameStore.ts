@@ -51,23 +51,26 @@ export const useGameStore = create<GameState>((set, get) => {
       if (session === current.session) return;
       if (session?.phase !== current.session?.phase) gameInput.clear();
 
-      if (session?.phase === "result") {
+      // A finished run, or a free ride's wave, competes for the stored record.
+      const scored = session?.phase === "result" ? session.score.points
+        : session && session.waves.count > (current.session?.waves.count ?? 0) ? session.waves.last : null;
+      let { best, newRecord } = current;
+      if (session && scored !== null) {
         const previousBest = bestFor(session.game);
-        const points = session.score.points;
-        const newRecord = previousBest === null || points > previousBest;
-        const best = newRecord ? points : previousBest;
+        newRecord = previousBest === null || scored > previousBest;
+        best = newRecord ? scored : previousBest;
         if (newRecord) {
-          visitBests.set(session.game, points);
-          saveBest(session.game, points);
+          visitBests.set(session.game, scored);
+          saveBest(session.game, scored);
         }
-        set({ session, best, newRecord });
-        return;
+      } else {
+        if (!session) best = null;
+        else if (!current.session) best = bestFor(session.game);
+        // The last wave's card keeps its record flag until the next wave.
+        newRecord = Boolean(session?.waves.count) && newRecord;
       }
-      let best = current.best;
-      if (!session) best = null;
-      else if (!current.session) best = bestFor(session.game);
       set({
-        session, best, newRecord: false,
+        session, best, newRecord,
         surfMessage: session ? current.surfMessage : null,
         surfRiding: session !== null && current.surfRiding,
       });

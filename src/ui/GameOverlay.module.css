@@ -113,6 +113,35 @@
   position: absolute;
 }
 
+/* A ridden wave's score, shown briefly over the sea; the live region announces it. */
+.waveCard {
+  position: absolute;
+  inset-block-start: 30%;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  inline-size: max-content;
+  margin-inline: auto;
+  padding: 0.5rem 1.25rem 0.625rem;
+  color: var(--mw-paper);
+  background: var(--mw-ocean);
+  border: 1px solid var(--panel-control-line);
+  border-radius: 0.75rem;
+  font: 0.875rem var(--mw-font-pixel), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.waveCard strong {
+  font-size: 2rem;
+  font-weight: normal;
+  line-height: 1;
+}
+
+.waveRecord {
+  color: var(--mw-sand);
+}
+
 @media (pointer: coarse) {
   .touchHint {
     display: block;

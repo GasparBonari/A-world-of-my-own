@@ -6,6 +6,7 @@ import { gameInput, useGameStore } from "../../state/gameStore";
 import type { GameKit } from "../../world/gameKit";
 import type { SurfSite } from "../../world/locations/beach";
 import { mixSurfFrames, paddleWipeout, placeSurfRig, restingCarry, restingPaddle, sampleSurfPose, surfPoses, type SurfClip } from "./poses";
+import { finishWave, scoreWave, startWave, type WaveProgress } from "./scoring";
 import { backAtRack, startSurfer, stepSurfer, wipeoutDuration } from "./water";
 
 const urls = ["character_surf", "board_surf"].map((name) => `/assets/gen/models/${name}.glb`);
@@ -44,6 +45,7 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
     return startSurfer({ ...rack, y: water.ground(rack.x, rack.z) }, Math.atan2(x - rack.x, z - rack.z));
   });
   const surfer = useRef(start);
+  const wave = useRef<WaveProgress | null>(null);
   const animation = useRef({ elapsed: 0, key: -2, clip: undefined as SurfClip | undefined, pose: restingCarry, from: restingCarry, blend: 1 });
 
   useLayoutEffect(() => {
@@ -73,6 +75,20 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
       return;
     }
     surfer.current = current;
+    if (playing) {
+      if (current.ride && wave.current) {
+        const step = { ride: current.ride, x: current.x, metres: Math.hypot(current.x - previous.x, current.z - previous.z),
+          seconds: Math.min(delta, 0.05) * water.waveRate() };
+        const scored = scoreWave(wave.current, step, water.peakX);
+        wave.current = scored.progress;
+        for (const event of scored.events) send({ type: "score", event });
+      } else if (current.ride) wave.current = startWave(current.ride);
+      else if (wave.current) {
+        for (const event of finishWave(wave.current)) send({ type: "score", event });
+        send({ type: "endWave" });
+        wave.current = null;
+      }
+    }
     const { x, z, y, speed, mode, heading, stroke, diveTime, wash, takeoff, ride, fall, cue } = current;
     const message = cue ? surfMessages[cue] : null;
     const riding = mode === "ride";

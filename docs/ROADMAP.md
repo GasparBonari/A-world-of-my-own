@@ -1534,7 +1534,7 @@ Rules for every step in this phase, on top of the Phase 8 rules:
   - Accept: the ride physics is unit-tested, and a full loop (paddle out,
     wait, catch, ride, paddle back) plays at 30 fps on Low.
 
-- [ ] **9.7 Scoring and records**
+- [x] **9.7 Scoring and records**
   - Files: `src/games/surf/**`, `src/games/core/**`, `src/ui/GameOverlay*`,
     `src/state/gameStore.ts`
   - Do: a free-ride session in the core: no countdown or result card, and
@@ -1848,3 +1848,4 @@ emotes and i18n of the content.
 - [ ] **Refresh the island fallback image.** Replace `public/content/island-share.png`
   with a current island overview for Lite mode and when the live island is
   unavailable. The same image is used for social cards.
+- 2026-12-14 — 9.7 scores each ridden wave on its own. Points come from distance, speed and time beside the breaking section. Top turns, turns and cutbacks count as tricks through the core's combos, and a wipeout keeps the points earned. The free-ride session banks each wave, keeps the session's best and saves a new record to localStorage. The HUD shows the best wave and the record, a 3.5 s card shows each wave's score, and a live region announces it. On the island's long right, a pumped ride scored 459 and a coasted ride 205 in tests. Reviewed the HUD, combo and card at 1280 × 720 and 390 × 844 using a scored wave sent to the store. World scripts are unchanged at 268,978 gzipped bytes. Game scripts measure 14,903: core 7,187 plus the largest game at 7,716. `npm run check` passed with 614 tests.

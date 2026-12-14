@@ -11,6 +11,8 @@ export type Ride = {
   lineSpeed: number;
   speed: number;
   across: number;
+  /** How close the board is to the breaking section, from the crest's `pocket`. */
+  pocket: number;
 };
 
 const highLine = 0.27;
@@ -28,6 +30,7 @@ export function startRide(crest: SetCrest, point: BoardPoint, heading: number, s
     lineSpeed: 0,
     speed: Math.max(3, waveSpeed * 1.55),
     across: Math.sin(heading) * waveSpeed,
+    pocket: crest.pocket,
   };
 }
 
@@ -70,5 +73,5 @@ export function stepRide(ride: Ride, point: BoardPoint, steer: number, pump: boo
 
   const downFace = (gap - ride.line * crest.faceWidth) / Math.max(dt, 1e-6);
   const heading = Math.atan2(across, -water.waveSpeed() / rate - downFace);
-  return { end: null, x: nextX, z: nextZ, heading, ride: { waveStart, side, line, lineSpeed, speed, across } };
+  return { end: null, x: nextX, z: nextZ, heading, ride: { waveStart, side, line, lineSpeed, speed, across, pocket: ahead.pocket } };
 }

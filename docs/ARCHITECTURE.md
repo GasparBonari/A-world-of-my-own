@@ -287,6 +287,8 @@ src/
                                          ✅ board pickup, wading, paddling and return (9.3), duck-dives and lineup (9.4)
                   takeoff.ts             ✅ take-off window and paddle speed on the wave face (9.5)
                   riding.ts              ✅ speed, steering and line on the peeling wave (9.6)
+                  scoring.ts  scoring.test.ts
+                                         ✅ per-wave length, speed, pocket, turns and cutbacks through the core's combos (9.7)
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -1439,7 +1441,10 @@ combo before awarding points, capped at a 5× multiplier. Ordinary points
 keep their face value, and a combo break preserves points already earned.
 Each game has its own versioned localStorage record. The store reads the
 latest best before finishing a run and keeps a per-visit best if storage
-is unavailable.
+is unavailable. A free ride (surfing, D111) opens straight into `playing`
+and has no finish or result. Its `endWave` event banks the current score
+as one wave, keeps the session's best wave and starts the next wave from
+zero. Each banked wave competes for the stored record like a finished run.
 
 `ui/GameOverlay` uses the 7d.6 dialog styling for its intro, pause and
 result cards. The cards move focus into the game and return it to the
@@ -1521,6 +1526,18 @@ code reaches the page's or the world's scripts).
   the breaking section. Both the ride and the wave follow the slower clock
   with reduced motion. A broken section washes the surfer off the board.
   At the flat shoulder or in the shallows they lie down to paddle again.
+- **Wave scoring (9.7).** `games/surf/scoring.ts` scores each ride from the
+  board's movement. Distance, speed above 4 m/s and time beside the
+  breaking section (the crest's `pocket`) add points as the board moves.
+  These points are sent with the next turn or when the wave ends, so the
+  store updates only a few times per wave. A top turn after a bottom turn, a
+  turn away from the breaking section and a cutback back toward it are
+  tricks, so the core's combo multiplies them. Three wave seconds without
+  a turn breaks the combo. Scoring uses wave time, so reduced motion
+  scores a ride the same. Ending in a wipeout keeps the points already
+  earned. The ride's end banks the wave. The HUD shows the session's best
+  wave and the stored record, a card shows the wave's score for 3.5 s, and
+  a live region announces it.
 - **Snowboard course (8.5).** `games/snowboard/course.ts` generates a
   repeatable run from a 32-bit seed. Distance increases along −Z, with a
   smooth winding center and raised snow banks on both sides. Seven to ten

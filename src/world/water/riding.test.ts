@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { initialScore, scoreRun } from "../../games/core/scoring";
 import { startRide, stepRide, type Ride } from "../../games/surf/riding";
+import { finishWave, scoreWave, startWave, wavePoints } from "../../games/surf/scoring";
 import { startSurfer, stepSurfer, wipeoutDuration, type Surfer, type SurfWater } from "../../games/surf/water";
 import { bakeHeightField } from "../terrain/heightField";
 import { islandDef } from "../terrain/islandDef";
@@ -108,5 +110,47 @@ describe("riding the island's peeling wave", () => {
     expect(slow.ride?.waveStart).toBe(wave.start);
     expect(game.crest().z - slow.z).toBeCloseTo(slow.ride!.line * game.crest().faceWidth);
     expect(slow.ride?.across).toBeGreaterThan(1.5);
+  });
+});
+
+describe("scoring a ride on the island's wave", () => {
+  /** Plays inputs frame by frame, scoring like the game loop until the ride ends. */
+  function scoreRide(side: Ride["side"], input: (frame: number) => { paddle: boolean; steer: number }) {
+    const game = setup(side);
+    let progress = startWave(game.read().ride!);
+    let score = initialScore;
+    const tricks: number[] = [];
+    let seconds = 0;
+    for (let frame = 0; frame < 900; frame++) {
+      const before = game.read();
+      const { paddle, steer } = input(frame);
+      const after = game.advance(paddle, steer);
+      const events = after.ride
+        ? scoreWave(progress, { ride: after.ride, x: after.x, metres: Math.hypot(after.x - before.x, after.z - before.z), seconds: dt },
+          def.peak[0])
+        : { progress, events: finishWave(progress) };
+      progress = events.progress;
+      for (const event of events.events) {
+        if (event.type === "trick") tricks.push(event.points);
+        score = scoreRun(score, event);
+      }
+      if (!after.ride) return { score, tricks, seconds, end: after.mode };
+      seconds += dt;
+    }
+    throw new Error("The ride never ended");
+  }
+
+  it("rewards pumping down the long right with top turns over coasting it", () => {
+    const pumped = scoreRide(1, (frame) => ({ paddle: frame % 108 > 52, steer: 0 }));
+    const coasted = scoreRide(1, () => ({ paddle: false, steer: 0 }));
+    expect(pumped.tricks.filter((points) => points === wavePoints.topTurn).length).toBeGreaterThanOrEqual(2);
+    expect(pumped.score.points).toBeGreaterThan(coasted.score.points + 100);
+    expect(coasted.tricks).toEqual([]);
+  });
+
+  it("scores a cutback back toward the breaking section on the right", () => {
+    const carved = scoreRide(1, (frame) => ({ paddle: false, steer: frame >= 70 && frame < 110 ? -1 : frame >= 110 && frame < 150 ? 1 : 0 }));
+    expect(carved.tricks).toContain(wavePoints.cutback);
+    expect(carved.score.points).toBeGreaterThan(wavePoints.cutback);
   });
 });

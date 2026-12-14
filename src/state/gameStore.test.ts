@@ -70,3 +70,39 @@ it("keeps a record during the visit and clears controls on pause when storage th
   expect(gameInput.isHeld("jump")).toBe(false);
   expect(gameInput.takePress("jump")).toBe(false);
 });
+
+it("stores a free ride's best wave as the record, keeps it across reloads and flags each wave that beats it", async () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("window", { localStorage: {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  } });
+  const surfWave = (send: (event: GameEvent) => void, points: number) => {
+    send({ type: "score", event: { type: "points", points } });
+    send({ type: "endWave" });
+  };
+  vi.resetModules();
+  const first = (await import("./gameStore")).useGameStore;
+  first.getState().send({ type: "open", game: "surf" });
+  expect(first.getState()).toMatchObject({ best: null, newRecord: false });
+  surfWave(first.getState().send, 140);
+  expect(first.getState()).toMatchObject({ best: 140, newRecord: true, session: { waves: { count: 1, last: 140, best: 140 } } });
+  first.getState().send({ type: "score", event: { type: "trick", points: 10 } });
+  expect(first.getState().newRecord).toBe(true);
+  surfWave(first.getState().send, 90);
+  expect(first.getState()).toMatchObject({ best: 140, newRecord: false, session: { waves: { count: 2, best: 140 } } });
+  expect(readRecord(data.get(recordKey("surf")) ?? null)).toBe(140);
+
+  vi.resetModules();
+  const reloaded = (await import("./gameStore")).useGameStore;
+  const { send } = reloaded.getState();
+  send({ type: "open", game: "surf" });
+  expect(reloaded.getState()).toMatchObject({ best: 140, session: { waves: { count: 0, best: null } } });
+  surfWave(send, 140);
+  expect(reloaded.getState()).toMatchObject({ best: 140, newRecord: false, session: { waves: { best: 140 } } });
+  surfWave(send, 210);
+  expect(reloaded.getState()).toMatchObject({ best: 210, newRecord: true });
+  expect(readRecord(data.get(recordKey("surf")) ?? null)).toBe(210);
+  send({ type: "leave" });
+  expect(reloaded.getState()).toMatchObject({ best: null, newRecord: false, session: null });
+});
