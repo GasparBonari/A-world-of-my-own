@@ -80,6 +80,19 @@ describe("riding the island's peeling wave", () => {
     expect(recovered.mode).toBe("paddle");
   });
 
+  it("rebounds a cutback off the curl's foam and carries on along the wave", () => {
+    const game = setup(1);
+    for (let frame = 0; frame < 120; frame++) game.advance(frame % 108 > 52, 1);
+    let surfer = game.read();
+    for (let frame = 0; frame < 180 && surfer.mode === "ride" && !surfer.ride?.rebound; frame++) surfer = game.advance(false, -1);
+    expect(surfer.mode).toBe("ride");
+    expect(surfer.ride?.rebound).toBeGreaterThan(0);
+    expect(surfer.ride?.across).toBeGreaterThan(0);
+    // The rebound carries the board away from the section even while the cutback is still held.
+    expect(game.advance(false, -1, 20).ride?.across).toBeGreaterThan(0);
+    expect(game.advance(true, 1, 60)).toMatchObject({ mode: "ride", fall: null });
+  });
+
   it("glides off the long right's shoulder and paddles away prone", () => {
     const game = setup(1);
     const started = game.read();

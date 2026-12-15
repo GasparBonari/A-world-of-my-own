@@ -4,7 +4,7 @@ import type { Ride } from "./riding";
 import { comboWindow, finishWave, scoreWave, startWave, wavePoints, type WaveProgress } from "./scoring";
 
 const peakX = 0;
-const cruising: Ride = { waveStart: 1, side: 1, line: 0.5, lineSpeed: 0, speed: 4, across: 4, pocket: 0 };
+const cruising: Ride = { waveStart: 1, side: 1, line: 0.5, lineSpeed: 0, speed: 4, across: 4, pocket: 0, rebound: 0, foam: 0 };
 
 /** Rides a list of per-step ride states at 60 steps a second, 10 cm apart, and totals them as the session would. */
 function ride(steps: Partial<Ride>[], x = 10) {

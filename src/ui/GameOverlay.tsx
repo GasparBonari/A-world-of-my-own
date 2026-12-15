@@ -289,7 +289,9 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
           {free && phase === "paused" && <p className={styles.trickHint}>
             Hold Duck-dive before the whitewater reaches you. At the lineup, turn toward the beach,
             paddle as a set approaches and tap Pop up as the wave lifts the board. On the wave, steer
-            along the face. Hold Pump to climb, then release to drop and gain speed. Press H to hide or show the HUD.
+            along the face. Hold Pump to climb, then release to drop and gain speed. Cut back into the breaking
+            section to rebound off the foam for a turn and a cutback.
+            <span className={styles.keyHint}> Press H to hide or show the HUD.</span>
           </p>}
           {phase === "intro" && <>
             <dl className={styles.controls} aria-label="Keyboard controls">

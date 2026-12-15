@@ -1538,6 +1538,23 @@ code reaches the page's or the world's scripts).
   the breaking section. Both the ride and the wave follow the slower clock
   with reduced motion. A broken section washes the surfer off the board.
   At the flat shoulder or in the shallows they lie down to paddle again.
+  Cutbacks rebound (owner feedback, 2026-12-15): a board that meets the
+  curl's foam while heading into the section bounces off it, keeping 90%
+  of its speed and 85% of its speed across the face, mirrored. The
+  rebound lasts 1.2 s: the whitewater pushes the board at 6 m/s², and it
+  may run along the curl's leading edge (clean water 0.5 m further along),
+  but no more than 0.5 s deeper in the foam. For its first 0.5 s it
+  carries the board away from the section whatever the steer. A board the
+  section overruns from behind, outside a rebound, still goes down at once,
+  so coasting is still caught. The direction change scores as a turn after
+  the cutback. Over 16 scripted rides, riders who cut back every 1.5–3 s
+  and then ride away score 350–690 a wave with few wipeouts, against 233
+  for riding one way, and pumping still scores more. Cutting straight back
+  into the section every second still wipes out. Every cutback used to
+  end in the whitewater.
+  Paddling's pull on an approaching wave lasts 0.5 s after the last stroke,
+  so a touch player can move a thumb from Paddle to Pop up. Lifting off
+  Paddle 0.25 s before the pop-up caught 2% of set waves before, 99% now.
 - **Wave scoring (9.7).** `games/surf/scoring.ts` scores each ride from the
   board's movement. Distance, speed above 4 m/s and time beside the
   breaking section (the crest's `pocket`) add points as the board moves.

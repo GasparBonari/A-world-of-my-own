@@ -528,6 +528,10 @@ of travel. The gold-hour light, teal face and cream board share the island
 palette. The paddle button reads Pump while standing, and the surfer
 settles back onto the deck to paddle again at the end of the ride.
 
+**Rebounds.** A cutback that meets the curl's foam bounces off it: the
+board swings back along the wave and three foam puffs burst up behind it,
+toward the section. Reduced motion drops the burst, as with all spray.
+
 **Spray and sound (9.8).** Water spray uses the snowboard's stepped puff
 in `water_3` undersides, `foam_1` bodies and `foam_3` tops, so it reads over
 both the teal face and white whitewater. A carving rail throws a puff

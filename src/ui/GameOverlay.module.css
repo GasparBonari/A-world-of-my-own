@@ -194,7 +194,8 @@
   }
 
   .controls,
-  .keys {
+  .keys,
+  .keyHint {
     display: none;
   }
 }

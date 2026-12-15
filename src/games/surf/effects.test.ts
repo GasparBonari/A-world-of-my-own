@@ -5,7 +5,7 @@ import type { Ride } from "./riding";
 import { startSurfer, wipeoutDuration, type Surfer } from "./water";
 
 const base: Surfer = { ...startSurfer({ x: 0, y: 0, z: 150 }, Math.PI), mode: "paddle", wet: true };
-const ride: Ride = { waveStart: 1, side: 1, line: 0.6, lineSpeed: 0, speed: 6, across: 6, pocket: 0 };
+const ride: Ride = { waveStart: 1, side: 1, line: 0.6, lineSpeed: 0, speed: 6, across: 6, pocket: 0, rebound: 0, foam: 0 };
 const riding = (overrides: Partial<Ride>): Surfer => ({ ...base, mode: "ride", ride: { ...ride, ...overrides } });
 const crest = (overrides: Partial<SetCrest>): SetCrest =>
   ({ z: 150, height: 1.5, broken: true, age: 1, steep: 1, pocket: 0, start: 1, face: 0, faceWidth: 2, ...overrides });
@@ -46,6 +46,15 @@ describe("splashes", () => {
     expect(Math.sign(planing[0].drift[0])).toBe(-Math.sign(planing[1].drift[0]));
     expect(surfSplashes(lifted, lifted, false, false)).toEqual([]);
     expect(surfSplashes({ ...base, cue: "paddle" }, { ...base, cue: "paddle" }, true, false)).toEqual([]);
+  });
+
+  it("bursts whitewater behind the board once as it rebounds off the foam", () => {
+    const rebounding = riding({ rebound: 0.6 });
+    const burst = surfSplashes(riding({}), rebounding, false, false);
+    expect(burst).toHaveLength(3);
+    // Riding right after the bounce, the burst flies back left, toward the section.
+    for (const puff of burst) expect(puff.drift[0]).toBeLessThan(0);
+    expect(surfSplashes(rebounding, riding({ rebound: 0.5 }), false, false)).toEqual([]);
   });
 
   it("splashes the nose once as a duck-dive starts", () => {

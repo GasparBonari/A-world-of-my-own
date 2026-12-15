@@ -30,6 +30,8 @@ export type Surfer = {
   diveTime: number | null;
   diveHeld: boolean;
   paddleHeld: boolean;
+  /** Seconds the paddle's pull on an approaching wave lasts after the last stroke. */
+  glide: number;
   popHeld: boolean;
   bore: "clear" | "hit" | "under";
   lastBore: number | null;
@@ -93,13 +95,15 @@ export const wipeoutDuration = 1.25;
 const washDuration = 0.7;
 const wipeoutBore = 1.45;
 const missDuration = 1.4;
+/** Long enough to move a thumb from Paddle to Pop up on touch without losing the wave. */
+const glideDuration = 0.5;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export function startSurfer(at: { x: number; y: number; z: number }, heading: number): Surfer {
   return {
     x: at.x, y: at.y, z: at.z, heading, speed: 0, mode: "carry", stroke: 0, wet: false,
-    diveTime: null, diveHeld: false, paddleHeld: false, popHeld: false,
+    diveTime: null, diveHeld: false, paddleHeld: false, popHeld: false, glide: 0,
     bore: "clear", lastBore: null, wash: 0, inLineup: false,
     takeoff: null, ride: null, fall: null, missTime: 0, cue: null,
   };
@@ -198,7 +202,8 @@ function stepPaddling(surfer: Surfer, input: SurfInput, water: SurfWater, dt: nu
     ? approachingSet(water.setCrests(surfer.x, surfer.z), surfer.z) : undefined;
   const waveSpeed = water.waveSpeed();
   let pace = -Math.cos(heading) * speed - drift * (mode === "sit" ? 0.3 : 1);
-  if (wave && canStroke && input.paddle) {
+  const glide = canStroke && input.paddle ? glideDuration : Math.max(0, surfer.glide - dt);
+  if (wave && canStroke && glide > 0) {
     pace = paddleIntoWave(pace, speed, waveSpeed, wave, surfer.z);
   }
   const attempt = takeoffWindow(wave, surfer.z, heading, speed, pace, waveSpeed);
@@ -233,7 +238,7 @@ function stepPaddling(surfer: Surfer, input: SurfInput, water: SurfWater, dt: nu
   else if (mode === "sit") cue = shoreward ? "wait" : "turn";
   return {
     ...surfer, x, z, y: water.sea(x, z).lift, heading, speed, stroke, mode,
-    diveTime, wash, bore, lastBore, inLineup, fall, missTime, cue,
+    diveTime, wash, bore, lastBore, inLineup, fall, missTime, cue, glide,
   };
 }
 

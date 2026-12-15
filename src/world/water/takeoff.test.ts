@@ -87,6 +87,16 @@ describe("take-off at the island break", () => {
     }
   });
 
+  it("still catches when the thumb leaves Paddle to tap Pop up", () => {
+    for (const wave of set) {
+      const ride = setup(8, 1, wave.start, def.lineup.center[1]);
+      for (let frame = 0; frame < 900 && ride.read().cue !== "pop"; frame++) ride.advance({ paddle: ride.read().cue === "paddle" || ride.read().mode === "paddle" });
+      expect(ride.read().cue).toBe("pop");
+      ride.advance({}, Math.round(0.3 / dt));
+      expect(ride.advance({ pop: true }).takeoff?.start).toBe(wave.start);
+    }
+  });
+
   it("asks for paddling only while the wave can still be caught", () => {
     expect(setup(4.5).advance().cue).toBe("paddle");
     expect(setup(0.3).advance().cue).toBe("wait");

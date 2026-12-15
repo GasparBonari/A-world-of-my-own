@@ -37,6 +37,10 @@ export function surfSplashes(from: Surfer, to: Surfer, stepped: boolean, parity:
       add(-ahead.x * 0.5, 0.4, -ahead.z * 0.5, [-ride.side * 0.4, 0.9, 0.6]);
     }
   }
+  if (ride && ride.rebound > (from.ride?.rebound ?? 0)) {
+    // A rebound off the foam bursts whitewater up behind the board, toward the section it bounced off.
+    for (const spread of [-0.5, 0, 0.5]) add(-ahead.x * 0.4 + spread * 0.3, 0.3, -ahead.z * 0.4, [-ride.side * 0.9, 0.9 + Math.abs(spread) * 0.4, spread]);
+  }
   if (to.cue === "pop") {
     // The face has lifted the tail and the board starts to plane: both rails throw spray out to the sides, the
     // in-world cue to pop up. The face carries it shoreward with the board, and it would vanish into the rising face
