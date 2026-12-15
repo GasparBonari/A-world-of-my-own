@@ -3,7 +3,7 @@
 import { useLayoutEffect, useMemo } from "react";
 import {
   DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial,
-  Sphere, Vector3,
+  Sphere, Vector2, Vector3,
 } from "three";
 import { usePlayerStore } from "../../state/playerStore";
 import { cabin, type AmbientPlaces } from "../layout/world";
@@ -21,6 +21,7 @@ import {
   clearFootsteps, createFootsteps, dustPuffs, footprints, printOpacity, samplePuff, stepFootsteps, type Footing,
 } from "./footsteps";
 import { useSceneFrame } from "../engine/stage";
+import type { TimeOfDayPreset } from "./timeOfDay";
 
 // Each sprite kind's colours, by index into this list (ambientSprite.glsl.ts): smoke 0–1, butterflies 2–4, spray
 // 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 13–14,
@@ -33,6 +34,8 @@ const swatches = [
   "paper_3", "stone_2", "stone_0", "wood_0", "metal_2",
   "cloud_2", "cloud_3", "snow_1", "sand_1", "sand_2", "sand_0",
 ];
+// The summit clouds' entries take the time of day's cloud ramp (TimeOfDayPreset.sky.clouds 1–3).
+const summitCloudSwatches = [12, 20, 21] as const;
 /** Sprite kinds, matched in ambientSprite.glsl.ts. */
 const kind = {
   smoke: 0, butterfly: 1, spray: 2, flame: 3, beam: 4, cloud: 5, flake: 6, gull: 7, bird: 8, fish: 9, firefly: 10,
@@ -308,9 +311,10 @@ function createSprites(
  * prints of the player's footsteps.
  */
 export function Ambience({
-  atlas, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, footing, reducedMotion, roofFade,
+  atlas, clouds, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, footing, reducedMotion, roofFade,
 }: {
   atlas: Atlas;
+  clouds?: TimeOfDayPreset["sky"]["clouds"];
   chimney: Vector3;
   origin: Position;
   falls?: readonly RiverFall[];
@@ -327,6 +331,12 @@ export function Ambience({
     [atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing],
   );
   useLayoutEffect(() => sprites.dispose, [sprites]);
+  useLayoutEffect(() => {
+    const uniform = sprites.mesh.material.uniforms.spriteSwatches as { value: Vector2[] };
+    summitCloudSwatches.forEach((entry, shade) => {
+      uniform.value[entry] = atlasSampleUv(atlas, clouds?.[shade + 1] ?? swatches[entry]);
+    });
+  }, [atlas, clouds, sprites]);
 
   useSceneFrame((_, delta) => {
     sprites.update(delta, reducedMotion(), roofFade?.() ?? 0);

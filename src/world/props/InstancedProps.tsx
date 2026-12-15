@@ -123,9 +123,10 @@ export function InstancedProps({
   const material = useMemo(() => createWorldMaterial(atlas, {
     swatch: preset.sky.bands[0],
     shadowTint: preset.shadowTint,
+    glint: preset.glint,
     scatterWind: wind.uniform,
     snowLine,
-  }), [atlas, preset.shadowTint, preset.sky, snowLine, wind]);
+  }), [atlas, preset.glint, preset.shadowTint, preset.sky, snowLine, wind]);
   const depth = useMemo(() => {
     const material = new MeshDepthMaterial();
     material.onBeforeCompile = (shader) => {

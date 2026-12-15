@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
-  BackSide, Color, Fog, GLSL3, InstancedMesh, Mesh, Object3D, PerspectiveCamera, ShaderMaterial, SphereGeometry,
+  BackSide, Color, Fog, GLSL3, InstancedMesh, Mesh, Object3D, PerspectiveCamera, ShaderMaterial, SphereGeometry, Vector2,
   type Group,
 } from "three";
 import palette from "../../../art/palette/palette.json";
@@ -10,7 +10,7 @@ import { mergeModelGeometry } from "../assets/mergeModelGeometry";
 import { useWorldModels } from "../assets/useWorldModels";
 import { fogOffset } from "../engine/arrival";
 import { qualityTiers, type QualityTier } from "../engine/quality";
-import { atlasSampleUv, type Atlas } from "../materials/atlas";
+import { atlasCell, atlasSampleUv, type Atlas } from "../materials/atlas";
 import { skyFragmentShader, skyVertexShader } from "../materials/sky.glsl";
 import { exploreFogNear, type TimeOfDayPreset } from "./timeOfDay";
 import { useSceneFrame } from "../engine/stage";
@@ -69,6 +69,8 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
       uniforms: {
         atlasTexture: { value: atlas.texture },
         atlasCellScale: { value: atlas.cellSize / atlas.atlasSize },
+        cloudBase: { value: new Vector2(...atlasCell(atlas, "cloud_0")) },
+        cloudRamp: { value: preset.sky.clouds.map((name) => atlasSampleUv(atlas, name)) },
       },
     });
     const mesh = new InstancedMesh(mergeModelGeometry(meshes), material, cloudBelt.length);
@@ -86,7 +88,7 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
       mesh.setMatrixAt(index, transform.matrix);
     }
     return mesh;
-  }, [atlas, source]);
+  }, [atlas, preset.sky, source]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => () => skyMaterial.dispose(), [skyMaterial]);
   useLayoutEffect(() => () => {

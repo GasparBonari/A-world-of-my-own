@@ -9,6 +9,7 @@ import { isCharacterExpression, isCharacterPoseName, type CharacterExpression, t
 import { isSnowboardPoseName, snowboardPoses, type SnowboardPoseName } from "../../games/snowboard/poses";
 import { isSurfPoseName, surfPoses, type SurfPoseName } from "../../games/surf/poses";
 import { forestCrossing } from "../terrain/islandDef";
+import { isTimeOfDayName, timeOfDayPresets, type TimeOfDayName } from "../environment/timeOfDay";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";
 import characterStyles from "./CharacterJointControls.module.css";
@@ -76,6 +77,7 @@ function WorldLab({
   searchParams,
 }: LabControls & { searchParams: ReturnType<typeof useSearchParams> }) {
   const [selectedQuality, setSelectedQuality] = useState<QualityTier>();
+  const [selectedTime, setSelectedTime] = useState<TimeOfDayName>();
   const model = searchParams.get("model") ?? "bench";
   const scene = searchParams.get("scene");
   const diorama = scene === "diorama";
@@ -123,6 +125,8 @@ function WorldLab({
   const scaleOverride = scale?.trim() ? Number(scale) : undefined;
   const requestedQuality = searchParams.get("quality");
   const quality = selectedQuality ?? (isQualityTier(requestedQuality) ? requestedQuality : "medium");
+  const requestedTime = searchParams.get("time");
+  const timeOfDay = selectedTime ?? (isTimeOfDayName(requestedTime) ? requestedTime : "goldenHour");
 
   const rotate = useCallback((step: number) => {
     setView((current) => ((current ?? viewFromUrl) + step + 4) % 4);
@@ -193,6 +197,7 @@ function WorldLab({
           quality,
           inputPreview,
           grade: searchParams.get("lut") === "identity" ? "identity" : undefined,
+          timeOfDay,
           jointPose: characterPreview ? jointPose : undefined,
           pose,
           poseFrame,
@@ -214,6 +219,15 @@ function WorldLab({
           <option value="low">Low</option>
           <option value="medium">Medium</option>
           <option value="high">High</option>
+        </select>
+      </label>
+      <label className={`${styles.readout} ${styles.timeOfDay}`}>
+        Time
+        <select value={timeOfDay} onChange={(event) => {
+          const value = event.currentTarget.value;
+          if (isTimeOfDayName(value)) setSelectedTime(value);
+        }}>
+          {Object.entries(timeOfDayPresets).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
       {characterPreview && (

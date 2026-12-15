@@ -897,13 +897,26 @@ The effect runs in both camera modes and on all tiers.
 
 ## Lighting & time of day (`world/environment`)
 
-- `timeOfDay.ts` defines `goldenHour`, the sole MVP preset. It sets
-  `sunDir` (the direction toward the sun), sun and hemisphere colours and
-  intensities, and the atlas swatches for shadow tint, sky bands and distant sea.
-  The sky's lowest band supplies the island fog colour. The preset also
-  supplies `emissiveBoost` and the LUT identifier for 1.5. Saving changes to
-  the preset updates the open lab through Next.js Fast Refresh. Fog colour
-  applies when the scene enables fog.
+- `timeOfDay.ts` defines four presets in `timeOfDayPresets`: `morning`,
+  `day`, `goldenHour` and `night` (10.1). Golden hour is the default and the
+  look of the references. Each preset sets `sunDir` (the direction toward the
+  sun, or the moon), sun and hemisphere colours and intensities, and the
+  atlas swatches for shadow tint, the toon ramp's sunlit `glint`, sky bands,
+  distant sea and the cloud ramp. The sky's lowest band supplies the island fog
+  colour. The preset also supplies `emissiveBoost`, the LUT, `glow`, and the
+  grade's `saturation` and `tint`. Night adds `darken` (D115). The cloud
+  banks and the summit clouds swap their `cloud_*` swatches for the preset's
+  `sky.clouds`. `WorldCanvas` resolves the preset and passes it to the
+  pipeline and the scene. Only the lab chooses one for now, with `?time=` or
+  its Time select. The island's shared materials retint in place
+  (`setWorldLighting`), while the sun, sky, terrain, scatter, water and the
+  post pass rebuild from the preset. Saving changes to a preset updates the
+  open lab through Next.js Fast Refresh. Fog colour applies when the scene
+  enables fog.
+- Sun directions keep the Low overview within 200k triangles: the shadow
+  pass draws what its 40 × 40 × 100 m box crosses, and a sun below about
+  30° from the east sweeps the eastern forest. Morning's sun is therefore at
+  about 40°.
 - `Sky.tsx` draws a camera-centred dome aligned to world bearings and one
   instanced belt of low-poly cloud banks in explore mode. Its palette bands
   dither in the same pixel buffer as the scene. Cloud lobes depth-test near
@@ -914,9 +927,9 @@ The effect runs in both camera modes and on all tiers.
   The lab uses a 1024² map covering 40 × 40 units. The shadow camera
   follows the camera rig's focus and snaps along the light's right and up
   axes in whole shadow texels (D25).
-- Hemisphere ambient uses sky and ground colours. Later, the visitor's
-  local clock or a toggle selects morning, day, golden hour or night.
-  At night: emissive cells, additive light-pool decals, and ≤ 4 real point
+- Hemisphere ambient uses sky and ground colours. Later (10.2), the visitor's
+  local clock or a setting selects morning, day, golden hour or night.
+  At night (10.3): emissive cells, additive light-pool decals, and ≤ 4 real point
   lights chosen by proximity.
 - `Ambience` batches five smoke puffs, three butterflies and eight spray
   billboards per waterfall into one depth-tested, palette-sampled draw.
@@ -2474,6 +2487,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D115 | **Night is a post-pass filter, not a dark light rig** (10.1). The world material's toon ramp uses only the light's brightness, so a dim moon alone would just put everything in the shaded band at 70% of albedo. At night, the post pass desaturates every non-emissive pixel, shifts it toward `night_3`'s hue and scales it, before glow is added. Windows, flames and their glow keep their warm colour. The sky, clouds and fog are chosen in the `night` ramp and pass through the same filter, so the horizon stays continuous. The shared island materials retint in place, so a preset never rebuilds the locations. | One filter darkens every shader the same way: the world material, water, river, sprites and sky. Emissive pixels are already marked for the glow pass, and the same mark keeps lights bright for 10.3. |
 | D114 | **Surfing takes over the explorer and uses the existing Explore camera** (9.3). The ocean fills the patch before the surfer steps, height is sampled on the rendered triangles, and flow uses the shared break model. The shortboard's `pick_surfboard` ranges collapse in the outdoor batch while the board is carried. | This keeps the board on the visible surface at every tier and preserves the single outdoor draw. The same transform and model are available to the colour, depth and shadow passes. |
 | D113 | **Surf poses are game data with their own surf frame** (9.2b). They live in `games/surf/poses.ts`, not `world/player/poses/`, like the snowboard poses (D109), and the lab previews them. A key places the rider's root, the joints and the board in one frame at the water surface, plus an optional tilt that leans board and rider together. Rotations apply yaw, pitch, then roll (Euler `YXZ`). `board_surf`'s origin is at its fin tips, 7.5 cm under the bottom, so it passes the ground-origin check. A floating board sits 12 cm below the surface. | Paddling, duck-diving and wipeouts move the board against the rider, so one body offset is not enough. With three's default `XYZ`, a pitched and yawed body pitched about the world axis instead of its own. The fins stay below the board in every pose. |
 | D112 | **The surf break is a pure function of time, drawn by the CPU into a patch of the ocean mesh** (9.1). The bar line sets where each column of a set wave breaks, so the peel speed is data. Depth-limited breaking handles small waves and the channel. The ocean mesh carries a fixed patch grid whose `surf` attribute is refilled each frame. It overlaps the coarse plane by a flat 1 m ring instead of stitching to it. | The game needs exact answers about the waves the visitor sees, and one TypeScript model gives both without a GLSL copy to keep in step. Breaking by depth alone let the beach shelf close waves out along its whole edge. A data-driven bar line keeps the ride tunable and the bathymetry matching it. The fill touches about 10k vertices for a few waves a frame, and the overlap avoids T-junction cracks without stitching code. The patch costs no draw. It adds about 21k triangles on Medium and High and 8k on Low. |

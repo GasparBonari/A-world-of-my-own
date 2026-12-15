@@ -23,6 +23,16 @@
   gap: 0.5rem;
 }
 
+/* Below the quality select. */
+.timeOfDay {
+  position: absolute;
+  inset-block-start: calc(var(--mw-menu-block) + 3.25rem);
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .camera {
   position: absolute;
   inset-block-end: 1rem;
@@ -88,11 +98,19 @@
   .quality {
     inset-block-start: 10rem;
   }
+
+  .timeOfDay {
+    inset-block-start: 13.25rem;
+  }
 }
 
 @media (max-width: 440px) {
   .quality {
     inset-block-start: 12.5rem;
+  }
+
+  .timeOfDay {
+    inset-block-start: 15.75rem;
   }
 
   .dioramaCamera {

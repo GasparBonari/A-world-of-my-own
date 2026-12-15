@@ -194,6 +194,8 @@ Look-spike values:
 | `sky` | `#8e79aa` | `#b281a2` | `#d68e95` | `#e6b29a` | violet zenith through peach horizon |
 | `olive` | `#383321` | `#584b2e` | `#71633c` | `#938254` | cargo shorts |
 | `cloud` | `#c58094` | `#df929b` | `#f5a380` | `#ffc68d` | rose cloud undersides through gold-lit tops |
+| `azure` | `#4f7fc4` | `#77a3d9` | `#a6c8e8` | `#d6e9ef` | day sky, zenith through horizon haze |
+| `night` | `#101530` | `#1d2550` | `#2f3d73` | `#4c5f98` | night sky, clouds and shadow tint |
 
 Rules:
 - **Base colours come from the palette.** Lighting, outlines and grading
@@ -574,7 +576,7 @@ cues stay in a screen-reader live region.
   20–40 device pixels around it. At night they're the main light. Use
   `emissive` only for real light sources, never for decoration.
 - **Grade:** the golden-hour LUT, then saturation × 1.12 and a 12% multiply
-  toward `emissive_3` (preset `saturation`, `warmth`).
+  toward `emissive_3` (preset `saturation`, `tint`, `tintAmount`).
 - Fog: low-lying warm haze over the ocean horizon and around the peak,
   with clear, half-haze and full-haze bands. The terrain and scatter soften
   the bands' borders. Explore fog starts at 24 m and reaches full haze at
@@ -585,6 +587,31 @@ cues stay in a screen-reader live region.
   Give the cloud banks chunky, uneven lobes and apricot tops. Keep gaps
   between banks and leave their soft pink undersides free of dark outlines.
   The banks drift at one fifth speed with reduced motion.
+
+### Time of day (10.1)
+
+Golden hour stays the look of the first visit and the references. The other
+presets are reviewed against it and keep its rules: warm or coloured
+shadows, never grey, and full-bright lights. Every colour below is a palette
+swatch; the values live in `src/world/environment/timeOfDay.ts`.
+
+| Preset | Sun | Sky, horizon to zenith | Clouds, undersides to tops | Shadow tint, glint | Grade |
+|---|---|---|---|---|---|
+| Morning | east-south-east, about 40°, `sand_3` | `sand_3`, `snow_2`, `snow_1`, `cloth_3` | `snow_1`–`snow_3`, `sand_3` | `shadow_0`, `sand_3` | identity LUT, saturation × 1.05, 6% toward `snow_2` |
+| Day | south, about 60°, `paper_3` | `azure_3`–`azure_0` | `azure_2`, `azure_3`, `paper_3`, `foam_3` | `cloth_1`, `paper_3` | identity LUT, saturation × 1.04 |
+| Golden hour | south-west, about 25°, `emissive_3` | `sky_3`–`sky_0` | `cloud_0`–`cloud_3` | `shadow_0`, `emissive_3` | as above |
+| Night | a moon from the south-east, about 45°, `cloth_3` | `night_3`–`night_0` | `night_0`–`night_3` | `night_1`, `azure_3` | night filter, glow 3.5 |
+
+- **Morning** is pale and soft: a gold horizon under pink and lilac bands,
+  with blush clouds and lower saturation than golden hour.
+- **Day** is clear and bright: blue sky, white clouds and short shadows
+  falling north. Its shadows tint toward `cloth_1` blue, not violet.
+- **Night** is moonlit, not black (D115). Before glow, every unlit pixel
+  drops to 45% saturation, shifts 90% toward `night_3`'s hue and is scaled
+  to 45%. Lights and their glow keep their warm colour, so windows and fire
+  read as the main light. The sky and clouds use the `night` ramp, with
+  clouds darker than the horizon. The morning sun stays at about 40° because
+  a lower sun from the east breaks Low's overview triangle limit.
 
 ## Outlines
 

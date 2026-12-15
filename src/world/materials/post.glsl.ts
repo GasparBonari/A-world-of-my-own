@@ -25,8 +25,12 @@ export const postFragmentShader = /* glsl */ `
   #endif
   #ifdef GRADE_ADJUST
     uniform float gradeSaturation;
-    uniform float gradeWarmth;
-    uniform vec2 warmUv;
+    uniform float gradeTintAmount;
+    uniform vec2 gradeTintUv;
+  #endif
+  #ifdef DARKEN
+    uniform vec3 darken;
+    uniform vec2 darkenUv;
   #endif
   ${development ? /* glsl */ `#ifdef LAB_SKY
     uniform bool skyEnabled;
@@ -121,6 +125,15 @@ export const postFragmentShader = /* glsl */ `
       }
     #endif` : ""}
 
+    #ifdef DARKEN
+      // Night: everything but light sources dims before their glow is added.
+      if (texelFetch(sceneNormalLight, pixel, 0).a < 1.0) {
+        vec3 hue = texture(atlas, darkenUv).rgb;
+        hue /= max(hue.r, max(hue.g, hue.b));
+        color.rgb = mix(vec3(dot(color.rgb, luma)), color.rgb, darken.z) * mix(vec3(1.0), hue, darken.x) * darken.y;
+      }
+    #endif
+
     #ifdef BLOOM
       vec3 glow = texture(bloomTexture, (vec2(pixel) + 0.5) / vec2(textureSize(sceneColor, 0))).rgb * bloomStrength;
       // Composite premultiplied, so glow also shows over transparent pixels.
@@ -146,8 +159,8 @@ export const postFragmentShader = /* glsl */ `
     vec3 graded = texture(colorLut, lutUv).rgb;
     #ifdef GRADE_ADJUST
       graded = mix(vec3(dot(graded, luma)), graded, gradeSaturation);
-      vec3 warm = texture(atlas, warmUv).rgb;
-      graded *= mix(vec3(1.0), warm / max(warm.r, max(warm.g, warm.b)), gradeWarmth);
+      vec3 tint = texture(atlas, gradeTintUv).rgb;
+      graded *= mix(vec3(1.0), tint / max(tint.r, max(tint.g, tint.b)), gradeTintAmount);
     #endif
     postColor = vec4(graded * color.a, color.a);
   }

@@ -74,8 +74,10 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
     bloomTexture: { value: target.texture },
     bloomStrength: { value: preset.glow },
     gradeSaturation: { value: preset.saturation },
-    gradeWarmth: { value: preset.warmth },
-    warmUv: { value: atlasSampleUv(atlas, "emissive_3") },
+    gradeTintAmount: { value: preset.tintAmount },
+    gradeTintUv: { value: atlasSampleUv(atlas, preset.tint) },
+    darken: { value: new Vector3(preset.darken?.hue, preset.darken?.exposure, preset.darken?.saturation) },
+    darkenUv: { value: atlasSampleUv(atlas, preset.darken?.swatch ?? "foam_3") },
   };
   const skyUniforms = process.env.NODE_ENV === "development" && labSky ? {
     skyEnabled: { value: false },
@@ -84,7 +86,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
   } : undefined;
   const bloom = glow && preset.glow > 0 ? createBloom(target) : null;
   if (bloom) postUniforms.bloomTexture.value = bloom.output;
-  const graded = preset.saturation !== 1 || preset.warmth !== 0;
+  const graded = preset.saturation !== 1 || preset.tintAmount !== 0;
   const uniforms = {
     sceneColor: { value: postTarget.texture },
     origin: { value: new Vector2() },
@@ -109,6 +111,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
       ...(skyUniforms ? { LAB_SKY: 1 } : {}),
       ...(bloom ? { BLOOM: 1 } : {}),
       ...(graded ? { GRADE_ADJUST: 1 } : {}),
+      ...(preset.darken ? { DARKEN: 1 } : {}),
       ...(playerDepth ? { PLAYER_SILHOUETTE: 1 } : {}),
     },
     uniforms: { ...postUniforms, ...skyUniforms },

@@ -12,7 +12,7 @@ import { loadModel } from "../assets/loadModel";
 import type { InputIntent } from "../engine/inputIntent";
 import { qualityTiers } from "../engine/quality";
 import { Sun } from "../environment/Sun";
-import { exploreFogNear, goldenHour } from "../environment/timeOfDay";
+import { exploreFogNear, timeOfDayPresets } from "../environment/timeOfDay";
 import { atlasCell, useAtlas, type Atlas } from "../materials/atlas";
 import { normalLightOutput, skipOutlineOutput } from "../materials/post.glsl";
 import { createWorldMaterial } from "../materials/worldMaterial";
@@ -208,13 +208,16 @@ function LabPreview({ model, view, grid, spin, atlasPreview, jointPose, pose, po
   );
 }
 
-export function LabScene({ children, diorama, cabinInterior, terrain, inputPreview, perspective, view, reducedMotion, ...preview }: LabSceneProps) {
+export function LabScene({
+  children, diorama, cabinInterior, terrain, inputPreview, perspective, view, reducedMotion, timeOfDay = "goldenHour", ...preview
+}: LabSceneProps) {
   const atlas = useAtlas();
-  const preset = goldenHour;
+  const preset = timeOfDayPresets[timeOfDay];
   const terrainPreview = terrain !== undefined;
   const material = useMemo(() => terrainPreview ? null : createWorldMaterial(atlas, {
     swatch: diorama ? preset.sky.bands[0] : preset.fogColor,
     shadowTint: preset.shadowTint,
+    glint: preset.glint,
     emissiveBoost: preset.emissiveBoost,
   }), [atlas, diorama, preset, terrainPreview]);
   useLayoutEffect(() => () => material?.dispose(), [material]);

@@ -32,6 +32,9 @@ export const skyFragmentShader = /* glsl */ `
   varying vec3 vDirection;
   #ifdef SKY_CLOUDS
     uniform float atlasCellScale;
+    // The time of day's ramp stands in for cloud_0–cloud_3.
+    uniform vec2 cloudBase;
+    uniform vec2 cloudRamp[4];
     varying vec2 vSwatch;
   #else
     uniform vec2 skyBands[4];
@@ -51,7 +54,10 @@ export const skyFragmentShader = /* glsl */ `
   void main() {
     float elevation = normalize(vDirection).y;
     #ifdef SKY_CLOUDS
-      vec3 color = texture(atlasTexture, (floor(vSwatch + 0.5) + 0.5) * atlasCellScale).rgb;
+      vec2 cell = floor(vSwatch + 0.5);
+      int shade = clamp(int(cell.x - cloudBase.x), 0, 3);
+      vec3 color = cell.y == cloudBase.y ? texture(atlasTexture, cloudRamp[shade]).rgb
+        : texture(atlasTexture, (cell + 0.5) * atlasCellScale).rgb;
     #else
       vec3 color;
       if (elevation < 0.0) {

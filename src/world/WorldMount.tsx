@@ -6,7 +6,7 @@ import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { initialAutoQuality, type QualityTier } from "./engine/quality";
-import type { TimeOfDayPreset } from "./environment/timeOfDay";
+import type { TimeOfDayName, TimeOfDayPreset } from "./environment/timeOfDay";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
 import type { CharacterExpression, CharacterPoseName } from "./player/poses";
 import type { SnowboardPoseName } from "../games/snowboard/poses";
@@ -44,6 +44,7 @@ export type LabOptions = {
   quality: QualityTier;
   inputPreview?: boolean;
   grade?: TimeOfDayPreset["lut"];
+  timeOfDay?: TimeOfDayName;
   jointPose?: CharacterJointPose;
   pose?: CharacterPoseName;
   poseFrame?: number;

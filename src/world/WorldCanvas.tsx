@@ -11,7 +11,7 @@ import type { InputIntent } from "./engine/inputIntent";
 import { IslandCanvas } from "./engine/IslandCanvas";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import { nextAutoQuality, type QualityTier } from "./engine/quality";
-import { islandExploreFar } from "./environment/timeOfDay";
+import { islandExploreFar, timeOfDayPresets } from "./environment/timeOfDay";
 import { IslandScene } from "./IslandScene";
 import { cabin } from "./layout/world";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
@@ -137,6 +137,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
+  const preset = timeOfDayPresets[(development ? lab?.timeOfDay : undefined) ?? "goldenHour"];
   const overview = (home && arrival === "overview" && !dismissed) || map === "open";
   const paused = hidden || status === "lost" || ((overview || arrival === "flight" || map) && covered && status === "ready");
   const playing = dismissed && !covered && !paused;
@@ -183,11 +184,12 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
                 {...previewPipeline}
                 cameraReducedMotion={island || (development && lab?.diorama) ? reducedMotion : undefined}
                 quality={quality}
+                preset={preset}
                 interiorFitWidth={island ? cabin.interiorFitWidth : undefined}
               />
               {island ? (
                 <>
-                  <IslandScene quality={quality} reducedMotion={reducedMotion}
+                  <IslandScene quality={quality} reducedMotion={reducedMotion} preset={preset}
                     {...(development ? lab?.island : undefined)}
                     scaleOverride={development ? lab?.scaleOverride : undefined}
                     onInput={development && lab?.inputPreview ? (intent) => inputReadout.current?.(intent) : undefined} />

@@ -17,7 +17,7 @@ import { footholdAt, type Footing } from "./environment/footsteps";
 import { Soundscape } from "./environment/Soundscape";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
-import { goldenHour, islandExploreFar } from "./environment/timeOfDay";
+import { goldenHour, islandExploreFar, type TimeOfDayPreset } from "./environment/timeOfDay";
 import { Fauna } from "./fauna/Fauna";
 import { gameKit } from "./gameKit";
 import { useIslandPins } from "./interaction/useIslandPins";
@@ -35,7 +35,7 @@ import { prepareSite } from "./locations/site";
 import { animateLiftChairs, prepareSkiLift, skiLiftModels } from "./locations/skiLiftSite";
 import { prepareTrails, trailModels } from "./locations/trails";
 import { useAtlas } from "./materials/atlas";
-import { createWorldMaterial } from "./materials/worldMaterial";
+import { createWorldMaterial, setWorldLighting } from "./materials/worldMaterial";
 import { Player } from "./player/Player";
 import { playerRadius } from "./player/controller";
 import { InstancedProps } from "./props/InstancedProps";
@@ -59,9 +59,10 @@ const campsiteSolid = new Set(["campervan", "tent"]);
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
 const GameScene = lazy(() => import("../games/GameScene").then((module) => ({ default: module.GameScene })));
 
-export function IslandScene({ quality, reducedMotion, overview, flightPreview, scaleOverride, atCabin, door, start, initialYaw, initialPitch, onInput }: {
+export function IslandScene({ quality, reducedMotion, preset = goldenHour, overview, flightPreview, scaleOverride, atCabin, door, start, initialYaw, initialPitch, onInput }: {
   quality: QualityTier;
   reducedMotion: () => boolean;
+  preset?: TimeOfDayPreset;
   overview?: boolean;
   flightPreview?: number;
   scaleOverride?: number;
@@ -88,12 +89,15 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
   const files = useWorldModels(urls);
   const [cabinFile, beachFile, bridgeFile, characterFile] = files;
   const field = useMemo(() => bakeHeightField(islandDef), []);
-  const material = useMemo(() => createWorldMaterial(atlas, { swatch: goldenHour.sky.bands[0] }), [atlas]);
-  const cabinMaterial = useMemo(() => createWorldMaterial(atlas, { swatch: goldenHour.sky.bands[0], cutaway: true }), [atlas]);
+  // The locations are built around these materials, so a new time of day retints them in place.
+  const material = useMemo(() => createWorldMaterial(atlas), [atlas]);
+  const cabinMaterial = useMemo(() => createWorldMaterial(atlas, { cutaway: true }), [atlas]);
   // The outdoor props get their own program so roofs above the snow line carry snow. The player keeps `material`.
-  const outdoorMaterial = useMemo(() => createWorldMaterial(atlas, {
-    swatch: goldenHour.sky.bands[0], dustLine: islandDef.peak.snowLine,
-  }), [atlas]);
+  const outdoorMaterial = useMemo(() => createWorldMaterial(atlas, { dustLine: islandDef.peak.snowLine }), [atlas]);
+  useLayoutEffect(() => {
+    const lighting = { swatch: preset.sky.bands[0], shadowTint: preset.shadowTint, glint: preset.glint };
+    for (const shared of [material, cabinMaterial, outdoorMaterial]) setWorldLighting(shared, atlas, lighting);
+  }, [atlas, material, cabinMaterial, outdoorMaterial, preset]);
   const locations = useMemo(() => {
     const beach = prepareBeach(beachFile.scene, field);
     const bridge = prepareBridge(bridgeFile.scene);
@@ -233,18 +237,18 @@ export function IslandScene({ quality, reducedMotion, overview, flightPreview, s
     [development, atCabin, door]);
   return (
     <>
-      <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
-      <Sun preset={goldenHour} focus={focus} updateShadowBatch={locations.outdoor.updateShadow} />
-      <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
-      <Ocean atlas={atlas} field={field} surf={islandDef.surf} preset={goldenHour} quality={quality} reducedMotion={reducedMotion}
+      <Sky atlas={atlas} preset={preset} quality={quality} reducedMotion={reducedMotion} />
+      <Sun preset={preset} focus={focus} updateShadowBatch={locations.outdoor.updateShadow} />
+      <Terrain atlas={atlas} field={field} definition={islandDef} preset={preset} />
+      <Ocean atlas={atlas} field={field} surf={islandDef.surf} preset={preset} quality={quality} reducedMotion={reducedMotion}
         clock={seaClock} bindHeight={bindSeaHeight} />
-      <River atlas={atlas} field={field} rivers={islandRivers} preset={goldenHour} quality={quality}
+      <River atlas={atlas} field={field} rivers={islandRivers} preset={preset} quality={quality}
         reducedMotion={reducedMotion} />
-      <InstancedProps atlas={atlas} placements={placements} preset={goldenHour} quality={quality}
+      <InstancedProps atlas={atlas} placements={placements} preset={preset} quality={quality}
         reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus}
         snowLine={islandDef.peak.snowLine} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
-      <Ambience atlas={atlas} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
+      <Ambience atlas={atlas} clouds={preset.sky.clouds} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
         campfire={locations.campfire} lamp={locations.lamp} life={life}
         cottageChimney={locations.cottageChimney} footing={footing} reducedMotion={reducedMotion}
         roofFade={locations.cabin.roofFade} />
