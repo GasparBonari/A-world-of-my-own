@@ -103,8 +103,9 @@ export const faunaPopulations: readonly {
     poses: ["deer", "deer_gallop_extend", "deer_gallop_gather"],
     motion: { speed: 1.45, flee: { radius: 6, speed: 5.8 }, arc: { height: 0.24, pitch: 0.07, frames: 4 } },
     zones: [
-      { center: [-34, 52], radius: 8.5,
-        stops: [[-29, 49], [-31, 51.6], [-34, 52.3], [-33.7, 48.8]], refuge: [-41, 55.8] },
+      // On the open east bank south of the bridge, across the river from the forest trail's landing (owner).
+      { center: [-14, 46], radius: 5.5,
+        stops: [[-16.5, 44], [-15, 48.5], [-12, 47], [-13, 42.5]], refuge: [-13.5, 41] },
       { center: [-13, 2], radius: 5.5, stops: [[-16, 0], [-15.5, 4], [-14, -1]], refuge: [-9.5, -0.5] },
     ],
   },
