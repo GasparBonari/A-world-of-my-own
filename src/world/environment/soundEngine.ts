@@ -1,14 +1,20 @@
 import { usePlayerStore } from "../../state/playerStore";
 import { rideAudio } from "../../state/rideAudio";
 import { seaAudio } from "../../state/seaAudio";
+import { timeOfDayAt, useSettingsStore } from "../../state/settingsStore";
 import { useUiStore } from "../../state/uiStore";
 import { useWorldStore } from "../../state/worldStore";
-import { ambienceLevels, waveSwell, windGust } from "./soundMix";
+import {
+  ambienceLevels, birdPhrase, campfireLevel, chorusLevels, fillCrackle, fillCrickets, waveSwell, windGust,
+} from "./soundMix";
 
 /**
- * The island and slope use synthesised noise. This module loads when the visitor turns Sound on.
+ * The island and slope use synthesised noise, and the island's birds, crickets and campfire are synthesised too
+ * (10.7). This module loads when the visitor turns Sound on.
  */
 const volume = 0.8;
+// Bird phrases a second at full chorus (tune).
+const birdRate = 0.7;
 const gestures = ["pointerdown", "keydown", "touchend"] as const;
 
 /** Seconds of white or brown noise that loop without a seam: the tail is cross-faded into the head. */
@@ -32,7 +38,24 @@ function noise(context: AudioContext, seconds: number, brown: boolean) {
   return buffer;
 }
 
-export function startSound() {
+/** A buffer filled once by one of the soundMix synthesisers. */
+function synthesised(context: AudioContext, seconds: number,
+  fill: (data: Float32Array, sampleRate: number, random: () => number) => Float32Array) {
+  const buffer = context.createBuffer(1, Math.round(context.sampleRate * seconds), context.sampleRate);
+  fill(buffer.getChannelData(0), context.sampleRate, Math.random);
+  return buffer;
+}
+
+/** The time of day the island shows, as the Time of day setting picks it. */
+function shownTime() {
+  const { timeOfDay } = useSettingsStore.getState();
+  return timeOfDay === "clock" ? timeOfDayAt(new Date().getHours()) : timeOfDay;
+}
+
+/** What the island tells the engine: where its campfire burns and how hard it rains now. */
+export type SoundIsland = { campfire?: { x: number; z: number }; rain: () => number };
+
+export function startSound({ campfire, rain }: SoundIsland) {
   const context = new AudioContext();
   const master = context.createGain();
   master.gain.value = 0;
@@ -57,6 +80,33 @@ export function startSound() {
   const white = noise(context, 4, false);
   const wind = loop(white, "bandpass", 600, 0.9);
   const carve = loop(white, "highpass", 1600, 0.6);
+  const crickets = loop(synthesised(context, 6, fillCrickets), "highpass", 2500, 0.5);
+  const crackle = loop(synthesised(context, 8, fillCrackle), "highpass", 700, 0.5);
+  const roar = loop(noise(context, 5, true), "lowpass", 300, 0.5);
+  const birds = context.createGain();
+  birds.gain.value = 0.08;
+  birds.connect(master);
+
+  /** One bird's phrase from somewhere around the player. */
+  const sing = (at: number) => {
+    const pan = context.createStereoPanner();
+    pan.pan.value = Math.random() * 1.6 - 0.8;
+    pan.connect(birds);
+    const notes = birdPhrase(Math.random);
+    for (const { at: offset, duration, from, to, gain } of notes) {
+      const start = at + offset;
+      const tone = context.createOscillator();
+      const envelope = context.createGain();
+      tone.frequency.setValueAtTime(from, start);
+      tone.frequency.exponentialRampToValueAtTime(to, start + duration);
+      envelope.gain.setValueAtTime(0, start);
+      envelope.gain.linearRampToValueAtTime(gain, start + Math.min(0.01, duration / 3));
+      envelope.gain.linearRampToValueAtTime(0, start + duration);
+      tone.connect(envelope).connect(pan);
+      tone.start(start);
+      tone.stop(start + duration + 0.02);
+    }
+  };
 
   // Browsers start audio only after a gesture; a returning visitor's first click or key starts it.
   const resume = () => void context.resume();
@@ -84,6 +134,7 @@ export function startSound() {
       wind.filter.frequency.setTargetAtTime(420 + 560 * speed + 240 * gust, now, 0.15);
       carve.gain.gain.setTargetAtTime(edge * 0.16 * duck, now, 0.05);
       carve.filter.frequency.setTargetAtTime(1600, now, 0.05);
+      for (const layer of [crickets, crackle, roar]) layer.gain.gain.setTargetAtTime(0, now, 0.15);
     } else {
       const level = ambienceLevels(usePlayerStore.getState().position.y);
       // The break's sets carry the sea; the steady wash keeps it alive in a lull.
@@ -97,6 +148,14 @@ export function startSound() {
       // A surfboard's rail hisses lower than a snowboard's edge.
       carve.gain.gain.setTargetAtTime(game === "surf" ? rideAudio.edge * 0.12 * duck : 0, now, 0.05);
       carve.filter.frequency.setTargetAtTime(1100, now, 0.05);
+      // The island's chorus (10.7): birds by day, crickets at night, and the campfire as the player nears it.
+      const { position } = usePlayerStore.getState();
+      const chorus = chorusLevels(shownTime(), position.y, rain());
+      crickets.gain.gain.setTargetAtTime(chorus.crickets * duck * 0.45, now, 0.5);
+      if (Math.random() < chorus.birds * duck * birdRate * 0.1) sing(now + 0.05);
+      const near = campfire ? campfireLevel(Math.hypot(position.x - campfire.x, position.z - campfire.z)) : 0;
+      crackle.gain.gain.setTargetAtTime(near * duck * 0.6, now, 0.2);
+      roar.gain.gain.setTargetAtTime(near * duck * 0.4, now, 0.2);
     }
   };
   tick();

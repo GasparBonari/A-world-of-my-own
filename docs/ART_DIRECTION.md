@@ -781,8 +781,13 @@ snow, water, floors and steps take none, and reduced motion shows none.
 Sound is off until the visitor turns it on in Settings, and it stays quiet
 and natural: no music, no UI clicks. The sea is a soft swell that breaks
 every few seconds, loudest on the beach and faint high on the mountain. The
-wind is a low gusting hiss that grows toward the summit. Footsteps are
-silent. Opening a section turns the island down so reading is quiet. The
+wind is a low gusting hiss that grows toward the summit. Birds sing inland
+by day, a dawn chorus in the morning thinning toward golden hour, as short
+phrases of falling tweets, two-note whistles and quick trills from either
+side; they keep off the shore and the summit and quieten in rain. Crickets
+join at golden hour and take over the grass at night. Near the campsite the
+fire crackles and roars, growing over the last 16 m (10.7). Footsteps are
+silent (owner). Opening a section turns the island down so reading is quiet. The
 master level peaks well below full scale (7d.10, D105).
 
 ## Wildlife

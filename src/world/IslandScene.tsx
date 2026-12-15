@@ -276,7 +276,7 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
         cottageChimney={locations.cottageChimney} footing={footing} reducedMotion={reducedMotion}
         roofFade={locations.cabin.roofFade} weather={weather} rainDrops={qualityTiers[quality].rainDrops}
         snowLine={islandDef.peak.snowLine} />
-      <Soundscape />
+      <Soundscape campfire={locations.campfire} />
       <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world} takenOver={boardTaken && game === "surf"}
         reducedMotion={reducedMotion} input={input} onInput={onInput} resolveIntent={interactions.resolveIntent}
