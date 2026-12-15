@@ -22,9 +22,9 @@ const sampleGround = islandGround(field);
 describe("fauna habitats", () => {
   const zones = faunaPopulations.flatMap(({ zones }) => zones);
 
-  it("keeps all 15 animals in separate ranges, with six on Low", () => {
-    expect(zones).toHaveLength(15);
-    expect(faunaPopulations.reduce((sum, { lowCount = 1 }) => sum + lowCount, 0)).toBe(6);
+  it("keeps all 17 animals in separate ranges, with eight on Low", () => {
+    expect(zones).toHaveLength(17);
+    expect(faunaPopulations.reduce((sum, { lowCount = 1 }) => sum + lowCount, 0)).toBe(8);
     for (const [index, { center: [x, z], radius }] of zones.entries()) {
       for (const { center: [otherX, otherZ], radius: otherRadius } of zones.slice(index + 1)) {
         expect(Math.hypot(x - otherX, z - otherZ) - radius - otherRadius).toBeGreaterThan(8);
@@ -57,6 +57,28 @@ describe("fauna habitats", () => {
       const depth = field.surfaceHeightAt(...refuge);
       expect(depth).toBeLessThan(0);
       expect(depth).toBeGreaterThan(-0.5);
+    }
+  });
+
+  it("keeps every swimmer's route clear of the seabed", () => {
+    for (const { stops, height } of zones) {
+      if (height === undefined) continue;
+      if (!stops) throw new Error("A swimmer needs stops.");
+      for (const [index, [x, z]] of stops.entries()) {
+        const [nx, nz] = stops[(index + 1) % stops.length];
+        for (let t = 0; t <= 1; t += 0.125) {
+          expect(field.surfaceHeightAt(x + (nx - x) * t, z + (nz - z) * t)).toBeLessThan(height - 1);
+        }
+      }
+    }
+  });
+
+  it("keeps the turtle and the ray out of the surf break, whose waves would wash over them", () => {
+    const { area } = islandDef.surf;
+    const sea = faunaPopulations.filter(({ poses }) => poses[0] === "sea_turtle" || poses[0] === "ray");
+    expect(sea).toHaveLength(2);
+    for (const { center: [x, z], radius } of sea.flatMap(({ zones }) => zones)) {
+      expect(x + radius < area.x[0] || x - radius > area.x[1] || z + radius < area.z[0] || z - radius > area.z[1]).toBe(true);
     }
   });
 

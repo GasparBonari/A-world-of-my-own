@@ -133,6 +133,23 @@ export const faunaPopulations: readonly {
         stops: [[145, -56], [153, -59], [156, -52], [149, -47]] },
     ],
   },
+  // More sea life (10.6). A sea turtle cruises the bay east of the beach with its shell and flipper tops above the
+  // water, stroking about once a second: each pose holds for three sprite frames.
+  {
+    poses: [
+      "sea_turtle", "sea_turtle_stroke_forward", "sea_turtle_stroke_forward", "sea_turtle_stroke_forward", "sea_turtle",
+      "sea_turtle_stroke_back", "sea_turtle_stroke_back", "sea_turtle_stroke_back", "sea_turtle",
+    ],
+    motion: { speed: 0.7 },
+    zones: [{ center: [71, 103], radius: 5, height: -0.1, stops: [[68, 100], [72, 99], [75, 103], [71, 106.5]] }],
+  },
+  // An eagle ray rests out of sight off the western beach and leaps once on each leg between its stops, beating its
+  // wings in the air.
+  {
+    poses: ["ray", "ray_beat_up", "ray_beat_up", "ray_beat_down", "ray_beat_down"],
+    motion: { speed: 3.2, arc: { height: 1.5, pitch: 0.35, frames: 12 } },
+    zones: [{ center: [-67, 119], radius: 4.5, height: -0.5, stops: [[-69, 116], [-65, 117], [-64, 121], [-68, 122.5]] }],
+  },
 ];
 
 /**

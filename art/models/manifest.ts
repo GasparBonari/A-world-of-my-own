@@ -45,6 +45,9 @@ const faunaModels = [
   ["deer", "prop", "gallop_extend", "gallop_gather"],
   ["mountain_goat", "prop", "leap", "land"],
   ["dolphin", "prop", "stroke_up", "stroke_down"],
+  // More sea life (10.6): pose −1 and 1 are the flipper strokes and the wing beats.
+  ["sea_turtle", "small", "stroke_forward", "stroke_back"],
+  ["ray", "small", "beat_down", "beat_up"],
 ] as const;
 
 export const manifest: readonly ModelEntry[] = [

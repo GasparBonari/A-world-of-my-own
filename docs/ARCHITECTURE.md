@@ -84,6 +84,7 @@ art/                                     ✅ asset SOURCES (not served)
     crab.ts  rabbit.ts  deer.ts           ✅ shore, meadow and riverbank fauna pose generators
     mountain_goat.ts  dolphin.ts          ✅ mountain and offshore fauna pose generators
     sailboat.ts  whale.ts                 ✅ sea traffic for the overview: one boat, and a whale's surfacing poses (7d.4)
+    sea_turtle.ts  ray.ts                 ✅ more sea life: a surface-cruising turtle and a leaping eagle ray (10.6)
     campervan.ts  tent.ts                ✅ two-tone van with a loaded roof rack; ridge tent with a lantern
     campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
     lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
@@ -1405,7 +1406,9 @@ circuit. `refuge` gives a startled animal a spot to run to if the route
 leads away from the player (D79). `behaviour.ts` advances seeded animals on
 the ambient 10 fps clock. Each rests and wanders within its zone, or runs
 from the player and returns when its home is clear. Dolphins travel around
-their circuits without an alert radius.
+their circuits without an alert radius. A pose name may repeat in the list
+to hold that pose for several sprite frames: the sea turtle strokes about
+once a second, and the ray beats its wings at half the frame rate (10.6).
 
 `seaTraffic` (7d.4) uses the same shape for life the overview should catch:
 a sailboat on an out-and-back route in the south-east sea, which faces the
@@ -1415,11 +1418,20 @@ An arc with `phased` shows its moving poses in turn over each rise instead
 of cycling them every frame. The whale's 4 s arc rises, spouts at the top
 and dives flukes-up, and it rests out of sight at each stop.
 
+More sea life (10.6) joins `faunaPopulations`. A sea turtle cruises the bay
+east of the beach at a fixed height that leaves its shell, head and flipper
+tops above the water. An eagle ray rests out of sight off the western beach
+and leaps once on each leg between its stops. The sea is opaque, so a
+swimmer shows only where it breaks the surface. Both stay out of the surf
+break, whose waves would wash over a swimmer held at a fixed height, and
+every swimmer's route keeps a metre clear of the seabed.
+
 `Fauna.tsx` combines the pose geometries in one `BatchedMesh` that uses the
 shared WorldMaterial (D78). It sets instance matrices and selects the
 geometry for each pose on the frame clock. Reduced motion freezes that
 clock. Low renders the first zone for each land species and the first two
-dolphin zones, one circuit on each coast, plus the boat and the whale.
+dolphin zones, one circuit on each coast, plus the boat, the whale, the
+turtle and the ray.
 
 ## Player (`world/player`)
 
@@ -2482,6 +2494,13 @@ unchanged. At 1280 × 720 and 390 × 844 the overview uses 55 draws and
 187,843 triangles on Low and 72 draws and 453,307 triangles on Medium, 388
 more than before. World scripts use 262,146 gzipped bytes (145 more,
 leaving 2,854). Generated assets plus fonts use 1,177,062 bytes.
+
+More sea life (10.6): the turtle (192 triangles) and the ray (64) join the
+fauna batch, so draws are unchanged. At 1280 × 720 the Low overview uses 55
+draws and 197,525 triangles at golden hour (256 more, leaving 2,475), the
+Medium overview 72 draws and 475,777 triangles, and High 495,045. World
+scripts use 273,376 gzipped bytes (136 more). Generated assets plus fonts
+use 1,367,855 bytes.
 
 Island pins (7d.1): the pins are HTML, so the overview's draws and
 triangles are unchanged. The deferred world scripts use 262,001 gzipped

@@ -798,6 +798,8 @@ Reduced motion holds the current pose and position.
 | Deer | Warm `wood_2` coat, pale throat, dark hooves and forked antlers | Grazes along separate river stretches and gallops into cover |
 | Mountain goat | Broad pale `paper_3` shoulders and beard, dark `rock_0` horns and hooves | Short leaps on the north-face ledges and on the far shoulder |
 | Dolphin | `cloth_2` back, `metal_2` flanks, pale belly, swept dorsal fin and forked tail | Rises nose-up on separate offshore circuits and pitches into the dive |
+| Sea turtle (10.6) | Low domed `olive_1` shell with an `olive_2` top and `sand_2` plastron, `olive_3` head and long front flippers | Cruises the bay east of the beach at the surface, its flipper tops stroking about once a second |
+| Eagle ray (10.6) | Flat `cloth_0` diamond with a `paper_3` belly and a long whip tail | Hidden off the western beach, it leaps clear of the water now and then, beating its wings |
 | Whale (7d.4) | 8 m stylised humpback: `cloth_1` back, `metal_1` flanks, `metal_3` belly and long flippers, small dorsal | Off the east coast: rises, blows a `foam_2` jet into a `foam_3` cloud at the top, then dives with the flukes tipped up |
 
 The sea also carries one small sailboat (7d.4): a cream sloop with a
