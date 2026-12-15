@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
@@ -69,8 +70,8 @@ export function Menu({ name }: { name: string }) {
         </button>
       ) : (
         <Link href="/" className={styles.home} aria-current={onIsland && !panel ? "page" : undefined}>
+          <Image className={styles.mark} src="/brand/island.svg" alt="" width={32} height={32} priority />
           {name}
-          <span className={styles.hint}>My world</span>
         </Link>
       )}
       <nav id="section-menu" aria-label="Sections" hidden={compact && !expanded}>

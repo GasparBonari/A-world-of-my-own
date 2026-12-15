@@ -9,7 +9,7 @@ The source of truth for **what** we build and why. **How** is in
 A personal portfolio that feels like stepping into Gaspar's own little world,
 named for it: **A World of My Own**. The home page's tab and social card read
 "A World of My Own · Gaspar Bonari", other pages end with his name, and the
-header badge beside his name says "My world".
+header shows a small pixel-art island beside his name, also the favicon.
 He's a senior full-stack developer who surfs, snowboards, travels and explores.
 The site should:
 

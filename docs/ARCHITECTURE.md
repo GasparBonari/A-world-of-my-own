@@ -124,6 +124,7 @@ public/
   assets/social/*.png                    ✅ profile-link marks (art/LICENSES.md)
   content/projects/*                     ✅ project screenshots (owner content, committed)
   content/about-portrait.png             ✅ 48 × 48 About portrait rendered from the character model (7d.5b, D104)
+  brand/island.svg                       ✅ 16 × 16 pixel island mark beside the name in the header, and the favicon
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards and the still island behind the hero (lab overview on High, 256 colours)
   cv.pdf                                 ✅ owner CV, downloaded as "Gaspar Bonari.pdf" from /cv and the cabin documents
 src/
@@ -144,7 +145,8 @@ src/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
     CameraMenu.tsx  CameraMenu.module.css ✅ on-demand camera controls on the island (D100)
-    Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
+    Menu.tsx  Menu.module.css            ✅ island mark and name, always-visible section links, current section marked
+    brandMark.test.ts                    ✅ the island mark is a 16 × 16 grid in palette colours
     sections/                            ✅ About, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
       parts.tsx  sections.module.css  ✅ shared headers, links, notes and styles
     panelTitle.ts                        ✅ panel titles for sections

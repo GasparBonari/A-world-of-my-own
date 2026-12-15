@@ -1659,13 +1659,6 @@ Rules for every step in this phase:
   - Accept: each one works with keyboard, mouse and touch, and none hides
     content that is only available there.
 
-- [ ] **10.9 Vista points**
-  - Files: `src/world/engine/cameraPresets.ts`, `src/world/layout/world.ts`
-  - Do: interacting at the summit and the lighthouse gallery frames a wide
-    view of the island, leaving with any move key.
-  - Accept: the framing is stepped and integer-zoomed like the diorama,
-    reduced motion cuts to it, and it works with keyboard, mouse and touch.
-
 ## After Phase 10 (outline)
 
 SPEC §12's remaining ideas, split into steps when Phase 10 is done:
@@ -1876,3 +1869,4 @@ emotes and i18n of the content.
 - 2026-12-16 — 10.8 recorded the owner's four easter eggs and built them as outdoor interactables through 8.1 (D119). “Signal the ships” at the lighthouse door blinks the beam ···· ·· twice (HI), “Open the bottle” in the cove by the river mouth shows a message, “Read the sign” by the bridge's east footing shows the troll's notice, and the sandcastle at the east end of the main beach (the owner's spot) falls when walked into or at “Knock it over”, then shows a ruin for 12 s and a half-built keep for 12 s before it stands again. Each note is HTML in a paper card that closes with its button, Esc or by walking away; with reduced motion the beam holds still and the note carries the Morse. New models: `bottle` (144 triangles), `troll_sign` (92) and `sandcastle` (276, three `pick_` stages). Checked keyboard, prompt click, tapping the sign from a distance and the touch Interact button on all four, and reviewed each egg in the diorama and Explore. Draws are unchanged; the Low overview uses 198,037 triangles (+512). World scripts use 274,320 gzipped bytes (+915). `npm run check` passed with 672 tests.
 - 2026-12-16 — Owner feedback: the dolphin west of the surf break swam at the edge of its waves. Its circuit moves from around (-48, 151) to (-85, 160), about 38 m further west and in 12 m of water. The dolphin off the main beach stays where it was. The layout tests still check every dolphin circuit stays offshore and above the seabed.
 - 2026-12-16 — Owner request: refreshed `public/content/island-share.png`, the still island for Lite mode, when the live island can't run, and social cards. The old image still showed the summit's removed spindrift plume. The new one is the current island at golden hour in clear weather: the lab overview on High at 1200 × 630, canvas only, reduced to 256 colours with no dithering (122 KB). It shows the summit clouds, the lighthouse beam and the sailboat. Checked Lite mode on `/` at 1280 × 720 and 390 × 844.
+- 2026-12-16 — Owner request: the header shows a 16 × 16 pixel-art island beside the name (`public/brand/island.svg`): the snowy peak, the striped lighthouse with its lit lamp, green lowlands, the beach and the shallows, in palette colours and drawn at exactly 2×. The "My world" badge is gone (owner). The same SVG is now the site's favicon. A unit test keeps the mark a 16 × 16 grid of palette colours. Reviewed the header at 1280 × 720 and 390 × 844.

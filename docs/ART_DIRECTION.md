@@ -846,6 +846,12 @@ portfolio.
 | `--mw-ocean` | `#173a52` | landing, navigation, dialogs and HUD surfaces (`water_0`) |
 | `--mw-sand` | `#fbe7b5` | primary actions and highlights (`sand_3`) |
 
+- **Island mark.** The header shows a 16 × 16 pixel island beside the name
+  and nothing else: a snowy peak with a `snow_1` shadow on `rock` slopes,
+  `grass` and `pine` lowlands, a `roof_2` and `paper_3` striped lighthouse
+  with an `emissive_1` lamp, a `sand` beach and `water_3` shallows edged in
+  `foam_2`, with `outline_0` only along the peak. It is drawn exactly 2×
+  (32 px) with pixelated scaling, and the same SVG is the favicon.
 - **Fonts:** *Pixelify Sans* for short labels, prompts, menu items and
   headings ≤ 4 words. *Inter* for all body text, lists and long content.
 - **Panels.** Rounded ocean-blue dialogs with cream text, lighter cards

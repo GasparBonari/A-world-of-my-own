@@ -15,6 +15,7 @@ const pixelify = Pixelify_Sans({
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: { default: homeTitle, template: `%s · ${profile.name}` },
+  icons: { icon: { url: "/brand/island.svg", type: "image/svg+xml" } },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
