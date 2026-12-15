@@ -3,6 +3,7 @@
 import { useThree } from "@react-three/fiber";
 import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Vector3 } from "three";
+import { usePlayerStore } from "../state/playerStore";
 import { useWorldStore } from "../state/worldStore";
 import { useWorldModels } from "./assets/useWorldModels";
 import { createColliderIndex } from "./collision/colliders";
@@ -22,11 +23,13 @@ import { goldenHour, islandExploreFar, type TimeOfDayPreset } from "./environmen
 import { registerWeather, weatherAt, weatherStates, type Weather, type WeatherName } from "./environment/weather";
 import { Fauna } from "./fauna/Fauna";
 import { gameKit } from "./gameKit";
+import { castleReach, eggs } from "./interaction/eggs";
 import { useIslandPins } from "./interaction/useIslandPins";
 import { useLocationInteractions } from "./interaction/useLocationInteractions";
 import { useMenuTravel } from "./interaction/useMenuTravel";
 import {
-  beach, bridge, cabin, cabinPropModels, campsite as campsiteLayout, campsiteModels, headlandModels, islandGround,
+  beach, bridge, cabin, cabinPropModels, campsite as campsiteLayout, campsiteModels, easterEggModels, easterEggs,
+  headlandModels, islandGround,
   ambientPlaces, islandRivers, islandSpawn, landmarkSpawn, placeLandmarkPlants, scatterFootprints,
 } from "./layout/world";
 import { prepareBeach, type SurfSite } from "./locations/beach";
@@ -55,11 +58,28 @@ import { createSurfBreak, emptySurfPoint } from "./water/surfBreak";
 
 const fixedModels = [cabin.model, beach.model, bridge.model, "character"];
 // The cabin takes the trailing files in `cabinPropModels` order.
-const siteModels = [...new Set([...campsiteModels, ...headlandModels, ...skiLiftModels, ...trailModels])];
+const siteModels = [...new Set([
+  ...campsiteModels, ...headlandModels, ...skiLiftModels, ...trailModels, ...easterEggModels,
+])];
 const modelNames = [...fixedModels, ...siteModels, ...cabinPropModels];
 const campsiteSolid = new Set(["campervan", "tent"]);
+const noSolid = new Set<string>();
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
 const GameScene = lazy(() => import("../games/GameScene").then((module) => ({ default: module.GameScene })));
+
+type Pickups = ReturnType<typeof prepareOutdoorProps>["pickups"];
+
+/** Knocks the sandcastle over when the player walks into it, and shows the stage of its rebuilding. */
+function showSandcastle(pickups: Pickups, at: Vector3) {
+  const now = performance.now() / 1000;
+  const { arrival, game, interior } = useWorldStore.getState();
+  const { position } = usePlayerStore.getState();
+  eggs.walk(now, arrival === "landed" && !game && !interior && Math.hypot(position.x - at.x, position.z - at.z) < castleReach);
+  const stage = eggs.castle(now);
+  pickups.set("castle", stage !== "standing");
+  pickups.set("castle_half", stage !== "half");
+  pickups.set("castle_ruin", stage !== "ruin");
+}
 
 // Each visit runs its own weather cycle.
 const visitSeed = () => Math.floor(Math.random() * 0x7fffffff);
@@ -122,9 +142,13 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
     const headland = prepareHeadland(scenes, field);
     const skiLift = prepareSkiLift(scenes, field);
     const trails = prepareTrails(scenes, field);
+    const eggSite = prepareSite(easterEggs.props, scenes, field, noSolid);
     const cabinProps = files.slice(fixedModels.length + siteModels.length).map(({ scene }) => scene);
     const outdoor = prepareOutdoorProps(
-      [beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models, ...trails.models],
+      [
+        beach.model, bridge.model, ...campsite.models, ...headland.models, ...skiLift.models, ...trails.models,
+        ...eggSite.models,
+      ],
       outdoorMaterial, skiLift.chairs,
     );
     return {
@@ -134,7 +158,7 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
       beach,
       outdoorColliders: [
         ...bridge.colliders, ...campsite.colliders, ...headland.colliders, ...skiLift.colliders,
-        ...trails.colliders,
+        ...trails.colliders, ...eggSite.colliders,
       ],
       outdoorCameraBounds: [
         ...bridge.cameraBounds, ...campsite.cameraBounds, ...headland.cameraBounds, ...skiLift.cameraBounds,
@@ -143,11 +167,13 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
       campfire: campsite.anchor("campfire", "fx_campfire"),
       lamp: headland.lamp,
       cottageChimney: headland.chimney,
+      sandcastle: eggSite.anchor("sandcastle", "ix_sandcastle"),
     };
   }, [cabinFile, beachFile, bridgeFile, files, cabinMaterial, outdoorMaterial, field]);
   useSceneFrame((_, delta) => {
     locations.moveLift(delta, reducedMotion());
     locations.outdoor.pickups.set("surfboard", boardTaken && game === "surf");
+    showSandcastle(locations.outdoor.pickups, locations.sandcastle);
     locations.outdoor.pickups.flush();
   });
   const cameraBounds = useMemo(() => [...locations.cabin.buildings, ...locations.outdoorCameraBounds], [locations]);

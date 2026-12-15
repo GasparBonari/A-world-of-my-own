@@ -31,6 +31,11 @@ const cabinInteractions = {
 export const outdoorInteractions = {
   ski_lift: { game: "snowboard", label: "Ride the lift" },
   surfboard: { game: "surf", label: "Go surfing" },
+  // Easter eggs (10.8): each shows a short note, and two play an effect in the world.
+  lighthouse: { label: "Signal the ships", note: "lighthouse", effect: "morse" },
+  bottle: { label: "Open the bottle", note: "bottle" },
+  troll_sign: { label: "Read the sign", note: "troll" },
+  sandcastle: { label: "Knock it over", effect: "sandcastle" },
 } satisfies Record<string, InteractionAction>;
 
 export const cabin = {
@@ -128,8 +133,9 @@ export const faunaPopulations: readonly {
         stops: [[66, 148], [74, 144], [78, 151], [70, 156]] },
       { center: [153, 49], radius: 8, height: -0.94,
         stops: [[148, 45], [156, 43], [159, 50], [152, 55]] },
-      { center: [-48, 151], radius: 8, height: -0.94,
-        stops: [[-54, 148], [-46, 145], [-42, 151], [-50, 157]] },
+      // West of the surf break, well clear of its waves (owner).
+      { center: [-85, 160], radius: 8, height: -0.94,
+        stops: [[-91, 158], [-83, 154], [-79, 161], [-87, 166]] },
       { center: [150, -52], radius: 8, height: -0.94,
         stops: [[145, -56], [153, -59], [156, -52], [149, -47]] },
     ],
@@ -261,6 +267,22 @@ export const headland = {
 };
 
 export const headlandModels = [...new Set(headland.props.map(({ model }) => model))];
+
+/**
+ * The easter eggs' props (10.8). The bottle lies above the tide line in the quiet cove by the river mouth, the troll's
+ * sign stands on the east bank beside the bridge's footing, and the sandcastle sits at the east end of the main
+ * beach, between the palms and the sea (owner). The lighthouse egg is the lighthouse itself.
+ */
+export const easterEggs = {
+  props: [
+    { model: "bottle", x: -30.2, z: 115.8, yaw: 2.4 },
+    // Turned east, to walkers coming from the cabin, and toward the default diorama view.
+    { model: "troll_sign", x: -16.6, z: 59.4, yaw: 0.9 },
+    { model: "sandcastle", x: 23, z: 107, yaw: -0.3 },
+  ],
+} as const satisfies { props: readonly SiteProp[] };
+
+export const easterEggModels = [...new Set(easterEggs.props.map(({ model }) => model))];
 
 const landmarkPlants = [
   ["palm", beachX - 7.1, beachZ - 3.8, 1.03, -0.75],

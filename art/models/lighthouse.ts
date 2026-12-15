@@ -1,6 +1,6 @@
 // art/models/lighthouse.ts: red and white banded lighthouse with a gallery and a glowing lamp room.
 // The door faces +Z. The beam itself is an Ambience sprite turning around fx_lamp.
-import { box, colliderCircle, cone, cylinder, fx, merge, model, paint, sphere, strut, tile } from "../lib/mw";
+import { box, colliderCircle, cone, cylinder, fx, interact, merge, model, paint, sphere, strut, tile } from "../lib/mw";
 
 const sides = 12;
 const plinthTop = 0.4;
@@ -87,5 +87,7 @@ export function build() {
 
   fx(root, "lamp", { at: [0, glassY + glassHeight / 2, 0] });
   colliderCircle(root, { at: [0, 0, 0], radius: 2.1 });
+  // "Signal the ships" (10.8): at the door, where the keeper would climb to the lamp.
+  interact(root, "lighthouse", { at: [0, 1, 2.5], radius: 1.6 });
   return root;
 }

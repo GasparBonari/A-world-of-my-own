@@ -69,6 +69,10 @@ export const manifest: readonly ModelEntry[] = [
   } },
   { name: "cabin", module: "cabin", category: "building", params: {} },
   { name: "rain_barrel", module: "rain_barrel", category: "small", params: {} },
+  // Easter eggs (10.8).
+  { name: "bottle", module: "bottle", category: "small", params: {} },
+  { name: "troll_sign", module: "troll_sign", category: "small", params: {} },
+  { name: "sandcastle", module: "sandcastle", category: "small", params: {} },
   { name: "lighthouse", module: "lighthouse", category: "building", params: {} },
   { name: "keeper_house", module: "keeper_house", category: "building", params: {} },
   { name: "rail_fence", module: "keeper_house", category: "prop", params: { kind: 1 } },

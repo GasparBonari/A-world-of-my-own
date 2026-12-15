@@ -99,6 +99,7 @@ art/                                     ✅ asset SOURCES (not served)
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     rain_barrel.ts                      ✅ porch barrel with iron hoops, a brass tap and a timber stand
+    bottle.ts  troll_sign.ts  sandcastle.ts  ✅ easter eggs: washed-up bottle, the troll's crooked sign, a sandcastle with ruin and half-built stages (10.8)
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
     wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, the painted world map, framed landscapes
     worldMapRaster.ts  worldMapRaster.test.ts  ✅ country outlines → the wall map's cell colours
@@ -157,6 +158,7 @@ src/
     GameOverlay.tsx  GameOverlay.module.css  ✅ game cards, countdown, score HUD and touch controls
     LazyGameOverlay.tsx                  ✅ loads the overlay and game store only once a game starts (8.3)
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
+    EggNote.tsx  EggNote.module.css      ✅ the easter eggs' note card (10.8)
     ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
     CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
     IslandPins.tsx  IslandPins.module.css  ✅ landing and map landmark pins with hover cards (7d.1, 8.9)
@@ -168,7 +170,7 @@ src/
     rideAudio.ts                        ✅ ride levels shared with the optional sound engine (8.8)
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts                           ✅ hero dismissal, settings dialog, open panel and section actions
-    interactionStore.ts                  ✅ nearby targets, selected target and prompt activation
+    interactionStore.ts                  ✅ nearby targets, selected target, prompt activation and the shown easter egg note
   world/
     WorldMount.tsx  WorldMount.module.css  WorldErrorBoundary.tsx
                                          ✅ saved lite gate, idle import, WebGL2 detection and recovery; island controls hidden during a game
@@ -263,6 +265,7 @@ src/
     interaction/  modelInteractions.ts  modelInteractions.test.ts  useLocationInteractions.ts  ✅ positioned GLB anchors, object picking, interaction input, and the Prompt and cabin marker projections
     interaction/  useIslandPins.ts       ✅ overview pin projection from `layout/world.ts` landmarks (7d.1)
                   selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and collision-aware routing
+                  eggs.ts  eggs.test.ts  ✅ easter egg state: lighthouse Morse timing and the sandcastle's fall and rebuild (10.8)
                   useMenuTravel.ts  menuTravel.ts  menuTravel.test.ts  ✅ menu flights and collision-aware approach planning
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   CabinInteriorPreview.tsx ✅ furnished cabin cutaway for art review
@@ -475,7 +478,7 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 | `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, the first-visit flag `cabinFound` (7c), `sound: boolean`, off by default (7d.10), and `surfHud: boolean`, the surf HUD bar, shown by default. | localStorage |
 | `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. The active `game`, with `startGame` and `endGame` (8.3). | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
-| `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, and the cabin `marker` point (7c) | no |
+| `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, the cabin `marker` point (7c), and the easter egg `note` on show (10.8) | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
 | `gameStore` | active game session, score, combo, best score and `send(event)`. Held and buffered controls stay outside React. | best score per game in localStorage |
 
@@ -1508,6 +1511,17 @@ turtle and the ray.
 - `uiStore.open(target)` opens the shared panel. Manual player and camera input
   stop, and the canvas holds its last frame once any menu travel settles.
   Ambient and seated typing animation resume when the panel closes.
+- Easter eggs (10.8, D119) are a third kind of binding: a label, an optional
+  note id and an optional effect. They play the reach pose like the others.
+  The note's text lives in `content/easterEggs.ts`, and `ui/EggNote` shows it
+  as an HTML card while the player stays within the anchor's radius plus
+  2 m. Esc or its close button closes it. `interaction/eggs.ts` keeps the
+  effects' state outside React: the lighthouse signal's start time, read by
+  the ambient batch to blink the beam in Morse (not with reduced motion),
+  and the sandcastle's knock time. The scene knocks the castle as the player
+  steps within 0.55 m of it and shows its stage through `pick_castle`,
+  `pick_castle_half` and `pick_castle_ruin`. While it rebuilds, “Knock it
+  over” shows a note instead. No egg holds portfolio content.
 
 ## Mini-games (`games/`, after v1)
 
@@ -2509,6 +2523,12 @@ Medium overview 72 draws and 475,777 triangles, and High 495,045. World
 scripts use 273,376 gzipped bytes (136 more). Generated assets plus fonts
 use 1,367,855 bytes.
 
+Easter eggs (10.8): the bottle, sign and sandcastle merge into the outdoor
+props, so draws are unchanged. At 1280 × 720 the Low overview uses 55
+draws and 198,037 triangles (512 more, leaving 1,963), Medium 72 and
+476,289, and High 495,557. World scripts use 274,320 gzipped bytes (915
+more). Generated assets plus fonts use 1,416,119 bytes.
+
 Island pins (7d.1): the pins are HTML, so the overview's draws and
 triangles are unchanged. The deferred world scripts use 262,001 gzipped
 bytes, 369 more than before the step, leaving 2,999. Generated assets plus
@@ -2564,6 +2584,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D119 | **Easter eggs show a note and may play an effect; the note text is content** (10.8). An egg binding is `{ label, note?, effect? }` beside panels and games. Notes live in `content/easterEggs.ts` and show in `ui/EggNote`, outside the step's listed files. The world sees note ids through `state/interactionStore` types only. | Notes are words on screen, so they are HTML (art rule 5) and belong with the other text in `content/`. Their ids keep the world from importing content values, as with section ids. A note card, unlike a panel, leaves the player walking, and the eggs reveal nothing the portfolio needs. |
 | D118 | **Weather is a seeded cycle per visit, with no setting** (10.4). Each visit draws its own seed and opens clear, so the island first looks like the references; overcast is a post grade and rain rides the ambient sprite batch. | Real local weather would need a network service, which a static site and its visitors' privacy rule out. A setting would add a choice few visitors want; the cycle is slow enough to read as weather rather than an effect. Grading in post and drawing rain in the existing batch adds no draws or recompiles. |
 | D117 | **Night lamps are deferred in the post pass, not three.js point lights** (10.3). Light sources come from the emissive geometry itself. The four nearest the camera's focus light every face, and all sixteen nearest pool on the ground, computed from the depth and normal buffers inside the night filter. | The toon ramp ignores light colour and the night filter is a post step, so real point lights would barely show through it, add a per-fragment cost to every world material by day, and force recompiles. In post they cost one loop per buffer pixel only at night, add no draws, and a new emissive model lights itself. |
 | D116 | **Games on their own stage keep golden hour** (10.2). The pipeline grades a stage with `goldenHour`, whatever the island's time of day. In-place games (surfing) follow the island. | The snowboard run draws its own golden-hour sky and sun. A night filter over them would mismatch, and the games are reviewed at golden hour. |

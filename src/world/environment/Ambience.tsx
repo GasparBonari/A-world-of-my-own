@@ -7,6 +7,7 @@ import {
 } from "three";
 import { usePlayerStore } from "../../state/playerStore";
 import { useWorldStore } from "../../state/worldStore";
+import { eggs } from "../interaction/eggs";
 import { cabin, type AmbientPlaces } from "../layout/world";
 import { ambientSpriteFragment, ambientSpriteVertex } from "../materials/ambientSprite.glsl";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
@@ -143,6 +144,9 @@ function createSprites(
       matrix.makeBasis(along, across, normal).scale(normal.set(beamLength, beamWidth, 1)).setPosition(
         at.x + along.x * (beamStart + beamLength / 2), at.y, at.z + along.z * (beamStart + beamLength / 2),
       );
+      // Signalling the ships (10.8) blinks the beam in Morse. Blinking is motion: with reduced motion the note alone
+      // carries the message.
+      if (!calm && eggs.beam(performance.now() / 1000, spriteFps) === false) return hidden(matrix);
       return beamOpacity;
     }));
   }

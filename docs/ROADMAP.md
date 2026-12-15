@@ -1641,13 +1641,19 @@ Rules for every step in this phase:
   - Accept: the sound chunk stays within its budget, and with Sound off
     nothing downloads.
 
-- [ ] **10.8a Easter eggs (owner)**: decide which easter eggs to hide and
+- [x] **10.8a Easter eggs (owner)**: decide which easter eggs to hide and
   what each one shows or says. They must not reveal private information.
+  Picked 2026-12-16: the lighthouse signals HI in Morse; a message in a
+  bottle in a quiet cove, its words left to the agent; the troll's sign by
+  the bridge, “No toll for visitors. Mind the deer.”; and a sandcastle on
+  the beach that falls when walked into and slowly rebuilds itself.
 
-- [ ] **10.8b Easter eggs**
+- [x] **10.8b Easter eggs**
   - Depends on: 10.8a
   - Files: `src/world/layout/world.ts`, `src/world/interaction/**`,
-    `art/models/**` as needed
+    `art/models/**` as needed; the notes' text in
+    `src/content/easterEggs.ts`, the note card in `src/ui/EggNote.tsx`
+    (D119)
   - Do: build the owner's easter eggs as data-driven interactables
     through 8.1.
   - Accept: each one works with keyboard, mouse and touch, and none hides
@@ -1847,7 +1853,7 @@ emotes and i18n of the content.
 
 ## Reminders
 
-- [ ] **Refresh the island fallback image.** Replace `public/content/island-share.png`
+- [x] **Refresh the island fallback image.** Replace `public/content/island-share.png`
   with a current island overview for Lite mode and when the live island is
   unavailable. The same image is used for social cards.
 - 2026-12-14 — 9.7 scores each ridden wave on its own. Points come from distance, speed and time beside the breaking section. Top turns, turns and cutbacks count as tricks through the core's combos, and a wipeout keeps the points earned. The free-ride session banks each wave, keeps the session's best and saves a new record to localStorage. The HUD shows the best wave and the record, a 3.5 s card shows each wave's score, and a live region announces it. On the island's long right, a pumped ride scored 459 and a coasted ride 205 in tests. Reviewed the HUD, combo and card at 1280 × 720 and 390 × 844 using a scored wave sent to the store. World scripts are unchanged at 268,978 gzipped bytes. Game scripts measure 14,903: core 7,187 plus the largest game at 7,716. `npm run check` passed with 614 tests.
@@ -1867,3 +1873,6 @@ emotes and i18n of the content.
 - 2026-12-15 — 10.6 added a sea turtle and an eagle ray to the fauna batch. The turtle (`sea_turtle`, 192 triangles) cruises the bay east of the beach with its shell, head and flipper tops above the water, stroking about once a second by holding each pose for three sprite frames. The ray (`ray`, 64 triangles) rests out of sight off the western beach and leaps once on each leg between its stops, beating its wings. A pose name can now repeat in a species' list to hold that pose (MODEL_BRIEF). Both stay out of the surf break and a metre above the seabed, and new layout tests check that for every swimmer. Reviewed the models in the lab, the turtle in the zoomed-out diorama, and a 9 s frame sequence that caught the ray mid-leap in four of ten frames. Reduced motion holds them: 0 changed pixels around the turtle, against 869 with motion. Draws are unchanged. The Low overview uses 55 draws and 197,525 triangles at golden hour (+256, leaving 2,475), Medium 72 and 475,777, High 495,045; the Iris Xe held 60 fps on Low and High. World scripts use 273,376 gzipped bytes (+136). `npm run check` passed with 654 tests.
 - 2026-12-15 — 10.7 added birds, crickets and a campfire to the synthesised soundscape (D105). Birds are short scheduled sine-sweep phrases (falling tweets, a two-note whistle or a trill) panned around the player: a dawn chorus in the morning, fewer by day and at golden hour, none at night, quiet on the shore and summit and in rain. Crickets are a three-voice chorus synthesised once into a 6 s buffer that loops without a seam, joining at golden hour and filling the night below the snow. The campfire is a looping crackle of noise pops over a low brown-noise roar, growing within 16 m of its anchor. Footstep sounds stay out, as the owner asked. Levels, phrases and both synthesisers are pure and tested in `soundMix.ts`. In the browser, 10 s by the cabin scheduled 32 bird notes in the morning and none at night, where the crickets mixed in; at the campsite the crackle and roar rose with birds over them. With Sound off, the page downloads the same scripts and creates no audio nodes; with it on, one extra chunk. The sound chunk is 2,305 gzipped bytes of 6,000 (+1,002); world scripts use 273,405 (+29). The output peaks at 0.40 of full scale at the campsite at night and 0.19 by the cabin in the morning; levels are set from estimated loudness against the sea and were not checked by ear. `npm run check` passed with 660 tests.
 - 2026-12-16 — Owner feedback: the deer by the forest bridge grazed right at the west landing, crowding the steps and railing. Its range moves across the river to the open east bank just south of the bridge (centre −14, 46), about 3 m from the water and 4 m from the trail, with its refuge at the bank's south end. The map of the river, paths and plants shows every stop on open grass; the diorama capture shows it grazing clear of the bridge. `npm run check` passed with 660 tests.
+- 2026-12-16 — 10.8 recorded the owner's four easter eggs and built them as outdoor interactables through 8.1 (D119). “Signal the ships” at the lighthouse door blinks the beam ···· ·· twice (HI), “Open the bottle” in the cove by the river mouth shows a message, “Read the sign” by the bridge's east footing shows the troll's notice, and the sandcastle at the east end of the main beach (the owner's spot) falls when walked into or at “Knock it over”, then shows a ruin for 12 s and a half-built keep for 12 s before it stands again. Each note is HTML in a paper card that closes with its button, Esc or by walking away; with reduced motion the beam holds still and the note carries the Morse. New models: `bottle` (144 triangles), `troll_sign` (92) and `sandcastle` (276, three `pick_` stages). Checked keyboard, prompt click, tapping the sign from a distance and the touch Interact button on all four, and reviewed each egg in the diorama and Explore. Draws are unchanged; the Low overview uses 198,037 triangles (+512). World scripts use 274,320 gzipped bytes (+915). `npm run check` passed with 672 tests.
+- 2026-12-16 — Owner feedback: the dolphin west of the surf break swam at the edge of its waves. Its circuit moves from around (-48, 151) to (-85, 160), about 38 m further west and in 12 m of water. The dolphin off the main beach stays where it was. The layout tests still check every dolphin circuit stays offshore and above the seabed.
+- 2026-12-16 — Owner request: refreshed `public/content/island-share.png`, the still island for Lite mode, when the live island can't run, and social cards. The old image still showed the summit's removed spindrift plume. The new one is the current island at golden hour in clear weather: the lab overview on High at 1200 × 630, canvas only, reduced to 256 colours with no dithering (122 KB). It shows the summit clouds, the lighthouse beam and the sailboat. Checked Lite mode on `/` at 1280 × 720 and 390 × 844.

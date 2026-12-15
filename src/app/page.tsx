@@ -8,6 +8,7 @@ import { ControlsHint } from "../ui/ControlsHint";
 import { Hero } from "../ui/Hero";
 import { LazyGameOverlay } from "../ui/LazyGameOverlay";
 import { PanelHost } from "../ui/PanelHost";
+import { EggNote } from "../ui/EggNote";
 import { Prompt } from "../ui/Prompt";
 import { TouchControls } from "../ui/TouchControls";
 import { WorldMount } from "../world/WorldMount";
@@ -50,7 +51,7 @@ export default function HomePage() {
           <WorldMount
             cameraControls={<CameraMenu />}
             touchControls={<TouchControls interaction="nearby" />}
-            prompt={<Prompt />}
+            prompt={<><Prompt /><EggNote /></>}
             gameOverlay={<LazyGameOverlay />}
           />
         }

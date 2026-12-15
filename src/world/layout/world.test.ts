@@ -11,7 +11,7 @@ import { createRivers } from "../terrain/river";
 import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter, groveAt, groves } from "../terrain/scatter";
 import {
-  ambientLife, ambientPlaces, bridge, cloudBase, cabin, campsite, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
+  ambientLife, ambientPlaces, bridge, cloudBase, cabin, campsite, easterEggs, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
   landmarks, landmarkSpawn, placeLandmarkPlants, scatterFootprints, seaTraffic,
 } from "./world";
 import { landmarkIds } from "../../state/worldStore";
@@ -330,6 +330,45 @@ describe("sea traffic", () => {
     const whale = seaTraffic.find(({ poses }) => poses.includes("whale_spout"));
     expect(whale?.poses).toEqual(["whale", "whale_rise", "whale_spout", "whale_dive"]);
     expect(whale?.motion.arc?.phased).toBe(true);
+  });
+});
+
+describe("easter eggs", () => {
+  const plants = placeLandmarkPlants(field);
+  const scatter = scatterFootprints([...plants, ...buildScatter(islandDef, field, scatterFootprints(plants, 1))], 1);
+  const crabs = faunaPopulations.filter(({ poses }) => poses[0] === "crab").flatMap(({ zones }) => zones);
+  const offPath = (x: number, z: number) => islandDef.paths.every(({ points, width }) => points.slice(1).every(([bx, bz], index) => {
+    const [ax, az] = points[index];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+    return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) > width / 2 + 0.5;
+  }));
+
+  it("stands every egg on dry, walkable ground off the paths and clear of plants", () => {
+    for (const { model, x, z } of easterEggs.props) {
+      const ground = sampleGround(x, z);
+      expect(ground, model).toBeDefined();
+      expect(ground!.height - (ground!.water ?? 0), model).toBeGreaterThan(0.3);
+      expect(islandRivers.surfaceAt(x, z), model).toBeUndefined();
+      expect(offPath(x, z), model).toBe(true);
+      expect(scatter.filter((collider) => colliderPenetration({ x, z }, 1, collider)), model).toEqual([]);
+    }
+  });
+
+  it("keeps the beach eggs out of the crabs' ranges", () => {
+    for (const { model, x, z } of easterEggs.props.filter(({ model }) => model !== "troll_sign")) {
+      for (const { center: [cx, cz], radius } of crabs) expect(Math.hypot(x - cx, z - cz), model).toBeGreaterThan(radius + 1);
+    }
+  });
+
+  it("puts the troll's sign on the east bank beside the bridge, facing walkers from the east", () => {
+    const sign = easterEggs.props.find(({ model }) => model === "troll_sign")!;
+    const [cx, cz] = forestCrossing.center;
+    expect(Math.hypot(sign.x - cx, sign.z - cz)).toBeLessThan(8);
+    expect(sign.x).toBeGreaterThan(cx);
+    // The board's front is +Z turned by yaw.
+    expect(Math.sin(sign.yaw)).toBeGreaterThan(0.7);
+    const banks = plantRiverBanks(islandDef, field);
+    expect(Math.min(...banks.map(({ x, z }) => Math.hypot(x - sign.x, z - sign.z)))).toBeGreaterThan(2);
   });
 });
 

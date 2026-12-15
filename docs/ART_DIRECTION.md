@@ -356,6 +356,20 @@ On the forest trail, the bridge uses warm planks laid across a low timber
 arch. Chunky posts and two rails frame the deck. Dark stringers and cobbled
 stone abutments define the underside against the turquoise channel.
 
+Easter eggs (10.8) are small and drawn about twice life size so they read
+at 16 texels per metre. A sea-glass bottle (`water_2` with `water_3` tops,
+`water_1` underside, a `paper_3` band for the rolled note, a `wood_2`
+cork) lies above the tide line in the cove by the river mouth. Beside the
+bridge's east footing, a crooked `wood_2` board on a `wood_1` post carries
+dark `wood_0` scrawl that only suggests words; the words are HTML. At the
+east end of the main beach, between the palms and the sea, a bucket-built sandcastle in `sand_2` walls and `sand_3` tops,
+with two coned towers, merlons and a `mustard_2` flag, stands on a packed
+`sand_1` base. Knocked over it slumps into three mounds with the flag on
+the sand, then a half-height keep, then the whole castle: each stage is a
+swap, not an animation. Signalling the ships blinks the lighthouse beam on
+and off in whole Morse units of two sprite frames, and holds it steady with
+reduced motion.
+
 ## Snowboarding
 
 The lift's game (Phase 8) is a downhill run on the island's snow, in the

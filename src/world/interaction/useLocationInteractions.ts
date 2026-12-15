@@ -15,6 +15,7 @@ import type { prepareCabin } from "../locations/Cabin";
 import { leaveAction, startInteract, startSit, stepAction, type PlayerAction } from "../player/action";
 import { canStepTo, type PlayerWorld } from "../player/controller";
 import { findApproach } from "./approach";
+import { eggs } from "./eggs";
 import type { Interactable } from "./modelInteractions";
 import { rankNearby } from "./selection";
 import { useSceneFrame } from "../engine/stage";
@@ -28,10 +29,31 @@ const seatReach = 0.3;
 const seatStallReach = 1.2;
 // Keep searches around the picked prop, including on an open stretch of terrain.
 const outdoorApproachRange = 12;
+// An easter egg's note closes once the player is this far beyond the egg's reach.
+const noteReach = 2;
+// Where the shown note's egg is.
+let noteAt: Interactable | undefined;
 
-function activate({ action }: Interactable) {
+function activate(item: Interactable) {
+  const { action } = item;
   if ("panel" in action) useUiStore.getState().open(action.panel);
-  else useWorldStore.getState().startGame(action.game);
+  else if ("game" in action) useWorldStore.getState().startGame(action.game);
+  else {
+    const note = eggs.activate(action, performance.now() / 1000);
+    noteAt = note ? item : undefined;
+    useInteractionStore.setState({ note: note ?? null });
+  }
+}
+
+/** Closes the note when the player cancels or walks away from its egg. */
+function closeNote(player: PlayerState, cancel: boolean) {
+  if (!useInteractionStore.getState().note) return;
+  const far = !noteAt || Math.hypot(player.position.x - noteAt.position.x, player.position.z - noteAt.position.z) >
+    noteAt.radius + noteReach;
+  if (cancel || far) {
+    noteAt = undefined;
+    useInteractionStore.setState({ note: null });
+  }
 }
 
 function createInteractions(cabin: CabinLocation, outdoor: OutdoorLocation, get: () => RootState) {
@@ -120,6 +142,7 @@ function createInteractions(cabin: CabinLocation, outdoor: OutdoorLocation, get:
   function resolveIntent(player: PlayerState, intent: InputIntent, blocked: boolean, delta: number): InputIntent {
     const store = useInteractionStore.getState();
     if (store.requested) useInteractionStore.setState({ requested: null });
+    closeNote(player, intent.cancel);
 
     const { interactables } = useWorldStore.getState().interior ? cabin : outdoor;
     const manualMove = intent.cancel || intent.move.x || intent.move.z;
