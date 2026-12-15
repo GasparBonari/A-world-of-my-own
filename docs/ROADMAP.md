@@ -1556,7 +1556,7 @@ Rules for every step in this phase, on top of the Phase 8 rules:
   - Accept: reduced motion removes shake and flashes, the touch layout
     works at 390 × 844, and budgets hold.
 
-- [ ] **9.9 Surf review (owner)**: surf several sessions on desktop and a
+- [x] **9.9 Surf review (owner)**: surf several sessions on desktop and a
   phone and note what to tune (set timing, paddle speed, duck-dive and
   take-off windows, scoring). The next agent step applies the notes.
 
@@ -1853,3 +1853,4 @@ emotes and i18n of the content.
 - 2026-12-15 — Owner feedback: the duck-dive lifted the rider while the board sank, and should lead with the nose and the rider's front. The dive keys now set only the tail's depth and the board's pitch about the tail, and the prone rider rides on the deck. The nose, head and chest go under first while the tail and feet stay up, then the rest follows. The joint poses are unchanged. Reviewed frames 0–15 in the lab with the perspective camera.
 - 2026-12-15 — Owner feedback: a leaping fish surfaced in the surf break. Moved the two open-sea fish that were inside the break's area to [80, 100] and [−90, 96], at least 10 m clear of it and in 7 m of water. The layout test now keeps every open-sea fish out of the area.
 - 2026-12-15 — Owner feedback: the surfer can run with the board on the sand (Shift, or a Run toggle that replaces Duck-dive and Pop up on touch while on foot). They run at 4.4 m/s against a 2.4 m/s walk, with a new carry-and-run clip. Paddle reads Walk on foot. The surf outfit no longer wears the watch (862 triangles, from 894). Reviewed the run from the side and from behind in the lab.
+- 2026-12-15 — Owner feedback: dark swell bars offshore looked unrealistic from the island overview. The set stripe now fades with the view's angle below horizontal: full strength under about 9°, where a surfer or beachgoer sees sets coming, and gone by about 24°, so the overview shows no dark bars. Reviewed 14 overview frames across a set and the lineup view. The lineup captures couldn't separate the stripe from the deep-water band, but those sets are seen at 6–10°.

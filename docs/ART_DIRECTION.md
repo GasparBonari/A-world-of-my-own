@@ -502,7 +502,11 @@ legs in the water. Duck-dive sits above Paddle within reach of the right
 thumb.
 
 **Lineup and take-off (9.5).** The taller swells show a dark stripe offshore
-before the face steepens. In the lineup the rider leans back and trails a
+before the face steepens. Seen low across the water, from the lineup or the
+beach, a swell hides the bright sky behind it. From above, its face mostly
+reflects the sky. So the stripe holds below about 9° and fades out by about
+24°, and the island overview shows the sets only as their humps and foam
+(owner, 2026-12-15). In the lineup the rider leans back and trails a
 hand while pivoting. The board pitches down with the face as the rider
 pops from prone to a crouch and stands. The chase camera rises over the
 crest during the pop-up so the board stays in view. A late pop-up sends the nose

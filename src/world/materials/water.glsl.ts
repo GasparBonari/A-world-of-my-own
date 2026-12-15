@@ -137,9 +137,13 @@ export const waterFragmentShader = /* glsl */ `
     // A wave's face darkens toward its foot and turns translucent turquoise under the lip.
     if (vSurf.z > 0.3) band = vSurf.w > 0.55 ? 3 : max(band - 1, 0);
     vec3 color = swatch(band);
-    // The higher set crests read as a dark stripe offshore before their faces steepen.
+    // The higher set crests read as a dark stripe offshore before their faces steepen. Seen low across the water, a
+    // swell hides the bright sky behind it; from above, its face mostly reflects the sky. So the stripe holds at a
+    // surfer's or beachgoer's grazing view and fades out as the view steepens toward the island overview.
+    vec3 toWater = vSurface - cameraPosition;
+    float grazing = 1.0 - smoothstep(0.15, 0.4, -toWater.y / length(toWater));
     if (vSurf.w > 0.56 && vSurf.x > 0.62 && vSurf.z < 0.28 && vSurf.y < 0.02) {
-      color = mix(color, swatch(6), 0.55);
+      color = mix(color, swatch(6), 0.55 * grazing);
     }
     #ifdef OCEAN_FOAM
       if (depth < 9.0) {
