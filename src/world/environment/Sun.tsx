@@ -1,17 +1,19 @@
 "use client";
 
 import { useLayoutEffect, useMemo } from "react";
-import { DirectionalLight, Matrix4, Vector3, type Frustum } from "three";
+import { DirectionalLight, HemisphereLight, Matrix4, Vector3, type Frustum } from "three";
 import type { TimeOfDayPreset } from "./timeOfDay";
 import { useSceneFrame } from "../engine/stage";
 
 const shadowHalfSpan = 20;
 const shadowMapSize = 1024;
 const shadowTexel = 2 * shadowHalfSpan / shadowMapSize;
+const origin = new Vector3();
 
-function createSun(preset: TimeOfDayPreset) {
-  const light = new DirectionalLight(preset.sunColor, preset.sunIntensity);
-  const offset = new Vector3(...preset.sunDir).setLength(50);
+/** One sun for the scene's life: a new time of day moves and recolours it, keeping its shadow map. */
+function createSun() {
+  const light = new DirectionalLight();
+  const hemisphere = new HemisphereLight();
   const { shadow } = light;
   const camera = shadow.camera;
   light.castShadow = true;
@@ -21,11 +23,45 @@ function createSun(preset: TimeOfDayPreset) {
   camera.right = camera.top = shadowHalfSpan;
   camera.far = 100;
   camera.updateProjectionMatrix();
+  const offset = new Vector3();
+  const right = new Vector3();
+  const up = new Vector3();
+  const basis = new Matrix4();
 
-  const basis = new Matrix4().lookAt(offset, light.target.position, camera.up);
-  const right = new Vector3().setFromMatrixColumn(basis, 0);
-  const up = new Vector3().setFromMatrixColumn(basis, 1);
-  return { light, offset, right, up };
+  return {
+    light,
+    hemisphere,
+    setPreset(preset: TimeOfDayPreset) {
+      light.color.set(preset.sunColor);
+      light.intensity = preset.sunIntensity;
+      offset.set(...preset.sunDir).setLength(50);
+      basis.lookAt(offset, origin, camera.up);
+      right.setFromMatrixColumn(basis, 0);
+      up.setFromMatrixColumn(basis, 1);
+      hemisphere.color.set(preset.ambientSky);
+      hemisphere.groundColor.set(preset.ambientGround);
+      hemisphere.intensity = preset.ambientIntensity;
+    },
+    follow(focus: Vector3, updateShadowBatch?: (frustum: Frustum) => void) {
+      // Keep the map's texels anchored in light space as its coverage moves.
+      const x = focus.dot(right) / shadowTexel;
+      const y = focus.dot(up) / shadowTexel;
+      light.target.position.copy(focus)
+        .addScaledVector(right, (Math.round(x) - x) * shadowTexel)
+        .addScaledVector(up, (Math.round(y) - y) * shadowTexel);
+      light.position.copy(light.target.position).add(offset);
+      if (updateShadowBatch) {
+        light.updateMatrixWorld();
+        light.target.updateMatrixWorld();
+        light.shadow.updateMatrices(light);
+        updateShadowBatch(light.shadow.getFrustum());
+      }
+    },
+    dispose() {
+      light.dispose();
+      hemisphere.dispose();
+    },
+  };
 }
 
 export function Sun({ preset, focus, updateShadowBatch }: {
@@ -33,30 +69,16 @@ export function Sun({ preset, focus, updateShadowBatch }: {
   focus: Vector3;
   updateShadowBatch?: (frustum: Frustum) => void;
 }) {
-  const { light, offset, right, up } = useMemo(() => createSun(preset), [preset]);
-  useLayoutEffect(() => () => light.dispose(), [light]);
-
-  useSceneFrame(() => {
-    // Keep the map's texels anchored in light space as its coverage moves.
-    const x = focus.dot(right) / shadowTexel;
-    const y = focus.dot(up) / shadowTexel;
-    light.target.position.copy(focus)
-      .addScaledVector(right, (Math.round(x) - x) * shadowTexel)
-      .addScaledVector(up, (Math.round(y) - y) * shadowTexel);
-    light.position.copy(light.target.position).add(offset);
-    if (updateShadowBatch) {
-      light.updateMatrixWorld();
-      light.target.updateMatrixWorld();
-      light.shadow.updateMatrices(light);
-      updateShadowBatch(light.shadow.getFrustum());
-    }
-  }, -1);
+  const sun = useMemo(() => createSun(), []);
+  useLayoutEffect(() => sun.dispose, [sun]);
+  useLayoutEffect(() => sun.setPreset(preset), [sun, preset]);
+  useSceneFrame(() => sun.follow(focus, updateShadowBatch), -1);
 
   return (
     <>
-      <primitive object={light} />
-      <primitive object={light.target} />
-      <hemisphereLight args={[preset.ambientSky, preset.ambientGround, preset.ambientIntensity]} />
+      <primitive object={sun.light} />
+      <primitive object={sun.light.target} />
+      <primitive object={sun.hemisphere} />
     </>
   );
 }

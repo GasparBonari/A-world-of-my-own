@@ -612,6 +612,9 @@ swatch; the values live in `src/world/environment/timeOfDay.ts`.
   read as the main light. The sky and clouds use the `night` ramp, with
   clouds darker than the horizon. The morning sun stays at about 40° because
   a lower sun from the east breaks Low's overview triangle limit.
+- **Changing preset** (Settings → Time of day, 10.2) dissolves the last
+  frame into the new one over 1.2 s in eight Bayer-dithered steps, like the
+  camera's view dissolve. Reduced motion cuts.
 
 ## Outlines
 

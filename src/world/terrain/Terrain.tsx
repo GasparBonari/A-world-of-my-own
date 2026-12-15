@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo } from "react";
 import { BufferAttribute, BufferGeometry } from "three";
 import type { TimeOfDayPreset } from "../environment/timeOfDay";
 import type { Atlas } from "../materials/atlas";
-import { createWorldMaterial } from "../materials/worldMaterial";
+import { createWorldMaterial, setWorldLighting } from "../materials/worldMaterial";
 import { smoothTerrainUp, terrainRidges, type HeightField } from "./heightField";
 import type { IslandDefinition } from "./islandDef";
 import { buildPathPositions } from "./paths";
@@ -75,12 +75,12 @@ export function Terrain({ atlas, field, definition, preset }: {
     return geometry;
   }, [field, definition.paths, definition.seed, up]);
   const material = useMemo(() => createWorldMaterial(atlas, {
-    swatch: preset.sky.bands[0],
     heights: [0, 34],
-    shadowTint: preset.shadowTint,
-    glint: preset.glint,
     terrain: { southness: definition.beach.southness, peak: definition.peak.center, snowLine: definition.peak.snowLine },
-  }), [atlas, definition.beach.southness, definition.peak, preset.glint, preset.shadowTint, preset.sky]);
+  }), [atlas, definition.beach.southness, definition.peak]);
+  useLayoutEffect(() => setWorldLighting(material, atlas, {
+    swatch: preset.sky.bands[0], shadowTint: preset.shadowTint, glint: preset.glint,
+  }), [atlas, material, preset]);
   useLayoutEffect(() => () => terrain.dispose(), [terrain]);
   useLayoutEffect(() => () => paths.dispose(), [paths]);
   useLayoutEffect(() => () => material.dispose(), [material]);

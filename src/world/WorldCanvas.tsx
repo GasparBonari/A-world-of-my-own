@@ -12,6 +12,7 @@ import { IslandCanvas } from "./engine/IslandCanvas";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import { nextAutoQuality, type QualityTier } from "./engine/quality";
 import { islandExploreFar, timeOfDayPresets } from "./environment/timeOfDay";
+import { useTimeOfDay } from "./environment/useTimeOfDay";
 import { IslandScene } from "./IslandScene";
 import { cabin } from "./layout/world";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
@@ -137,7 +138,8 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
-  const preset = timeOfDayPresets[(development ? lab?.timeOfDay : undefined) ?? "goldenHour"];
+  const timeOfDay = useTimeOfDay();
+  const preset = timeOfDayPresets[(development ? lab?.timeOfDay : undefined) ?? timeOfDay];
   const overview = (home && arrival === "overview" && !dismissed) || map === "open";
   const paused = hidden || status === "lost" || ((overview || arrival === "flight" || map) && covered && status === "ready");
   const playing = dismissed && !covered && !paused;

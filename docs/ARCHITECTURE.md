@@ -198,8 +198,10 @@ src/
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell; shared terrain floor and noise
       river.glsl.ts                      ✅ river bands, downstream ripples, waterfall streaks and plunge foam
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
+      horizon.ts                         ✅ points a horizon material at a time of day's haze and distant sea (10.2)
       ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves, sparks, footstep dust and ground-fixed prints
-    environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
+    environment/  timeOfDay.ts  Sun.tsx  ✅ time-of-day presets, sun, shadows and hemisphere light
+                  useTimeOfDay.ts        ✅ the preset the Time of day setting shows now, from the local clock or fixed (10.2)
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
                   Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life and footsteps
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
@@ -906,13 +908,24 @@ The effect runs in both camera modes and on all tiers.
   colour. The preset also supplies `emissiveBoost`, the LUT, `glow`, and the
   grade's `saturation` and `tint`. Night adds `darken` (D115). The cloud
   banks and the summit clouds swap their `cloud_*` swatches for the preset's
-  `sky.clouds`. `WorldCanvas` resolves the preset and passes it to the
-  pipeline and the scene. Only the lab chooses one for now, with `?time=` or
-  its Time select. The island's shared materials retint in place
-  (`setWorldLighting`), while the sun, sky, terrain, scatter, water and the
-  post pass rebuild from the preset. Saving changes to a preset updates the
-  open lab through Next.js Fast Refresh. Fog colour applies when the scene
-  enables fog.
+  `sky.clouds`. Saving changes to a preset updates the open lab through
+  Next.js Fast Refresh. Fog colour applies when the scene enables fog.
+- Settings → Time of day (10.2, `settingsStore.timeOfDay`) is Local clock or
+  one fixed preset, golden hour by default (owner). Local clock maps the
+  visitor's hour with `timeOfDayAt`: morning 6–10, day 10–17, golden hour
+  17–20 and night otherwise *(tune)*. `useTimeOfDay` reads the clock each
+  minute. `WorldCanvas` resolves the preset and passes it to the pipeline and
+  the scene; the lab overrides it with `?time=` or its Time select.
+- A new preset never rebuilds the world. The sun and hemisphere lights, the
+  world materials (`setWorldLighting`), the sky, clouds, water
+  (`setHorizon`), sprites and the post pass's grade all take it as uniform
+  values. The grade's tint and the night filter stay compiled in, at identity
+  values outside night, so a change never recompiles. The pipeline keeps the
+  last graded frame and dissolves it into the new preset over 1.2 s in eight
+  Bayer-dithered steps, the camera dissolve's mechanism with a longer, stepped
+  clock. Reduced motion, the arrival flight and a resize cut instead. A game on its own
+  stage, such as the snowboard run, keeps golden hour like its own sky and sun
+  (D116); surfing stays on the island and follows its time of day.
 - Sun directions keep the Low overview within 200k triangles: the shadow
   pass draws what its 40 × 40 × 100 m box crosses, and a sun below about
   30° from the east sweeps the eastern forest. Morning's sun is therefore at
@@ -2487,6 +2500,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D116 | **Games on their own stage keep golden hour** (10.2). The pipeline grades a stage with `goldenHour`, whatever the island's time of day. In-place games (surfing) follow the island. | The snowboard run draws its own golden-hour sky and sun. A night filter over them would mismatch, and the games are reviewed at golden hour. |
 | D115 | **Night is a post-pass filter, not a dark light rig** (10.1). The world material's toon ramp uses only the light's brightness, so a dim moon alone would just put everything in the shaded band at 70% of albedo. At night, the post pass desaturates every non-emissive pixel, shifts it toward `night_3`'s hue and scales it, before glow is added. Windows, flames and their glow keep their warm colour. The sky, clouds and fog are chosen in the `night` ramp and pass through the same filter, so the horizon stays continuous. The shared island materials retint in place, so a preset never rebuilds the locations. | One filter darkens every shader the same way: the world material, water, river, sprites and sky. Emissive pixels are already marked for the glow pass, and the same mark keeps lights bright for 10.3. |
 | D114 | **Surfing takes over the explorer and uses the existing Explore camera** (9.3). The ocean fills the patch before the surfer steps, height is sampled on the rendered triangles, and flow uses the shared break model. The shortboard's `pick_surfboard` ranges collapse in the outdoor batch while the board is carried. | This keeps the board on the visible surface at every tier and preserves the single outdoor draw. The same transform and model are available to the colour, depth and shadow passes. |
 | D113 | **Surf poses are game data with their own surf frame** (9.2b). They live in `games/surf/poses.ts`, not `world/player/poses/`, like the snowboard poses (D109), and the lab previews them. A key places the rider's root, the joints and the board in one frame at the water surface, plus an optional tilt that leans board and rider together. Rotations apply yaw, pitch, then roll (Euler `YXZ`). `board_surf`'s origin is at its fin tips, 7.5 cm under the bottom, so it passes the ground-origin check. A floating board sits 12 cm below the surface. | Paddling, duck-diving and wipeouts move the board against the rider, so one body offset is not enough. With three's default `XYZ`, a pitched and yawed body pitched about the world axis instead of its own. The fins stay below the board in every pose. |

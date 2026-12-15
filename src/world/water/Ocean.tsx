@@ -3,11 +3,12 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FloatType, GLSL3, RGFormat, ShaderMaterial,
-  UniformsLib, UniformsUtils, Vector4, type Mesh,
+  UniformsLib, UniformsUtils, Vector2, Vector4, type Mesh,
 } from "three";
 import type { QualityTier } from "../engine/quality";
 import { islandExploreFar, type TimeOfDayPreset } from "../environment/timeOfDay";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
+import { setHorizon } from "../materials/horizon";
 import { waterFragmentShader, waterVertexShader } from "../materials/water.glsl";
 import type { HeightField } from "../terrain/heightField";
 import { surfRoar, type SurfBreakDef } from "./surfBreak";
@@ -68,8 +69,9 @@ export function Ocean({ atlas, field, surf, preset, quality, reducedMotion, cloc
       ...UniformsUtils.clone(UniformsLib.fog),
       atlasTexture: { value: atlas.texture },
       swatchUv: { value: swatches.map((name) => atlasSampleUv(atlas, name)) },
-      horizonUv: { value: atlasSampleUv(atlas, preset.sky.bands[0]) },
-      distantSeaUv: { value: atlasSampleUv(atlas, preset.sky.distantSea) },
+      // Set by the time of day below, without rebuilding the material.
+      horizonUv: { value: new Vector2() },
+      distantSeaUv: { value: new Vector2() },
       heightTexture: { value: heightTexture },
       gridMin: { value: field.min },
       gridSpacing: { value: field.spacing },
@@ -77,7 +79,8 @@ export function Ocean({ atlas, field, surf, preset, quality, reducedMotion, cloc
       waterTime: { value: 0 },
       surfArea: { value: new Vector4(surf.area.x[0], surf.area.x[1], surf.area.z[0], surf.area.z[1]) },
     },
-  }), [atlas, field, heightTexture, preset.sky, quality, surf, swell]);
+  }), [atlas, field, heightTexture, quality, surf, swell]);
+  useLayoutEffect(() => setHorizon(material, atlas, preset.sky), [atlas, material, preset.sky]);
   useLayoutEffect(() => () => heightTexture.dispose(), [heightTexture]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => () => material.dispose(), [material]);

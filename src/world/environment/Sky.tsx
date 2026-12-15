@@ -11,6 +11,7 @@ import { useWorldModels } from "../assets/useWorldModels";
 import { fogOffset } from "../engine/arrival";
 import { qualityTiers, type QualityTier } from "../engine/quality";
 import { atlasCell, atlasSampleUv, type Atlas } from "../materials/atlas";
+import { setHorizon } from "../materials/horizon";
 import { skyFragmentShader, skyVertexShader } from "../materials/sky.glsl";
 import { exploreFogNear, type TimeOfDayPreset } from "./timeOfDay";
 import { useSceneFrame } from "../engine/stage";
@@ -26,6 +27,13 @@ const cloudBelt = [
   [151, 10.5, 3.9, 0.77], [165, 3, 1.5, 0.57],
 ] as const;
 const radians = Math.PI / 180;
+
+/** Retints the dome and the cloud banks for a time of day without rebuilding them. */
+function setSky(dome: ShaderMaterial, clouds: ShaderMaterial, atlas: Atlas, sky: TimeOfDayPreset["sky"]) {
+  dome.uniforms.skyBands.value = sky.bands.map((name) => atlasSampleUv(atlas, name));
+  setHorizon(dome, atlas, sky);
+  clouds.uniforms.cloudRamp.value = sky.clouds.map((name) => atlasSampleUv(atlas, name));
+}
 
 export function Sky({ atlas, preset, quality, reducedMotion }: {
   atlas: Atlas;
@@ -49,11 +57,12 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
     toneMapped: false,
     uniforms: {
       atlasTexture: { value: atlas.texture },
-      skyBands: { value: preset.sky.bands.map((name) => atlasSampleUv(atlas, name)) },
-      horizonUv: { value: atlasSampleUv(atlas, preset.sky.bands[0]) },
-      distantSeaUv: { value: atlasSampleUv(atlas, preset.sky.distantSea) },
+      // The time of day sets these in place below.
+      skyBands: { value: [new Vector2(), new Vector2(), new Vector2(), new Vector2()] },
+      horizonUv: { value: new Vector2() },
+      distantSeaUv: { value: new Vector2() },
     },
-  }), [atlas, preset.sky]);
+  }), [atlas]);
   const banks = useMemo(() => {
     source.updateMatrixWorld(true);
     const meshes: Mesh[] = [];
@@ -70,7 +79,7 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
         atlasTexture: { value: atlas.texture },
         atlasCellScale: { value: atlas.cellSize / atlas.atlasSize },
         cloudBase: { value: new Vector2(...atlasCell(atlas, "cloud_0")) },
-        cloudRamp: { value: preset.sky.clouds.map((name) => atlasSampleUv(atlas, name)) },
+        cloudRamp: { value: [new Vector2(), new Vector2(), new Vector2(), new Vector2()] },
       },
     });
     const mesh = new InstancedMesh(mergeModelGeometry(meshes), material, cloudBelt.length);
@@ -88,7 +97,8 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
       mesh.setMatrixAt(index, transform.matrix);
     }
     return mesh;
-  }, [atlas, preset.sky, source]);
+  }, [atlas, source]);
+  useLayoutEffect(() => setSky(skyMaterial, banks.material, atlas, preset.sky), [atlas, banks, preset.sky, skyMaterial]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => () => skyMaterial.dispose(), [skyMaterial]);
   useLayoutEffect(() => () => {

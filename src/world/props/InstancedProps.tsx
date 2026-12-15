@@ -15,7 +15,7 @@ import { qualityTiers, type QualityTier } from "../engine/quality";
 import type { TimeOfDayPreset } from "../environment/timeOfDay";
 import type { Atlas } from "../materials/atlas";
 import { addWindToVertexShader } from "../materials/wind.glsl";
-import { createWorldMaterial } from "../materials/worldMaterial";
+import { createWorldMaterial, setWorldLighting } from "../materials/worldMaterial";
 import { beyondScatterFog, scatterModels, type ScatterModel, type ScatterPlacement } from "../terrain/scatter";
 import { useSceneFrame } from "../engine/stage";
 
@@ -120,13 +120,10 @@ export function InstancedProps({
   const forward = useMemo(() => new Vector3(), []);
   const roomSightline = useMemo(() => new Vector3(), []);
   const { scatterDensity, exploreFogFar } = qualityTiers[quality];
-  const material = useMemo(() => createWorldMaterial(atlas, {
-    swatch: preset.sky.bands[0],
-    shadowTint: preset.shadowTint,
-    glint: preset.glint,
-    scatterWind: wind.uniform,
-    snowLine,
-  }), [atlas, preset.glint, preset.shadowTint, preset.sky, snowLine, wind]);
+  const material = useMemo(() => createWorldMaterial(atlas, { scatterWind: wind.uniform, snowLine }), [atlas, snowLine, wind]);
+  useLayoutEffect(() => setWorldLighting(material, atlas, {
+    swatch: preset.sky.bands[0], shadowTint: preset.shadowTint, glint: preset.glint,
+  }), [atlas, material, preset]);
   const depth = useMemo(() => {
     const material = new MeshDepthMaterial();
     material.onBeforeCompile = (shader) => {

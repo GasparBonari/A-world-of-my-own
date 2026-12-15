@@ -3,11 +3,13 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BufferAttribute, BufferGeometry, DataTexture, FloatType, GLSL3, RGFormat, ShaderMaterial, UniformsLib, UniformsUtils,
+  Vector2,
   type Mesh,
 } from "three";
 import type { QualityTier } from "../engine/quality";
 import type { TimeOfDayPreset } from "../environment/timeOfDay";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
+import { setHorizon } from "../materials/horizon";
 import { riverFragmentShader, riverVertexShader } from "../materials/river.glsl";
 import type { HeightField } from "../terrain/heightField";
 import type { Rivers } from "../terrain/river";
@@ -52,15 +54,17 @@ export function River({ atlas, field, rivers, preset, quality, reducedMotion }: 
       ...UniformsUtils.clone(UniformsLib.fog),
       atlasTexture: { value: atlas.texture },
       swatchUv: { value: swatches.map((name) => atlasSampleUv(atlas, name)) },
-      horizonUv: { value: atlasSampleUv(atlas, preset.sky.bands[0]) },
-      distantSeaUv: { value: atlasSampleUv(atlas, preset.sky.distantSea) },
+      // Set by the time of day below, without rebuilding the material.
+      horizonUv: { value: new Vector2() },
+      distantSeaUv: { value: new Vector2() },
       heightTexture: { value: heightTexture },
       gridMin: { value: field.min },
       gridSpacing: { value: field.spacing },
       texelsPerMetre: { value: atlas.cellSize },
       waterTime: { value: 0 },
     },
-  }), [atlas, field, heightTexture, preset.sky, quality]);
+  }), [atlas, field, heightTexture, quality]);
+  useLayoutEffect(() => setHorizon(material, atlas, preset.sky), [atlas, material, preset.sky]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => () => heightTexture.dispose(), [heightTexture]);
   useLayoutEffect(() => () => material.dispose(), [material]);

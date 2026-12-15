@@ -1,6 +1,6 @@
 "use client";
 
-import { motionOptions, qualityOptions, useSettingsStore } from "../state/settingsStore";
+import { motionOptions, qualityOptions, timeOfDayOptions, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { ControlList, keyboardControls, touchControls, useCoarsePointer } from "./ControlsHint";
@@ -9,10 +9,13 @@ import styles from "./Settings.module.css";
 
 const qualityLabels = { auto: "Auto", low: "Low", medium: "Medium", high: "High" };
 const motionLabels = { system: "Use system setting", on: "On", off: "Off" };
+const timeOfDayLabels = { clock: "Local clock", morning: "Morning", day: "Day", goldenHour: "Golden hour", night: "Night" };
 const cameraLabels = { diorama: "Diorama camera", explore: "Explore camera" };
 
 function SettingsFields() {
-  const { quality, reducedMotion, lite, sound, setQuality, setReducedMotion, setLite, setSound } = useSettingsStore();
+  const {
+    quality, timeOfDay, reducedMotion, lite, sound, setQuality, setTimeOfDay, setReducedMotion, setLite, setSound,
+  } = useSettingsStore();
   const autoQuality = useWorldStore((state) => state.autoQuality);
 
   return (
@@ -28,6 +31,15 @@ function SettingsFields() {
               {option === "auto" ? `Auto (${qualityLabels[autoQuality]})` : qualityLabels[option]}
             </option>
           ))}
+        </select>
+      </label>
+      <label className={styles.field}>
+        Time of day
+        <select value={timeOfDay} onChange={(event) => {
+          const value = timeOfDayOptions.find((option) => option === event.currentTarget.value);
+          if (value) setTimeOfDay(value);
+        }}>
+          {timeOfDayOptions.map((option) => <option key={option} value={option}>{timeOfDayLabels[option]}</option>)}
         </select>
       </label>
       <label className={styles.field}>

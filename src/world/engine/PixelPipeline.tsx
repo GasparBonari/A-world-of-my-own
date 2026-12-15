@@ -20,17 +20,17 @@ import { activeStage } from "./stage";
 
 // Glow resolution in device pixels per glow texel, whatever the pixel size.
 const glowDownsample = 6;
-const dissolveDuration = 0.2;
+const viewDissolve = { duration: 0.2, steps: 0 };
+// A new time of day dissolves in eight dithered steps (10.2).
+const presetDissolve = { duration: 1.2, steps: 8 };
 
 type PassOptions = {
   glow: boolean;
-  grade: TimeOfDayPreset["lut"];
-  preset: TimeOfDayPreset;
   labSky: boolean;
   cameraDissolve: boolean;
 };
 
-function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve }: PassOptions) {
+function createPass(atlas: Atlas, { glow, labSky, cameraDissolve }: PassOptions) {
   const pixelTexture = {
     minFilter: NearestFilter,
     magFilter: NearestFilter,
@@ -58,7 +58,10 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
   let lastWidth = 0;
   let lastHeight = 0;
   let dissolveStart = -Infinity;
-  const lut = createColorLut(grade);
+  let dissolve = viewDissolve;
+  let shownPreset: TimeOfDayPreset | undefined;
+  let shownLut: TimeOfDayPreset["lut"] | undefined;
+  const luts = new Map<TimeOfDayPreset["lut"], ReturnType<typeof createColorLut>>();
   const postUniforms = {
     sceneColor: { value: target.texture },
     sceneDepth: { value: depth },
@@ -67,26 +70,26 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
     atlas: { value: atlas.texture },
     overview: { value: false },
     deepWaterUv: { value: atlasSampleUv(atlas, "water_0") },
-    colorLut: { value: lut },
+    colorLut: { value: null as ReturnType<typeof createColorLut> | null },
     outlineUv: { value: atlasSampleUv(atlas, "outline_0") },
     highlightUv: { value: atlasSampleUv(atlas, "paper_3") },
     projectionInverse: { value: new Matrix4() },
     bloomTexture: { value: target.texture },
-    bloomStrength: { value: preset.glow },
-    gradeSaturation: { value: preset.saturation },
-    gradeTintAmount: { value: preset.tintAmount },
-    gradeTintUv: { value: atlasSampleUv(atlas, preset.tint) },
-    darken: { value: new Vector3(preset.darken?.hue, preset.darken?.exposure, preset.darken?.saturation) },
-    darkenUv: { value: atlasSampleUv(atlas, preset.darken?.swatch ?? "foam_3") },
+    // The time of day sets the grade (setPreset). Both adjustments stay compiled in, so a change never recompiles.
+    bloomStrength: { value: 0 },
+    gradeSaturation: { value: 1 },
+    gradeTintAmount: { value: 0 },
+    gradeTintUv: { value: new Vector2() },
+    darken: { value: new Vector3(0, 1, 1) },
+    darkenUv: { value: new Vector2() },
   };
   const skyUniforms = process.env.NODE_ENV === "development" && labSky ? {
     skyEnabled: { value: false },
     skyUp: { value: new Vector3() },
-    skySwatches: { value: preset.sky.bands.map((swatch) => atlasSampleUv(atlas, swatch)) },
+    skySwatches: { value: [new Vector2(), new Vector2(), new Vector2(), new Vector2()] },
   } : undefined;
-  const bloom = glow && preset.glow > 0 ? createBloom(target) : null;
+  const bloom = glow ? createBloom(target) : null;
   if (bloom) postUniforms.bloomTexture.value = bloom.output;
-  const graded = preset.saturation !== 1 || preset.tintAmount !== 0;
   const uniforms = {
     sceneColor: { value: postTarget.texture },
     origin: { value: new Vector2() },
@@ -110,8 +113,8 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
     defines: {
       ...(skyUniforms ? { LAB_SKY: 1 } : {}),
       ...(bloom ? { BLOOM: 1 } : {}),
-      ...(graded ? { GRADE_ADJUST: 1 } : {}),
-      ...(preset.darken ? { DARKEN: 1 } : {}),
+      GRADE_ADJUST: 1,
+      DARKEN: 1,
       ...(playerDepth ? { PLAYER_SILHOUETTE: 1 } : {}),
     },
     uniforms: { ...postUniforms, ...skyUniforms },
@@ -130,6 +133,19 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
   scene.add(quad);
   const fullscreenCamera = new Camera();
 
+  function startDissolve(time: number, kind: typeof viewDissolve) {
+    // Retain the graded frame and its exact pixel placement without drawing the world twice.
+    const previous = postTarget;
+    postTarget = spareTarget ?? new WebGLRenderTarget(1, 1, postOptions);
+    spareTarget = previous;
+    uniforms.sceneColor.value = postTarget.texture;
+    uniforms.previousColor.value = previous.texture;
+    uniforms.previousOrigin.value.copy(uniforms.origin.value);
+    uniforms.previousScaledSize.value.copy(uniforms.scaledSize.value);
+    dissolveStart = time;
+    dissolve = kind;
+  }
+
   return {
     target,
     uniforms,
@@ -140,19 +156,37 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
         lastWidth = width;
         lastHeight = height;
       } else if (view !== lastView) {
-        // Retain the graded frame and its exact pixel placement without drawing the world twice.
-        const previous = postTarget;
-        postTarget = spareTarget ?? new WebGLRenderTarget(1, 1, postOptions);
-        spareTarget = previous;
-        uniforms.sceneColor.value = postTarget.texture;
-        uniforms.previousColor.value = previous.texture;
-        uniforms.previousOrigin.value.copy(uniforms.origin.value);
-        uniforms.previousScaledSize.value.copy(uniforms.scaledSize.value);
-        dissolveStart = time;
+        startDissolve(time, viewDissolve);
       }
-
       lastView = view;
-      uniforms.dissolve.value = Math.max(0, Math.min(1, (time - dissolveStart) / dissolveDuration));
+    },
+    /** Grades with a time of day. A change dissolves from the last frame when `animate`, else it cuts. */
+    setPreset(preset: TimeOfDayPreset, lut: TimeOfDayPreset["lut"], time: number, animate: boolean) {
+      if (preset === shownPreset && lut === shownLut) return;
+      // A view change in the same frame already holds the previous frame.
+      if (shownPreset && animate && cameraDissolve && dissolveStart !== time && lastWidth > 0) {
+        startDissolve(time, presetDissolve);
+      }
+      shownPreset = preset;
+      shownLut = lut;
+      let texture = luts.get(lut);
+      if (!texture) luts.set(lut, texture = createColorLut(lut));
+      postUniforms.colorLut.value = texture;
+      postUniforms.bloomStrength.value = preset.glow;
+      postUniforms.gradeSaturation.value = preset.saturation;
+      postUniforms.gradeTintAmount.value = preset.tintAmount;
+      postUniforms.gradeTintUv.value = atlasSampleUv(atlas, preset.tint);
+      const { darken } = preset;
+      postUniforms.darken.value.set(darken?.hue ?? 0, darken?.exposure ?? 1, darken?.saturation ?? 1);
+      postUniforms.darkenUv.value = atlasSampleUv(atlas, darken?.swatch ?? "foam_3");
+      if (skyUniforms) skyUniforms.skySwatches.value = preset.sky.bands.map((swatch) => atlasSampleUv(atlas, swatch));
+    },
+    /** Advances the dissolve, returning true while it runs. */
+    updateDissolve(time: number) {
+      const progress = Math.max(0, Math.min(1, (time - dissolveStart) / dissolve.duration));
+      uniforms.dissolve.value = dissolve.steps && progress < 1
+        ? Math.floor(progress * dissolve.steps) / dissolve.steps : progress;
+      return uniforms.dissolve.value < 1;
     },
     render(gl: WebGLRenderer, world: Scene, camera: Camera, pixelScale: number, overview: boolean) {
       uniforms.pixelScale.value = pixelScale;
@@ -195,7 +229,7 @@ function createPass(atlas: Atlas, { glow, grade, preset, labSky, cameraDissolve 
       quad.geometry.dispose();
       postMaterial.dispose();
       blitMaterial.dispose();
-      lut.dispose();
+      luts.forEach((texture) => texture.dispose());
       spareTarget?.dispose();
       postTarget.dispose();
       target.dispose();
@@ -323,11 +357,10 @@ export function PixelPipeline({
   const development = process.env.NODE_ENV === "development";
   const labScale = development ? scaleOverride : undefined;
   const labBackdrop = development && labSky;
-  const lut = (development ? grade : undefined) ?? preset.lut;
   const cameraDissolve = cameraReducedMotion !== undefined;
   const pass = useMemo(
-    () => createPass(atlas, { glow, grade: lut, preset, labSky: labBackdrop, cameraDissolve }),
-    [atlas, glow, lut, preset, labBackdrop, cameraDissolve],
+    () => createPass(atlas, { glow, labSky: labBackdrop, cameraDissolve }),
+    [atlas, glow, labBackdrop, cameraDissolve],
   );
   const snapOrthographicCamera = useMemo(() => createCameraSnap(), []);
   const deviceSize = useMemo(() => new Vector2(), []);
@@ -335,6 +368,8 @@ export function PixelPipeline({
   const wasSurfing = useRef(false);
 
   useLayoutEffect(() => () => pass.dispose(), [pass]);
+  // The scene retints in place, so a still frame must be asked for.
+  useLayoutEffect(() => invalidate(), [invalidate, preset]);
   useLayoutEffect(() => {
     function redraw() {
       if (!document.hidden) invalidate();
@@ -362,6 +397,7 @@ export function PixelPipeline({
     const overview = typeof projection === "number";
     const interior = !stage && (!overview || (mapFlight && world.cameraMode === "diorama")) &&
       camera instanceof OrthographicCamera && world.interior;
+    const time = performance.now() / 1000;
     if (cameraReducedMotion) {
       const explore = camera instanceof PerspectiveCamera;
       const available = canZoomOut(deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, labScale);
@@ -371,12 +407,16 @@ export function PixelPipeline({
       pass.updateView(
         // The whole flight is one view, so skipping either leg dissolves into the landed camera.
         stage ? "game" : world.arrival === "overview" || world.map === "open" ? "overview" : flying ? "flight" : playView,
-        deviceWidth, deviceHeight, performance.now() / 1000,
+        deviceWidth, deviceHeight, time,
         world.status === "ready" && !flying && !backToBeach && !cameraReducedMotion(),
       );
-      if (pass.uniforms.dissolve.value < 1 && frameloop === "demand") invalidate();
       scaleOffset = zoomedOut || (overview && !flying) ? 0 : 1;
     }
+    // A game on its own stage keeps golden hour, like its own sky and sun.
+    const graded = stage ? goldenHour : preset;
+    pass.setPreset(graded, (development ? grade : undefined) ?? graded.lut, time,
+      world.status === "ready" && !flying && cameraReducedMotion?.() === false);
+    if (pass.updateDissolve(time) && frameloop === "demand") invalidate();
 
     const { scale, width, height, pixelsPerUnit } = selectWorldBuffer(
       deviceWidth, deviceHeight, tier.targetArea, tier.pixelSize, labScale,
