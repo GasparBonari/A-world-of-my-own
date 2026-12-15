@@ -371,11 +371,13 @@ describe("ambient life places", () => {
     }
   });
 
-  it("puts the fish in the sea and the plunge pools, and the dragonflies over calm river water", () => {
+  it("puts the fish in the sea clear of the surf break and in the plunge pools, and the dragonflies over calm river water", () => {
     expect(life.fish).toHaveLength(ambientLife.fish.length + islandRivers.falls.length);
+    const { area } = islandDef.surf;
     for (const [x, y, z] of life.fish.slice(0, ambientLife.fish.length)) {
       expect(y).toBe(0);
       expect(field.surfaceHeightAt(x, z)).toBeLessThan(-0.5);
+      expect(x < area.x[0] - 10 || x > area.x[1] + 10 || z < area.z[0] - 10 || z > area.z[1] + 10).toBe(true);
     }
     const pools = life.fish.slice(ambientLife.fish.length);
     for (const [x, , z] of pools) expect(onRiver(x, z)).toBe(true);

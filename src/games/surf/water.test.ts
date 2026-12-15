@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  backAtRack, diveDuration, diveWindow, modeDepths, startSurfer, stepSurfer, stillDepth, strokePeriod, strokePull, wadeSpeed, wipeoutDuration,
+  backAtRack, carryRunSpeed, diveDuration, diveWindow, modeDepths, startSurfer, stepSurfer, stillDepth, strokePeriod, strokePull, wadeSpeed, wipeoutDuration,
   type Surfer, type SurfInput, type SurfWater,
 } from "./water";
 
@@ -60,6 +60,17 @@ describe("surfer on foot", () => {
     expect(slowest).toBeLessThan(wadeSpeed(0.3));
     expect(surfer.wet).toBe(true);
     expect(surfer.y).toBe(0);
+  });
+
+  it("runs with the board on the sand, but wading slows a runner like a walker", () => {
+    const water = beach();
+    const ran = run(startSurfer({ x: 0, y: water.ground(0, 100.5), z: 100.5 }, 0), { ...forward, run: true }, water, 1.5);
+    expect(ran.mode).toBe("carry");
+    expect(ran.speed).toBeCloseTo(carryRunSpeed, 1);
+    const wading = (input: SurfInput) => run(startSurfer({ x: 0, y: water.ground(0, 113.5), z: 113.5 }, 0), input, water, 0.5);
+    const waded = wading({ ...forward, run: true });
+    expect(waded.mode).toBe("wade");
+    expect(waded.speed).toBeCloseTo(wading(forward).speed);
   });
 
   it("keeps to the beach: it won't climb inland or leave the bounds", () => {

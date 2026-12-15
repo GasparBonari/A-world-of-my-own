@@ -356,7 +356,8 @@ export const ambientLife = {
   gulls: [{ at: [6, 112], height: 11 }, { at: [114, 14], height: 9 }],
   raptor: { height: 58 },
   flock: { from: [-180, 95], to: [180, -75], height: 38 },
-  fish: [[60, 104], [0, 131.5], [-64.5, 111.7], [119.9, 69.2], [-119.9, 69.2], [-141.5, 0]],
+  // Clear of the surf break's area, so none leaps through the surfer's waves.
+  fish: [[80, 100], [-90, 96], [-64.5, 111.7], [119.9, 69.2], [-119.9, 69.2], [-141.5, 0]],
   // The campsite, and two grove edges along the forest trail.
   fireflies: [[-86, 25], [-16, 62], [-40, 50]],
   butterflies: 10,

@@ -42,8 +42,8 @@ export type Surfer = {
   cue: SurfCue | null;
 };
 
-/** `steer` is −1 (left) to 1 (right). */
-export type SurfInput = { paddle: boolean; steer: number; dive?: boolean; pop?: boolean };
+/** `steer` is −1 (left) to 1 (right). `run` speeds up the walk on the sand. */
+export type SurfInput = { paddle: boolean; steer: number; dive?: boolean; pop?: boolean; run?: boolean };
 
 export type SurfWater = {
   /** Terrain or seabed height. */
@@ -61,7 +61,9 @@ export type SurfWater = {
   peakX: number;
 };
 
-const carrySpeed = 2.4;
+export const carrySpeed = 2.4;
+/** Running with the board under the arm, on the sand only: water slows a wader whatever they try. */
+export const carryRunSpeed = 4.4;
 const walkAcceleration = 6;
 const walkDeceleration = 10;
 const walkTurn = 3;
@@ -123,7 +125,7 @@ export const strokePull = (stroke: number) => (stroke % strokePeriod) < strokePe
 
 function stepOnFoot(surfer: Surfer, input: SurfInput, water: SurfWater, dt: number): Surfer {
   const depth = stillDepth(water, surfer.x, surfer.z);
-  const target = input.paddle ? (surfer.mode === "wade" ? wadeSpeed(depth) : carrySpeed) : 0;
+  const target = !input.paddle ? 0 : surfer.mode === "wade" ? wadeSpeed(depth) : input.run ? carryRunSpeed : carrySpeed;
   const rate = target > surfer.speed ? walkAcceleration : walkDeceleration;
   const speed = surfer.speed + clamp(target - surfer.speed, -rate * dt, rate * dt);
   const heading = surfer.heading - input.steer * walkTurn * dt;

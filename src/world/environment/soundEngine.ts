@@ -72,8 +72,10 @@ export function startSound() {
     if (now - mixed < 0.1) return;
     mixed = now;
     const { panel, settingsOpen } = useUiStore.getState();
-    const snowboarding = useWorldStore.getState().game === "snowboard";
-    const duck = (panel || (snowboarding && settingsOpen)) ? 0.4 : 1;
+    const { game } = useWorldStore.getState();
+    const snowboarding = game === "snowboard";
+    // Games pause under Settings as well as under a panel.
+    const duck = (panel || (game && settingsOpen)) ? 0.4 : 1;
     const gust = windGust(now);
     if (snowboarding) {
       const { speed, edge } = rideAudio;
@@ -81,15 +83,20 @@ export function startSound() {
       wind.gain.gain.setTargetAtTime((0.08 + 0.32 * speed) * (0.5 + 0.5 * gust) * duck, now, 0.15);
       wind.filter.frequency.setTargetAtTime(420 + 560 * speed + 240 * gust, now, 0.15);
       carve.gain.gain.setTargetAtTime(edge * 0.16 * duck, now, 0.05);
+      carve.filter.frequency.setTargetAtTime(1600, now, 0.05);
     } else {
       const level = ambienceLevels(usePlayerStore.getState().position.y);
       // The break's sets carry the sea; the steady wash keeps it alive in a lull.
-      const swell = 0.3 * waveSwell(now) + 0.7 * seaAudio.surf;
-      waves.gain.gain.setTargetAtTime(level.waves * duck * (0.2 + 0.8 * swell) * 0.9, now, 0.15);
-      waves.filter.frequency.setTargetAtTime(250 + 900 * swell, now, 0.15);
+      // A surfer hears the breaking waves around them louder and brighter than the shore does.
+      const close = game === "surf" ? rideAudio.surf : 0;
+      const swell = Math.max(0.3 * waveSwell(now) + 0.7 * seaAudio.surf, close);
+      waves.gain.gain.setTargetAtTime(level.waves * duck * (0.2 + 0.8 * swell) * (0.9 + 0.35 * close), now, 0.15);
+      waves.filter.frequency.setTargetAtTime(250 + 900 * swell + 600 * close, now, 0.15);
       wind.gain.gain.setTargetAtTime(level.wind * duck * (0.25 + 0.75 * gust) * 0.35, now, 0.15);
       wind.filter.frequency.setTargetAtTime(350 + 700 * gust, now, 0.15);
-      carve.gain.gain.setTargetAtTime(0, now, 0.05);
+      // A surfboard's rail hisses lower than a snowboard's edge.
+      carve.gain.gain.setTargetAtTime(game === "surf" ? rideAudio.edge * 0.12 * duck : 0, now, 0.05);
+      carve.filter.frequency.setTargetAtTime(1100, now, 0.05);
     }
   };
   tick();

@@ -322,14 +322,16 @@ function addArm(spine: ModelNode, side: "l" | "r", sign: number, outfit: Outfit)
       : [0.008, -0.016, 0.013, 0.013, 0.018, 0.02, 0.017, 0.03],
   }));
   const elbow = joint(shoulder, `arm_lower_${side}`, { at: [sign * 0.049, -0.178, 0.003] });
-  smooth(shape(elbow, side === "l" && !snow ? "forearm_l" : `arm_lower_${side}`, snow ? [
+  // Only the exploring outfit wears the watch; surfing and snowboarding leave the wrist bare or gloved.
+  const watch = side === "l" && outfit === "explore";
+  smooth(shape(elbow, watch ? "forearm_l" : `arm_lower_${side}`, snow ? [
     [-0.223, 0.077, 0.084, sign * 0.025, 0.016],
     [-0.146, 0.092, 0.099, sign * 0.02, 0.011], [0.068, 0.106, 0.109],
   ] : [
     [-0.221, 0.058, 0.064, sign * 0.031, 0.019],
     [0.053, 0.076, 0.079],
   ], snow ? "olive_1" : "skin_3", { sides: 6 }));
-  if (side === "l" && !snow) {
+  if (watch) {
     shape(elbow, "watch_band", [
       [-0.164, 0.071, 0.079, -0.025, 0.014], [-0.123, 0.074, 0.081, -0.021, 0.01],
     ], "hair_0", { sides: 6 });

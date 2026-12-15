@@ -71,6 +71,14 @@
   display: none;
 }
 
+.top {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  align-self: start;
+  inline-size: 100%;
+}
+
 .hud {
   display: flex;
   flex-wrap: wrap;
@@ -113,16 +121,35 @@
   position: absolute;
 }
 
-/* A ridden wave's score, shown briefly over the sea; the live region announces it. */
+/* The first surf session's tip, in body text under the HUD until dismissed or the first wave is caught. */
+.surfTip {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  max-inline-size: min(26rem, calc(100% - 2rem));
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  color: var(--mw-paper);
+  background: var(--mw-ocean);
+  border: 1px solid var(--panel-control-line);
+  border-radius: 0.75rem;
+  pointer-events: auto;
+}
+
+.surfTip p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.surfTip button {
+  flex: none;
+}
+
+/* A ridden wave's score, shown briefly under the HUD so it never covers it; the live region announces it. */
 .waveCard {
-  position: absolute;
-  inset-block-start: 30%;
-  inset-inline: 0;
   display: grid;
   justify-items: center;
   gap: 0.25rem;
-  inline-size: max-content;
-  margin-inline: auto;
   padding: 0.5rem 1.25rem 0.625rem;
   color: var(--mw-paper);
   background: var(--mw-ocean);
@@ -182,7 +209,28 @@
   }
 
   .touchControls button[data-action="brake"],
-  .touchControls button[data-action="paddle"] {
+  .touchControls button[data-action="paddle"],
+  .touchControls button[data-action="run"] {
     grid-column: span 2;
+  }
+
+  /* Run stays lit while it's on, like the island's Run toggle. */
+  .touchControls button[aria-pressed="true"] {
+    color: var(--mw-paper);
+    background: var(--mw-wood);
+  }
+
+  .touchControls button:disabled {
+    opacity: 0.45;
+  }
+
+  /* Surfing holds steering and Paddle or Pump for long stretches, so they get the largest targets. */
+  .touchControls[data-game="surf"] .thumbGroup:first-child {
+    grid-template-columns: repeat(2, 4.5rem);
+  }
+
+  .touchControls[data-game="surf"] .thumbGroup:first-child button,
+  .touchControls[data-game="surf"] button[data-action="paddle"] {
+    min-block-size: 4.5rem;
   }
 }

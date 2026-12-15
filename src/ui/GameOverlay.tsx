@@ -18,22 +18,23 @@ const thumbControls: Record<keyof typeof titles, readonly (readonly GameAction[]
 const exits = { snowboard: "Back to the island", surf: "Back to the beach" };
 /** How long a wave's score stays on screen after the ride ends. */
 const waveCardMs = 3500;
-const firstRunKey = "my-world-snowboard-started";
-let startedSnowboarding = false;
+/** Each game shows its first-run tip until the visitor has started once. */
+const firstRunKeys = { snowboard: "my-world-snowboard-started", surf: "my-world-surf-started" };
+const startedGames = new Set<keyof typeof titles>();
 
-function showSnowboardTip() {
-  if (startedSnowboarding) return false;
+function showFirstRunTip(game: keyof typeof titles) {
+  if (startedGames.has(game)) return false;
   try {
-    return localStorage.getItem(firstRunKey) !== "1";
+    return localStorage.getItem(firstRunKeys[game]) !== "1";
   } catch {
     return true;
   }
 }
 
-function rememberSnowboardStart() {
-  startedSnowboarding = true;
+function rememberFirstRun(game: keyof typeof titles) {
+  startedGames.add(game);
   try {
-    localStorage.setItem(firstRunKey, "1");
+    localStorage.setItem(firstRunKeys[game], "1");
   } catch {
     // Keep the tip dismissible for this visit when storage is disabled.
   }
@@ -56,21 +57,38 @@ function useFreshCount(count: number, ms: number) {
   return count > expired;
 }
 
-function surfControlLabel(action: GameAction, riding: boolean) {
+function surfControlLabel(action: GameAction, riding: boolean, onFoot: boolean) {
   if (action === "jump") return "Pop up";
-  if (action === "paddle" && riding) return "Pump";
+  if (action === "paddle") return riding ? "Pump" : onFoot ? "Walk" : "Paddle";
   return gameControls[action].label;
 }
 
-function GameTouchControls({ game, riding }: { game: keyof typeof titles; riding: boolean }) {
+/** Surf actions that do something right now: Run only on foot, Duck-dive and Pop up only afloat, steering and Paddle always. */
+function surfActionApplies(action: GameAction, riding: boolean, onFoot: boolean) {
+  if (action === "run") return onFoot;
+  if (action === "dive" || action === "jump") return !riding && !onFoot;
+  return true;
+}
+
+type SurfState = { riding: boolean; onFoot: boolean; running: boolean };
+
+function GameTouchControls({ game, surf }: { game: keyof typeof titles; surf: SurfState }) {
+  const { riding, onFoot, running } = surf;
+  // On the sand a Run toggle takes Duck-dive and Pop up's place above Walk, as the island's Run button does.
+  const groups = game === "surf" && onFoot ? [["left", "right"], ["run", "paddle"]] as const : thumbControls[game];
   return (
-    <div className={styles.touchControls} role="group" aria-label="Game touch controls">
-      {thumbControls[game].map((actions) => (
+    <div className={styles.touchControls} role="group" aria-label="Game touch controls" data-game={game}>
+      {groups.map((actions) => (
         <div key={actions[0]} className={styles.thumbGroup}>
-          {actions.map((action) => (
+          {actions.map((action) => action === "run" ? (
+            <button key={action} type="button" className={panel.close} data-action={action} aria-pressed={running}
+              onClick={() => useGameStore.setState({ surfRun: !running })}>
+              Run
+            </button>
+          ) : (
             <button key={action} type="button" className={panel.close} data-action={action}
               aria-keyshortcuts={gameControls[action].keys.join(" ")}
-              disabled={game === "surf" && riding && (action === "jump" || action === "dive")}
+              disabled={game === "surf" && !surfActionApplies(action, riding, onFoot)}
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -83,7 +101,7 @@ function GameTouchControls({ game, riding }: { game: keyof typeof titles; riding
                 gameInput.press(action, "activate");
                 gameInput.release("activate");
               }}>
-              {game === "surf" ? surfControlLabel(action, riding) : gameControls[action].label}
+              {game === "surf" ? surfControlLabel(action, riding, onFoot) : gameControls[action].label}
             </button>
           ))}
         </div>
@@ -96,7 +114,8 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const title = titles[game];
   const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const [firstRunTip] = useState(() => game === "snowboard" && showSnowboardTip());
+  const [firstRunTip] = useState(() => showFirstRunTip(game));
+  const [surfTipOpen, setSurfTipOpen] = useState(true);
   const reducedMotion = useReducedMotion();
   const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
   const phase = useGameStore((state) => state.session?.phase);
@@ -112,12 +131,19 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const showWave = useFreshCount(waveCount, waveCardMs);
   const surfMessage = useGameStore((state) => state.surfMessage);
   const riding = useGameStore((state) => state.surfRiding);
+  const onFoot = useGameStore((state) => state.surfOnFoot);
+  const running = useGameStore((state) => state.surfRun);
   const send = useGameStore((state) => state.send);
   const showHud = phase === "countdown" || phase === "playing";
   const focusStage = showHud ? "run" : phase;
   const time = elapsedMs === null ? null : runTime(elapsedMs);
   const recordLabel = newRecord ? "New record" : "Best score";
   const free = game === "surf";
+  // The tip stays up until it's dismissed or the first wave is caught.
+  const surfTip = free && phase === "playing" && firstRunTip && surfTipOpen && !riding && waveCount === 0;
+  useEffect(() => {
+    if (free && firstRunTip && riding) rememberFirstRun(game);
+  }, [free, firstRunTip, riding, game]);
   const exit = exits[game];
 
   useLayoutEffect(() => {
@@ -192,31 +218,45 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
       </div>
       {showHud ? (
         <>
-          <div className={styles.hud} role="group" aria-label={free ? title : `${title} run`} tabIndex={-1} data-game-focus="">
-            {free ? <>
-              <span>{title}</span>
-              <span>Best wave {sessionBest ?? "–"}</span>
-              <span>Record {best ?? "–"}</span>
-              <span className={styles.keys}>
-                {gameActionsFor[game].filter((action) => !riding || action === "paddle" || action === "left" || action === "right")
-                  .map((action) => `${surfControlLabel(action, riding)} ${gameControls[action].hint}`).join(" · ")}
-              </span>
-            </> : <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>}
-            {phase === "playing" && combo > 0 && <span>{combo} combo</span>}
-            <button type="button" className={panel.close} aria-keyshortcuts="Escape" onClick={() => send({ type: "pause" })}>
-              Pause
-            </button>
-            {free && <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>}
-            {free && <span className={styles.surfMessage} role="status">{surfMessage}</span>}
-          </div>
-          {free && showWave && lastWave !== null && (
-            <div className={styles.waveCard} aria-hidden="true">
-              <span>Wave score</span>
-              <strong>{lastWave}</strong>
-              {newRecord && <span className={styles.waveRecord}>New record</span>}
+          <div className={styles.top}>
+            <div className={styles.hud} role="group" aria-label={free ? title : `${title} run`} tabIndex={-1} data-game-focus="">
+              {free ? <>
+                <span>{title}</span>
+                <span>Best wave {sessionBest ?? "–"}</span>
+                <span>Record {best ?? "–"}</span>
+                <span className={styles.keys}>
+                  {gameActionsFor[game].filter((action) => surfActionApplies(action, riding, onFoot))
+                    .map((action) => `${surfControlLabel(action, riding, onFoot)} ${gameControls[action].hint}`).join(" · ")}
+                </span>
+              </> : <span>{seconds ? `Starting in ${seconds}` : `Score ${points}`}</span>}
+              {phase === "playing" && combo > 0 && <span>{combo} combo</span>}
+              <button type="button" className={panel.close} aria-keyshortcuts="Escape" onClick={() => send({ type: "pause" })}>
+                Pause
+              </button>
+              {free && <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>}
+              {free && <span className={styles.surfMessage} role="status">{surfMessage}</span>}
             </div>
-          )}
-          {phase === "playing" && <GameTouchControls game={game} riding={riding} />}
+            {surfTip && (
+              <aside className={styles.surfTip} aria-label="Surfing tip">
+                <p>
+                  Walk into the sea and paddle out. Hold Duck-dive as whitewater reaches you. In the lineup, face
+                  the beach, paddle as a set wave arrives and Pop up as it lifts the board.
+                </p>
+                <button type="button" className={panel.close} onClick={() => {
+                  rememberFirstRun(game);
+                  setSurfTipOpen(false);
+                }}>Got it</button>
+              </aside>
+            )}
+            {free && showWave && lastWave !== null && (
+              <div className={styles.waveCard} aria-hidden="true">
+                <span>Wave score</span>
+                <strong>{lastWave}</strong>
+                {newRecord && <span className={styles.waveRecord}>New record</span>}
+              </div>
+            )}
+          </div>
+          {phase === "playing" && <GameTouchControls game={game} surf={{ riding, onFoot, running }} />}
         </>
       ) : (
         <section role="dialog" aria-labelledby={titleId} className={`${panel.panel} ${panel.compact} ${styles.card}`}
@@ -255,7 +295,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
           <div className={styles.actions}>
             <button type="button" className={`${panel.close} ${styles.primary}`} data-game-focus=""
               onClick={() => {
-                if (game === "snowboard" && primary.event === "start" && firstRunTip) rememberSnowboardStart();
+                if (primary.event === "start" && firstRunTip) rememberFirstRun(game);
                 send({ type: primary.event });
               }}>
               {primary.label}

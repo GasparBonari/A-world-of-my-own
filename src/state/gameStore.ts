@@ -13,6 +13,10 @@ type GameState = {
   newRecord: boolean;
   surfMessage: string | null;
   surfRiding: boolean;
+  /** Carrying or wading, where Run and Walk apply. */
+  surfOnFoot: boolean;
+  /** The touch Run toggle; the keyboard holds Shift instead. */
+  surfRun: boolean;
   send: (event: GameEvent) => void;
 };
 
@@ -45,6 +49,8 @@ export const useGameStore = create<GameState>((set, get) => {
     newRecord: false,
     surfMessage: null,
     surfRiding: false,
+    surfOnFoot: false,
+    surfRun: false,
     send(event) {
       const current = get();
       const session = transition(current.session, event);
@@ -73,6 +79,8 @@ export const useGameStore = create<GameState>((set, get) => {
         session, best, newRecord,
         surfMessage: session ? current.surfMessage : null,
         surfRiding: session !== null && current.surfRiding,
+        surfOnFoot: session !== null && current.surfOnFoot,
+        surfRun: session !== null && current.surfRun,
       });
     },
   };

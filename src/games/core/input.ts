@@ -2,6 +2,7 @@ import type { GameId } from "./session";
 
 export const gameControls = {
   paddle: { label: "Paddle", keys: ["W", "ArrowUp"], hint: "W / ↑" },
+  run: { label: "Run", keys: ["Shift"], hint: "Shift" },
   dive: { label: "Duck-dive", keys: ["C"], hint: "C" },
   left: { label: "Left", keys: ["A", "ArrowLeft"], hint: "A / ←" },
   right: { label: "Right", keys: ["D", "ArrowRight"], hint: "D / →" },
@@ -15,7 +16,7 @@ export const gameActions = Object.keys(gameControls) as GameAction[];
 /** Each game's actions, in the order its controls list and touch buttons show them. */
 export const gameActionsFor = {
   snowboard: ["left", "right", "brake", "jump", "trick"],
-  surf: ["paddle", "left", "right", "dive", "jump"],
+  surf: ["paddle", "run", "left", "right", "dive", "jump"],
 } as const satisfies Record<GameId, readonly GameAction[]>;
 
 const bindings = new Map(gameActions.flatMap((action) => gameControls[action].keys.map((key) =>

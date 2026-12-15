@@ -3,11 +3,15 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Group, Mesh } from "three";
 import { gameInput, useGameStore } from "../../state/gameStore";
+import { rideAudio } from "../../state/rideAudio";
+import { useSettingsStore } from "../../state/settingsStore";
 import type { GameKit } from "../../world/gameKit";
 import type { SurfSite } from "../../world/locations/beach";
 import { mixSurfFrames, paddleWipeout, placeSurfRig, restingCarry, restingPaddle, sampleSurfPose, surfPoses, type SurfClip } from "./poses";
+import { createSpray } from "../core/spray";
+import { carveEdge, closeSurf, surfSplashes } from "./effects";
 import { finishWave, scoreWave, startWave, type WaveProgress } from "./scoring";
-import { backAtRack, startSurfer, stepSurfer, wipeoutDuration } from "./water";
+import { backAtRack, carrySpeed, startSurfer, stepSurfer, wipeoutDuration } from "./water";
 
 const urls = ["character_surf", "board_surf"].map((name) => `/assets/gen/models/${name}.glb`);
 const ridingPitch = 42 * Math.PI / 180;
@@ -36,6 +40,9 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   }, [kit, boardSource, material]);
+  const atlas = kit.useAtlas();
+  const spray = useMemo(() => createSpray(kit, atlas, ["water_3", "foam_1", "foam_3"], 24), [kit, atlas]);
+  const parity = useRef(false);
   const root = useRef<Group>(null);
   const frame = useRef<Group>(null);
   const body = useRef<Group>(null);
@@ -57,10 +64,12 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
     character.mesh.skeleton.dispose();
   }, [character]);
   useLayoutEffect(() => () => board.geometry.dispose(), [board]);
+  useLayoutEffect(() => () => spray.dispose(), [spray]);
+  useLayoutEffect(() => () => { rideAudio.speed = rideAudio.edge = rideAudio.surf = 0; }, []);
 
   kit.useSceneFrame((_, delta) => {
     if (!root.current || !frame.current || !body.current || !boardGroup.current) return;
-    const { session, send, surfMessage, surfRiding } = useGameStore.getState();
+    const { session, send, surfMessage, surfRiding, surfOnFoot, surfRun } = useGameStore.getState();
     const playing = session?.phase === "playing";
     const paddle = playing && (gameInput.takePress("paddle") || gameInput.isHeld("paddle"));
     const left = playing && (gameInput.takePress("left") || gameInput.isHeld("left"));
@@ -68,8 +77,9 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
     const steer = Number(right) - Number(left);
     const dive = playing && gameInput.isHeld("dive");
     const pop = playing && (gameInput.takePress("jump") || gameInput.isHeld("jump"));
+    const run = playing && (gameInput.isHeld("run") || surfRun);
     const previous = surfer.current;
-    const current = playing ? stepSurfer(previous, { paddle, steer, dive, pop }, water, Math.min(delta, 0.05)) : previous;
+    const current = playing ? stepSurfer(previous, { paddle, steer, dive, pop, run }, water, Math.min(delta, 0.05)) : previous;
     if (playing && backAtRack(current, rack)) {
       send({ type: "leave" });
       return;
@@ -90,9 +100,21 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
       }
     }
     const { x, z, y, speed, mode, heading, stroke, diveTime, wash, takeoff, ride, fall, cue } = current;
+    if (playing && !reducedMotion()) {
+      const stepped = spray.tick(Math.min(delta, 0.05));
+      if (stepped) parity.current = !parity.current;
+      for (const seed of surfSplashes(previous, current, stepped, parity.current)) spray.emit(seed);
+      spray.draw();
+    } else if (playing) spray.clear();
+    rideAudio.speed = playing && ride ? Math.min(ride.speed / 9, 1) : 0;
+    rideAudio.edge = playing ? carveEdge(current) * rideAudio.speed : 0;
+    rideAudio.surf = useSettingsStore.getState().sound ? closeSurf(current, water.setCrests(x, z)) : 0;
     const message = cue ? surfMessages[cue] : null;
     const riding = mode === "ride";
-    if (playing && (surfMessage !== message || surfRiding !== riding)) useGameStore.setState({ surfMessage: message, surfRiding: riding });
+    const onFoot = mode === "carry" || mode === "wade";
+    if (playing && (surfMessage !== message || surfRiding !== riding || surfOnFoot !== onFoot)) {
+      useGameStore.setState({ surfMessage: message, surfRiding: riding, surfOnFoot: onFoot });
+    }
     const afloat = mode !== "carry" && mode !== "wade";
     // Let the board bob with the island while a panel holds the paddler in place.
     const height = afloat && !playing ? water.sea(x, z).lift : y;
@@ -112,6 +134,7 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
       : mode === "takeoff" ? surfPoses["pop-up"]
       : mode === "ride" ? ridePose
       : diveTime !== null ? surfPoses["duck-dive"]
+      : mode === "carry" && speed > carrySpeed + 0.4 ? surfPoses["carry-run"]
       : mode === "sit" && steer ? surfPoses["sit-turn"]
       : surfPoses[mode];
     const playback = animation.current;
@@ -158,11 +181,14 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
   }, -3);
 
   return (
-    <group ref={root} name="surfer" position={[start.x, start.y, start.z]}>
-      <group ref={frame}>
-        <group ref={body}><primitive object={character.mesh} /></group>
-        <group ref={boardGroup}><primitive object={board} /></group>
+    <>
+      <primitive object={spray.mesh} />
+      <group ref={root} name="surfer" position={[start.x, start.y, start.z]}>
+        <group ref={frame}>
+          <group ref={body}><primitive object={character.mesh} /></group>
+          <group ref={boardGroup}><primitive object={board} /></group>
+        </group>
       </group>
-    </group>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-export const snowSprayVertex = /* glsl */ `
+export const sprayVertex = /* glsl */ `
   attribute float age;
   varying vec2 spriteUv;
   flat varying float life;
@@ -13,12 +13,12 @@ export const snowSprayVertex = /* glsl */ `
   }
 `;
 
-export const snowSprayFragment = /* glsl */ `
+export const sprayFragment = /* glsl */ `
   uniform sampler2D atlas;
   uniform vec2 swatches[3];
   varying vec2 spriteUv;
   flat varying float life;
-  layout(location = 0) out vec4 snowColor;
+  layout(location = 0) out vec4 sprayColor;
   layout(location = 1) out vec4 worldNormalLight;
 
   void main() {
@@ -27,11 +27,11 @@ export const snowSprayFragment = /* glsl */ `
     float lobe = min(length((p + vec2(0.33, 0.13)) * vec2(1.3, 1.6)),
       length((p - vec2(0.25, 0.12)) * vec2(1.0, 1.25)));
     float fleck = abs(p.x + 0.69) + abs(p.y - 0.59) + 0.48;
-    // The silhouette erodes in whole texels as the puff disperses.
+    // The silhouette erodes in whole texels as the puff disperses; swatches run from underside to lit top.
     if (min(lobe, fleck) > 0.79 * life) discard;
     float top = p.y + 0.22 * p.x;
     int shade = top > 0.22 ? 2 : top < -0.22 ? 0 : 1;
-    snowColor = linearToOutputTexel(vec4(texture(atlas, swatches[shade]).rgb, 1.0));
+    sprayColor = linearToOutputTexel(vec4(texture(atlas, swatches[shade]).rgb, 1.0));
     worldNormalLight = vec4(0.0);
   }
 `;

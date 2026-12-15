@@ -54,6 +54,31 @@ function pair(part: "arm" | "leg", upper: JointRotation, lower: JointRotation, e
 // Prone: the root turns face down with the head toward the nose, belly on the deck and feet near the tail.
 const prone = (lift = 0, roll = 0): SurfTransform => ({ at: [0, deck + 0.14 + lift, -0.93], rot: [90, 0, roll] });
 const proneLegs: Joints = pair("leg", [0, 0, 3], [8, 0, 0], [84, 0, 0]);
+/** Where the tail sits along the board, from its centre: a duck-dive pivots the board about it. */
+const diveTail = -0.9;
+
+/**
+ * A duck-dive frame: the board's tail sunk `depth` metres and the board pitched nose down by `pitch` degrees about
+ * the tail, with the prone rider carried on the deck so board and body sink and rise together. `lift` pitches the
+ * body about the feet: negative raises the chest off the deck on straight arms.
+ */
+function diving(depth: number, pitch: number, lift: number): Pick<Key, "body" | "board"> {
+  const angle = pitch * Math.PI / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  // Rotating about the board's origin moves the tail; shift the board so the tail stays where the dive put it.
+  const board: Vec3 = [0, float - depth + diveTail * sin, diveTail * (1 - cos)];
+  const [, y, z] = prone().at;
+  const rider = [y - float, z] as const;
+  return {
+    board: { at: board, rot: [pitch, 0, 0] },
+    body: {
+      at: [0, board[1] + rider[0] * cos - rider[1] * sin, board[2] + rider[0] * sin + rider[1] * cos],
+      rot: [90 + pitch + lift, 0, 0],
+    },
+  };
+}
+
 const archedBack: Joints = { spine: [-24, 0, 0], head: [-34, 0, 0] };
 
 // The paddling arm, a quarter stroke apart: reach and catch, pull under the chest, exit at the hip, recover wide.
@@ -145,6 +170,30 @@ function mirrorStep(key: Key, frame: number): Key {
 const carryStep = walkKey(0, 1, 0, { ...carryArm, arm_upper_r: [-21, 0, 0], arm_lower_r: [-18, 0, 0] }, carried);
 const carryPass = walkKey(3, 0, 18, { ...carryArm, arm_upper_r: [5, 0, 0], arm_lower_r: [-15, 0, 0] }, carried, 0.018);
 
+// Running with the board: the island run's stride with less lean and twist, so the board stays tucked under the arm
+// and rises and falls with the body. The free arm pumps.
+function carryRunKey(frame: number, side: 1 | -1, lift: number, legs: Joints, pump: number): Key {
+  return {
+    frame,
+    body: { at: [0, lift, 0], rot: [0, 0, 0] },
+    joints: {
+      hips: [0, -5 * side, 0], spine: [9, 6 * side, 0], head: [-6, -3 * side, 0],
+      ...legs, ...carryArm, arm_upper_r: [pump, 0, 4], arm_lower_r: [-44, 0, 0],
+    },
+    board: { at: [carried.at[0], carried.at[1] + lift, carried.at[2]], rot: carried.rot },
+  };
+}
+const runStrike: Joints = {
+  leg_upper_l: [-33, 0, 0], leg_lower_l: [20, 0, 0], foot_l: [6, 0, 0],
+  leg_upper_r: [24, 0, 0], leg_lower_r: [52, 0, 0], foot_r: [-43, 0, 0],
+};
+const runFlight: Joints = {
+  leg_upper_l: [26, 0, 0], leg_lower_l: [12, 0, 0], foot_l: [-16, 0, 0],
+  leg_upper_r: [-49, 0, 0], leg_lower_r: [49, 0, 0], foot_r: [-4, 0, 0],
+};
+const swapLegs = ({ leg_upper_l, leg_lower_l, foot_l, leg_upper_r, leg_lower_r, foot_r }: Joints): Joints =>
+  ({ leg_upper_l: leg_upper_r, leg_lower_l: leg_lower_r, foot_l: foot_r, leg_upper_r: leg_upper_l, leg_lower_r: leg_lower_l, foot_r: foot_l });
+
 // Wading: high, slow steps behind the floating board, both hands on its rails near the tail.
 const pushed: SurfTransform = { at: [0, 0.42, 1.02], rot: [-4, 0, 0] };
 const wadeArms: Joints = pair("arm", [-58, 0, -14], [-14, 0, 0]);
@@ -168,6 +217,16 @@ export const surfPoses = {
       ...mirrorStep(carryStep, 6).joints, arm_upper_r: [19, 0, 0], arm_lower_r: [-12, 0, 0],
     } }, mirrorStep(carryPass, 9)],
   },
+  "carry-run": {
+    label: "Carry and run",
+    duration: 8,
+    keys: [
+      carryRunKey(0, 1, -0.02, runStrike, -34),
+      carryRunKey(2, 1, 0.07, runFlight, 14),
+      carryRunKey(4, -1, -0.02, swapLegs(runStrike), 30),
+      carryRunKey(6, -1, 0.07, swapLegs(runFlight), -20),
+    ],
+  },
   wade: {
     label: "Wade",
     duration: 16,
@@ -185,24 +244,20 @@ export const surfPoses = {
     keys: [
       // Both hands take the rails at the chest.
       { frame: 0, body: prone(), joints: { ...proneLegs, ...archedBack, ...pair("arm", [-64, 0, -28], [-62, 0, 0]) }, board: floating },
-      // Straight arms drive the nose under.
-      { frame: 3, body: { at: [0, deck + 0.3, -0.8], rot: [64, 0, 0] },
-        joints: { ...proneLegs, spine: [-30, 0, 0], head: [-26, 0, 0], ...pair("arm", [-96, 0, -12], [0, 0, 0]) },
-        board: { at: [0, float - 0.12, 0.04], rot: [24, 0, 0] } },
-      // A knee on the tail sinks the rest of the board; the body follows it down.
-      { frame: 7, body: { at: [0, -0.28, -0.72], rot: [84, 0, 0] },
+      // Straight arms drive the nose under; the head and chest go down with it while the tail stays up.
+      { frame: 3, ...diving(0.02, 32, -6),
+        joints: { ...proneLegs, spine: [-30, 0, 0], head: [-26, 0, 0], ...pair("arm", [-96, 0, -12], [0, 0, 0]) } },
+      // A knee on the tail sinks the rest of the board, hips and legs following the front down.
+      { frame: 7, ...diving(0.5, 18, -4),
         joints: { spine: [-8, 0, 0], head: [-20, 0, 0], ...pair("arm", [-92, 0, -10], [-6, 0, 0]),
           leg_upper_l: [0, 0, 3], leg_lower_l: [24, 0, 0], foot_l: [72, 0, 0],
-          leg_upper_r: [-82, 0, -3], leg_lower_r: [112, 0, 0], foot_r: [60, 0, 0] },
-        board: { at: [0, float - 0.62, 0.05], rot: [14, 0, 0] } },
+          leg_upper_r: [-82, 0, -3], leg_lower_r: [112, 0, 0], foot_r: [60, 0, 0] } },
       // Under the wave, flat and tucked to the board.
-      { frame: 11, body: { at: [0, -0.62, -0.85], rot: [90, 0, 0] },
-        joints: { ...proneLegs, spine: [6, 0, 0], head: [-10, 0, 0], ...pair("arm", [-98, 0, -14], [-30, 0, 0]) },
-        board: { at: [0, float - 0.86, 0], rot: [0, 0, 0] } },
-      // The nose comes up first.
-      { frame: 15, body: { at: [0, -0.2, -0.9], rot: [74, 0, 0] },
-        joints: { ...proneLegs, spine: [-12, 0, 0], head: [-26, 0, 0], ...pair("arm", [-90, 0, -16], [-24, 0, 0]) },
-        board: { at: [0, float - 0.38, 0], rot: [-22, 0, 0] } },
+      { frame: 11, ...diving(0.86, 0, 0),
+        joints: { ...proneLegs, spine: [6, 0, 0], head: [-10, 0, 0], ...pair("arm", [-98, 0, -14], [-30, 0, 0]) } },
+      // The nose comes up first and the rider rises with the board.
+      { frame: 15, ...diving(0.45, -22, 6),
+        joints: { ...proneLegs, spine: [-12, 0, 0], head: [-26, 0, 0], ...pair("arm", [-90, 0, -16], [-24, 0, 0]) } },
       { frame: 19, body: prone(), joints: { ...proneLegs, ...archedBack, ...pair("arm", [-64, 0, -28], [-62, 0, 0]) }, board: floating },
     ],
   },

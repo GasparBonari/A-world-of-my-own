@@ -462,11 +462,13 @@ Reduced motion slows the break to one fifth speed, like the rest of the
 ocean. Low keeps the waves and the whitewater on a coarser mesh.
 
 **The surfer (9.2b).** The rider wears the Surfing Outfit: bare skin to the
-waist, `water_0` boardshorts with a `water_2` side panel, bare feet and the
-watch. `board_surf` is the beach shortboard with its pinlines and three
+waist, `water_0` boardshorts with a `water_2` side panel, bare feet and bare
+wrists: the watch stays with the exploring outfit (owner, 2026-12-15). `board_surf` is the beach shortboard with its pinlines and three
 `metal_0` fins. Poses, all at 12 fps:
 - *Carry*: the board rides on its rail under the right arm, nose forward,
-  fins out. *Wade*: the rider takes high, slow steps behind the floating
+  fins out. *Carry and run* (Shift or Run on the sand): the island run's
+  stride with less lean and twist, the board tucked under the arm and
+  bobbing with the body, and the free arm pumping. *Wade*: the rider takes high, slow steps behind the floating
   board through knee-deep water, with both hands on its rails near the tail.
 - *Paddle*: prone with the chest arched and the head up, arms stroking half
   a cycle apart, feet together at the tail. *Duck-dive*: both hands push the
@@ -489,9 +491,12 @@ paddler glides between strokes. On touch, Left and Right sit under the
 left thumb and Paddle under the right. Back to the beach stays above the
 water view.
 
-**Paddle-out (9.4).** The nose dips first on a duck-dive. The surfer
-tucks against the board, then resurfaces nose first through the same
-whitewater. A strong hit rolls the board aside before the surfer climbs
+**Paddle-out (9.4).** A duck-dive leads with the front: the board pivots
+about its tail, and the nose goes under with the rider's head and chest
+while the tail and feet stay at the surface. Then a knee on the tail sinks
+the rest, hips and legs last. The surfer rides on the deck the whole way
+and never lifts off it. They tuck against the board under the wave, then
+resurface nose first through the same whitewater. A strong hit rolls the board aside before the surfer climbs
 back on. In the lineup the board settles, nose raised, with the surfer's
 legs in the water. Duck-dive sits above Paddle within reach of the right
 thumb.
@@ -510,6 +515,27 @@ the board climbs. Explore stays above the crest and follows the direction
 of travel. The gold-hour light, teal face and cream board share the island
 palette. The paddle button reads Pump while standing, and the surfer
 settles back onto the deck to paddle again at the end of the ride.
+
+**Spray and sound (9.8).** Water spray uses the snowboard's stepped puff
+in `water_3` undersides, `foam_1` bodies and `foam_3` tops, so it reads over
+both the teal face and white whitewater. A carving rail throws a puff
+outside the turn and up the face, and a top turn fans one over the lip. A
+duck-dive splashes the nose as it goes under. Whitewater rolling over the
+tucked surfer leaves four puffs drifting to the beach, and a hit leaves
+three. A wipeout bursts in a wide ring with a plume above it, then churns
+on alternating sides until the surfer surfaces. Everything steps at 12 fps,
+and reduced motion removes it. Surfing has no camera shake or flashes.
+With Sound on, the break grows louder and brighter around the surfer: near
+broken waves, in the pocket and in a wipeout. The rail hisses on carves.
+
+**Touch and first run (9.8).** Left and Right are 72 px squares under the
+left thumb, and Paddle is a 72 px-tall bar under the right thumb. It reads
+Walk on foot and Pump when riding. Duck-dive and Pop up sit at 56 px above
+it. On the sand a wide Run toggle takes their place and stays lit in `wood`
+while on, like the island's Run. Controls that do
+nothing while riding are dimmed. The first session shows a short body-text
+tip under the HUD with a Got it button. It disappears once the first wave
+is caught. The wave score card sits under the HUD.
 
 ## Light
 
@@ -611,7 +637,7 @@ running. The interaction grin lifts the eyes into arcs and opens the mouth.
 #### Surfing Outfit
 
 - Dark boardshorts only: no wetsuit and no top (owner, 2026-12-13).
-- Barefoot.
+- Barefoot, and no watch (owner, 2026-12-15).
 - Regular stance: left foot forward (owner).
 - The board is the pointed shortboard the player picks up off the beach
   (see the beach boards under the ocean notes), so it can duck-dive.

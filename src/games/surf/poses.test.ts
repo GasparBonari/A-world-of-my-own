@@ -11,7 +11,7 @@ const clips = Object.entries(surfPoses) as [string, SurfClip][];
 describe("surf poses", () => {
   it("covers every pose 9.2b asks for", () => {
     expect(Object.keys(surfPoses)).toEqual([
-      "carry", "wade", "paddle", "duck-dive", "sit", "sit-turn",
+      "carry", "carry-run", "wade", "paddle", "duck-dive", "sit", "sit-turn",
       "pop-up", "stand", "carve-left", "carve-right", "crouch", "wipeout",
     ]);
   });

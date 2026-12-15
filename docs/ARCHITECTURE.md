@@ -273,6 +273,7 @@ src/
     GameScene.tsx                        ✅ lazy host for staged and in-place games, countdown and pause (8.3, 9.3)
     core/         session.ts  scoring.ts  records.ts  input.ts (+ tests)
                                          ✅ pure game transitions, scoring, record format and input state
+                  spray.ts  spray.glsl.ts ✅ one bounded batch of stepped puffs in three palette shades, shared by both games (8.8, 9.8)
     snowboard/    course.ts  course.test.ts  kickerProfile.ts
                                          ✅ seeded downhill terrain and placements (8.5)
                   riding.ts  riding.test.ts  SnowboardGame.tsx  scenery.ts
@@ -280,8 +281,7 @@ src/
                   poses.ts               ✅ snowboard rider poses, including the grab, used by the game and the development lab
                   scoring.ts  scoring.test.ts
                                          ✅ airborne tricks, gate lanes, and point pickups (8.7)
-                  snowSpray.ts  snowSpray.glsl.ts
-                                         ✅ one bounded batch for stepped carve spray and landing puffs (8.8)
+                  snowSpray.ts           ✅ carve trails and landing puffs on the core spray batch (8.8)
     surf/         poses.ts  poses.test.ts  ✅ surfer poses on foot, paddling and riding, with their sampler; used by the lab (9.2b)
                   SurfGame.tsx  water.ts  water.test.ts
                                          ✅ board pickup, wading, paddling and return (9.3), duck-dives and lineup (9.4)
@@ -289,6 +289,8 @@ src/
                   riding.ts              ✅ speed, steering and line on the peeling wave (9.6)
                   scoring.ts  scoring.test.ts
                                          ✅ per-wave length, speed, pocket, turns and cutbacks through the core's combos (9.7)
+                  effects.ts  effects.test.ts
+                                         ✅ rail spray, dive, hit and wipeout splashes, and the close surf's loudness (9.8)
   audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
@@ -1486,7 +1488,9 @@ code reaches the page's or the world's scripts).
   the quality tier and reduced motion. Surfing receives the kit and the island's
   material, water and collision queries, and rack placement.
 - **Surfing on the island (9.3, D114).** Interact at the beach, then hold
-  W or Up to walk and paddle. A/D or the horizontal arrows turn, and the
+  W or Up to walk and paddle. Shift, or the touch Run toggle shown on foot,
+  runs at 4.4 m/s with the board on the sand. Water slows a runner like a
+  walker. A/D or the horizontal arrows turn, and the
   touch buttons send the same actions. The surf chunk replaces the explorer
   with the surf outfit, and the Explore camera follows the board's heading.
   The ocean advances one shared clock, with reduced motion at one fifth speed.
@@ -1538,6 +1542,20 @@ code reaches the page's or the world's scripts).
   earned. The ride's end banks the wave. The HUD shows the session's best
   wave and the stored record, a card shows the wave's score for 3.5 s, and
   a live region announces it.
+- **Surf polish (9.8).** `games/core/spray.ts` is the snowboard's 8.8 puff
+  batch, generalised: three swatches, a capacity, `tick` on the 12 fps
+  clock, `emit` and `draw`, which rewrites the buffers only when something
+  changed. The pure `games/surf/effects.ts` turns a surfer step into puffs.
+  The rail sprays outside a carve and off a top turn on each step. A dive
+  start, a pass under whitewater, a hit and a wipeout each burst once, and a
+  wipeout churns until the surfer comes up. Reduced motion clears them.
+  `rideAudio.surf` carries how close broken set waves, the pocket or a
+  wipeout are. With Sound on, the sound engine makes the sea louder and
+  brighter by that much and gives the rail a lower hiss than the snowboard
+  edge. Games now duck the sound under Settings as well as under panels.
+  The first surf session shows a tip under the HUD until it is dismissed or
+  a wave is caught. The wave card sits in the same column under the HUD,
+  so it never covers the HUD when the HUD wraps.
 - **Snowboard course (8.5).** `games/snowboard/course.ts` generates a
   repeatable run from a 32-bit seed. Distance increases along −Z, with a
   smooth winding center and raised snow banks on both sides. Seven to ten
