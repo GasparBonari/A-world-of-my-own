@@ -92,6 +92,23 @@ export const waterFragmentShader = /* glsl */ `
   ${waterNoise}
 
   #ifdef OCEAN_FOAM
+    uniform float rain;
+    uniform float rainTime;
+
+    // Raindrop rings (10.4): each 1.5 m cell takes a drop a second while it rains hard, at its own moment and spot.
+    // They widen on the 10 fps sprite clock and on the two-texel grid, and return how fresh the ring is (0 for none).
+    float rainRing(vec2 point) {
+      const float cell = 1.5;
+      vec2 id = floor(point / cell);
+      float t = floor(rainTime * 10.0) / 10.0 + hashPoint(id);
+      float drop = floor(t);
+      float age = t - drop;
+      if (age > 0.6 || hashPoint(id + drop * 17.0 + 0.5) > rain * 0.6) return 0.0;
+      vec2 centre = (id + 0.25 + 0.5 * vec2(hashPoint(id + drop * 31.0), hashPoint(id - drop * 7.0))) * cell;
+      float radius = 0.08 + age * 0.4;
+      return abs(length(point - centre) - radius) < 0.07 ? 1.0 - age : 0.0;
+    }
+
     vec3 shadeShallows(vec3 color, vec2 point, float depth, float shoreDistance, float footprint, float sets) {
       vec2 drift = vec2(0.31, -0.19) * waterTime;
       float crest = waterNoise(point * 0.16);
@@ -152,6 +169,13 @@ export const waterFragmentShader = /* glsl */ `
         vec2 inside = min(vSurface.xz - surfArea.xz, surfArea.yw - vSurface.xz);
         float sets = smoothstep(0.0, 12.0, min(inside.x, inside.y));
         color = shadeShallows(color, point, depth, distanceFromShore, footprint, sets);
+      }
+    #endif
+    #ifdef OCEAN_FOAM
+      // Rings are lost below the buffer's resolution.
+      if (rain > 0.0 && footprint < 2.0 * blockSize) {
+        float ring = rainRing(point);
+        if (ring > 0.0) color = ring > 0.7 ? mix(color, swatch(brightFoam), 0.7) : mix(color, swatch(softFoam), 0.55);
       }
     #endif
     // Whitewater in two steps, ragged on the two-texel grid and churning as it travels.

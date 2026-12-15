@@ -29,6 +29,11 @@ export const ambientSpriteVertex = /* glsl */ `
       }
       // Keep isolated flakes near pixel size in the wide diorama.
       if (spriteData.x == 6.0 && projectionMatrix[3][3] == 1.0) size = max(size, vec2(0.005 / projectionMatrix[0][0]));
+      // Raindrops stay about a pixel wide, however near or far they fall.
+      if (spriteData.x == 16.0) {
+        float pixel = projectionMatrix[3][3] == 1.0 ? 1.0 : -center.z;
+        size.x = clamp(size.x, 0.003 * pixel / projectionMatrix[0][0], 0.005 * pixel / projectionMatrix[0][0]);
+      }
       center.xy += position.xy * size;
     }
     gl_Position = projectionMatrix * center;
@@ -37,6 +42,8 @@ export const ambientSpriteVertex = /* glsl */ `
     distanceFade = 1.0 - smoothstep(25.0, 55.0, -center.z);
     // Birds in the sky are seen from far below.
     if (spriteData.x == 7.0 || spriteData.x == 8.0) distanceFade = 1.0 - smoothstep(70.0, 130.0, -center.z);
+    // Rain right at the lens would streak across the whole view.
+    if (spriteData.x == 16.0) distanceFade *= smoothstep(2.0, 4.0, -center.z);
     // The beam and the summit's clouds belong to landmarks seen from across the island.
     if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0 || spriteData.x == 5.0) distanceFade = 1.0;
   }
@@ -44,7 +51,7 @@ export const ambientSpriteVertex = /* glsl */ `
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
-  uniform vec2 spriteSwatches[26];
+  uniform vec2 spriteSwatches[28];
   varying vec2 spriteUv;
   flat varying vec2 sprite;
   varying float distanceFade;
@@ -91,6 +98,11 @@ export const ambientSpriteFragment = /* glsl */ `
       opacity *= fract(sprite.y);
       // Gold-lit tops leaning toward the sun's side and rose bellies, as on the sky's cloud banks.
       shade = q.y > top - 0.26 + 0.1 * q.x ? 21 : q.y < bottom + 0.28 ? 12 : 20;
+    } else if (sprite.x == 16.0) {
+      // A raindrop: a streak with a bright head, its tail thinning out above on the dither.
+      float h = p.y * 0.5 + 0.5;
+      opacity *= 0.85 - 0.6 * h;
+      shade = h < 0.3 ? 27 : 26;
     } else if (sprite.x == 6.0) {
       // A snowflake: a small diamond, pale on top with a lilac belly so it shows against the snow.
       if (abs(p.x) + abs(p.y) > 0.8) discard;

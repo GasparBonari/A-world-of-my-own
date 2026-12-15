@@ -19,6 +19,7 @@ import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
 import { clusterLamps, emissivePositions, registerLamps } from "./environment/nightLights";
 import { goldenHour, islandExploreFar, type TimeOfDayPreset } from "./environment/timeOfDay";
+import { registerWeather, weatherAt, weatherStates, type Weather, type WeatherName } from "./environment/weather";
 import { Fauna } from "./fauna/Fauna";
 import { gameKit } from "./gameKit";
 import { useIslandPins } from "./interaction/useIslandPins";
@@ -60,7 +61,10 @@ const campsiteSolid = new Set(["campervan", "tent"]);
 const urls = modelNames.map((name) => `/assets/gen/models/${name}.glb`);
 const GameScene = lazy(() => import("../games/GameScene").then((module) => ({ default: module.GameScene })));
 
-export function IslandScene({ quality, reducedMotion, preset = goldenHour, overview, flightPreview, scaleOverride, atCabin, door, start, initialYaw, initialPitch, onInput }: {
+// Each visit runs its own weather cycle.
+const visitSeed = () => Math.floor(Math.random() * 0x7fffffff);
+
+export function IslandScene({ quality, reducedMotion, preset = goldenHour, overview, flightPreview, scaleOverride, atCabin, door, start, initialYaw, initialPitch, weather: heldWeather, onInput }: {
   quality: QualityTier;
   reducedMotion: () => boolean;
   preset?: TimeOfDayPreset;
@@ -72,6 +76,8 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
   start?: TerrainPoint;
   initialYaw?: number;
   initialPitch?: number;
+  /** Holds one weather in place of the cycle (the lab's `?weather=`). */
+  weather?: WeatherName;
   onInput?: (intent: InputIntent) => void;
 }) {
   const canvas = useThree((state) => state.gl.domElement);
@@ -85,6 +91,15 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
   const bindSeaHeight = useCallback((sample: typeof seaHeight.current) => { seaHeight.current = sample; }, []);
   const input = useRef<WorldInput>(null);
   const development = process.env.NODE_ENV === "development";
+  const [weatherSeed] = useState(visitSeed);
+  // One weather object read each frame by the sun, sky, sea, rain and post pass (10.4).
+  const weather = useMemo<Weather>(() => ({ overcast: 0, rain: 0 }), []);
+  const weatherClock = useRef(0);
+  useLayoutEffect(() => registerWeather(weather), [weather]);
+  useSceneFrame((_, delta) => {
+    weatherClock.current += Math.min(delta, 0.1);
+    Object.assign(weather, development && heldWeather ? weatherStates[heldWeather] : weatherAt(weatherClock.current, weatherSeed));
+  }, -5);
 
   const atlas = useAtlas();
   const files = useWorldModels(urls);
@@ -245,11 +260,11 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
     [development, atCabin, door]);
   return (
     <>
-      <Sky atlas={atlas} preset={preset} quality={quality} reducedMotion={reducedMotion} />
-      <Sun preset={preset} focus={focus} updateShadowBatch={locations.outdoor.updateShadow} />
+      <Sky atlas={atlas} preset={preset} weather={weather} quality={quality} reducedMotion={reducedMotion} />
+      <Sun preset={preset} weather={weather} focus={focus} updateShadowBatch={locations.outdoor.updateShadow} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={preset} />
       <Ocean atlas={atlas} field={field} surf={islandDef.surf} preset={preset} quality={quality} reducedMotion={reducedMotion}
-        clock={seaClock} bindHeight={bindSeaHeight} />
+        clock={seaClock} bindHeight={bindSeaHeight} weather={weather} />
       <River atlas={atlas} field={field} rivers={islandRivers} preset={preset} quality={quality}
         reducedMotion={reducedMotion} />
       <InstancedProps atlas={atlas} placements={placements} preset={preset} quality={quality}
@@ -259,7 +274,8 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
       <Ambience atlas={atlas} clouds={preset.sky.clouds} fireflies={preset.fireflies} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
         campfire={locations.campfire} lamp={locations.lamp} life={life}
         cottageChimney={locations.cottageChimney} footing={footing} reducedMotion={reducedMotion}
-        roofFade={locations.cabin.roofFade} />
+        roofFade={locations.cabin.roofFade} weather={weather} rainDrops={qualityTiers[quality].rainDrops}
+        snowLine={islandDef.peak.snowLine} />
       <Soundscape />
       <OutdoorProps mesh={locations.outdoor.mesh} />
       <Player scene={characterFile.scene} material={material} spawn={spawn} world={world} takenOver={boardTaken && game === "surf"}

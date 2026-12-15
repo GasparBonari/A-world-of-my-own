@@ -3,6 +3,7 @@
 import { useLayoutEffect, useMemo } from "react";
 import { DirectionalLight, HemisphereLight, Matrix4, Vector3, type Frustum } from "three";
 import type { TimeOfDayPreset } from "./timeOfDay";
+import type { Weather } from "./weather";
 import { useSceneFrame } from "../engine/stage";
 
 const shadowHalfSpan = 20;
@@ -27,20 +28,25 @@ function createSun() {
   const right = new Vector3();
   const up = new Vector3();
   const basis = new Matrix4();
+  let shown = { sun: 0, sky: 0 };
 
   return {
     light,
     hemisphere,
     setPreset(preset: TimeOfDayPreset) {
       light.color.set(preset.sunColor);
-      light.intensity = preset.sunIntensity;
+      shown = { sun: preset.sunIntensity, sky: preset.ambientIntensity };
       offset.set(...preset.sunDir).setLength(50);
       basis.lookAt(offset, origin, camera.up);
       right.setFromMatrixColumn(basis, 0);
       up.setFromMatrixColumn(basis, 1);
       hemisphere.color.set(preset.ambientSky);
       hemisphere.groundColor.set(preset.ambientGround);
-      hemisphere.intensity = preset.ambientIntensity;
+    },
+    /** Cloud cover softens the sun into the sky's light, so shadows fade as it greys. */
+    setOvercast(overcast: number) {
+      light.intensity = shown.sun * (1 - 0.65 * overcast);
+      hemisphere.intensity = shown.sky * (1 + 0.35 * overcast);
     },
     follow(focus: Vector3, updateShadowBatch?: (frustum: Frustum) => void) {
       // Keep the map's texels anchored in light space as its coverage moves.
@@ -64,15 +70,19 @@ function createSun() {
   };
 }
 
-export function Sun({ preset, focus, updateShadowBatch }: {
+export function Sun({ preset, weather, focus, updateShadowBatch }: {
   preset: TimeOfDayPreset;
+  weather?: Weather;
   focus: Vector3;
   updateShadowBatch?: (frustum: Frustum) => void;
 }) {
   const sun = useMemo(() => createSun(), []);
   useLayoutEffect(() => sun.dispose, [sun]);
   useLayoutEffect(() => sun.setPreset(preset), [sun, preset]);
-  useSceneFrame(() => sun.follow(focus, updateShadowBatch), -1);
+  useSceneFrame(() => {
+    sun.setOvercast(weather?.overcast ?? 0);
+    sun.follow(focus, updateShadowBatch);
+  }, -1);
 
   return (
     <>

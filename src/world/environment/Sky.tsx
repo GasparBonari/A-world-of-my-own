@@ -14,6 +14,7 @@ import { atlasCell, atlasSampleUv, type Atlas } from "../materials/atlas";
 import { setHorizon } from "../materials/horizon";
 import { skyFragmentShader, skyVertexShader } from "../materials/sky.glsl";
 import { exploreFogNear, type TimeOfDayPreset } from "./timeOfDay";
+import type { Weather } from "./weather";
 import { useSceneFrame } from "../engine/stage";
 
 const clouds = ["/assets/gen/models/cloud_bank.glb"];
@@ -31,16 +32,21 @@ const radians = Math.PI / 180;
 const starDensity = 0.12;
 
 /** Retints the dome and the cloud banks for a time of day without rebuilding them. */
-function setSky(dome: ShaderMaterial, clouds: ShaderMaterial, atlas: Atlas, { sky, stars }: TimeOfDayPreset) {
+function setSky(dome: ShaderMaterial, clouds: ShaderMaterial, atlas: Atlas, { sky }: TimeOfDayPreset) {
   dome.uniforms.skyBands.value = sky.bands.map((name) => atlasSampleUv(atlas, name));
-  dome.uniforms.starDensity.value = stars ? starDensity : 0;
   setHorizon(dome, atlas, sky);
   clouds.uniforms.cloudRamp.value = sky.clouds.map((name) => atlasSampleUv(atlas, name));
 }
 
-export function Sky({ atlas, preset, quality, reducedMotion }: {
+/** Stars come out at night, thinning as cloud covers the sky. */
+function showStars(dome: ShaderMaterial, { stars }: TimeOfDayPreset, overcast: number) {
+  dome.uniforms.starDensity.value = stars ? starDensity * (1 - overcast) : 0;
+}
+
+export function Sky({ atlas, preset, weather, quality, reducedMotion }: {
   atlas: Atlas;
   preset: TimeOfDayPreset;
+  weather?: Weather;
   quality: QualityTier;
   reducedMotion: () => boolean;
 }) {
@@ -119,6 +125,7 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
     const offset = fogOffset(camera);
     Object.assign(fog, { near: exploreFogNear + offset, far: qualityTiers[quality].exploreFogFar + offset });
     if (sky.current) sky.current.visible = explore;
+    showStars(skyMaterial, preset, weather?.overcast ?? 0);
     if (explore && cloudLayer.current) {
       const rotation = cloudLayer.current.rotation;
       rotation.y = (rotation.y + Math.min(delta, 0.05) * 0.002 * (reducedMotion() ? 0.2 : 1)) % (2 * Math.PI);

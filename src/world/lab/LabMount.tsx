@@ -10,6 +10,7 @@ import { isSnowboardPoseName, snowboardPoses, type SnowboardPoseName } from "../
 import { isSurfPoseName, surfPoses, type SurfPoseName } from "../../games/surf/poses";
 import { forestCrossing } from "../terrain/islandDef";
 import { isTimeOfDayName, timeOfDayPresets, type TimeOfDayName } from "../environment/timeOfDay";
+import { isWeatherName } from "../environment/weather";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";
 import characterStyles from "./CharacterJointControls.module.css";
@@ -127,6 +128,7 @@ function WorldLab({
   const quality = selectedQuality ?? (isQualityTier(requestedQuality) ? requestedQuality : "medium");
   const requestedTime = searchParams.get("time");
   const timeOfDay = selectedTime ?? (isTimeOfDayName(requestedTime) ? requestedTime : "goldenHour");
+  const requestedWeather = searchParams.get("weather");
 
   const rotate = useCallback((step: number) => {
     setView((current) => ((current ?? viewFromUrl) + step + 4) % 4);
@@ -185,6 +187,7 @@ function WorldLab({
             atCabin: at === "cabin",
             door: at === "inside" || at === "outside" ? at : undefined,
             start: islandStart(at),
+            weather: isWeatherName(requestedWeather) ? requestedWeather : undefined,
             ...islandOutlook,
           } : undefined,
           terrain: terrain ? { overview: zoomFromUrl, shore: searchParams.get("shore") === "1" } : undefined,

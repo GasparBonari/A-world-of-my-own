@@ -7,6 +7,7 @@ import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { initialAutoQuality, type QualityTier } from "./engine/quality";
 import type { TimeOfDayName, TimeOfDayPreset } from "./environment/timeOfDay";
+import type { WeatherName } from "./environment/weather";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
 import type { CharacterExpression, CharacterPoseName } from "./player/poses";
 import type { SnowboardPoseName } from "../games/snowboard/poses";
@@ -33,6 +34,8 @@ export type LabOptions = {
     start?: TerrainPoint;
     initialYaw?: number;
     initialPitch?: number;
+    /** Holds one weather in place of the cycle (10.4). */
+    weather?: WeatherName;
   };
   terrain?: { overview: boolean; shore: boolean };
   view: number;

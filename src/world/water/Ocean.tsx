@@ -7,6 +7,7 @@ import {
 } from "three";
 import type { QualityTier } from "../engine/quality";
 import { islandExploreFar, type TimeOfDayPreset } from "../environment/timeOfDay";
+import type { Weather } from "../environment/weather";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
 import { setHorizon } from "../materials/horizon";
 import { waterFragmentShader, waterVertexShader } from "../materials/water.glsl";
@@ -22,7 +23,7 @@ const swatches = ["water_0", "water_1", "water_2", "water_3", "foam_0", "foam_2"
 /** Surf patch vertex spacing (X, Z): Low trades wave detail for its triangle budget. */
 const surfSteps = { low: [2.25, 1.25], medium: [1.5, 0.75], high: [1.5, 0.75] } as const;
 
-export function Ocean({ atlas, field, surf, preset, quality, reducedMotion, clock, bindHeight }: {
+export function Ocean({ atlas, field, surf, preset, quality, reducedMotion, clock, bindHeight, weather }: {
   atlas: Atlas;
   field: HeightField;
   surf: SurfBreakDef;
@@ -31,6 +32,8 @@ export function Ocean({ atlas, field, surf, preset, quality, reducedMotion, cloc
   reducedMotion: () => boolean;
   clock?: ReturnType<typeof createSeaClock>;
   bindHeight?: (sample: ((x: number, z: number) => number) | null) => void;
+  /** The island's weather, read each frame for rain rings (Low has none). */
+  weather?: Weather;
 }) {
   const swell = quality === "high";
   const [previewClock] = useState(createSeaClock);
@@ -77,6 +80,8 @@ export function Ocean({ atlas, field, surf, preset, quality, reducedMotion, cloc
       gridSpacing: { value: field.spacing },
       texelsPerMetre: { value: atlas.cellSize },
       waterTime: { value: 0 },
+      rain: { value: 0 },
+      rainTime: { value: 0 },
       surfArea: { value: new Vector4(surf.area.x[0], surf.area.x[1], surf.area.z[0], surf.area.z[1]) },
     },
   }), [atlas, field, heightTexture, quality, surf, swell]);
@@ -97,6 +102,10 @@ export function Ocean({ atlas, field, surf, preset, quality, reducedMotion, cloc
     const time = seaClock.advance(delta, reducedMotion());
     const { geometry, material } = mesh.current;
     material.uniforms.waterTime.value = time;
+    const rain = weather?.rain ?? 0;
+    material.uniforms.rain.value = rain;
+    // Rings hold with reduced motion, like the rain.
+    if (rain > 0 && !reducedMotion()) material.uniforms.rainTime.value = (material.uniforms.rainTime.value + Math.min(delta, 0.1)) % 1000;
     // The surf break moves on every tier: it is the island's sea, and later the surf game's.
     const attribute = geometry.getAttribute("surf") as BufferAttribute;
     fillSurf(surf, grid, time, field.surfaceHeightAt, attribute.array as Float32Array);

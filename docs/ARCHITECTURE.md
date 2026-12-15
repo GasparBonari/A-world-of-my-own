@@ -199,12 +199,13 @@ src/
       river.glsl.ts                      ✅ river bands, downstream ripples, waterfall streaks and plunge foam
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
       horizon.ts                         ✅ points a horizon material at a time of day's haze and distant sea (10.2)
-      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves, sparks, footstep dust and ground-fixed prints
+      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves, sparks, footstep dust, ground-fixed prints and raindrops
     environment/  timeOfDay.ts  Sun.tsx  ✅ time-of-day presets, sun, shadows and hemisphere light
                   useTimeOfDay.ts        ✅ the preset the Time of day setting shows now, from the local clock or fixed (10.2)
                   nightLights.ts  nightLights.test.ts  ✅ light sources clustered from emissive geometry, nearest-first lamp slots (10.3)
+                  weather.ts  weather.test.ts  ✅ seeded weather cycle and world-anchored raindrops (10.4)
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life and footsteps
+                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life, footsteps and rain
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
                   footsteps.ts  footsteps.test.ts  ✅ footfalls, the ground underfoot, dust puffs and beach prints (7d.8)
                   Soundscape.tsx         ✅ starts the sound engine while Sound is on (7d.10)
@@ -960,6 +961,27 @@ The effect runs in both camera modes and on all tiers.
   horizon. Each lights the single buffer pixel over its point, in `foam_3` or
   `emissive_3`, and writes a star marker that the night filter leaves bright.
   Fireflies (preset `fireflies`) come out only at night.
+- Weather (10.4, D118): `weather.ts` is a pure cycle, `weatherAt(seconds,
+  seed)` → `{ overcast, rain }`, each 0–1 with rain never above overcast.
+  Spells last 240 s and blend into the next over their last 45 s *(tune)*.
+  The first spell of a visit is clear; later ones are clear about two thirds
+  of the time, otherwise overcast or rain in equal shares. `IslandScene`
+  draws a random seed when it mounts, advances the cycle by frame delta and
+  writes one mutable `Weather` object that the sun, sky, ocean and sprites
+  read each frame; `registerWeather` hands it to the pipeline. Overcast is a
+  post-pass grade before the night filter: unlit, non-star pixels lose half
+  their saturation, flatten toward mid grey, tint toward `metal_3` and drop
+  10%. It stays compiled in at 0, so weather never recompiles. The sun dims
+  by up to 65% and the hemisphere light gains 35%, so shadows fade, and the
+  stars thin out. Rain (`sampleRain`) is a run of the `Ambience` batch,
+  `rainDrops` per quality tier (Low 0, Medium 240, High 320): each fall
+  picks a world spot wrapped into a 24 m column around the player and drops
+  9 m at 0.8 m per sprite frame. The batch rewrites when the rain changes by
+  a sixteenth, and held rain still re-wraps when the player walks 2 m. Rain
+  stops inside the cabin and above `peak.snowLine`. Ripples are stepped rings
+  in the ocean shader on 1.5 m cells, compiled only with `OCEAN_FOAM` (not
+  Low), and their clock holds with reduced motion. A game's own stage keeps
+  clear weather. The lab holds one weather with `?weather=`.
 - `Ambience` batches five smoke puffs, three butterflies and eight spray
   billboards per waterfall into one depth-tested, palette-sampled draw.
   The puffs rise from the model's `fx_chimney` anchor and share the roof's
@@ -2516,6 +2538,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D118 | **Weather is a seeded cycle per visit, with no setting** (10.4). Each visit draws its own seed and opens clear, so the island first looks like the references; overcast is a post grade and rain rides the ambient sprite batch. | Real local weather would need a network service, which a static site and its visitors' privacy rule out. A setting would add a choice few visitors want; the cycle is slow enough to read as weather rather than an effect. Grading in post and drawing rain in the existing batch adds no draws or recompiles. |
 | D117 | **Night lamps are deferred in the post pass, not three.js point lights** (10.3). Light sources come from the emissive geometry itself. The four nearest the camera's focus light every face, and all sixteen nearest pool on the ground, computed from the depth and normal buffers inside the night filter. | The toon ramp ignores light colour and the night filter is a post step, so real point lights would barely show through it, add a per-fragment cost to every world material by day, and force recompiles. In post they cost one loop per buffer pixel only at night, add no draws, and a new emissive model lights itself. |
 | D116 | **Games on their own stage keep golden hour** (10.2). The pipeline grades a stage with `goldenHour`, whatever the island's time of day. In-place games (surfing) follow the island. | The snowboard run draws its own golden-hour sky and sun. A night filter over them would mismatch, and the games are reviewed at golden hour. |
 | D115 | **Night is a post-pass filter, not a dark light rig** (10.1). The world material's toon ramp uses only the light's brightness, so a dim moon alone would just put everything in the shaded band at 70% of albedo. At night, the post pass desaturates every non-emissive pixel, shifts it toward `night_3`'s hue and scales it, before glow is added. Windows, flames and their glow keep their warm colour. The sky, clouds and fog are chosen in the `night` ramp and pass through the same filter, so the horizon stays continuous. The shared island materials retint in place, so a preset never rebuilds the locations. | One filter darkens every shader the same way: the world material, water, river, sprites and sky. Emissive pixels are already marked for the glow pass, and the same mark keeps lights bright for 10.3. |

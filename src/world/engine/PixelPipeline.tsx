@@ -10,6 +10,7 @@ import {
 import { useWorldStore } from "../../state/worldStore";
 import { lampSlots, nearestLamps, pointLights, registeredLamps, type LampSource } from "../environment/nightLights";
 import { goldenHour, type TimeOfDayPreset } from "../environment/timeOfDay";
+import { registeredWeather } from "../environment/weather";
 import { atlasSampleUv, useAtlas, type Atlas } from "../materials/atlas";
 import { createColorLut } from "../materials/colorLut";
 import { bloomBlurShader, bloomExtractShader } from "../materials/bloom.glsl";
@@ -88,6 +89,8 @@ function createPass(atlas: Atlas, { glow, labSky, cameraDissolve }: PassOptions)
     lamps: { value: Array.from({ length: lampSlots }, () => new Vector4()) },
     lampUv: { value: atlasSampleUv(atlas, "emissive_1") },
     viewToWorld: { value: new Matrix4() },
+    overcast: { value: 0 },
+    overcastUv: { value: atlasSampleUv(atlas, "metal_3") },
   };
   let lampSources: readonly LampSource[] = [];
   const lampFocus = new Vector3(Infinity, 0, 0);
@@ -206,6 +209,10 @@ function createPass(atlas: Atlas, { glow, labSky, cameraDissolve }: PassOptions)
       const nearest = nearestLamps(sources, focus.x, focus.y, focus.z);
       nearest.forEach(({ x, y, z, reach }, index) => postUniforms.lamps.value[index].set(x, y, z, reach));
       postUniforms.lampCount.value = nearest.length;
+    },
+    /** How grey the island's weather is, 0–1. */
+    setOvercast(amount: number) {
+      postUniforms.overcast.value = amount;
     },
     /** Advances the dissolve, returning true while it runs. */
     updateDissolve(time: number) {
@@ -445,6 +452,8 @@ export function PixelPipeline({
     pass.setPreset(graded, (development ? grade : undefined) ?? graded.lut, time,
       world.status === "ready" && !flying && cameraReducedMotion?.() === false);
     pass.updateLamps(!stage && graded.lamps > 0);
+    // Games keep fair weather too.
+    pass.setOvercast(stage ? 0 : registeredWeather()?.overcast ?? 0);
     if (pass.updateDissolve(time) && frameloop === "demand") invalidate();
 
     const { scale, width, height, pixelsPerUnit } = selectWorldBuffer(

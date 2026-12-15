@@ -34,6 +34,8 @@ export const postFragmentShader = /* glsl */ `
     uniform float gradeTintAmount;
     uniform vec2 gradeTintUv;
   #endif
+  uniform float overcast;
+  uniform vec2 overcastUv;
   #ifdef DARKEN
     uniform vec3 darken;
     uniform vec2 darkenUv;
@@ -169,6 +171,18 @@ export const postFragmentShader = /* glsl */ `
         color = vec4(mix(lower, upper, shade - float(band)), 1.0);
       }
     #endif` : ""}
+
+    if (overcast > 0.0) {
+      // Overcast (10.4): everything but light sources and stars loses colour and contrast under a cool grey sky.
+      vec4 cover = texelFetch(sceneNormalLight, pixel, 0);
+      if (cover.a < 1.0 && cover != ${starMarker}) {
+        vec3 grey = texture(atlas, overcastUv).rgb;
+        grey /= max(grey.r, max(grey.g, grey.b));
+        float level = dot(color.rgb, luma);
+        vec3 dull = mix(vec3(mix(0.45, level, 0.75)), color.rgb, 0.5) * grey * 0.9;
+        color.rgb = mix(color.rgb, dull, overcast);
+      }
+    }
 
     #ifdef DARKEN
       // Night: everything but light sources dims before their glow is added.

@@ -619,6 +619,13 @@ swatch; the values live in `src/world/environment/timeOfDay.ts`.
   `emissive_1`, so lit grass reads green-gold against the moonlit blue.
   Stars are single buffer pixels in `foam_3` and `emissive_3`, thinning
   toward the horizon. Fireflies come out only at night.
+- **Weather** (10.4) is clear most of the time. Overcast greys every
+  preset without touching its lights: unlit colours lose half their
+  saturation and contrast toward a cool `metal_3` grey, shadows soften as
+  the sun dims, and the stars go. Rain falls as one-pixel streaks in
+  `azure_2` with `azure_3` heads, thinning out up their tails on the dither,
+  and widens stepped rings of `foam_2` and `foam_0` on the sea. The summit
+  keeps its snow clouds and never rains. Low has no rain, only the grey.
 - **Changing preset** (Settings → Time of day, 10.2) dissolves the last
   frame into the new one over 1.2 s in eight Bayer-dithered steps, like the
   camera's view dissolve. Reduced motion cuts.

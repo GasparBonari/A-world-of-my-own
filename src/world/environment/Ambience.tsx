@@ -6,6 +6,7 @@ import {
   Sphere, Vector2, Vector3,
 } from "three";
 import { usePlayerStore } from "../../state/playerStore";
+import { useWorldStore } from "../../state/worldStore";
 import { cabin, type AmbientPlaces } from "../layout/world";
 import { ambientSpriteFragment, ambientSpriteVertex } from "../materials/ambientSprite.glsl";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
@@ -22,25 +23,30 @@ import {
 } from "./footsteps";
 import { useSceneFrame } from "../engine/stage";
 import type { TimeOfDayPreset } from "./timeOfDay";
+import { sampleRain, type Weather } from "./weather";
 
 // Each sprite kind's colours, by index into this list (ambientSprite.glsl.ts): smoke 0–1, butterflies 2–4, spray
 // 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 13–14,
 // gulls 15–17, the dark birds 18, silver fish 19 and 6, red dragonflies 3, 6 and 18, golden leaves 2 and 7, and summit
-// clouds 12, 20 and 21 from belly to lit top, snow shade 22 under flakes, footstep dust 23–24 and footprints 25.
+// clouds 12, 20 and 21 from belly to lit top, snow shade 22 under flakes, footstep dust 23–24, footprints 25, and
+// raindrops 26–27 from tail to head.
 const swatches = [
   "stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3",
   "mustard_2", "emissive_0", "emissive_1", "emissive_2", "emissive_3",
   "cloud_1", "snow_2", "snow_3",
   "paper_3", "stone_2", "stone_0", "wood_0", "metal_2",
-  "cloud_2", "cloud_3", "snow_1", "sand_1", "sand_2", "sand_0",
+  "cloud_2", "cloud_3", "snow_1", "sand_1", "sand_2", "sand_0", "azure_2", "azure_3",
 ];
 // The summit clouds' entries take the time of day's cloud ramp (TimeOfDayPreset.sky.clouds 1–3).
 const summitCloudSwatches = [12, 20, 21] as const;
 /** Sprite kinds, matched in ambientSprite.glsl.ts. */
 const kind = {
   smoke: 0, butterfly: 1, spray: 2, flame: 3, beam: 4, cloud: 5, flake: 6, gull: 7, bird: 8, fish: 9, firefly: 10,
-  dragonfly: 11, leaf: 12, spark: 13, dust: 14, print: 15,
+  dragonfly: 11, leaf: 12, spark: 13, dust: 14, print: 15, rain: 16,
 } as const;
+// A streak's width and length in metres: about a texel wide in the diorama, and a frame's fall long.
+const rainWidth = 0.07;
+const rainLength = 0.75;
 const noFalls: readonly RiverFall[] = [];
 
 type Position = readonly [number, number, number];
@@ -68,10 +74,12 @@ function hidden(matrix: Matrix4) {
 function createSprites(
   atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[], campfire: Vector3 | undefined,
   lamp: Vector3 | undefined, life: AmbientPlaces | undefined, cottageChimney: Vector3 | undefined,
-  footing: Footing | undefined,
+  footing: Footing | undefined, rainDrops: number,
 ) {
   let roofFade = 0;
   let fireflies = false;
+  let rain = 0;
+  const player = { x: 0, y: 0, z: 0 };
   const [windX, windZ] = life?.summit.wind ?? [1, 0];
   // The billboards turn in the shader, so the batch is bounded by each emitter's whole path.
   const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
@@ -255,6 +263,18 @@ function createSprites(
     );
   }
 
+  if (rainDrops > 0) {
+    cover([0, 30, 0], 200);
+    emitters.push({
+      kind: kind.rain, count: rainDrops, write: (frame, index, matrix) => {
+        const drop = rain > 0 && sampleRain(frame, index, rain, player.x, player.y, player.z);
+        if (!drop) return hidden(matrix);
+        billboard(matrix, drop.x, drop.y, drop.z, rainWidth, rainLength);
+        return 1;
+      },
+    });
+  }
+
   const count = emitters.reduce((sum, { count: emitted }) => sum + emitted, 0);
   const geometry = new PlaneGeometry();
   const data = new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage);
@@ -279,11 +299,20 @@ function createSprites(
 
   return {
     mesh,
-    update(delta: number, reduced: boolean, fade: number, night: boolean) {
+    update(delta: number, reduced: boolean, fade: number, night: boolean, raining: number) {
       time = advanceAmbience(time, delta, reduced);
       const nextFrame = ambientFrame(time);
-      if (nextFrame === frame && fade === roofFade && reduced === calm && night === fireflies) return;
+      // Rain thickens in steps, so a change of weather rewrites the batch only now and then.
+      const nextRain = Math.ceil(raining * 16) / 16;
+      // Held rain still wraps around a player who walks on.
+      const { position } = usePlayerStore.getState();
+      const walked = rain > 0 && Math.hypot(position.x - player.x, position.z - player.z) > 2;
+      if (nextFrame === frame && fade === roofFade && reduced === calm && night === fireflies && nextRain === rain && !walked) {
+        return;
+      }
       frame = nextFrame;
+      rain = nextRain;
+      Object.assign(player, position);
       roofFade = fade;
       fireflies = night;
       calm = reduced;
@@ -309,11 +338,12 @@ function createSprites(
 
 /**
  * Every ambient sprite on the island in one batch: chimney smoke, butterflies, waterfall spray, the campfire and its
- * sparks, the lighthouse beam, summit clouds and the snow falling from them, the island's small life, and the dust and
- * prints of the player's footsteps.
+ * sparks, the lighthouse beam, summit clouds and the snow falling from them, the island's small life, the dust and
+ * prints of the player's footsteps, and rain.
  */
 export function Ambience({
   atlas, clouds, fireflies = false, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, footing, reducedMotion, roofFade,
+  weather, rainDrops = 0, snowLine = Infinity,
 }: {
   atlas: Atlas;
   clouds?: TimeOfDayPreset["sky"]["clouds"];
@@ -329,10 +359,16 @@ export function Ambience({
   footing?: Footing;
   reducedMotion: () => boolean;
   roofFade?: () => number;
+  /** The island's weather, read each frame. */
+  weather?: Weather;
+  /** Raindrop sprites in a downpour, by quality tier. */
+  rainDrops?: number;
+  /** Above this height the peak keeps its snow, so it does not rain on the player. */
+  snowLine?: number;
 }) {
   const sprites = useMemo(
-    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing),
-    [atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing],
+    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing, rainDrops),
+    [atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing, rainDrops],
   );
   useLayoutEffect(() => sprites.dispose, [sprites]);
   useLayoutEffect(() => {
@@ -343,7 +379,9 @@ export function Ambience({
   }, [atlas, clouds, sprites]);
 
   useSceneFrame((_, delta) => {
-    sprites.update(delta, reducedMotion(), roofFade?.() ?? 0, fireflies);
+    // No rain falls through the cabin's roof onto the player inside.
+    const sheltered = useWorldStore.getState().interior || usePlayerStore.getState().position.y > snowLine;
+    sprites.update(delta, reducedMotion(), roofFade?.() ?? 0, fireflies, sheltered ? 0 : weather?.rain ?? 0);
   });
 
   return <primitive object={sprites.mesh} />;
