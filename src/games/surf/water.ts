@@ -1,7 +1,7 @@
 import type { PointXZ } from "../../world/collision/colliders";
 import type { SetCrest, SurfBreakDef, SurfPoint } from "../../world/water/surfBreak";
 import { startRide, stepRide, type Ride } from "./riding";
-import { approachingSet, facesShore, paddleIntoWave, popUpDuration, takeoffPaddleDistance, takeoffWindow } from "./takeoff";
+import { approachingSet, facesShore, paddleIntoWave, popUpDuration, popUpGap, takeoffWindow, worthPaddling } from "./takeoff";
 
 /**
  * Carries the surfer from the beach through the ride. The island supplies the wave
@@ -226,9 +226,10 @@ function stepPaddling(surfer: Surfer, input: SurfInput, water: SurfWater, dt: nu
   const inLineup = mode === "sit" || (surfer.inLineup && distanceSq <= (radius + 1) ** 2);
   let cue: SurfCue | null = null;
   if (mode === "wipeout") cue = fall ?? "wipeout";
-  else if (missTime > 0) cue = "miss";
+  // An early press never hides the window that opens after it.
   else if (attempt === "catch") cue = "pop";
-  else if (wave && !wave.broken && wave.z - z <= takeoffPaddleDistance && wave.z > z) cue = "paddle";
+  else if (missTime > 0) cue = "miss";
+  else if (wave && worthPaddling(wave, z)) cue = "paddle";
   else if (mode === "sit") cue = shoreward ? "wait" : "turn";
   return {
     ...surfer, x, z, y: water.sea(x, z).lift, heading, speed, stroke, mode,
@@ -246,14 +247,17 @@ function fallFromWave(surfer: Surfer, waveStart: number, fall: Fall): Surfer {
 function stepTakeoff(surfer: Surfer, takeoff: Takeoff, steer: number, water: SurfWater, dt: number): Surfer {
   const crest = water.setCrests(surfer.x, surfer.z).find((wave) => wave.start === takeoff.start);
   const elapsed = takeoff.elapsed + dt;
-  const target = crest ? crest.z - takeoff.gap : surfer.z;
-  if (!crest || crest.broken || surfer.z - target > 1.5) return fallFromWave(surfer, takeoff.start, "over-falls");
   const speed = water.waveSpeed();
+  // A board caught far out rides up the face during the pop-up, so the ride starts with a drop. It still moves
+  // shoreward at half the crest's pace or more.
+  const gap = Math.max(Math.min(takeoff.gap, popUpGap), takeoff.gap - 0.5 * speed * dt);
+  const target = crest ? crest.z - gap : surfer.z;
+  if (!crest || crest.broken || surfer.z - target > 1.5) return fallFromWave(surfer, takeoff.start, "over-falls");
   const z = clamp(target, surfer.z - speed * dt, surfer.z);
   const x = clamp(surfer.x + Math.tan(surfer.heading) * (z - surfer.z), ...water.bounds.x);
   const next = { ...surfer, x, z, speed, y: water.sea(x, z).lift };
   const side = steer === 0 ? takeoff.side : steer < 0 ? -1 : 1;
-  if (elapsed < popUpDuration) return { ...next, takeoff: { ...takeoff, elapsed, side } };
+  if (elapsed < popUpDuration) return { ...next, takeoff: { ...takeoff, gap, elapsed, side } };
   return {
     ...next, mode: "ride", takeoff: null, cue: "ride",
     ride: startRide(crest, next, surfer.heading, side, speed / water.waveRate()),

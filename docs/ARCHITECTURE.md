@@ -467,7 +467,7 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 | Store | Holds | Persisted |
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
-| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, the first-visit flag `cabinFound` (7c), and `sound: boolean`, off by default (7d.10). | localStorage |
+| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, the first-visit flag `cabinFound` (7c), `sound: boolean`, off by default (7d.10), and `surfHud: boolean`, the surf HUD bar, shown by default. | localStorage |
 | `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. The active `game`, with `startGame` and `endGame` (8.3). | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
 | `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, and the cabin `marker` point (7c) | no |
@@ -1521,6 +1521,14 @@ code reaches the page's or the world's scripts).
   press misses. Too little speed on the face buries the nose, and a late
   press goes over the falls. Once caught, the surfer pops to their feet.
   Explore raises the camera during the take-off to keep the board visible.
+  Tuning (owner feedback, 2026-12-15): the Paddle cue shows 5 m out (about
+  2 s of warning) and only while the wave can still be caught. A paddler
+  can't outrun a set: until the crest is within the window it closes on the
+  board at 0.2 of its speed or more. The face lifts a board from 0.5 m/s,
+  the window runs 0.45–2.8 m behind the crest on a face that is steep enough,
+  and the Pop up cue outranks an earlier miss. A scripted surfer anywhere
+  in the lineup, up to 17° off the shoreward heading and up to 0.6 s late
+  to paddle, catches 97–100% of set waves (23% before).
 - **Riding the face (9.6).** The board rides the same crest it caught. The
   crest supplies the moving lip, the width of the face and the slope under
   the board. The surfer drops and turns along the face, taking the side

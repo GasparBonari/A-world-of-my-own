@@ -69,7 +69,7 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
 
   kit.useSceneFrame((_, delta) => {
     if (!root.current || !frame.current || !body.current || !boardGroup.current) return;
-    const { session, send, surfMessage, surfRiding, surfOnFoot, surfRun } = useGameStore.getState();
+    const { session, send, surfMessage, surfPop, surfRiding, surfOnFoot, surfRun } = useGameStore.getState();
     const playing = session?.phase === "playing";
     const paddle = playing && (gameInput.takePress("paddle") || gameInput.isHeld("paddle"));
     const left = playing && (gameInput.takePress("left") || gameInput.isHeld("left"));
@@ -110,10 +110,11 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
     rideAudio.edge = playing ? carveEdge(current) * rideAudio.speed : 0;
     rideAudio.surf = useSettingsStore.getState().sound ? closeSurf(current, water.setCrests(x, z)) : 0;
     const message = cue ? surfMessages[cue] : null;
+    const popWindow = cue === "pop";
     const riding = mode === "ride";
     const onFoot = mode === "carry" || mode === "wade";
-    if (playing && (surfMessage !== message || surfRiding !== riding || surfOnFoot !== onFoot)) {
-      useGameStore.setState({ surfMessage: message, surfRiding: riding, surfOnFoot: onFoot });
+    if (playing && (surfMessage !== message || surfPop !== popWindow || surfRiding !== riding || surfOnFoot !== onFoot)) {
+      useGameStore.setState({ surfMessage: message, surfPop: popWindow, surfRiding: riding, surfOnFoot: onFoot });
     }
     const afloat = mode !== "carry" && mode !== "wade";
     // Let the board bob with the island while a panel holds the paddler in place.
@@ -122,8 +123,9 @@ export function SurfGame({ kit, site, reducedMotion }: { kit: GameKit; site: Sur
     root.current.rotation.y = heading;
     kit.usePlayerStore.setState({
       position: { x, y: height, z }, facing: heading, velocity: { x: 0, z: 0 },
-      focusHeight: takeoff || ride ? 1 : mode === "sit" ? 0.8 : afloat ? 0.5 : undefined,
-      focusPitch: takeoff || ride ? ridingPitch : undefined,
+      // The camera rises over the crest as the take-off window opens, so the board and its spray stay in view.
+      focusHeight: takeoff || ride || popWindow ? 1 : mode === "sit" ? 0.8 : afloat ? 0.5 : undefined,
+      focusPitch: takeoff || ride || popWindow ? ridingPitch : undefined,
       state: "idle",
     }, true);
 

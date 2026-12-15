@@ -71,13 +71,11 @@ describe("riding the island's peeling wave", () => {
   it("outruns the short left with pumps and gets caught by the same peel while coasting", () => {
     const coasting = setup(-1);
     const pumped = setup(-1);
-    for (let frame = 0; frame < 270; frame++) {
-      coasting.advance();
-      pumped.advance(frame % 108 > 52);
-    }
+    for (let frame = 0; frame < 600 && coasting.read().ride; frame++) coasting.advance();
+    for (let frame = 0; frame < 600 && pumped.read().ride; frame++) pumped.advance(frame % 108 > 52);
     expect(coasting.read()).toMatchObject({ mode: "wipeout", fall: "whitewater", lastBore: wave.start, ride: null });
-    expect(pumped.read().mode).toBe("ride");
-    expect(pumped.crest().broken).toBe(false);
+    // The pumped board stays ahead of the peel until it runs out onto the shoulder.
+    expect(pumped.read()).toMatchObject({ mode: "paddle", fall: null, ride: null });
     const recovered = coasting.advance(false, 0, Math.ceil(wipeoutDuration / dt));
     expect(recovered.mode).toBe("paddle");
   });

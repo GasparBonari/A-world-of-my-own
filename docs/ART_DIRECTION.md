@@ -462,7 +462,7 @@ Reduced motion slows the break to one fifth speed, like the rest of the
 ocean. Low keeps the waves and the whitewater on a coarser mesh.
 
 **The surfer (9.2b).** The rider wears the Surfing Outfit: bare skin to the
-waist, `water_0` boardshorts with a `water_2` side panel, bare feet and bare
+waist, `water_0` boardshorts with a one-texel `water_2` cuff at the hem, bare feet and bare
 wrists: the watch stays with the exploring outfit (owner, 2026-12-15). `board_surf` is the beach shortboard with its pinlines and three
 `metal_0` fins. Poses, all at 12 fps:
 - *Carry*: the board rides on its rail under the right arm, nose forward,
@@ -512,6 +512,14 @@ pops from prone to a crouch and stands. The chase camera rises over the
 crest during the pop-up so the board stays in view. A late pop-up sends the nose
 under before the board rolls away. On touch, Pop up sits beside Duck-dive
 above Paddle. A short HUD cue marks when to paddle and when to pop up.
+While the take-off window is open the board starts to plane: each 12 fps
+step both rails throw a puff of the surf spray out to the sides, carried
+shoreward with the face so it stays beside the board instead of sinking into
+it, and the tail kicks up a taller pair as the window opens. The chase
+camera rises over the crest as the window opens, as it does for the pop-up,
+so the board and its spray stay in view. The HUD's Pop up cue sits on a
+steady `--mw-accent` chip with ink text. Nothing flashes, and reduced motion
+drops the spray but keeps the chip.
 
 **Riding the face (9.6).** The rider bends low through the drop and bottom
 turn, leans onto a rail when turning across the wave, and straightens as
@@ -539,7 +547,11 @@ it. On the sand a wide Run toggle takes their place and stays lit in `wood`
 while on, like the island's Run. Controls that do
 nothing while riding are dimmed. The first session shows a short body-text
 tip under the HUD with a Got it button. It disappears once the first wave
-is caught. The wave score card sits under the HUD.
+is caught. The wave score card sits under the HUD. Hide HUD (or H) clears
+the bar for an open view of the sea, leaving only a bare Pause button in
+the top row beside Settings, where the map button sits outside a game. The pause card offers Show HUD, and the choice is remembered. The
+spray, the rising camera and the score card still carry the ride, and the
+cues stay in a screen-reader live region.
 
 ## Light
 

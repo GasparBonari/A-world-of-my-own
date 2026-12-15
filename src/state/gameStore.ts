@@ -12,6 +12,8 @@ type GameState = {
   best: number | null;
   newRecord: boolean;
   surfMessage: string | null;
+  /** The take-off window is open: the HUD marks the pop-up cue. */
+  surfPop: boolean;
   surfRiding: boolean;
   /** Carrying or wading, where Run and Walk apply. */
   surfOnFoot: boolean;
@@ -48,6 +50,7 @@ export const useGameStore = create<GameState>((set, get) => {
     best: null,
     newRecord: false,
     surfMessage: null,
+    surfPop: false,
     surfRiding: false,
     surfOnFoot: false,
     surfRun: false,
@@ -78,6 +81,7 @@ export const useGameStore = create<GameState>((set, get) => {
       set({
         session, best, newRecord,
         surfMessage: session ? current.surfMessage : null,
+        surfPop: session !== null && current.surfPop,
         surfRiding: session !== null && current.surfRiding,
         surfOnFoot: session !== null && current.surfOnFoot,
         surfRun: session !== null && current.surfRun,

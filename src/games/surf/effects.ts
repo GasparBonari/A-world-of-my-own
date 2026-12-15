@@ -3,6 +3,8 @@ import type { PuffSeed } from "../core/spray";
 import { wipeoutDuration, type Surfer } from "./water";
 
 const carveSpeed = 3;
+/** How far a set's face carries spray shoreward over a puff's life, close to the crest's own travel. */
+const faceCarry = 1.2;
 /** Distance at which a breaking wave stops adding to the close surf's roar. */
 const roarReach = 12;
 
@@ -33,6 +35,20 @@ export function surfSplashes(from: Surfer, to: Surfer, stepped: boolean, parity:
     // Snapping off the top sends a fan over the lip.
     if (ride.line < 0.38 && ride.lineSpeed > 0.3 && ride.speed >= carveSpeed) {
       add(-ahead.x * 0.5, 0.4, -ahead.z * 0.5, [-ride.side * 0.4, 0.9, 0.6]);
+    }
+  }
+  if (to.cue === "pop") {
+    // The face has lifted the tail and the board starts to plane: both rails throw spray out to the sides, the
+    // in-world cue to pop up. The face carries it shoreward with the board, and it would vanish into the rising face
+    // if it stayed put. The tail kicks up a taller pair as the window opens.
+    const right = { x: ahead.z, z: -ahead.x };
+    const opening = from.cue !== "pop";
+    if (stepped || opening) {
+      for (const side of [-1, 1]) {
+        const out = { x: right.x * side, z: right.z * side };
+        add(-ahead.x * 0.45 + out.x * 0.25, 0.2, -ahead.z * 0.45 + out.z * 0.25,
+          [out.x * 0.8 + ahead.x * faceCarry, opening ? 0.9 : 0.45, out.z * 0.8 + ahead.z * faceCarry]);
+      }
     }
   }
   if (from.diveTime === null && to.diveTime !== null) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { actionForKey, gameActionsFor, gameControls, gameInput, useGameStore, type GameAction } from "../state/gameStore";
-import { useReducedMotion } from "../state/settingsStore";
+import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import styles from "./GameOverlay.module.css";
@@ -16,6 +16,13 @@ const thumbControls: Record<keyof typeof titles, readonly (readonly GameAction[]
 };
 /** Leaving a game: back where it started. */
 const exits = { snowboard: "Back to the island", surf: "Back to the beach" };
+/** Shows or hides the surf HUD bar while playing or paused. */
+const hudKey = "h";
+
+function toggleSurfHud() {
+  const { surfHud, setSurfHud } = useSettingsStore.getState();
+  setSurfHud(!surfHud);
+}
 /** How long a wave's score stays on screen after the ride ends. */
 const waveCardMs = 3500;
 /** Each game shows its first-run tip until the visitor has started once. */
@@ -130,6 +137,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const sessionBest = useGameStore((state) => state.session?.waves.best ?? null);
   const showWave = useFreshCount(waveCount, waveCardMs);
   const surfMessage = useGameStore((state) => state.surfMessage);
+  const surfPop = useGameStore((state) => state.surfPop);
   const riding = useGameStore((state) => state.surfRiding);
   const onFoot = useGameStore((state) => state.surfOnFoot);
   const running = useGameStore((state) => state.surfRun);
@@ -139,6 +147,9 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
   const time = elapsedMs === null ? null : runTime(elapsedMs);
   const recordLabel = newRecord ? "New record" : "Best score";
   const free = game === "surf";
+  // A free ride can hide the bar, leaving only Pause on screen. Pause offers it back.
+  const surfHud = useSettingsStore((state) => state.surfHud);
+  const fullHud = !free || surfHud;
   // The tip stays up until it's dismissed or the first wave is caught.
   const surfTip = free && phase === "playing" && firstRunTip && surfTipOpen && !riding && waveCount === 0;
   useEffect(() => {
@@ -164,7 +175,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
     if (!covered && (active === document.body || overlay?.contains(active))) {
       overlay?.querySelector<HTMLElement>("[data-game-focus]")?.focus({ preventScroll: true });
     }
-  }, [covered, focusStage]);
+  }, [covered, focusStage, fullHud]);
 
   useEffect(() => {
     const listeners = new AbortController();
@@ -188,6 +199,11 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
         return;
       }
       if (target instanceof Element && target !== document.body && !root.current?.contains(target)) return;
+      if (game === "surf" && event.key.toLowerCase() === hudKey && (phase === "playing" || phase === "paused")) {
+        event.preventDefault();
+        if (!event.repeat) toggleSurfHud();
+        return;
+      }
       if (phase !== "playing" || (event.key === " " && target instanceof Element && target.closest("button"))) return;
       const action = actionForKey(event.key);
       if (!action || !(gameActionsFor[game] as readonly GameAction[]).includes(action)) return;
@@ -219,7 +235,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
       {showHud ? (
         <>
           <div className={styles.top}>
-            <div className={styles.hud} role="group" aria-label={free ? title : `${title} run`} tabIndex={-1} data-game-focus="">
+            {fullHud ? <div className={styles.hud} role="group" aria-label={free ? title : `${title} run`} tabIndex={-1} data-game-focus="">
               {free ? <>
                 <span>{title}</span>
                 <span>Best wave {sessionBest ?? "–"}</span>
@@ -234,13 +250,21 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
                 Pause
               </button>
               {free && <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>}
-              {free && <span className={styles.surfMessage} role="status">{surfMessage}</span>}
-            </div>
+              {free && <button type="button" className={panel.close} aria-keyshortcuts="H" onClick={toggleSurfHud}>Hide HUD</button>}
+              {free && <span className={styles.surfMessage} role="status" data-pop={surfPop}>{surfMessage}</span>}
+            </div> : (
+              <div className={styles.hud} role="group" aria-label={title} tabIndex={-1} data-game-focus="" data-compact="">
+                <button type="button" className={panel.close} aria-keyshortcuts="Escape" onClick={() => send({ type: "pause" })}>
+                  Pause
+                </button>
+                <span className="mw-sr" role="status">{surfMessage}</span>
+              </div>
+            )}
             {surfTip && (
               <aside className={styles.surfTip} aria-label="Surfing tip">
                 <p>
                   Walk into the sea and paddle out. Hold Duck-dive as whitewater reaches you. In the lineup, face
-                  the beach, paddle as a set wave arrives and Pop up as it lifts the board.
+                  the beach, paddle as a set wave arrives and Pop up when spray streams off the rails.
                 </p>
                 <button type="button" className={panel.close} onClick={() => {
                   rememberFirstRun(game);
@@ -265,7 +289,7 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
           {free && phase === "paused" && <p className={styles.trickHint}>
             Hold Duck-dive before the whitewater reaches you. At the lineup, turn toward the beach,
             paddle as a set approaches and tap Pop up as the wave lifts the board. On the wave, steer
-            along the face. Hold Pump to climb, then release to drop and gain speed.
+            along the face. Hold Pump to climb, then release to drop and gain speed. Press H to hide or show the HUD.
           </p>}
           {phase === "intro" && <>
             <dl className={styles.controls} aria-label="Keyboard controls">
@@ -301,6 +325,11 @@ function ActiveGameOverlay({ game }: { game: keyof typeof titles }) {
               {primary.label}
             </button>
             <button type="button" className={panel.close} onClick={() => send({ type: "leave" })}>{exit}</button>
+            {free && phase === "paused" && (
+              <button type="button" className={panel.close} aria-keyshortcuts="H" onClick={toggleSurfHud}>
+                {surfHud ? "Hide HUD" : "Show HUD"}
+              </button>
+            )}
           </div>
         </section>
       )}

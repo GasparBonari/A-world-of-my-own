@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { popUpDuration } from "../../games/surf/takeoff";
+import { popUpDuration, popUpGap } from "../../games/surf/takeoff";
 import { startSurfer, stepSurfer, type Surfer, type SurfInput, type SurfWater } from "../../games/surf/water";
 import { bakeHeightField } from "../terrain/heightField";
 import { islandDef } from "../terrain/islandDef";
@@ -62,9 +62,44 @@ describe("take-off at the island break", () => {
       expect(standing.mode).toBe("ride");
       expect(standing.ride?.waveStart).toBe(wave.start);
       expect(standing.z).toBeLessThan(caught.z);
-      expect((ride.crest()?.z ?? 0) - standing.z).toBeCloseTo(caught.takeoff?.gap ?? 0, 1);
+      // A board caught far out rides up the face toward where the drop starts.
+      const gap = caught.takeoff?.gap ?? 0;
+      const standingGap = (ride.crest()?.z ?? 0) - standing.z;
+      expect(standingGap).toBeLessThanOrEqual(gap + 0.05);
+      expect(standingGap).toBeGreaterThanOrEqual(Math.min(gap, popUpGap) - 0.05);
       expect(ride.advance({}, 70).mode).not.toBe("takeoff");
     }
+  });
+
+  it.each([0, 0.6])("catches every set from the lineup's centre when paddling starts %s s after the cue", (delay) => {
+    for (const wave of set) {
+      const ride = setup(8, 1, wave.start, def.lineup.center[1]);
+      let cued: number | null = null;
+      let popped = false;
+      for (let frame = 0; frame < 900 && !ride.read().takeoff && ride.read().mode !== "wipeout"; frame++) {
+        if (cued === null && ride.read().cue === "paddle") cued = frame;
+        const paddle = cued !== null && frame >= cued + delay / dt;
+        const pop: boolean = !popped && ride.read().cue === "pop";
+        popped ||= pop;
+        ride.advance({ paddle, pop });
+      }
+      expect(ride.read().takeoff?.start).toBe(wave.start);
+    }
+  });
+
+  it("asks for paddling only while the wave can still be caught", () => {
+    expect(setup(4.5).advance().cue).toBe("paddle");
+    expect(setup(0.3).advance().cue).toBe("wait");
+  });
+
+  it("shows the opening window over an earlier miss", () => {
+    const ride = setup(4.5);
+    for (let frame = 0; frame < 300 && (ride.crest()?.z ?? 0) - ride.read().z > 3; frame++) ride.advance({ paddle: true });
+    expect(ride.advance({ paddle: true, pop: true }).cue).toBe("miss");
+    for (let frame = 0; frame < 300 && ride.read().cue !== "pop"; frame++) ride.advance({ paddle: true });
+    expect(ride.read()).toMatchObject({ cue: "pop", mode: "paddle" });
+    expect(ride.read().missTime).toBeGreaterThan(0);
+    expect(ride.advance({ paddle: true, pop: true }).mode).toBe("takeoff");
   });
 
   it("misses a wave early and requires a fresh press when the catch window opens", () => {

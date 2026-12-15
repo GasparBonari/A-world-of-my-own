@@ -101,6 +101,17 @@
   display: none;
 }
 
+/* The hidden surf HUD: only its Pause button stays, in the top row beside Settings, where the map button sits
+   outside a game. */
+.hud[data-compact] {
+  position: absolute;
+  inset-block-start: var(--mw-menu-margin);
+  inset-inline-end: calc(var(--mw-menu-margin) + var(--mw-settings-width) + 0.75rem);
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
 .hud:focus {
   outline: none;
 }
@@ -119,6 +130,14 @@
 
 .surfMessage:empty {
   position: absolute;
+}
+
+/* The take-off window: a steady accent chip, never a flash (accent is a background here, never text). */
+.surfMessage[data-pop="true"] {
+  padding: 0.125rem 0.5rem;
+  color: var(--mw-ink);
+  background: var(--mw-accent);
+  border-radius: 0.375rem;
 }
 
 /* The first surf session's tip, in body text under the HUD until dismissed or the first wave is caught. */

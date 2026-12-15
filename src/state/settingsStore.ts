@@ -17,12 +17,15 @@ type SettingsState = {
   sound: boolean;
   /** The visitor has entered the cabin or opened a panel, so the cabin marker is done (7c.5). */
   cabinFound: boolean;
+  /** The surf HUD bar; hidden, only a Pause button stays on screen. */
+  surfHud: boolean;
   setReducedMotion: (reducedMotion: ReducedMotion) => void;
   setQuality: (quality: QualityPreference) => void;
   setLite: (lite: boolean) => void;
   setPreferredCamera: (preferredCamera: CameraMode) => void;
   setSound: (sound: boolean) => void;
   setCabinFound: () => void;
+  setSurfHud: (surfHud: boolean) => void;
 };
 
 /**
@@ -43,12 +46,14 @@ export const useSettingsStore = create<SettingsState>()(
       preferredCamera: "explore",
       sound: false,
       cabinFound: false,
+      surfHud: true,
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
       setQuality: (quality) => set({ quality }),
       setLite: (lite) => set({ lite }),
       setPreferredCamera: (preferredCamera) => set({ preferredCamera }),
       setSound: (sound) => set({ sound }),
       setCabinFound: () => set({ cabinFound: true }),
+      setSurfHud: (surfHud) => set({ surfHud }),
     }),
     { name: "my-world-settings", version: 1, migrate: migrateSettings },
   ),

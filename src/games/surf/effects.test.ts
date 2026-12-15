@@ -31,6 +31,23 @@ describe("rail spray", () => {
 });
 
 describe("splashes", () => {
+  it("streams a wake off both rails while the take-off window is open, kicking up as it opens", () => {
+    const lifted: Surfer = { ...base, cue: "pop" };
+    const opening = surfSplashes({ ...base, cue: "paddle" }, lifted, false, false);
+    expect(opening).toHaveLength(2);
+    const planing = surfSplashes(lifted, lifted, true, false);
+    expect(planing).toHaveLength(2);
+    expect(opening[0].drift[1]).toBeGreaterThan(planing[0].drift[1]);
+    // Facing −Z: the puffs start behind the board, at +Z, ride shoreward with the face and spread to both sides.
+    for (const puff of planing) {
+      expect(puff.z).toBeGreaterThan(base.z);
+      expect(puff.drift[2]).toBeLessThan(-0.8);
+    }
+    expect(Math.sign(planing[0].drift[0])).toBe(-Math.sign(planing[1].drift[0]));
+    expect(surfSplashes(lifted, lifted, false, false)).toEqual([]);
+    expect(surfSplashes({ ...base, cue: "paddle" }, { ...base, cue: "paddle" }, true, false)).toEqual([]);
+  });
+
   it("splashes the nose once as a duck-dive starts", () => {
     const diving = { ...base, diveTime: 0 };
     expect(surfSplashes(base, diving, false, false)).toHaveLength(2);

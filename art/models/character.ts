@@ -349,12 +349,15 @@ function addLeg(hips: ModelNode, side: "l" | "r", sign: number, outfit: Outfit) 
   const snow = outfit === "snow";
   const thigh = joint(hips, `leg_upper_${side}`, { at: [sign * 0.121, -0.015, 0] });
   if (outfit === "surf") {
-    // Loose boardshorts to just below the knee, with a teal panel down the outer seam.
+    // Loose boardshorts to just below the knee with a teal cuff at the hem. A teal panel down the whole outer
+    // face read as a bare blue thigh against the sea when the surfer sits astride the board.
     const shorts = smooth(shape(thigh, `leg_upper_${side}`, [
       [-0.252, 0.122, 0.13, sign * 0.02], [-0.19, 0.128, 0.138, sign * 0.01],
       [0.043, 0.122, 0.148],
     ], boardshorts, { sides: 6 }));
-    paint(shorts, "water_2", ({ normal }) => normal[0] * sign > 0.8);
+    for (const face of shorts.faces) {
+      if (face.vertices.every((vertex) => vertex.y < -0.18)) face.finish = { swatch: "water_2" };
+    }
     addBareLeg(thigh, side, sign);
     return;
   }
