@@ -17,6 +17,7 @@ import { footholdAt, type Footing } from "./environment/footsteps";
 import { Soundscape } from "./environment/Soundscape";
 import { Sky } from "./environment/Sky";
 import { Sun } from "./environment/Sun";
+import { clusterLamps, emissivePositions, registerLamps } from "./environment/nightLights";
 import { goldenHour, islandExploreFar, type TimeOfDayPreset } from "./environment/timeOfDay";
 import { Fauna } from "./fauna/Fauna";
 import { gameKit } from "./gameKit";
@@ -232,6 +233,13 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
   const travel = useMenuTravel(locations.cabin.interactables, world, reducedMotion, interactions.resetForTravel);
 
   const focus = useMemo(() => new Vector3(), []);
+  // Every glowing window, lantern and fire becomes a light source for the night (10.3).
+  const lamps = useMemo(() => clusterLamps(emissivePositions(
+    [locations.cabin.mesh, locations.outdoor.mesh].map(({ geometry }) => ({
+      position: geometry.getAttribute("position"), cell: geometry.getAttribute("uv1"),
+    })), atlas.emissiveRow,
+  )), [atlas.emissiveRow, locations]);
+  useLayoutEffect(() => registerLamps(lamps, focus), [focus, lamps]);
   const panOffset = useMemo(() => new Vector3(), []);
   const framing = useMemo(() => development && atCabin && !door ? new Vector3(-1, 2.8, -5.8) : new Vector3(-1.5, 1.8, -1.5),
     [development, atCabin, door]);
@@ -248,7 +256,7 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
         reducedMotion={reducedMotion} fadeNearPlayer interiorFocus={locations.cabin.interiorFocus}
         snowLine={islandDef.peak.snowLine} />
       <Cabin location={locations.cabin} reducedMotion={reducedMotion} />
-      <Ambience atlas={atlas} clouds={preset.sky.clouds} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
+      <Ambience atlas={atlas} clouds={preset.sky.clouds} fireflies={preset.fireflies} chimney={locations.cabin.chimney} origin={cabin.position} falls={islandRivers.falls}
         campfire={locations.campfire} lamp={locations.lamp} life={life}
         cottageChimney={locations.cottageChimney} footing={footing} reducedMotion={reducedMotion}
         roofFade={locations.cabin.roofFade} />

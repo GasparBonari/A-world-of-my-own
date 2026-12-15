@@ -202,6 +202,7 @@ src/
       ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves, sparks, footstep dust and ground-fixed prints
     environment/  timeOfDay.ts  Sun.tsx  ✅ time-of-day presets, sun, shadows and hemisphere light
                   useTimeOfDay.ts        ✅ the preset the Time of day setting shows now, from the local clock or fixed (10.2)
+                  nightLights.ts  nightLights.test.ts  ✅ light sources clustered from emissive geometry, nearest-first lamp slots (10.3)
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
                   Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life and footsteps
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
@@ -940,10 +941,25 @@ The effect runs in both camera modes and on all tiers.
   The lab uses a 1024² map covering 40 × 40 units. The shadow camera
   follows the camera rig's focus and snaps along the light's right and up
   axes in whole shadow texels (D25).
-- Hemisphere ambient uses sky and ground colours. Later (10.2), the visitor's
-  local clock or a setting selects morning, day, golden hour or night.
-  At night (10.3): emissive cells, additive light-pool decals, and ≤ 4 real point
-  lights chosen by proximity.
+- Hemisphere ambient uses sky and ground colours.
+- Night lighting (10.3, D117): every glowing window, lantern, lamp, fire
+  and the lighthouse glass is a light source. `IslandScene` reads the
+  emissive-row vertices of the merged cabin and outdoor meshes and clusters
+  them within 1.2 m (`clusterLamps`); a source's reach grows with its glowing
+  area, from 2.5 to 7 m *(tune)*. It registers them with the rig's focus.
+  Each frame the focus moves a metre, the pipeline fills 16 lamp slots
+  nearest first. In the post pass's night filter, the first 4 slots are point
+  lights that light any face turned toward them, and every slot pools on
+  up-facing ground up to 4 m below it. The light is stepped in three
+  Bayer-dithered bands and brings back the surface's own colour, warmed 40%
+  toward `emissive_1`, up to 85% (`lamps` in the preset, 1 at night, 0
+  otherwise). World positions come from depth, the inverse projection and the
+  camera's world matrix, so lamps cost no draws, triangles or recompiles.
+- Stars (preset `stars`): the Explore dome holds at most one star per cell of
+  a direction grid about 1.2° across, 12% of cells *(tune)*, fewer near the
+  horizon. Each lights the single buffer pixel over its point, in `foam_3` or
+  `emissive_3`, and writes a star marker that the night filter leaves bright.
+  Fireflies (preset `fireflies`) come out only at night.
 - `Ambience` batches five smoke puffs, three butterflies and eight spray
   billboards per waterfall into one depth-tested, palette-sampled draw.
   The puffs rise from the model's `fx_chimney` anchor and share the roof's
@@ -2500,6 +2516,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D117 | **Night lamps are deferred in the post pass, not three.js point lights** (10.3). Light sources come from the emissive geometry itself. The four nearest the camera's focus light every face, and all sixteen nearest pool on the ground, computed from the depth and normal buffers inside the night filter. | The toon ramp ignores light colour and the night filter is a post step, so real point lights would barely show through it, add a per-fragment cost to every world material by day, and force recompiles. In post they cost one loop per buffer pixel only at night, add no draws, and a new emissive model lights itself. |
 | D116 | **Games on their own stage keep golden hour** (10.2). The pipeline grades a stage with `goldenHour`, whatever the island's time of day. In-place games (surfing) follow the island. | The snowboard run draws its own golden-hour sky and sun. A night filter over them would mismatch, and the games are reviewed at golden hour. |
 | D115 | **Night is a post-pass filter, not a dark light rig** (10.1). The world material's toon ramp uses only the light's brightness, so a dim moon alone would just put everything in the shaded band at 70% of albedo. At night, the post pass desaturates every non-emissive pixel, shifts it toward `night_3`'s hue and scales it, before glow is added. Windows, flames and their glow keep their warm colour. The sky, clouds and fog are chosen in the `night` ramp and pass through the same filter, so the horizon stays continuous. The shared island materials retint in place, so a preset never rebuilds the locations. | One filter darkens every shader the same way: the world material, water, river, sprites and sky. Emissive pixels are already marked for the glow pass, and the same mark keeps lights bright for 10.3. |
 | D114 | **Surfing takes over the explorer and uses the existing Explore camera** (9.3). The ocean fills the patch before the surfer steps, height is sampled on the rendered triangles, and flow uses the shared break model. The shortboard's `pick_surfboard` ranges collapse in the outdoor batch while the board is carried. | This keeps the board on the visible surface at every tier and preserves the single outdoor draw. The same transform and model are available to the colour, depth and shadow passes. |

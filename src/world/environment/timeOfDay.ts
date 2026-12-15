@@ -39,6 +39,12 @@ export type TimeOfDayPreset = {
    * `exposure`, so lights keep their colour.
    */
   darken?: { swatch: Swatch; hue: number; exposure: number; saturation: number };
+  /** Night lighting (10.3): how far lamp light and its ground pools restore warm colour under `darken`, 0–1. */
+  lamps: number;
+  /** Stars on the Explore sky. */
+  stars: boolean;
+  /** Fireflies come out only at night. */
+  fireflies: boolean;
 };
 
 export const goldenHour: TimeOfDayPreset = {
@@ -63,6 +69,9 @@ export const goldenHour: TimeOfDayPreset = {
   saturation: 1.12,
   tint: "emissive_3",
   tintAmount: 0.12,
+  lamps: 0,
+  stars: false,
+  fireflies: false,
 };
 
 export const morning: TimeOfDayPreset = {
@@ -89,6 +98,9 @@ export const morning: TimeOfDayPreset = {
   saturation: 1.05,
   tint: "snow_2",
   tintAmount: 0.06,
+  lamps: 0,
+  stars: false,
+  fireflies: false,
 };
 
 export const day: TimeOfDayPreset = {
@@ -114,6 +126,9 @@ export const day: TimeOfDayPreset = {
   saturation: 1.04,
   tint: "paper_3",
   tintAmount: 0,
+  lamps: 0,
+  stars: false,
+  fireflies: false,
 };
 
 export const night: TimeOfDayPreset = {
@@ -140,6 +155,9 @@ export const night: TimeOfDayPreset = {
   tint: "azure_1",
   tintAmount: 0,
   darken: { swatch: "night_3", hue: 0.9, exposure: 0.45, saturation: 0.45 },
+  lamps: 1,
+  stars: true,
+  fireflies: true,
 };
 
 export const timeOfDayPresets = { morning, day, goldenHour, night } as const;

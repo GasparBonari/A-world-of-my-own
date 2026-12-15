@@ -612,6 +612,13 @@ swatch; the values live in `src/world/environment/timeOfDay.ts`.
   read as the main light. The sky and clouds use the `night` ramp, with
   clouds darker than the horizon. The morning sun stays at about 40° because
   a lower sun from the east breaks Low's overview triangle limit.
+- **Night lights** (10.3): every emissive source lights its surroundings.
+  The four nearest the player light walls, porches and the character; every
+  source pools warm light on the ground below it. The light is stepped in
+  three dithered bands and shows the surface's own colour warmed toward
+  `emissive_1`, so lit grass reads green-gold against the moonlit blue.
+  Stars are single buffer pixels in `foam_3` and `emissive_3`, thinning
+  toward the horizon. Fireflies come out only at night.
 - **Changing preset** (Settings → Time of day, 10.2) dissolves the last
   frame into the new one over 1.2 s in eight Bayer-dithered steps, like the
   camera's view dissolve. Reduced motion cuts.
@@ -746,8 +753,8 @@ Small life is drawn the same way and only as large as it needs to read at
 `paper_3` M with `stone_2` undersides and `stone_0` tips that mostly glide
 and flap now and then. The raptor and the crossing flock are `wood_0`
 silhouettes. Leaping fish are silver, `metal_2` over a `foam_3` belly, with
-a foam splash where they leave and re-enter the water. Fireflies blink
-`emissive_3` in a `mustard_3` halo and glow, and campfire sparks cool from
+a foam splash where they leave and re-enter the water. Fireflies, out only
+at night (10.3), blink `emissive_3` in a `mustard_3` halo and glow, and campfire sparks cool from
 `emissive_3` to `emissive_1`. Dragonflies have a `roof_2` body, a `wood_0`
 head and `foam_3` wings. Leaves fall golden (`mustard_3` and `mustard_2`)
 so they read against the canopy, carried clear of the crown by the breeze.

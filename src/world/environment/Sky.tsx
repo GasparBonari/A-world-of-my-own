@@ -27,10 +27,13 @@ const cloudBelt = [
   [151, 10.5, 3.9, 0.77], [165, 3, 1.5, 0.57],
 ] as const;
 const radians = Math.PI / 180;
+// The share of sky cells with a star at night (tune).
+const starDensity = 0.12;
 
 /** Retints the dome and the cloud banks for a time of day without rebuilding them. */
-function setSky(dome: ShaderMaterial, clouds: ShaderMaterial, atlas: Atlas, sky: TimeOfDayPreset["sky"]) {
+function setSky(dome: ShaderMaterial, clouds: ShaderMaterial, atlas: Atlas, { sky, stars }: TimeOfDayPreset) {
   dome.uniforms.skyBands.value = sky.bands.map((name) => atlasSampleUv(atlas, name));
+  dome.uniforms.starDensity.value = stars ? starDensity : 0;
   setHorizon(dome, atlas, sky);
   clouds.uniforms.cloudRamp.value = sky.clouds.map((name) => atlasSampleUv(atlas, name));
 }
@@ -61,6 +64,8 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
       skyBands: { value: [new Vector2(), new Vector2(), new Vector2(), new Vector2()] },
       horizonUv: { value: new Vector2() },
       distantSeaUv: { value: new Vector2() },
+      starDensity: { value: 0 },
+      starUv: { value: [atlasSampleUv(atlas, "foam_3"), atlasSampleUv(atlas, "emissive_3")] },
     },
   }), [atlas]);
   const banks = useMemo(() => {
@@ -98,7 +103,7 @@ export function Sky({ atlas, preset, quality, reducedMotion }: {
     }
     return mesh;
   }, [atlas, source]);
-  useLayoutEffect(() => setSky(skyMaterial, banks.material, atlas, preset.sky), [atlas, banks, preset.sky, skyMaterial]);
+  useLayoutEffect(() => setSky(skyMaterial, banks.material, atlas, preset), [atlas, banks, preset, skyMaterial]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => () => skyMaterial.dispose(), [skyMaterial]);
   useLayoutEffect(() => () => {

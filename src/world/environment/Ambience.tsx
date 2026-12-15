@@ -71,6 +71,7 @@ function createSprites(
   footing: Footing | undefined,
 ) {
   let roofFade = 0;
+  let fireflies = false;
   const [windX, windZ] = life?.summit.wind ?? [1, 0];
   // The billboards turn in the shader, so the batch is bounded by each emitter's whole path.
   const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
@@ -201,7 +202,7 @@ function createSprites(
       each(life.fireflies, firefliesPerSwarm, kind.firefly, ([x, y, z], frame, index, matrix) => {
         const firefly = sampleFirefly(frame, index);
         billboard(matrix, x + firefly.x, y + firefly.y, z + firefly.z, 0.14);
-        return firefly.glow;
+        return fireflies ? firefly.glow : hidden(matrix);
       }),
       each(life.butterflies, 1, kind.butterfly, ([x, y, z], frame, index, matrix) => {
         const flight = sampleButterfly(frame, index + 3);
@@ -278,12 +279,13 @@ function createSprites(
 
   return {
     mesh,
-    update(delta: number, reduced: boolean, fade: number) {
+    update(delta: number, reduced: boolean, fade: number, night: boolean) {
       time = advanceAmbience(time, delta, reduced);
       const nextFrame = ambientFrame(time);
-      if (nextFrame === frame && fade === roofFade && reduced === calm) return;
+      if (nextFrame === frame && fade === roofFade && reduced === calm && night === fireflies) return;
       frame = nextFrame;
       roofFade = fade;
+      fireflies = night;
       calm = reduced;
       // Footsteps are motion: with reduced motion there are none.
       if (reduced) clearFootsteps(steps);
@@ -311,10 +313,12 @@ function createSprites(
  * prints of the player's footsteps.
  */
 export function Ambience({
-  atlas, clouds, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, footing, reducedMotion, roofFade,
+  atlas, clouds, fireflies = false, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, footing, reducedMotion, roofFade,
 }: {
   atlas: Atlas;
   clouds?: TimeOfDayPreset["sky"]["clouds"];
+  /** Whether the firefly swarms are out (night only). */
+  fireflies?: boolean;
   chimney: Vector3;
   origin: Position;
   falls?: readonly RiverFall[];
@@ -339,7 +343,7 @@ export function Ambience({
   }, [atlas, clouds, sprites]);
 
   useSceneFrame((_, delta) => {
-    sprites.update(delta, reducedMotion(), roofFade?.() ?? 0);
+    sprites.update(delta, reducedMotion(), roofFade?.() ?? 0, fireflies);
   });
 
   return <primitive object={sprites.mesh} />;

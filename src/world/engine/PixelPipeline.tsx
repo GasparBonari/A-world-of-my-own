@@ -4,15 +4,16 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   Camera, DepthTexture, GLSL3, HalfFloatType, LinearFilter, Matrix4, Mesh, MeshDepthMaterial, NearestFilter, NoBlending, NoColorSpace,
-  OrthographicCamera, PerspectiveCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3,
+  OrthographicCamera, PerspectiveCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3, Vector4,
   WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { useWorldStore } from "../../state/worldStore";
+import { lampSlots, nearestLamps, pointLights, registeredLamps, type LampSource } from "../environment/nightLights";
 import { goldenHour, type TimeOfDayPreset } from "../environment/timeOfDay";
 import { atlasSampleUv, useAtlas, type Atlas } from "../materials/atlas";
 import { createColorLut } from "../materials/colorLut";
 import { bloomBlurShader, bloomExtractShader } from "../materials/bloom.glsl";
-import { postFragmentShader } from "../materials/post.glsl";
+import { lampDefines, postFragmentShader } from "../materials/post.glsl";
 import { blitFragmentShader, blitVertexShader } from "./pixelBlit.glsl";
 import { blitOrigin, bufferToWorld, canZoomOut, selectWorldBuffer, snapCamera } from "./pixelMath";
 import { qualityTiers, type QualityTier } from "./quality";
@@ -82,7 +83,15 @@ function createPass(atlas: Atlas, { glow, labSky, cameraDissolve }: PassOptions)
     gradeTintUv: { value: new Vector2() },
     darken: { value: new Vector3(0, 1, 1) },
     darkenUv: { value: new Vector2() },
+    lampStrength: { value: 0 },
+    lampCount: { value: 0 },
+    lamps: { value: Array.from({ length: lampSlots }, () => new Vector4()) },
+    lampUv: { value: atlasSampleUv(atlas, "emissive_1") },
+    viewToWorld: { value: new Matrix4() },
   };
+  let lampSources: readonly LampSource[] = [];
+  const lampFocus = new Vector3(Infinity, 0, 0);
+  const lampTarget = new Vector3();
   const skyUniforms = process.env.NODE_ENV === "development" && labSky ? {
     skyEnabled: { value: false },
     skyUp: { value: new Vector3() },
@@ -115,6 +124,7 @@ function createPass(atlas: Atlas, { glow, labSky, cameraDissolve }: PassOptions)
       ...(bloom ? { BLOOM: 1 } : {}),
       GRADE_ADJUST: 1,
       DARKEN: 1,
+      ...lampDefines(lampSlots, pointLights),
       ...(playerDepth ? { PLAYER_SILHOUETTE: 1 } : {}),
     },
     uniforms: { ...postUniforms, ...skyUniforms },
@@ -179,7 +189,23 @@ function createPass(atlas: Atlas, { glow, labSky, cameraDissolve }: PassOptions)
       const { darken } = preset;
       postUniforms.darken.value.set(darken?.hue ?? 0, darken?.exposure ?? 1, darken?.saturation ?? 1);
       postUniforms.darkenUv.value = atlasSampleUv(atlas, darken?.swatch ?? "foam_3");
+      postUniforms.lampStrength.value = preset.lamps;
       if (skyUniforms) skyUniforms.skySwatches.value = preset.sky.bands.map((swatch) => atlasSampleUv(atlas, swatch));
+    },
+    /** The lamps nearest the island's focus, refreshed as the focus moves a metre or the sources change. */
+    updateLamps(active: boolean) {
+      const { sources, focus } = registeredLamps();
+      if (!active || !focus) {
+        postUniforms.lampCount.value = 0;
+        lampSources = [];
+        return;
+      }
+      if (sources === lampSources && lampFocus.distanceTo(lampTarget.set(focus.x, focus.y, focus.z)) < 1) return;
+      lampSources = sources;
+      lampFocus.set(focus.x, focus.y, focus.z);
+      const nearest = nearestLamps(sources, focus.x, focus.y, focus.z);
+      nearest.forEach(({ x, y, z, reach }, index) => postUniforms.lamps.value[index].set(x, y, z, reach));
+      postUniforms.lampCount.value = nearest.length;
     },
     /** Advances the dissolve, returning true while it runs. */
     updateDissolve(time: number) {
@@ -194,6 +220,8 @@ function createPass(atlas: Atlas, { glow, labSky, cameraDissolve }: PassOptions)
       postUniforms.projectionInverse.value.copy(camera.projectionMatrixInverse);
       gl.setRenderTarget(target);
       gl.render(world, camera);
+      // Rendering brought the camera's world matrix up to date.
+      postUniforms.viewToWorld.value.copy(camera.matrixWorld);
       if (playerTarget && depthMaterial) {
         const player = world.getObjectByName("player")?.getObjectByName("character");
         playerTarget.setSize(target.width, target.height);
@@ -416,6 +444,7 @@ export function PixelPipeline({
     const graded = stage ? goldenHour : preset;
     pass.setPreset(graded, (development ? grade : undefined) ?? graded.lut, time,
       world.status === "ready" && !flying && cameraReducedMotion?.() === false);
+    pass.updateLamps(!stage && graded.lamps > 0);
     if (pass.updateDissolve(time) && frameloop === "demand") invalidate();
 
     const { scale, width, height, pixelsPerUnit } = selectWorldBuffer(
