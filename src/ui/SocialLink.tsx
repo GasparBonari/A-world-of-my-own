@@ -13,8 +13,13 @@ const icons = new Map(Object.entries({
   ),
 }));
 
+/** The icon for a profile link or an email address, if there is one. */
+export function socialIcon(href: string, label: string) {
+  return icons.get(href.startsWith("mailto:") ? "Email" : label);
+}
+
 export function SocialLink({ href, label, showLabel, className }: Link & { showLabel?: boolean; className?: string }) {
-  const icon = icons.get(href.startsWith("mailto:") ? "Email" : label);
+  const icon = socialIcon(href, label);
   const iconOnly = Boolean(icon) && !showLabel;
   const opensNewTab = href.startsWith("https://") || href.startsWith("http://");
 

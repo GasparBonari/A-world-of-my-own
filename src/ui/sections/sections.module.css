@@ -109,10 +109,99 @@
   text-underline-offset: 0.3em;
 }
 
-.email {
+/* Contact: the email tile, then a tile per profile. Tiles stand on a 2 px ledge and press into it. */
+
+.contactList {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 30rem;
+  margin-inline: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contactTile {
+  --tile-line: color-mix(in srgb, var(--mw-wood) 30%, var(--mw-paper));
+  --tile-press: color-mix(in srgb, var(--mw-wood) 55%, var(--mw-paper));
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  block-size: 100%;
+  min-block-size: 4.25rem;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  color: inherit;
+  background: var(--tint);
+  border: 1px solid var(--tile-line);
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 0 var(--tile-press);
+  text-decoration: none;
+}
+
+.contactTile:hover {
+  background: color-mix(in srgb, var(--mw-sand) 55%, var(--mw-paper));
+}
+
+.contactTile:focus-visible {
+  box-shadow: 0 2px 0 var(--tile-press), 0 0 0 2px var(--mw-ink);
+}
+
+.contactTile:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+
+.contactIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  color: var(--mw-paper);
+  background: var(--mw-ocean);
+  border-radius: 0.5rem;
+}
+
+.contactIcon img,
+.contactIcon svg {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  object-fit: contain;
+}
+
+.contactTile[data-primary] .contactIcon {
+  color: var(--mw-sand);
+}
+
+.contactText {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+.contactLabel {
+  color: var(--mw-ink-soft);
   font-family: var(--mw-font-pixel), monospace;
-  font-size: clamp(1.25rem, 4.5vw, 1.75rem);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.contactDetail {
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
+}
+
+.contactTile[data-primary] .contactDetail {
+  font-size: clamp(1.0625rem, 3.5vw, 1.25rem);
+  font-weight: 650;
+}
+
+.contactArrow {
+  flex: none;
+  color: var(--mw-accent);
+  font-family: var(--mw-font-pixel), monospace;
+  font-size: 1.25rem;
 }
 
 /* Project responsibilities */
@@ -483,7 +572,7 @@
   }
 }
 
-[data-mw-panel] :is(.cardTitle, .blockTitle, .linkList a, .back, .pager, .email, .button, .buttonSecondary) {
+[data-mw-panel] :is(.cardTitle, .blockTitle, .linkList a, .back, .pager, .button, .buttonSecondary) {
   font-family: var(--mw-font-body), sans-serif;
 }
 
@@ -519,15 +608,31 @@
   background: var(--mw-sea);
 }
 
-[data-mw-panel] .email {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 2.75rem;
+[data-mw-panel] .contactTile {
+  --tile-line: var(--panel-line);
+  --tile-press: var(--panel-control-line);
+  background: var(--panel-surface);
 }
 
-[data-mw-panel] .email svg {
-  flex: none;
+[data-mw-panel] .contactTile:hover {
+  background: var(--mw-sea);
+}
+
+[data-mw-panel] .contactIcon {
+  background: var(--mw-ocean);
+}
+
+[data-mw-panel] .contactTile[data-primary] .contactIcon {
+  color: var(--mw-ocean);
+  background: var(--mw-sand);
+}
+
+[data-mw-panel] .contactLabel {
+  color: var(--panel-muted);
+}
+
+[data-mw-panel] .contactArrow {
+  color: var(--mw-sand);
 }
 
 [data-mw-panel] .tags li {

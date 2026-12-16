@@ -857,9 +857,13 @@ portfolio.
 - **Panels.** Rounded ocean-blue dialogs with cream text, lighter cards
   and teal skill tags. Keep prose columns at about 760 px or less. Short
   dialogs fit their content. Longer dialogs scroll below a sticky Close
-  control. Contact, CV and Settings use a narrower layout. About and Contact
-  use the landing page's profile icons as borderless links. The contact
-  email pairs the envelope icon with the address. Dialogs open by
+  control. Contact, CV and Settings use a narrower layout. About uses the
+  landing page's profile icons as borderless links. Contact lists the email,
+  then each profile, as full-width tiles: an icon on an ocean badge (sand
+  for the email in dialogs), a small pixel label, the address or profile
+  path, and an accent arrow, `→` for email and `↗` for a new tab. The tiles
+  stand on the 2 px ledge and press into it; the page and the dialog share
+  them in their own colours. Dialogs open by
   unfolding from a strip at the middle in four steps over 160 ms and
   close instantly (7d.6). The backdrop is a 50 % ordered dither of
   `--mw-ink` in 2 px cells over a 36 % ink tint, so the island shows
