@@ -1,6 +1,6 @@
 "use client";
 
-import { motionOptions, qualityOptions, useSettingsStore } from "../state/settingsStore";
+import { motionOptions, qualityOptions, timeOfDayOptions, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { ControlList, keyboardControls, touchControls, useCoarsePointer } from "./ControlsHint";
@@ -9,10 +9,13 @@ import styles from "./Settings.module.css";
 
 const qualityLabels = { auto: "Auto", low: "Low", medium: "Medium", high: "High" };
 const motionLabels = { system: "Use system setting", on: "On", off: "Off" };
+const timeOfDayLabels = { clock: "Local clock", morning: "Morning", day: "Day", goldenHour: "Golden hour", night: "Night" };
 const cameraLabels = { diorama: "Diorama camera", explore: "Explore camera" };
 
 function SettingsFields() {
-  const { quality, reducedMotion, lite, setQuality, setReducedMotion, setLite } = useSettingsStore();
+  const {
+    quality, timeOfDay, reducedMotion, lite, sound, setQuality, setTimeOfDay, setReducedMotion, setLite, setSound,
+  } = useSettingsStore();
   const autoQuality = useWorldStore((state) => state.autoQuality);
 
   return (
@@ -31,6 +34,15 @@ function SettingsFields() {
         </select>
       </label>
       <label className={styles.field}>
+        Time of day
+        <select value={timeOfDay} onChange={(event) => {
+          const value = timeOfDayOptions.find((option) => option === event.currentTarget.value);
+          if (value) setTimeOfDay(value);
+        }}>
+          {timeOfDayOptions.map((option) => <option key={option} value={option}>{timeOfDayLabels[option]}</option>)}
+        </select>
+      </label>
+      <label className={styles.field}>
         Reduced motion
         <select value={reducedMotion} onChange={(event) => {
           const value = motionOptions.find((option) => option === event.currentTarget.value);
@@ -46,6 +58,14 @@ function SettingsFields() {
         </span>
         <input type="checkbox" role="switch" checked={lite} onChange={(event) => setLite(event.currentTarget.checked)}
           aria-labelledby="lite-label" aria-describedby="lite-description" />
+      </label>
+      <label className={styles.toggle}>
+        <span className={styles.toggleCopy}>
+          <span id="sound-label">Sound</span>
+          <span className={styles.hint} id="sound-description">Island ambience and snowboarding sounds.</span>
+        </span>
+        <input type="checkbox" role="switch" checked={sound} onChange={(event) => setSound(event.currentTarget.checked)}
+          aria-labelledby="sound-label" aria-describedby="sound-description" />
       </label>
     </div>
   );

@@ -11,6 +11,7 @@ describe("parseNodeName", () => {
     ["fx_window_left", "fx", "window_left"],
     ["spawn_door_outside", "spawn", "door_outside"],
     ["j_arm_lower_l", "j", "arm_lower_l"],
+    ["pick_surfboard", "pick", "surfboard"],
   ])("interprets %s", (name, prefix, id) => {
     expect(parseNodeName(name)).toEqual({ prefix, id });
   });

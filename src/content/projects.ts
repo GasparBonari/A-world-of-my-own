@@ -1,8 +1,10 @@
 import { todo, type Image, type Project } from "./types";
 
-// Order and links follow the previous portfolio. Descriptions come from the
-// project READMEs where one exists. Summaries without a README are drafted from
-// the live site and the old portfolio label. TODO(owner): check those drafts.
+// Order and links follow the previous portfolio. Summaries are drafted from the
+// live sites and the old portfolio labels. TODO(owner): check those drafts.
+// Detail descriptions stay hidden placeholders until every project has one
+// (owner, 2026-12-10): only SURFBIT's README described its project, and the
+// others are the Vite template or missing.
 
 const screenshot = (file: string, alt: string, width = 720, height = 400): Image => ({
   src: `/content/projects/${file}`,
@@ -25,10 +27,7 @@ export const projects: Project[] = [
     title: "SURFBIT",
     summary: "A pixel-art e-commerce site for a surf and lifestyle brand: more than a store, a world to explore.",
     ...unknownDetails(),
-    description: [
-      "Walk around a beach town, step into Boards, Wear, Gear, Goods, the Workshop or the Beach Club, inspect products in the world and place a demo order.",
-      "Orders go through a mock commerce provider with a demo catalogue and checkout.",
-    ],
+    description: [todo("description")],
     tech: ["Next.js", "React", "TypeScript", "Phaser", "Zustand", "Vitest", "Vercel"],
     images: [
       screenshot(

@@ -1,5 +1,5 @@
-import type { PanelId } from "../../state/uiStore";
-import type { DioramaView } from "../../state/worldStore";
+import type { InteractionAction } from "../../state/interactionStore";
+import type { DioramaView, LandmarkId } from "../../state/worldStore";
 import type { Collider } from "../collision/colliders";
 import type { FaunaMotion, FaunaZone } from "../fauna/behaviour";
 import type { PlayerSpawn } from "../player/controller";
@@ -21,12 +21,22 @@ const [beachX, beachZ] = islandDef.beach.arrival;
 const cabinSetback = 1.2;
 
 const cabinInteractions = {
-  computer: "projects",
-  bookshelf: "skills",
-  notebook: "about",
-  documents: "cv",
-  phone: "contact",
-} satisfies Record<string, PanelId>;
+  computer: { panel: "projects" },
+  bookshelf: { panel: "skills" },
+  notebook: { panel: "about" },
+  documents: { panel: "cv" },
+  phone: { panel: "contact" },
+} satisfies Record<string, InteractionAction>;
+
+export const outdoorInteractions = {
+  ski_lift: { game: "snowboard", label: "Ride the lift" },
+  surfboard: { game: "surf", label: "Go surfing" },
+  // Easter eggs (10.8): each shows a short note, and two play an effect in the world.
+  lighthouse: { label: "Signal the ships", note: "lighthouse", effect: "morse" },
+  bottle: { label: "Open the bottle", note: "bottle" },
+  troll_sign: { label: "Read the sign", note: "troll" },
+  sandcastle: { label: "Knock it over", effect: "sandcastle" },
+} satisfies Record<string, InteractionAction>;
 
 export const cabin = {
   model: "cabin",
@@ -98,8 +108,9 @@ export const faunaPopulations: readonly {
     poses: ["deer", "deer_gallop_extend", "deer_gallop_gather"],
     motion: { speed: 1.45, flee: { radius: 6, speed: 5.8 }, arc: { height: 0.24, pitch: 0.07, frames: 4 } },
     zones: [
-      { center: [-34, 52], radius: 8.5,
-        stops: [[-29, 49], [-31, 51.6], [-34, 52.3], [-33.7, 48.8]], refuge: [-41, 55.8] },
+      // On the open east bank south of the bridge, across the river from the forest trail's landing (owner).
+      { center: [-14, 46], radius: 5.5,
+        stops: [[-16.5, 44], [-15, 48.5], [-12, 47], [-13, 42.5]], refuge: [-13.5, 41] },
       { center: [-13, 2], radius: 5.5, stops: [[-16, 0], [-15.5, 4], [-14, -1]], refuge: [-9.5, -0.5] },
     ],
   },
@@ -117,15 +128,53 @@ export const faunaPopulations: readonly {
     // Keep an offshore circuit on each coast on Low.
     lowCount: 2,
     zones: [
-      { center: [12, 151], radius: 8, height: -0.94,
-        stops: [[6, 149], [14, 146], [18, 153], [9, 156]] },
+      // East of the surf break (islandDef.surf) and south of the sailboat's route.
+      { center: [72, 150], radius: 8, height: -0.94,
+        stops: [[66, 148], [74, 144], [78, 151], [70, 156]] },
       { center: [153, 49], radius: 8, height: -0.94,
         stops: [[148, 45], [156, 43], [159, 50], [152, 55]] },
-      { center: [-48, 151], radius: 8, height: -0.94,
-        stops: [[-54, 148], [-46, 145], [-42, 151], [-50, 157]] },
+      // West of the surf break, well clear of its waves (owner).
+      { center: [-85, 160], radius: 8, height: -0.94,
+        stops: [[-91, 158], [-83, 154], [-79, 161], [-87, 166]] },
       { center: [150, -52], radius: 8, height: -0.94,
         stops: [[145, -56], [153, -59], [156, -52], [149, -47]] },
     ],
+  },
+  // More sea life (10.6). A sea turtle cruises the bay east of the beach with its shell and flipper tops above the
+  // water, stroking about once a second: each pose holds for three sprite frames.
+  {
+    poses: [
+      "sea_turtle", "sea_turtle_stroke_forward", "sea_turtle_stroke_forward", "sea_turtle_stroke_forward", "sea_turtle",
+      "sea_turtle_stroke_back", "sea_turtle_stroke_back", "sea_turtle_stroke_back", "sea_turtle",
+    ],
+    motion: { speed: 0.7 },
+    zones: [{ center: [71, 103], radius: 5, height: -0.1, stops: [[68, 100], [72, 99], [75, 103], [71, 106.5]] }],
+  },
+  // An eagle ray rests out of sight off the western beach and leaps once on each leg between its stops, beating its
+  // wings in the air.
+  {
+    poses: ["ray", "ray_beat_up", "ray_beat_up", "ray_beat_down", "ray_beat_down"],
+    motion: { speed: 3.2, arc: { height: 1.5, pitch: 0.35, frames: 12 } },
+    zones: [{ center: [-67, 119], radius: 4.5, height: -0.5, stops: [[-69, 116], [-65, 117], [-64, 121], [-68, 122.5]] }],
+  },
+];
+
+/**
+ * Sea traffic for the overview (7d.4), batched with the fauna. A sailboat runs out and back along the south-east sea
+ * that faces the overview camera, and a whale surfaces off the east coast: it spouts at the top of each rise and dives
+ * flukes-up. Routes run outside the separate animal ranges, in water at least 6 m deep.
+ */
+export const seaTraffic: typeof faunaPopulations = [
+  {
+    poses: ["sailboat"],
+    motion: { speed: 2.2 },
+    // The western turn stays east of the surf break (islandDef.surf).
+    zones: [{ center: [78, 111], radius: 50, height: -0.3, stops: [[118, 84], [84, 118], [70, 128], [84, 118]] }],
+  },
+  {
+    poses: ["whale", "whale_rise", "whale_spout", "whale_dive"],
+    motion: { speed: 1.5, arc: { height: 3, pitch: 0.18, frames: 40, phased: true } },
+    zones: [{ center: [170, -5], radius: 21, height: -3.4, stops: [[172, 14], [168, -24]] }],
   },
 ];
 
@@ -219,6 +268,22 @@ export const headland = {
 
 export const headlandModels = [...new Set(headland.props.map(({ model }) => model))];
 
+/**
+ * The easter eggs' props (10.8). The bottle lies above the tide line in the quiet cove by the river mouth, the troll's
+ * sign stands on the east bank beside the bridge's footing, and the sandcastle sits at the east end of the main
+ * beach, between the palms and the sea (owner). The lighthouse egg is the lighthouse itself.
+ */
+export const easterEggs = {
+  props: [
+    { model: "bottle", x: -30.2, z: 115.8, yaw: 2.4 },
+    // Turned east, to walkers coming from the cabin, and toward the default diorama view.
+    { model: "troll_sign", x: -16.6, z: 59.4, yaw: 0.9 },
+    { model: "sandcastle", x: 23, z: 107, yaw: -0.3 },
+  ],
+} as const satisfies { props: readonly SiteProp[] };
+
+export const easterEggModels = [...new Set(easterEggs.props.map(({ model }) => model))];
+
 const landmarkPlants = [
   ["palm", beachX - 7.1, beachZ - 3.8, 1.03, -0.75],
   ["palm", beachX + 5.3, beachZ + 0.4, 0.81, 0.9],
@@ -281,6 +346,26 @@ export function islandSpawn(field: HeightField, atCabin = false, start?: Terrain
   return { position: { x, y: islandGround(field)(x, z)?.height ?? field.surfaceHeightAt(x, z), z }, facing: Math.PI };
 }
 
+type Landmark = { pin: readonly [x: number, z: number, height: number]; start: TerrainPoint; look: TerrainPoint };
+
+/**
+ * The overview pins (7d.1, D103): where each pin floats, `height` metres above the ground, and where Explore starts
+ * from it, facing `look` so the camera lands behind the player looking at the place.
+ */
+export const landmarks = {
+  cabin: { pin: [cabin.position[0], cabin.position[2], 7.5], start: [23.65, 58.2], look: [cabin.position[0], cabin.position[2]] },
+  beach: { pin: [beach.position[0], beach.position[1], 3.5], start: [beachX, beachZ], look: [beachX, beachZ - 1] },
+  campsite: { pin: [-91, 16, 5.5], start: [-83.6, 19.5], look: [-88, 18] },
+  lift: { pin: [-80, -17, 8], start: [-79.6, -12.8], look: [-80, -17] },
+  lighthouse: { pin: [119.5, 1.2, 12.5], start: [110, 7.2], look: [119.5, 1.2] },
+} satisfies Record<LandmarkId, Landmark>;
+
+export function landmarkSpawn(field: HeightField, id: LandmarkId, at?: { x: number; z: number; facing: number }): PlayerSpawn {
+  if (at) return { ...islandSpawn(field, false, [at.x, at.z]), facing: at.facing };
+  const { start, look } = landmarks[id];
+  return { ...islandSpawn(field, false, start), facing: Math.atan2(look[0] - start[0], look[1] - start[1]) };
+}
+
 export const islandRivers = createRivers(islandDef.rivers);
 
 export function islandGround(field: HeightField) {
@@ -311,7 +396,8 @@ export const ambientLife = {
   gulls: [{ at: [6, 112], height: 11 }, { at: [114, 14], height: 9 }],
   raptor: { height: 58 },
   flock: { from: [-180, 95], to: [180, -75], height: 38 },
-  fish: [[60, 104], [0, 131.5], [-64.5, 111.7], [119.9, 69.2], [-119.9, 69.2], [-141.5, 0]],
+  // Clear of the surf break's area, so none leaps through the surfer's waves.
+  fish: [[80, 100], [-90, 96], [-64.5, 111.7], [119.9, 69.2], [-119.9, 69.2], [-141.5, 0]],
   // The campsite, and two grove edges along the forest trail.
   fireflies: [[-86, 25], [-16, 62], [-40, 50]],
   butterflies: 10,

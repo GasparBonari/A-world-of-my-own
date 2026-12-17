@@ -2,7 +2,7 @@
   position: absolute;
   z-index: 3;
   inset-block-start: var(--mw-menu-margin);
-  inset-inline-end: calc(var(--mw-menu-margin) + var(--mw-settings-width) + 0.375rem);
+  inset-inline-end: calc(var(--mw-menu-margin) + var(--mw-settings-width) + var(--mw-map-width) + 0.75rem);
 }
 
 .camera button {

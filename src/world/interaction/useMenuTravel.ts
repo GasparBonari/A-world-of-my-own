@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { Vector3 } from "three";
 import { usePlayerStore, type PlayerState } from "../../state/playerStore";
@@ -11,6 +11,7 @@ import { cabin } from "../layout/world";
 import { createPlayerState, stepPlayer, type PlayerSpawn, type PlayerWorld } from "../player/controller";
 import { arrivalRadius, planMenuWalk } from "./menuTravel";
 import type { Interactable } from "./modelInteractions";
+import { useSceneFrame } from "../engine/stage";
 
 type Travel = {
   spawn: PlayerSpawn;
@@ -48,12 +49,12 @@ export function useMenuTravel(
     };
   }, [invalidate]);
 
-  useFrame(() => {
+  useSceneFrame(() => {
     const { travelTarget, arrivalSkipped, view } = useWorldStore.getState();
     if (!travelTarget || arrivalSkipped) return;
     useWorldStore.setState({ travelTarget: null });
 
-    const item = items.find(({ target }) => target === travelTarget);
+    const item = items.find(({ action }) => "panel" in action && action.panel === travelTarget);
     if (!item) return;
     // Both maps are keyed by the layout's cabin interactables.
     const destination = cabin.travel[item.id as keyof typeof cabin.travel];

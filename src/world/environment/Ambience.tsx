@@ -1,11 +1,13 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import {
   DoubleSide, DynamicDrawUsage, GLSL3, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial,
-  Sphere, Vector3,
+  Sphere, Vector2, Vector3,
 } from "three";
+import { usePlayerStore } from "../../state/playerStore";
+import { useWorldStore } from "../../state/worldStore";
+import { eggs } from "../interaction/eggs";
 import { cabin, type AmbientPlaces } from "../layout/world";
 import { ambientSpriteFragment, ambientSpriteVertex } from "../materials/ambientSprite.glsl";
 import { atlasSampleUv, type Atlas } from "../materials/atlas";
@@ -15,25 +17,37 @@ import {
   flockBirds, gullsPerFlock, leavesPerTree, mistVeils, sampleBeam, sampleButterfly, sampleCampfireSmoke,
   sampleDragonfly, sampleFirefly, sampleFlame, sampleFlock, sampleGull, sampleLeaf, sampleLeap,
   sampleRaptor, sampleSmoke, sampleSnowfall, sampleSpark, sampleSpray, sampleSummitCloud, sampleSurf, smokePuffs,
-  sprayPuffs, surfPuffs,
+  spriteFps, sprayPuffs, surfPuffs,
 } from "./ambientMotion";
+import {
+  clearFootsteps, createFootsteps, dustPuffs, footprints, printOpacity, samplePuff, stepFootsteps, type Footing,
+} from "./footsteps";
+import { useSceneFrame } from "../engine/stage";
+import type { TimeOfDayPreset } from "./timeOfDay";
+import { sampleRain, type Weather } from "./weather";
 
 // Each sprite kind's colours, by index into this list (ambientSprite.glsl.ts): smoke 0–1, butterflies 2–4, spray
 // 5–6, flames 7–11 from the outer edge to the core (the beam, fireflies and sparks reuse the brightest), snow 13–14,
 // gulls 15–17, the dark birds 18, silver fish 19 and 6, red dragonflies 3, 6 and 18, golden leaves 2 and 7, and summit
-// clouds 12, 20 and 21 from belly to lit top, and snow shade 22 under flakes.
+// clouds 12, 20 and 21 from belly to lit top, snow shade 22 under flakes, footstep dust 23–24, footprints 25, and
+// raindrops 26–27 from tail to head.
 const swatches = [
   "stone_2", "paper_2", "mustard_3", "roof_2", "log_0", "foam_1", "foam_3",
   "mustard_2", "emissive_0", "emissive_1", "emissive_2", "emissive_3",
   "cloud_1", "snow_2", "snow_3",
   "paper_3", "stone_2", "stone_0", "wood_0", "metal_2",
-  "cloud_2", "cloud_3", "snow_1",
+  "cloud_2", "cloud_3", "snow_1", "sand_1", "sand_2", "sand_0", "azure_2", "azure_3",
 ];
+// The summit clouds' entries take the time of day's cloud ramp (TimeOfDayPreset.sky.clouds 1–3).
+const summitCloudSwatches = [12, 20, 21] as const;
 /** Sprite kinds, matched in ambientSprite.glsl.ts. */
 const kind = {
   smoke: 0, butterfly: 1, spray: 2, flame: 3, beam: 4, cloud: 5, flake: 6, gull: 7, bird: 8, fish: 9, firefly: 10,
-  dragonfly: 11, leaf: 12, spark: 13,
+  dragonfly: 11, leaf: 12, spark: 13, dust: 14, print: 15, rain: 16,
 } as const;
+// A streak's width and length in metres: about a texel wide in the diorama, and a frame's fall long.
+const rainWidth = 0.07;
+const rainLength = 0.75;
 const noFalls: readonly RiverFall[] = [];
 
 type Position = readonly [number, number, number];
@@ -45,6 +59,9 @@ const beamStart = 0.9;
 const beamWidth = 3.6;
 const beamOpacity = 0.55;
 const up = new Vector3(0, 1, 0);
+const along = new Vector3();
+const across = new Vector3();
+const normal = new Vector3();
 
 function billboard(matrix: Matrix4, x: number, y: number, z: number, width: number, height = width) {
   matrix.makeScale(width, height, 1).setPosition(x, y, z);
@@ -58,8 +75,12 @@ function hidden(matrix: Matrix4) {
 function createSprites(
   atlas: Atlas, chimney: Vector3, origin: Position, falls: readonly RiverFall[], campfire: Vector3 | undefined,
   lamp: Vector3 | undefined, life: AmbientPlaces | undefined, cottageChimney: Vector3 | undefined,
+  footing: Footing | undefined, rainDrops: number,
 ) {
   let roofFade = 0;
+  let fireflies = false;
+  let rain = 0;
+  const player = { x: 0, y: 0, z: 0 };
   const [windX, windZ] = life?.summit.wind ?? [1, 0];
   // The billboards turn in the shader, so the batch is bounded by each emitter's whole path.
   const bounds = new Sphere(new Vector3(...origin).add(new Vector3(0, 4, 0)), 12);
@@ -113,9 +134,6 @@ function createSprites(
     );
   }
   if (lamp) {
-    const along = new Vector3();
-    const across = new Vector3();
-    const normal = new Vector3();
     cover(lamp.toArray(), beamStart + beamLength + 1);
     emitters.push(each([lamp], beamQuads, kind.beam, (at, frame, index, matrix) => {
       const { yaw, upright } = sampleBeam(frame, index);
@@ -126,6 +144,9 @@ function createSprites(
       matrix.makeBasis(along, across, normal).scale(normal.set(beamLength, beamWidth, 1)).setPosition(
         at.x + along.x * (beamStart + beamLength / 2), at.y, at.z + along.z * (beamStart + beamLength / 2),
       );
+      // Signalling the ships (10.8) blinks the beam in Morse. Blinking is motion: with reduced motion the note alone
+      // carries the message.
+      if (!calm && eggs.beam(performance.now() / 1000, spriteFps) === false) return hidden(matrix);
       return beamOpacity;
     }));
   }
@@ -193,7 +214,7 @@ function createSprites(
       each(life.fireflies, firefliesPerSwarm, kind.firefly, ([x, y, z], frame, index, matrix) => {
         const firefly = sampleFirefly(frame, index);
         billboard(matrix, x + firefly.x, y + firefly.y, z + firefly.z, 0.14);
-        return firefly.glow;
+        return fireflies ? firefly.glow : hidden(matrix);
       }),
       each(life.butterflies, 1, kind.butterfly, ([x, y, z], frame, index, matrix) => {
         const flight = sampleButterfly(frame, index + 3);
@@ -219,6 +240,45 @@ function createSprites(
     );
   }
 
+  const steps = createFootsteps();
+  if (footing) {
+    cover([0, 30, 0], 200);
+    emitters.push(
+      // Prints lie on the sand, tilted to the slope.
+      each([steps], footprints, kind.print, ({ prints }, frame, index, matrix) => {
+        const mark = prints[index];
+        const opacity = printOpacity(mark, frame / spriteFps);
+        if (!mark || !opacity) return hidden(matrix);
+        const { x, y, z } = mark.normal;
+        normal.set(x, y, z);
+        across.set(Math.cos(mark.yaw), 0, -Math.sin(mark.yaw)).addScaledVector(normal, -across.dot(normal)).normalize();
+        along.crossVectors(across, normal);
+        matrix.makeBasis(across, along, normal).scale(along.set(0.2, 0.32, 1))
+          .setPosition(mark.x + x * 0.03, mark.y + y * 0.03, mark.z + z * 0.03);
+        return opacity;
+      }),
+      each([steps], dustPuffs, kind.dust, ({ puffs }, frame, index, matrix) => {
+        const mark = puffs[index];
+        const puff = samplePuff(mark, frame / spriteFps);
+        if (!mark || !puff) return hidden(matrix);
+        billboard(matrix, puff.x, puff.y, puff.z, puff.size);
+        return puff.opacity;
+      }),
+    );
+  }
+
+  if (rainDrops > 0) {
+    cover([0, 30, 0], 200);
+    emitters.push({
+      kind: kind.rain, count: rainDrops, write: (frame, index, matrix) => {
+        const drop = rain > 0 && sampleRain(frame, index, rain, player.x, player.y, player.z);
+        if (!drop) return hidden(matrix);
+        billboard(matrix, drop.x, drop.y, drop.z, rainWidth, rainLength);
+        return 1;
+      },
+    });
+  }
+
   const count = emitters.reduce((sum, { count: emitted }) => sum + emitted, 0);
   const geometry = new PlaneGeometry();
   const data = new InstancedBufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage);
@@ -239,16 +299,30 @@ function createSprites(
   const matrix = new Matrix4();
   let time = 0;
   let frame = -1;
-
+  let calm = false;
 
   return {
     mesh,
-    update(delta: number, reduced: boolean, fade: number) {
+    update(delta: number, reduced: boolean, fade: number, night: boolean, raining: number) {
       time = advanceAmbience(time, delta, reduced);
       const nextFrame = ambientFrame(time);
-      if (nextFrame === frame && fade === roofFade) return;
+      // Rain thickens in steps, so a change of weather rewrites the batch only now and then.
+      const nextRain = Math.ceil(raining * 16) / 16;
+      // Held rain still wraps around a player who walks on.
+      const { position } = usePlayerStore.getState();
+      const walked = rain > 0 && Math.hypot(position.x - player.x, position.z - player.z) > 2;
+      if (nextFrame === frame && fade === roofFade && reduced === calm && night === fireflies && nextRain === rain && !walked) {
+        return;
+      }
       frame = nextFrame;
+      rain = nextRain;
+      Object.assign(player, position);
       roofFade = fade;
+      fireflies = night;
+      calm = reduced;
+      // Footsteps are motion: with reduced motion there are none.
+      if (reduced) clearFootsteps(steps);
+      else if (footing) stepFootsteps(steps, frame / spriteFps, usePlayerStore.getState(), footing);
       let slot = 0;
       for (const emitter of emitters) {
         for (let index = 0; index < emitter.count; index++, slot++) {
@@ -268,12 +342,17 @@ function createSprites(
 
 /**
  * Every ambient sprite on the island in one batch: chimney smoke, butterflies, waterfall spray, the campfire and its
- * sparks, the lighthouse beam, summit clouds and the snow falling from them, and the island's small life.
+ * sparks, the lighthouse beam, summit clouds and the snow falling from them, the island's small life, the dust and
+ * prints of the player's footsteps, and rain.
  */
 export function Ambience({
-  atlas, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, reducedMotion, roofFade,
+  atlas, clouds, fireflies = false, chimney, origin, falls = noFalls, campfire, lamp, life, cottageChimney, footing, reducedMotion, roofFade,
+  weather, rainDrops = 0, snowLine = Infinity,
 }: {
   atlas: Atlas;
+  clouds?: TimeOfDayPreset["sky"]["clouds"];
+  /** Whether the firefly swarms are out (night only). */
+  fireflies?: boolean;
   chimney: Vector3;
   origin: Position;
   falls?: readonly RiverFall[];
@@ -281,17 +360,32 @@ export function Ambience({
   lamp?: Vector3;
   life?: AmbientPlaces;
   cottageChimney?: Vector3;
+  footing?: Footing;
   reducedMotion: () => boolean;
   roofFade?: () => number;
+  /** The island's weather, read each frame. */
+  weather?: Weather;
+  /** Raindrop sprites in a downpour, by quality tier. */
+  rainDrops?: number;
+  /** Above this height the peak keeps its snow, so it does not rain on the player. */
+  snowLine?: number;
 }) {
   const sprites = useMemo(
-    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney),
-    [atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney],
+    () => createSprites(atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing, rainDrops),
+    [atlas, chimney, origin, falls, campfire, lamp, life, cottageChimney, footing, rainDrops],
   );
   useLayoutEffect(() => sprites.dispose, [sprites]);
+  useLayoutEffect(() => {
+    const uniform = sprites.mesh.material.uniforms.spriteSwatches as { value: Vector2[] };
+    summitCloudSwatches.forEach((entry, shade) => {
+      uniform.value[entry] = atlasSampleUv(atlas, clouds?.[shade + 1] ?? swatches[entry]);
+    });
+  }, [atlas, clouds, sprites]);
 
-  useFrame((_, delta) => {
-    sprites.update(delta, reducedMotion(), roofFade?.() ?? 0);
+  useSceneFrame((_, delta) => {
+    // No rain falls through the cabin's roof onto the player inside.
+    const sheltered = useWorldStore.getState().interior || usePlayerStore.getState().position.y > snowLine;
+    sprites.update(delta, reducedMotion(), roofFade?.() ?? 0, fireflies, sheltered ? 0 : weather?.rain ?? 0);
   });
 
   return <primitive object={sprites.mesh} />;

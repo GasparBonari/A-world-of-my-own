@@ -12,4 +12,6 @@ The exported webfonts retain their copyright notices and licence URLs in
 their OpenType metadata.
 
 The bench and the glTF import test fixture are generated from repository
-source.
+source. The island's sound (waves and wind) is synthesised at
+runtime from repository source (`src/world/environment/soundEngine.ts`,
+D105); it uses no third-party audio.

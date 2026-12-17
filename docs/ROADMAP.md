@@ -1,4 +1,4 @@
-# my_world — Roadmap
+# A World of My Own — Roadmap
 
 Ordered, bite-sized steps from an empty repo to v1 and beyond. Agents (Codex,
 Claude Code) and humans work **top to bottom, one step at a time**.
@@ -24,8 +24,8 @@ Claude Code) and humans work **top to bottom, one step at a time**.
 
 Legend: **Files** = main files to create or edit · **Accept** = done when all true.
 
-v1 launch = end of Phase 6. Phases 7, 7b and 7c are split into steps. Phases 8–10 are outlined and get split
-into steps when the phase before them is done.
+v1 launch = end of Phase 6. Phases 7 to 10 are split into steps. Ideas after Phase 10 are outlined and get split
+into steps when Phase 10 is done.
 
 ---
 
@@ -1111,6 +1111,8 @@ Rules for every step in this phase:
     Compare captures with both references and record the byte budgets.
 
 - [ ] **7c.7b First-visit review**
+  - Depends on: Phase 7d (owner, 2026-12-10), so the review measures the
+    finished first visit.
   - Files: `docs/ARCHITECTURE.md`
   - Do: walk a cold first visit (cleared storage) on desktop and in phone
     emulation, in both saved cameras and with reduced motion. Measure the
@@ -1121,21 +1123,546 @@ Rules for every step in this phase:
 
 ---
 
-## Later phases (outline; split into steps after Phase 7c)
+## Phase 7d — Feel & delight
 
-- **Phase 8 — Game core + snowboarding:** generalise the cabin interactions
-  so any location can declare `ix_*` anchors; `games/core` (states, scoring,
-  records, overlay); a procedural downhill scene entered via the ski lift;
-  45–90 s runs. The games load as their own dynamic import, outside the
-  world scripts' budget (check with `npm run budgets`).
-  Map mode (D84): an M key and a Map button fly back to the arrival
-  overview with pins for the cabin, the ski lift and the surf spot.
-  Choosing a pin flies there.
-- **Phase 9 — Surfing:** a wave scene entered from the beach board; reuses
-  the core.
-- **Phase 10 — Atmosphere:** time-of-day presets from the local clock + toggle,
-  night lighting, weather, audio (muted by default), boats, ski lift motion,
-  easter eggs.
+Goal: the landing, the dialogs and walking around feel alive and
+responsive, without slowing anyone down (owner request, 2026-12-10).
+Specs: [ART_DIRECTION → UI](ART_DIRECTION.md#ui), [ART_DIRECTION → VFX
+sprites](ART_DIRECTION.md#vfx-sprites) and the Phase 7c rules above, which
+apply to every step here. References: `landing-concept`.
+
+Rules for every step in this phase:
+- Every animation is off with reduced motion (system or in-app) and in
+  Lite mode. Pixel-art motion is stepped. UI motion is a 150–250 ms ease.
+- Colours come from the `--mw-*` tokens and the palette only.
+- Steps that add world code record the world scripts' size and headroom.
+  If a step would leave less than 1,000 bytes, split it and free room
+  first, as 7c.0 did.
+- Copy about Gaspar comes from Gaspar. Until he provides it, the step ships
+  with hidden `TODO(owner)` placeholders.
+
+- [x] **7d.1 Island pins**
+  - Files: `src/ui/{IslandPins.tsx,IslandPins.module.css,Hero.tsx}`,
+    `src/state/{worldStore.ts,worldStore.test.ts,interactionStore.ts}`,
+    `src/world/layout/{world.ts,world.test.ts}`, `src/world/interaction/useIslandPins.ts`,
+    `src/world/IslandScene.tsx`
+  - Do: per D103, show pixel pins over the landmarks in the overview: the
+    cabin, the beach, the campsite, the ski lift and the lighthouse. The
+    world publishes each pin's screen point, as it does for the cabin
+    marker. Hover or focus shows a card with the place's name and a short
+    line. Choosing a pin starts Explore from that place: the player starts
+    there and the arrival flight lands on it. On touch, the first tap
+    shows the card and a second tap explores. Pins fade in one after
+    another once the island is ready.
+  - Accept: the pins sit on their landmarks at the three sizes and stay
+    there after a resize. Mouse, keyboard and touch each reach every pin
+    and start Explore from it. Reduced motion cuts straight to the place.
+    Explore and View portfolio behave as before. World scripts stay within
+    budget.
+
+- [x] **7d.2 Landing entrance**
+  - Files: `src/ui/{Hero.tsx,Hero.module.css,IslandPins.module.css}`, `src/world/WorldMount.module.css`
+  - Do: on load, the name appears in pixel steps, then the role, pitch,
+    actions and links fade up one after another. The island appears with
+    a 4×4 dither dissolve instead of the opacity fade. Buttons get a 2 px
+    press-down state.
+  - Accept: the whole entrance finishes within 1.2 s. It is CSS that
+    starts at the first paint, the hero is clickable throughout, and it
+    runs without JavaScript. Reduced motion shows everything at once.
+
+- [x] **7d.4 Life at sea**
+  - Files: `src/world/fauna/{behaviour.ts,behaviour.test.ts,Fauna.tsx}`,
+    `src/world/layout/{world.ts,world.test.ts}`, `art/models/{sailboat.ts,whale.ts,manifest.ts}`
+  - Do: a small sailboat crosses the sea in the overview and a whale
+    spouts now and then. Gulls already glide over the beach and the
+    headland (7b.10). Motion is stepped at
+    8–12 fps.
+  - Accept: at least one of them is in view within 10 s of the overview.
+    The overview stays within its draw and triangle budgets on Low and
+    Medium. Reduced motion holds them still.
+
+- [x] **7d.5a About details (owner)**: give the facts for the About side
+  column (location, years, main stack, spoken languages) and approve using
+  the in-game character as the portrait.
+
+- [x] **7d.5b About layout**
+  - Files: `src/ui/sections/{AboutSection.tsx,sections.module.css}`, `src/content/{profile.ts,types.ts}`,
+    `public/content/about-portrait.png` (rendered as in D104)
+  - Do: a pixel portrait rendered from the character model, a side column
+    of facts, the text without the repeated name heading, and Download CV
+    and Get in touch actions at the end.
+  - Accept: the layout works in the dialog and on `/about` at the three
+    sizes, and the columns stack on phones. The page works without
+    JavaScript.
+
+- [x] **7d.6 Pixel dialogs**
+  - Files: `src/ui/{Panel.module.css,Settings.module.css}`, `src/ui/sections/sections.module.css`
+  - Do: dialogs open with a short stepped reveal. The backdrop becomes a
+    dithered tint that lets the island show through. Buttons share the
+    2 px press-down state from 7d.2.
+  - Accept: opening and closing feels instant (≤ 200 ms). Focus handling
+    and Escape work as before. Reduced motion opens with no animation.
+
+- [x] **7d.7 Project cards**
+  - Files: `src/ui/sections/{ProjectsSection.tsx,sections.module.css}`
+  - Do: on hover and focus, a card lifts 2 px and its cover zooms one
+    whole-pixel step. No tech tags: the owner kept them off the cards, as
+    with Built with in 7c.7a (2026-12-10).
+  - Accept: the hover works with mouse and keyboard, the cover stays
+    crisp, and touch shows the static card. `/projects` works without
+    JavaScript.
+
+- [x] **7d.8 Footsteps**
+  - Files: `src/world/environment/**`, `src/world/materials/ambientSprite.glsl.ts`,
+    `src/world/IslandScene.tsx`. The dust and prints are procedural shapes
+    in the ambient sprite batch, like the smoke, so no `art/sprites/**`
+    file was needed.
+  - Do: running kicks up small dust puffs on grass, and the beach keeps
+    short-lived footprints at any pace. Walking raises no dust, and sand
+    takes only prints (owner, 2026-12-10).
+  - Accept: puffs and prints follow the surface under the player and fade
+    within 2 s. Draws and triangles stay within budget in Explore and the
+    diorama. Reduced motion shows none.
+
+- [x] **7d.10 Ambient sound**
+  - Files: `src/world/environment/**`, `src/state/settingsStore.ts`, `src/ui/Settings.tsx`,
+    `scripts/check-budgets.ts`, `art/LICENSES.md`. The sounds are
+    synthesised with Web Audio in a chunk loaded only once Sound is on
+    (D105), so there are no audio files in `public/`.
+  - Do: waves and wind, muted by default, with a Sound switch in
+    Settings. Audio loads only after the visitor turns it on. The owner
+    dropped footstep sounds (2026-12-10).
+  - Accept: every sound is CC0 or allowed for a public site and listed in
+    `art/LICENSES.md`. No audio bytes download while sound is off. The
+    asset budget holds.
+
+- [x] **7d.11 Signposts with names**
+  - Files: `art/models/signpost*`, `art/models/manifest.ts`, `src/world/locations/{signposts,trails}.ts`,
+    `src/world/terrain/islandDef.ts`
+  - Do: the existing junction signposts carry pixel destination names on
+    their boards ("Cabin", "Lighthouse", "Campsite", "Beach").
+  - Accept: the names read in Explore at the board's distance and from
+    the diorama's nearest zoom. Models stay within budget.
+
+---
+
+## Phase 8 — Game core + snowboarding
+
+Goal: a visitor can ride the ski lift into a short downhill run, chase a
+record and come back to the same spot on the island. A map mode flies back
+to the overview to pick a place (D16, D84, D103).
+Specs: [SPEC §8](SPEC.md#8-mini-games-after-launch),
+[ARCHITECTURE → Mini-games](ARCHITECTURE.md#mini-games-games-after-v1).
+References: none (8.4a was skipped); the look is in [ART_DIRECTION → Snowboarding](ART_DIRECTION.md#snowboarding).
+
+Rules for every step in this phase and in Phase 9:
+- Games are optional. The menu, panels, routes and Lite mode keep working
+  during a game: opening a panel pauses the run, and nothing about the
+  owner sits behind a game.
+- Game code lives in `src/games/**` and loads as its own dynamic import
+  only when a game starts. It reuses three and the pipeline from the world
+  chunk through the `gameKit` prop, importing only their types (D107), and
+  is measured by its own budget line (8.3). World-side code
+  records the world scripts' size. If it passes the cap, raise the cap in
+  the same step and record it (D111). Trim only when the owner finds that
+  load time hurts the experience.
+- One renderer, one palette, 16 texels per metre: a game is a scene in the
+  same canvas and pixel pipeline, and its models are TypeScript generators.
+  Surfing is the exception: it plays in place on the island (D111).
+- Rules, scoring, records, course generation and physics are pure modules
+  with unit tests (hard rule 7). Hot state stays outside React.
+- Keyboard and touch drive every control, and every menu in a game works
+  with mouse, keyboard and touch. Reduced motion removes camera shake and
+  flashes, never the gameplay camera itself.
+- Game scenes meet the island's draw and triangle limits per tier and run
+  at 30 fps or better on Low.
+
+- [x] **8.1 Location interactables**
+  - Files: `src/world/interaction/**`, `src/world/layout/world.ts`,
+    `src/world/locations/**`, `src/ui/Prompt.tsx`
+  - Do: generalise the cabin's interactions so any location model can
+    declare `ix_*` anchors and the layout maps each to an action: open a
+    panel (today's behaviour) or start a game. Outdoor focus, approach and
+    the prompt reuse the cabin's selection. Activate the ski lift base's
+    reserved `ix_ski_lift` with the action `game: "snowboard"`, showing
+    "Ride the lift" and doing nothing yet.
+  - Accept: the cabin behaves exactly as before (its tests pass unchanged),
+    and the lift's prompt appears and triggers by keyboard, mouse and
+    touch. Adding an anchor is data only (hard rule 6).
+
+- [x] **8.2 Game core**
+  - Files: `src/games/core/**`, `src/state/gameStore.ts`,
+    `src/ui/GameOverlay.tsx`, `src/ui/GameOverlay.module.css`
+  - Do: the session machine `intro → countdown → playing → paused → result`,
+    a score and combo accumulator, local records per game in versioned
+    localStorage, and an input map from keys and touch buttons to game
+    actions. The HTML overlay shows the intro card with the controls, the
+    countdown, the score while playing, and the result with the record,
+    Retry and Back to the island, styled like the 7d.6 dialogs.
+  - Accept: unit tests cover every transition, scoring, combos and records,
+    including a corrupt stored record. The overlay works with keyboard and
+    touch, focus moves into it and back, and the result is announced to
+    screen readers.
+
+- [x] **8.3 Game host**
+  - Files: `src/world/WorldCanvas.tsx`, `src/games/GameScene.tsx`,
+    `src/games/core/**`, `scripts/check-budgets.ts`,
+    `docs/ARCHITECTURE.md`
+  - Do: the lift's action pauses the island scene (kept in memory), loads
+    the game's chunk and swaps the scene in the same canvas behind a dither
+    transition; leaving swaps back and puts the player at the entrance.
+    Ship it with a stub game (a flat slope and the overlay flow) so the host
+    is testable on its own. Add a "Game scripts" budget line of 40,000
+    gzipped bytes per game, found like the sound chunk.
+  - Accept: nothing from `src/games` downloads before a game starts, the
+    island resumes at the same spot and camera, and a panel opened from the
+    menu mid-run pauses it. The budgets pass and the world scripts' growth
+    is recorded.
+
+- [x] **8.4a Snowboard references (owner)**: optional concept art for the
+  run, the rider and the obstacles in `docs/art-references/`. If skipped,
+  8.4b works from ART_DIRECTION alone and the step doesn't block.
+  Skipped on 2026-12-10: the owner left the choice to the agent, and the
+  look is written into ART_DIRECTION → Snowboarding instead.
+
+- [x] **8.4b Snowboard course art**
+  - Files: `art/models/**` (gates, kickers, flags, finish arch),
+    `art/palette/palette.json` only if a colour is missing,
+    `docs/ART_DIRECTION.md`
+  - Do: slalom gates, kickers, a finish arch and course flags. Pines and
+    rocks reuse the island's models. Add a snowboarding section to
+    ART_DIRECTION.
+  - Accept: every model passes `npm run assets`, is finished on all sides,
+    and is reviewed in the lab from four views against ART_DIRECTION.
+
+- [x] **8.4c Snowboard rider**
+  - Files: `art/models/**` (character outfit, `board_snow`),
+    `src/world/player/poses/snowboard.ts`, `src/world/lab/**`,
+    `docs/ART_DIRECTION.md`
+  - Do: the character in the snowboarding outfit on a snowboard (reusing
+    `board.ts`) in ride, carve left and right, crouch, air and crash poses.
+  - Accept: the outfit and board pass `npm run assets` within the character
+    budget, the joint names are unchanged, and every pose is reviewed in the
+    lab from four views against ART_DIRECTION.
+
+- [x] **8.5 Downhill course**
+  - Files: `src/games/snowboard/course.ts`, `course.test.ts`
+  - Do: a seeded course generator: a winding snow strip with banks, pines,
+    rocks, gates, kickers and point pickups, sized for a 45–90 s run at the
+    target speed, with a guaranteed passable line.
+  - Accept: tests show every seed in a sample is passable, its length falls
+    in the time window, and obstacles never overlap the line or each other.
+
+- [x] **8.6 Riding**
+  - Files: `src/games/snowboard/**`, `src/games/GameScene.tsx`,
+    `src/world/gameKit.ts`, the game overlay and the shared kicker profile
+  - Do: render the course in streamed chunks with the island's terrain
+    material, a chase camera inside the pixel pipeline, and pure board
+    physics: steer, carve speed, brake, jump off kickers and ground. Hitting
+    a tree or rock is a crash that costs time; the run ends at the finish.
+  - Accept: a run plays start to finish with keyboard and touch, physics
+    has unit tests, and Low holds 30 fps within the draw and triangle
+    limits in the measured worst view.
+
+- [x] **8.7 Tricks and scoring**
+  - Files: `src/games/snowboard/**`, `src/games/core/**`,
+    `src/state/gameStore.ts`, `src/ui/GameOverlay.tsx`, `art/models/course_pickup.ts`
+  - Do: in the air, spins and grabs score by rotation and hang time;
+    clean landings build a combo, crashes break it; gates and pickups add
+    points. The result shows the score, the time and the record.
+  - Accept: scoring is unit-tested, a record survives a reload, and the
+    overlay shows the combo while playing.
+
+- [x] **8.7a Trick pose and landing timing (owner feedback)**
+  - Do: distinguish a plain jump from a grab. Holding Trick at touchdown
+    causes a crash. Releasing it in the air allows a clean landing.
+  - Accept: compare the poses in the lab and during a run. Verify clean
+    landings and crashes with keyboard and touch, and test the scoring.
+
+- [x] **8.8 Snowboard polish**
+  - Files: `src/games/snowboard/**`, `src/ui/GameOverlay*`,
+    `src/state/rideAudio.ts`, `src/world/environment/soundEngine.ts`,
+    `docs/ART_DIRECTION.md`
+  - Do: snow spray and landing puffs as stepped sprites, a carve hiss and
+    wind when Sound is on, on-screen touch controls sized for thumbs, and
+    a first-run tip in the intro card.
+  - Accept: reduced motion removes shake and flashes, sound stays off
+    unless enabled, the touch layout works at 390 × 844, and the effects
+    stay within budget.
+
+- [x] **8.9 Map mode**
+  - Files: `src/ui/**`, `src/state/worldStore.ts`,
+    `src/world/engine/arrival.ts`, `src/world/interaction/useIslandPins.ts`
+  - Do: per D84, an M key and a Map button fly back to the arrival overview
+    and show the 7d.1 pins, with the ski lift's pin marking the game.
+    Choosing a pin flies down to it; Esc or the button returns to where the
+    player was.
+  - Accept: works with mouse, keyboard and touch, reduced motion cuts
+    instead of flying, panels and the menu still work in map mode, and the
+    world scripts' growth is recorded.
+
+- [x] **8.10 Snowboard review (owner)**: play several runs on desktop and a
+  phone and note what to tune (speed, difficulty, scoring, controls). The
+  next agent step applies the notes.
+
+## Phase 9 — Surfing
+
+Goal: free-ride surfing on the island's own sea (D111). A visitor picks a
+board up off the sand, walks into the water and paddles out through the
+whitewater, duck-diving the broken waves. They wait in the lineup, read the
+sets, catch a wave and ride it. Then they paddle back out or tap Back to the
+beach. The waves are part of the island, so anyone standing on the shore
+sees the sets come in whether or not they are surfing.
+Specs: [SPEC §8](SPEC.md#8-mini-games-after-launch), the Phase 8 rules
+(surfing is the in-place exception to "a game is a scene", D111).
+References: add `surf-*` images to `docs/art-references/` (9.2a).
+
+Rules for every step in this phase, on top of the Phase 8 rules:
+- **One wave model.** A pure surf-break module drives both what the ocean
+  draws and what the surfer feels. The game never keeps its own copy of
+  the waves.
+- **Free ride.** There is no countdown, timer or result card. Each ridden
+  wave scores on its own, and the record is the best wave. Leaving is
+  always one action away: the Back to the beach button, Esc's pause card,
+  or paddling in and walking out.
+- **The island keeps running.** Ambient life, sound and the sea carry on
+  during a session, and the session pauses when a panel opens, as in
+  Phase 8.
+
+- [x] **9.1 Surf break**
+  - Files: `src/world/water/surfBreak.ts`, `surfBreak.test.ts`,
+    `src/world/water/**`, `src/world/materials/water.glsl.ts`,
+    `src/world/terrain/islandDef.ts`, `scripts/check-budgets.ts` if the cap
+    moves, `docs/ART_DIRECTION.md`, `docs/ARCHITECTURE.md`
+  - Do: a surf break off the beach as data in `islandDef` (sandbar, peak,
+    peel direction, lineup zone, channel) and a pure, seeded model of it:
+    sets of 3–5 waves every 40–60 s *(tune)*, with lulls between them. Each
+    wave swells as it crosses the sandbar, peaks and peels along the bar,
+    then runs to the sand as whitewater. The island's ocean draws the swell
+    lines, the steepening face, the lip and stepped whitewater from the
+    model, on a denser patch at the break that joins the existing ocean
+    draw. The beach foam and the sea's sound follow the sets. Add the break
+    to ART_DIRECTION → Surfing.
+  - Accept: tests cover set timing, the height, slope and break point over
+    time, whitewater reach and the queries the game will use (surface
+    height, slope, flow and "broken here?" at a point and time). Sets read
+    clearly from the beach in Explore and from the diorama overview.
+    Reduced motion slows the sea to one fifth speed, like the rest of the
+    ocean, because the surf game will need moving waves. Draw and triangle limits
+    hold on every tier, including Low's 60 draws. World script growth is
+    recorded.
+
+- [x] **9.2a Surf references (owner)**: optional concept art for the break,
+  the surfer and the poses. Doesn't block 9.2b. Owner answers (2026-12-13):
+  regular stance, boardshorts with no wetsuit, and the board is picked up
+  off the sand (9.3). Images skipped on 2026-12-13 at the owner's request:
+  9.2b works from ART_DIRECTION → Surfing and Surfing Outfit.
+
+- [x] **9.2b Surfer art**
+  - Files: `art/models/**` (boardshorts outfit, `board_surf` from the beach
+    shortboard), `src/games/surf/poses.ts` (game data like the snowboard
+    poses, D113), `src/world/lab/**`,
+    `docs/ART_DIRECTION.md`
+  - Do: the character in the surfing outfit from ART_DIRECTION (boardshorts,
+    barefoot) with a regular stance, left foot forward. Poses for walking
+    with the board under the arm, wading, lying and paddling, the duck-dive
+    (board pushed under, body following), sitting on the board, turning
+    while sitting, pop-up, stand, carve left and right, crouch, and a
+    wipeout.
+  - Accept: models pass `npm run assets` within the character budget, the
+    joint names are unchanged, and every pose is reviewed in the lab from
+    four views against ART_DIRECTION.
+
+- [x] **9.3 Grab the board and paddle**
+  - Files: `art/models/beach_gear.ts`, `src/world/layout/world.ts`,
+    `src/world/WorldCanvas.tsx`, `src/world/gameKit.ts`,
+    `src/games/GameScene.tsx`, `src/games/surf/**`, `src/ui/GameOverlay*`,
+    `docs/ARCHITECTURE.md`
+  - Do: an `ix_surfboard` anchor on the beach boards with the action
+    `game: "surf"` and the prompt "Go surfing", shown when the player walks
+    up. Interact (Enter, Space or the touch button) picks the shortboard up
+    off the sand. It leaves the beach gear while carried, as a vertex range
+    of the outdoor mesh like the chairs (D110), and is back in the sand
+    when the session ends. The beach pin marks the game in map mode. Add an in-place mode to the 8.3 host: the surf chunk loads
+    on demand, mounts inside the island scene with the Explore camera and
+    takes over the player, with no stage swap. The surfer walks into the
+    water with the board, lies down once it's deep enough and paddles with
+    pure water physics: stroke speed, glide, turning, drift from the flow.
+    A Back to the beach button (keyboard, mouse and touch) cuts back to the
+    board rack. Map mode and the diorama camera are hidden while surfing.
+  - Accept: water physics is unit-tested, nothing from `src/games`
+    downloads before the board is picked up, and the prompt, paddling and
+    Back to the beach work with keyboard and touch. The player ends on
+    the sand with the camera they had before, and the island's draw and
+    triangle limits hold.
+
+- [x] **9.4 Paddle-out and duck-dive**
+  - Files: `src/games/surf/**`, `src/games/core/input.ts`,
+    `src/ui/GameOverlay*`, `src/world/water/surfBreak.ts`, `src/world/IslandScene.tsx`
+  - Do: whitewater and breaking waves push the paddler back toward the
+    beach and can knock them off the board. A duck-dive held as the white
+    water arrives goes under it and keeps most of the speed. Too early runs
+    out of breath, and too late gets washed back. The channel beside the
+    peak is an easier, longer way out. Reaching the lineup zone slows the
+    surfer to a sit.
+  - Accept: the duck-dive window and the push-back are unit-tested. Paddle-out
+    takes 15–30 s on an average set *(tune)*, and it plays with keyboard and
+    touch.
+
+- [x] **9.5 Lineup and take-off**
+  - Files: `src/games/surf/**`, `src/world/water/**`,
+    `src/world/IslandScene.tsx`, `src/world/materials/water.glsl.ts`,
+    `src/world/terrain/islandDef.ts`, `src/world/engine/ExploreRig.tsx`,
+    `src/games/core/input.ts`, `src/state/{game,player}Store.ts`, `src/ui/GameOverlay*`
+  - Do: sit and drift in the lineup, turning the board to face the shore.
+    Approaching sets show early as dark lines on the horizon. Paddling into
+    a wave matches its speed. Popping up inside the window catches it,
+    while popping up too early or too late misses it, goes over the falls
+    or nose-dives into a wipeout.
+  - Accept: the take-off window is unit-tested against the surf-break
+    model, and catching, missing and wiping out all work with keyboard and
+    touch.
+
+- [x] **9.6 Riding the face**
+  - Files: `src/games/surf/**`, `src/world/water/**`,
+    `src/world/IslandScene.tsx`, `src/state/gameStore.ts`, `src/ui/GameOverlay*`
+  - Do: speed comes from the line on the face: drop, bottom turn, pump high
+    and low, and stay ahead of the breaking section as the wave peels. Falling
+    behind into the whitewater ends the ride, and so does running out onto
+    the flat shoulder or into the shallows. After the ride the surfer lies
+    back down to paddle out again.
+  - Accept: the ride physics is unit-tested, and a full loop (paddle out,
+    wait, catch, ride, paddle back) plays at 30 fps on Low.
+
+- [x] **9.7 Scoring and records**
+  - Files: `src/games/surf/**`, `src/games/core/**`, `src/ui/GameOverlay*`,
+    `src/state/gameStore.ts`
+  - Do: a free-ride session in the core: no countdown or result card, and
+    the session stays open until the surfer leaves. Each wave scores ride
+    length, speed, turns, cutbacks and time near the breaking section
+    through the core's combos. A short card shows the wave's score as the
+    ride ends, and the HUD shows the best wave of the session and the
+    stored record.
+  - Accept: scoring and the free-ride session are unit-tested, the record
+    survives a reload, and the wave score is announced to screen readers.
+
+- [x] **9.8 Surf polish**
+  - Files: `src/games/surf/**`, `src/ui/GameOverlay*`,
+    `src/world/environment/soundEngine.ts` only if sound is added
+  - Do: spray off turns, the duck-dive splash and wipeout tumbles as
+    stepped sprites, a louder close surf when Sound is on, the touch layout
+    (paddle, duck-dive, pop-up and steer sized for thumbs) and a first-run
+    tip.
+  - Accept: reduced motion removes shake and flashes, the touch layout
+    works at 390 × 844, and budgets hold.
+
+- [x] **9.9 Surf review (owner)**: surf several sessions on desktop and a
+  phone and note what to tune (set timing, paddle speed, duck-dive and
+  take-off windows, scoring). The next agent step applies the notes.
+
+## Phase 10 — Atmosphere
+
+Goal: the island changes with the visitor's clock and weather and fills in
+its remaining life, without costing performance or the first impression.
+Specs: [SPEC §9](SPEC.md#9-atmosphere),
+[ARCHITECTURE → Lighting & time of day](ARCHITECTURE.md#lighting--time-of-day-worldenvironment).
+
+Rules for every step in this phase:
+- Golden hour stays the look of the first visit's screenshots and
+  references; other presets are reviewed against it.
+- New colours go into the palette and ART_DIRECTION first. Night and
+  weather add no ad-hoc hex values.
+- Decorative motion holds with reduced motion, and Low keeps its draw and
+  triangle limits in every preset and weather.
+- World-side code records the world scripts' size and headroom.
+
+- [x] **10.1 Time-of-day presets**
+  - Files: `src/world/environment/timeOfDay.ts`, `art/palette/palette.json`,
+    `docs/ART_DIRECTION.md`
+  - Do: morning, day and night presets beside `goldenHour`: sun direction,
+    sun and hemisphere colours, sky bands, fog, shadow tint and distant
+    sea. The lab can switch presets.
+  - Accept: lab captures of the overview, the cabin and Explore in every
+    preset are reviewed against ART_DIRECTION, and the four views stay
+    within budget.
+
+- [x] **10.2 Local clock and setting**
+  - Files: `src/state/settingsStore.ts`, `src/ui/Settings.tsx`,
+    `src/world/environment/**`
+  - Do: a Time of day setting: Local clock or one fixed preset. Local clock
+    picks the preset from the visitor's hour. Changing preset crossfades in
+    dithered steps, or cuts with reduced motion. The owner chooses the
+    default before this step (golden hour or local clock). Owner chose
+    golden hour (2026-12-15).
+  - Accept: the setting persists, works with keyboard and touch, and
+    changing it never reloads the world.
+
+- [x] **10.3 Night lighting**
+  - Files: `src/world/environment/**`, `src/world/materials/**`,
+    `src/world/locations/**`
+  - Do: at night the windows, campfire, lighthouse and lamps glow, small
+    light pools fall on the ground, at most four point lights follow the
+    camera by proximity, stars show, and fireflies come out only at night.
+  - Accept: night captures in both cameras are reviewed, and draws,
+    triangles and Low's frame rate stay within budget.
+
+- [x] **10.4 Weather**
+  - Files: `src/world/environment/**`, `src/state/settingsStore.ts` only if
+    weather gets a setting. Overcast and ripples also touched the post, sprite
+    and water shaders, the pipeline, `Ocean.tsx`, quality tiers and the lab
+  - Do: a seeded, slow weather cycle: clear most of the time, sometimes
+    overcast with passing rain as stepped sprite streaks and ripples on the
+    sea. Snow on the peak keeps its clouds. Low may skip rain.
+  - Accept: the cycle is a pure, tested module; rain holds with reduced
+    motion; budgets hold.
+
+- [x] **10.5 Ski lift motion**
+  - Pulled forward at the owner's request, after 8.9.
+  - Files: `src/world/locations/skiLift*.ts`, `src/world/**`
+  - Do: per D69, the chairs travel the cable and turn round the stations,
+    sharing the outdoor batch so the draw count stays flat. Reduced motion holds
+    them still.
+  - Accept: chairs follow the sagged cable without clipping pylons, and
+    draws are unchanged.
+
+- [x] **10.6 More sea life**
+  - Files: `src/world/layout/world.ts`, `art/models/**`, `src/world/fauna/**`
+  - Do: one or two new populations in the fauna batch, such as a sea
+    turtle near the beach and a ray in the shallows, with the 7d.4 boat and
+    whale as the pattern.
+  - Accept: they join the fauna batch with no new draws, and reduced
+    motion holds them.
+
+- [x] **10.7 More sound**
+  - Files: `src/world/environment/sound*.ts`
+  - Do: birds by day, crickets at night and a campfire crackle that grows
+    near the campsite, synthesised like D105 and still loaded only with
+    Sound on.
+  - Accept: the sound chunk stays within its budget, and with Sound off
+    nothing downloads.
+
+- [x] **10.8a Easter eggs (owner)**: decide which easter eggs to hide and
+  what each one shows or says. They must not reveal private information.
+  Picked 2026-12-16: the lighthouse signals HI in Morse; a message in a
+  bottle in a quiet cove, its words left to the agent; the troll's sign by
+  the bridge, “No toll for visitors. Mind the deer.”; and a sandcastle on
+  the beach that falls when walked into and slowly rebuilds itself.
+
+- [x] **10.8b Easter eggs**
+  - Depends on: 10.8a
+  - Files: `src/world/layout/world.ts`, `src/world/interaction/**`,
+    `art/models/**` as needed; the notes' text in
+    `src/content/easterEggs.ts`, the note card in `src/ui/EggNote.tsx`
+    (D119)
+  - Do: build the owner's easter eggs as data-driven interactables
+    through 8.1.
+  - Accept: each one works with keyboard, mouse and touch, and none hides
+    content that is only available there.
+
+## After Phase 10 (outline)
+
+SPEC §12's remaining ideas, split into steps when Phase 10 is done:
+emotes and i18n of the content.
 
 ---
 
@@ -1279,3 +1806,68 @@ Rules for every step in this phase:
 - 2026-12-10 — Put the loading view in the map frame with a walking sprite rendered from the character model (7c.7a, D102). Reduced motion holds the sprite still. The sprite adds 15,912 bytes to the asset budget, and world scripts use 261,632 gzipped bytes, leaving 3,368.
 - 2026-12-10 — Removed the Built with section from project details and added the owner-provided source links for Vertexa Labs and ExoAstroverse (7c.7a).
 - 2026-12-10 — Replaced the loading walk cycle with a standing wave rendered from the same character model (7c.7a, D102).
+- 2026-12-10 — Added Phase 7d (feel and delight) at the owner's request. 7c.7b now waits for it.
+- 2026-12-10 — 7d.1 put pixel pins over the cabin, beach, campsite, ski lift and lighthouse on the landing overview (D103). Hover, focus or a first tap shows a card. Choosing a pin starts Explore from that place, and reduced motion cuts straight there. Checked 1920 × 1080, 1280 × 720 and 390 × 844, keyboard, touch and four landings. World scripts use 262,001 gzipped bytes, leaving 2,999.
+- 2026-12-10 — 7d.2 added the landing entrance. The name wipes in by pixel steps and the rest rises in turn, all in CSS and done by 0.9 s. The island appears through a 4×4 dither dissolve, and the hero actions, profile icons and pins press 2 px. Checked frames at 1280 × 720 and 390 × 844, reduced motion (no animations run), the page without JavaScript and the press offset. The Accept wording now says the hero is clickable throughout, since the name is still wiping in at first paint.
+- 2026-12-10 — 7d.4 added a sailboat sailing out and back across the south-east sea and a whale off the east coast that rises, spouts and dives flukes-up. Both join the fauna batch as `seaTraffic`, and a `phased` arc shows the whale's poses in turn. Frames 2 s apart at 1280 × 720 show the boat moving on every frame and the whale spouting twice in 12 s. The overview uses 55 draws and 187,843 triangles on Low and 72 draws and 453,307 on Medium. World scripts use 262,146 gzipped bytes, leaving 2,854.
+- 2026-12-10 — 7d.5a: the owner gave the About facts (Remote, 6+ years, React · TypeScript · Python, English and Spanish fluent) and chose the island character as the portrait.
+- 2026-12-10 — 7d.5b rebuilt About around a portrait card (D104): the character still, the name and the facts beside the text, with Download CV, Get in touch and the profile links below. The role replaces the repeated name as the heading. The card stacks and fills the width on phones. Checked the dialog and `/about` at 1280 × 720 and 390 × 844, `/about` without JavaScript, and Get in touch opening Contact inside the dialog.
+- 2026-12-10 — 7d.6 made dialogs unfold from a middle strip in four steps over 160 ms, put a 2 px ink dither over a lighter tint behind them, and gave Close, section buttons, bordered links and the controls guide a 2 px ledge and press-down. Closing stays instant. Checked the animation timing, the backdrop, Escape and focus return, the press offset, and no animation with reduced motion.
+- 2026-12-10 — 7d.7: hovering or focusing a project card lifts it 2 px onto a ledge and grows its cover 4 px past each edge, both in two steps. The cover keeps its native sharpness because it grows by whole pixels instead of a fractional scale. Touch keeps the static card. The owner chose no tech tags on the cards. Checked `/projects` and the dialog with mouse and keyboard, a phone profile, and `/projects` without JavaScript.
+- 2026-12-10 — Owner request: project detail pages show the same parts for every project. SURFBIT's README description is now a hidden placeholder like the others, since the remaining READMEs are the Vite template or missing. Descriptions return once all five have one.
+- 2026-12-10 — 7d.8 added footsteps to the ambient sprite batch: every running footfall on grass and paths kicks up an earth-coloured dust puff that rises and thins in half a second, and every footfall on the beach, walking or running, leaves a `sand_0` print that lies on the slope, holds for a second and dithers away by two. Rock, snow, water, floors and steps raise nothing, and reduced motion clears every mark. The sprite batch's per-instance kind is now a flat varying: perspective interpolation across a quad lying on the ground let some fragments miss their kind and draw as butterflies. Explore on Medium shows 50 draws and 212k triangles, the diorama 38 and 288k. World scripts use 262,933 gzipped bytes (787 more, leaving 2,067).
+- 2026-12-10 — 7d.10 added the island's sound, off by default, with a Sound switch in Settings (D105). Waves swell and break, loudest on the shore, and the wind gusts, rising toward the summit; the owner dropped footstep sounds. Both are synthesised from noise with Web Audio in a 1,054-byte chunk that downloads only when Sound is turned on, so there are no audio files to download or license. Reading a section turns the island down; a hidden tab suspends it. The budget script gained a Sound scripts line (≤ 6,000 bytes). World scripts use 263,207 gzipped bytes (274 more, leaving 1,793). Assets are unchanged.
+- 2026-12-10 — 7d.11 lettered the junction signposts (D106). Each board names where its trail leads, in dark capitals five texels tall on the world's 16-texel grid, reading from the post toward the arrow's point on the front and the right way round on the back; boards grow to fit their names. The trailhead post gained a Cabin board beside Lighthouse, Campsite and Beach; the campsite post reads Ski lift and Cabin, the lift-base post Campsite. The labels are data in `islandDef`, and scatter keeps clear along each board. The names read in the diorama at its nearest zoom on Medium and in Explore from the junction. The signposts have 572, 236 and 184 triangles and stay in the outdoor merged draw. World scripts use 263,407 gzipped bytes (200 more, leaving 1,593); assets use 1,187,710 bytes.
+- 2026-12-10 — Split Phases 8–10 into steps at the owner's request. Phase 8 covers location interactables, the game core, a game host with its own budget line, snowboard art, course, riding, tricks, polish, map mode and an owner review. Phase 9 reuses the core and host for surfing. Phase 10 covers time-of-day presets, a clock setting, night lighting, weather, ski lift motion, sea life, more sound, the owner's easter eggs and vista points. Emotes and i18n stay outlined after Phase 10.
+- 2026-12-10 — 8.1 shared focus, model picking and approach routing between the cabin and outdoor props. The ski lift's base anchor shows “Ride the lift” and plays the reach pose. Checked the cabin's About panel, both cameras, keyboard and mouse on desktop, and tapping the lift from the landing pin in the phone layout. The phone's Explore camera can line up with a station post, so the existing dither silhouette shows through it. World scripts use 263,747 gzipped bytes, leaving 1,253, with no new draws or assets.
+- 2026-12-10 — 8.2 added the three-second countdown, pause and retry states, trick combos, versioned per-game bests and the overlay. Checked keyboard and touch, focus return, the result live region, reduced motion and record reloads in a temporary browser preview. The overlay shares the portfolio dialog styling. The captures use an island still until the game host arrives in 8.3.
+- 2026-12-10 — 8.3 the lift starts a game. The island scene stays in memory with its frame callbacks held while the game draws in the same canvas and pipeline. The swap uses the dither dissolve, and reduced motion cuts. A stub plays a flat slope through the full overlay flow. Opening a panel from the menu pauses a run, and leaving returns the player to the same spot and camera with focus on the prompt. Checked the production export with mouse, keyboard and touch at 1280 × 720 and 390 × 844: no game code downloads before the game starts. Game scripts use 7,052 gzipped bytes per game against the new 40,000 line. World scripts use 263,785 (38 more, leaving 1,215) after the `?stats` readout became its own chunk. Game chunks take world code from a kit prop, since importing it split the world chunk and cost 5,952 bytes (D107). The stub uses the island's sky and sun with a placeholder rider until 8.4b and 8.6.
+- 2026-12-10 — 8.4a skipped at the owner's choice; 8.4b split into course art (8.4b) and the rider (8.4c). 8.4b adds the run's props as generators: red and blue slalom gates (244 triangles each), a mustard course flag (88), a packed-snow kicker in two sizes (90) and a timber finish arch with a chequered banner under a red shingled gable (292). No new colours. ART_DIRECTION gains a Snowboarding section for the run, its props and the rider. Reviewed in the lab from four views.
+- 2026-12-11 — 8.4c adds the snowboard outfit (936 triangles) and board (264). All 16 joints match the exploration rig, and the boots stay in the bindings across six poses. Reviewed all 24 pose views in the lab. The deck artwork reads as cream and seafoam accents on Low. World scripts use 263,785 gzipped bytes, leaving 1,215.
+- 2026-12-11 — The site is named *A World of My Own*. The home tab and social card read "A World of My Own · Gaspar Bonari", other pages keep "<page> · Gaspar Bonari", the header badge says "My world" instead of "Island", and the docs and README carry the name. The repo and package stay `my_world`.
+- 2026-12-11 — 8.5 added the seeded downhill course with snow banks, pines, rocks, alternating gates, two kicker sizes, flags and pickups. All 256 sampled runs leave a continuous clear line and have no overlapping footprints. The center routes take about 52–76 seconds at 9 m/s. `npm run check` passed and world scripts use 263,785 gzipped bytes, leaving 1,215. The course is ready for the riding scene in 8.6.
+- 2026-12-11 — 8.6 replaced the lift's stub with a playable snowboard run. The chase camera follows the rider through 32 m chunks, and the board carves, brakes, jumps and rides off both kicker sizes. Tree and rock crashes cost time and recover on the center line. Keyboard and emulated touch runs reached the finish, retried and returned to the lift. The Low-tier samples stayed at 53–60 fps on desktop and 59–60 fps in the touch layout, peaking at 22 draws and 26,064 triangles. Captures show clear gates and kickers in the foreground and soft peach haze over distant banks. World scripts use 263,998 gzipped bytes and the game download uses 10,344. `npm run check` passed.
+- 2026-12-11 — 8.7 added airborne grabs and 360° spins, a landing combo, painted slalom lanes, gold pickups and timed results with the best score. Keyboard and touch runs showed a three-trick combo. Touch collected a gate and a pickup, and a lower finish after reload kept the previous best. Reviewed the HUD, results and the pickup from four lab angles. The paint and facets read most clearly up close. Low samples held 59–60 fps, peaking at 26 draws and 26,258 triangles. World scripts use 263,999 gzipped bytes and the game download uses 11,717. `npm run check` passed.
+- 2026-12-11 — 8.8 added stepped carve spray and landing puffs, crash recoil that cuts with reduced motion, opt-in wind and edge hiss, 56 px two-thumb controls, and a first-run tip that stays hidden after reload. Reviewed the desktop and 390 × 844 touch captures against the written snowboarding direction. Low samples held 60 fps and peaked at 26 draws and 26,222 triangles. World scripts use 263,996 gzipped bytes, leaving 1,004. The game uses 13,295 and the sound engine uses 1,232. `npm run check` passed.
+- 2026-12-11 — 8.9 added Map and M during exploration. They fly up to the five landmark pins, including the snowboard entrance at the ski lift. A pin flies to its landmark, while Esc or Map returns to the previous position and camera. Checked mouse, keyboard, touch, both cameras, the menu and dialogs, and reduced-motion cuts in the static export. The Low map used 55 draws at 1280 × 720 and 390 × 844. World scripts use 264,409 gzipped bytes, up 413 with 591 left. `npm run check` passed.
+- 2026-12-13 — 10.5 put the eleven chairs in continuous motion around both stations (D110). Shortened the base canopy and raised the pylon crossarms for clearance. Checked the full circuit against the terrain and support models, and reviewed the stations and line in the browser. System and in-app reduced motion hold the chairs in place. Low overview and lift-base views still use 55 and 37 draws. World scripts use 264,786 gzipped bytes, leaving 214. `npm run check` passed.
+- 2026-12-13 — 8.7a gave jumps an open stance, grabs a raised tail and a low reach, and spins a tucked stance. Holding Trick at touchdown now causes a fall and clears the combo. The chase camera frames the rider during recovery, including at 390 × 844. Reviewed all four lab angles and verified clean grabs and held-Trick falls with keyboard and touch in the static export. The game uses 13,602 gzipped bytes. `npm run check` passed.
+- 2026-12-13 — Rewrote Phase 9 at the owner's request: free-ride surfing on the island's own sea, with a surf break visible from the beach, paddle-out with duck-dives, a lineup, take-off and the ride, and a Back to the beach exit. Raised the world script cap to 300,000 bytes. Further raises are allowed as steps need them (D111).
+- 2026-12-13 — 9.1 added the surf break off the beach (D112). A chevron sandbar in the seabed breaks sets of 3–5 waves every 40–60 s. Each wave peels as a short left and a long right, with lull waves between sets and the river mouth as the channel. The ocean mesh carries a patch of waves refilled every frame, on every tier: swell lines, steepening faces with a lip, and stepped whitewater that runs to the sand. The sea's sound follows the sets. Reviewed Explore from the beach on Medium and Low, the shore and the overviews on all tiers. Overview triangles are 197,245 on Low, 475,097 on Medium and 494,125 on High, with draws unchanged. World scripts use 267,470 bytes.
+- 2026-12-13 — Owner request: moved the south coast's dolphin circuit from the surf break to open water east of it, south of the sailboat's route.
+- 2026-12-13 — Owner request: the sailboat now turns at (70, 128), east of the surf break, instead of sailing over its right-hand side.
+- 2026-12-13 — Owner answers for 9.2a: regular stance, boardshorts with no wetsuit, and the shortboard is picked up off the sand with Interact. Recorded in ART_DIRECTION → Surfing Outfit, 9.2b and 9.3.
+- 2026-12-13 — Closed 9.2a without images at the owner's request. 9.2b works from ART_DIRECTION.
+- 2026-12-13 — 9.2b: `character_surf` (boardshorts, bare torso and feet, 894 triangles), `board_surf` from the beach shortboard with thruster fins (188 triangles), and twelve surf poses in `games/surf/poses.ts`, reviewed in the lab from four views (D113).
+- 2026-12-13 — 9.3 made the beach shortboard playable in place (D114). Pick it up at Go surfing, wade into the sea and paddle on the same waves the island draws. Back to the beach or walking the board back restores the rack and previous camera. Checked keyboard, mouse, two-thumb touch, panel pause, cancelling during loading, and the snowboard stage in the static export. Reviewed the beach gear from four angles and the carry, wade and paddle views. The Low water uses broader foam bands, and whitewater sometimes covers the board while wading. The world uses 268,657 gzipped bytes, and surfing loads 10,897. The draw and triangle limits hold on all three tiers. `npm run check` passed.
+- 2026-12-13 — 9.4 added timed duck-dives on C and touch, one hit per whitewater front, wipeouts and recovery, and a sit at the lineup. The river-mouth channel has fewer breaking fronts offshore. Keyboard and 390 × 844 touch runs took about 20 seconds from prone to the lineup. Reviewed the dive, wipeout and sit in live captures. Low renders broad foam bands that briefly hide the board during the dive. Draw and triangle budgets hold, world scripts use 268,731 gzipped bytes, and surfing loads 11,643. `npm run check` passed with 588 tests.
+- 2026-12-13 — 9.5 added seated turns, dark swell lines, and Space or Pop up to catch an unbroken set wave. Moved the lineup 3 m seaward and raised the camera as the surfer stands and glides. Checked catches, misses and wipeouts with keyboard and 390 × 844 touch in the static export. The crest can still hide part of the board, especially on Low. World scripts use 268,940 gzipped bytes and surfing loads 12,796. `npm run check` passed with 595 tests.
+- 2026-12-13 — 9.6 added drops, bottom turns and pumping on the island's peeling face. Hold W, Up or Pump to climb, then release to gain speed on the drop. Whitewater can knock the rider off, while the flat shoulder and shallows return them to paddling. Reviewed a full keyboard loop back to the lineup and a 390 × 844 touch ride through to the shoulder. Both sampled 60 fps on Low, where broad foam bands sometimes cover the board's rail. World scripts use 268,978 gzipped bytes and surfing loads 13,743. `npm run check` passed with 601 tests.
+
+## Reminders
+
+- [x] **Refresh the island fallback image.** Replace `public/content/island-share.png`
+  with a current island overview for Lite mode and when the live island is
+  unavailable. The same image is used for social cards.
+- 2026-12-14 — 9.7 scores each ridden wave on its own. Points come from distance, speed and time beside the breaking section. Top turns, turns and cutbacks count as tricks through the core's combos, and a wipeout keeps the points earned. The free-ride session banks each wave, keeps the session's best and saves a new record to localStorage. The HUD shows the best wave and the record, a 3.5 s card shows each wave's score, and a live region announces it. On the island's long right, a pumped ride scored 459 and a coasted ride 205 in tests. Reviewed the HUD, combo and card at 1280 × 720 and 390 × 844 using a scored wave sent to the store. World scripts are unchanged at 268,978 gzipped bytes. Game scripts measure 14,903: core 7,187 plus the largest game at 7,716. `npm run check` passed with 614 tests.
+- 2026-12-15 — 9.8 moved the snowboard's stepped puff batch into `games/core/spray.ts` and used it for surf spray: rail spray on carves and top turns, a duck-dive splash, whitewater over a tucked surfer, hits and a wipeout burst and churn in `water_3`, `foam_1` and `foam_3`. Reduced motion removes them, and surfing has no shake or flashes. With Sound on, the sea grows louder and brighter near broken waves, in the pocket and in a wipeout, and the rail hisses on carves. Games duck the sound under Settings too. Steering and Paddle are now 72 px touch targets, and controls that do nothing while riding are dimmed. The first session shows a tip until it's dismissed or a wave is caught. The wave card moved under the HUD after it covered the wrapped HUD at 960 × 540. Reviewed the tip and touch layout at 390 × 844, and live captures of a keyboard paddle-out, dives, wipeouts and a scripted take-off and ride. Spray over whitewater stays low in contrast. The spray is one more draw while puffs are visible; the surfing draw count on Low wasn't re-measured. World scripts use 268,980 gzipped bytes, sound 1,303, and games 16,729 (core 7,366 plus the largest game at 9,363). `npm run check` passed with 621 tests.
+- 2026-12-15 — Owner feedback: the duck-dive lifted the rider while the board sank, and should lead with the nose and the rider's front. The dive keys now set only the tail's depth and the board's pitch about the tail, and the prone rider rides on the deck. The nose, head and chest go under first while the tail and feet stay up, then the rest follows. The joint poses are unchanged. Reviewed frames 0–15 in the lab with the perspective camera.
+- 2026-12-15 — Owner feedback: a leaping fish surfaced in the surf break. Moved the two open-sea fish that were inside the break's area to [80, 100] and [−90, 96], at least 10 m clear of it and in 7 m of water. The layout test now keeps every open-sea fish out of the area.
+- 2026-12-15 — Owner feedback: the surfer can run with the board on the sand (Shift, or a Run toggle that replaces Duck-dive and Pop up on touch while on foot). They run at 4.4 m/s against a 2.4 m/s walk, with a new carry-and-run clip. Paddle reads Walk on foot. The surf outfit no longer wears the watch (862 triangles, from 894). Reviewed the run from the side and from behind in the lab.
+- 2026-12-15 — Owner feedback: dark swell bars offshore looked unrealistic from the island overview. The set stripe now fades with the view's angle below horizontal: full strength under about 9°, where a surfer or beachgoer sees sets coming, and gone by about 24°, so the overview shows no dark bars. Reviewed 14 overview frames across a set and the lineup view. The lineup captures couldn't separate the stripe from the deep-water band, but those sets are seen at 6–10°.
+- 2026-12-15 — Owner feedback: catching a wave was too hard even when in position. Measured with a scripted surfer on the island's sets, a 0.3 s late paddle caught 18% of waves and anywhere off the lineup's centre rarely caught. The tuned take-off (ARCHITECTURE → Lineup and take-off) shows Paddle 5 m out and only for a catchable wave, stops an early paddler outrunning the crest, lifts the board from 0.5 m/s, widens the window to 2.8 m and lets Pop up override a miss. The same surfer now catches 97–100% of set waves from anywhere in the lineup, while paddling 2 s late, not paddling or popping 2.5 s late still fail. A board caught far out rides up the face to 2.2 m from the crest during the pop-up, so the ride still starts with a drop. While the window is open both rails throw spray carried with the face, the chase camera rises over the crest as for the pop-up, and the HUD shows Pop up on an accent chip. Reviewed live captures at 960 × 540 of a sit, the paddle cue and the open window: the risen camera shows the board and the spray on both rails, where the low paddling camera had the crest hiding it. The first-run tip covers the surfer until it's dismissed. The left-peel riding test now runs each ride to its end, because the earlier catch shifts its timing. `npm run check` passed with 628 tests.
+- 2026-12-15 — Owner feedback: the legs looked blue while sitting on the board. The boardshorts' `water_2` panel filled the whole outer face of each thigh, and astride the board that face turns up to the chase camera, so the thighs read as teal legs against the sea. The shorts are now all `water_0`, matching the owner's dark boardshorts, with a one-texel `water_2` cuff at the hem. Geometry is unchanged at 862 triangles. Reviewed the sit and stand poses in the lab from four views and a live capture of the lineup sit.
+- 2026-12-15 — Owner request: an option to hide the surf HUD bar now that the planing spray shows when to pop up. Hide HUD in the bar, or H, collapses it to a bare Pause button beside Settings in the top row, keeping the middle of the view clear, so leaving stays one action away on touch. The pause card offers Show HUD, the surf hint mentions H on keyboard devices, and `settingsStore.surfHud` remembers the choice. While hidden, the cues stay in a screen-reader live region and the wave score card still shows. The snowboard run keeps its HUD.
+- 2026-12-15 — Owner feedback: once a wave was caught the rider had to keep to one direction, because any cutback ran into the breaking section and ended the ride, so waves scored little. A cutback into the curl's foam now rebounds the board back along the wave with most of its speed, a short carry, a push from the whitewater and room to run along the curl's edge, scoring the cutback and a turn (ARCHITECTURE → Riding the face). A board the section overruns from behind still goes down, so coasting is still caught. Over 16 scripted rides, riders who cut back every 1.5–3 s score 350–690 a wave with few wipeouts, against 233 for riding one way and 144–191 with a wipeout every time before. Pumping still scores more, and cutting straight back into the section every second still wipes out. A rebound bursts foam up behind the board, and the pause hint mentions cutbacks. Reviewed a live capture of a cutback rebounding off the foam on the long right. While verifying, a live take-off that let go of Paddle as it popped up nose-dived: on touch, where the thumb moves from Paddle to Pop up, a 0.25 s lift caught 2% of set waves. Paddling's pull on the wave now lasts 0.5 s after the last stroke, and the same touch timing catches 99%.
+- 2026-12-15 — 10.1 added morning, day and night presets beside golden hour, with two new palette ramps, `azure` (day sky) and `night` (ART_DIRECTION → Time of day). Each preset sets the sun, ambient, sky bands, distant sea, a cloud ramp for the cloud banks and summit clouds, shadow tint, the toon ramp's sunlit glint and the grade. Night darkens every non-emissive pixel in the post pass before glow, so windows and glow stay warm over a moonlit blue island (D115). The lab switches presets with `?time=` or a Time select, and the island's shared materials retint in place without rebuilding locations. Reviewed the overview, the cabin and Explore from the beach in all four presets; golden hour is unchanged. A morning sun below about 30° from the east took the Low overview to 200,105 triangles, so it sits at about 40°. Low: overview 50–55 draws and 188,729–197,269 triangles, zoomed-out diorama 31–32 draws, Explore across the island 34–35, cabin 37–39. High overview: 445,749–494,149 triangles. The cabin interior is dark at night apart from its lamp, which 10.3 lights. World scripts use 269,651 gzipped bytes, leaving 30,349. `npm run check` passed with 631 tests.
+- 2026-12-15 — 10.2 added Settings → Time of day: Local clock or Morning, Day, Golden hour or Night, golden hour by default (owner). Local clock maps the visitor's hour (morning 6–10, day 10–17, golden hour 17–20, night otherwise) and is read each minute. The choice persists in `settingsStore.timeOfDay`. A change dissolves the last frame into the new preset over 1.2 s in eight Bayer-dithered steps, and reduced motion cuts. Nothing reloads: the sun, hemisphere, world materials, sky, clouds, water, sprites and post grade all retint in place, and the grade's tint and night filter stay compiled in at identity values, so a change never recompiles or requests assets. The snowboard run's own stage keeps golden hour (D116). Checked keyboard selection, touch at 390 × 844, persistence across a reload, no asset or script requests after a switch, and the dithered dissolve in a slowed live capture on the home page. World scripts use 270,313 gzipped bytes (+662), leaving 29,687. Lint, typecheck and build passed. Under a load average of about 10 from other processes, `npm test` timed out three heavy terrain tests that don't import any changed file; all 633 passed with a 60 s timeout and alone.
+- 2026-12-15 — 10.3 lit the night (D117). Every emissive window, lantern, lamp, fire and the lighthouse glass is a light source, clustered from the cabin's and outdoor props' emissive vertices. The post pass's night filter lights them from the depth and normal buffers. The four sources nearest the focus light any face turned toward them, and the sixteen nearest pool warm light on the ground below them, in three dithered bands that bring back the surface's own colour warmed toward `emissive_1`. Stars are single buffer pixels on the Explore sky and stay bright under the filter. Fireflies come out only at night, so golden hour no longer shows them. Reviewed night captures of the overview, the cabin and the campsite and headland in the diorama, the cabin, the campsite and the sky from the beach in Explore, and the interior. Draws and triangles match the 10.1 night numbers in every view, for example Low overview 53 draws and 191,505 triangles. On this laptop's Iris Xe, Low, Medium and High held 60 fps at night in Explore and inside, the same as golden hour. Golden hour's cabin view differs from 10.2 only by animation noise. World scripts use 271,856 gzipped bytes (+1,543), leaving 28,144. Lint, typecheck and build passed. `npm test` timed out the scatter and snow ambience tests at 5 s again under load; all 638 passed with a 60 s timeout.
+- 2026-12-15 — 10.4 added a seeded weather cycle (D118). `weather.ts` is pure and tested: four-minute spells, the first of a visit always clear, then about two thirds clear and the rest overcast or rain, blending over 45 s. Overcast greys and flattens every unlit pixel toward `metal_3` in the post pass, dims the sun by up to 65% into the sky light so shadows fade, and hides the stars. Rain falls as stepped one-pixel streaks in `azure_2` with `azure_3` heads in the existing sprite batch, world-anchored in a 24 m column around the player, with no rain inside the cabin or above the snow line, where the summit keeps its snow clouds. Stepped rings widen on the sea on the 10 fps sprite clock. Low skips both; Medium draws 240 drops and High 320. Reduced motion holds the rain and rings: two frames a second apart differ in 0 pixels, against 18,496 with motion. Weather has no setting; the lab holds one with `?weather=clear|overcast|rain`. Reviewed the campsite in both cameras by day and at night in rain, golden hour overcast at the cabin, and the beach in Explore and the diorama. Draws and triangles match clear weather in every view, for example zoomed-out diorama 39 draws and 298,967 triangles on Medium, and Low overview 55 draws and 197,269 triangles at golden hour. On this laptop's Iris Xe, Medium and High held 60 fps in rain by day and at night. World scripts use 273,240 gzipped bytes (+1,384), leaving 26,760. Lint, typecheck and build passed; `npm test` timed out the scatter test at 5 s under load once, and it passed alone, with 646 tests in all.
+- 2026-12-15 — 10.6 added a sea turtle and an eagle ray to the fauna batch. The turtle (`sea_turtle`, 192 triangles) cruises the bay east of the beach with its shell, head and flipper tops above the water, stroking about once a second by holding each pose for three sprite frames. The ray (`ray`, 64 triangles) rests out of sight off the western beach and leaps once on each leg between its stops, beating its wings. A pose name can now repeat in a species' list to hold that pose (MODEL_BRIEF). Both stay out of the surf break and a metre above the seabed, and new layout tests check that for every swimmer. Reviewed the models in the lab, the turtle in the zoomed-out diorama, and a 9 s frame sequence that caught the ray mid-leap in four of ten frames. Reduced motion holds them: 0 changed pixels around the turtle, against 869 with motion. Draws are unchanged. The Low overview uses 55 draws and 197,525 triangles at golden hour (+256, leaving 2,475), Medium 72 and 475,777, High 495,045; the Iris Xe held 60 fps on Low and High. World scripts use 273,376 gzipped bytes (+136). `npm run check` passed with 654 tests.
+- 2026-12-15 — 10.7 added birds, crickets and a campfire to the synthesised soundscape (D105). Birds are short scheduled sine-sweep phrases (falling tweets, a two-note whistle or a trill) panned around the player: a dawn chorus in the morning, fewer by day and at golden hour, none at night, quiet on the shore and summit and in rain. Crickets are a three-voice chorus synthesised once into a 6 s buffer that loops without a seam, joining at golden hour and filling the night below the snow. The campfire is a looping crackle of noise pops over a low brown-noise roar, growing within 16 m of its anchor. Footstep sounds stay out, as the owner asked. Levels, phrases and both synthesisers are pure and tested in `soundMix.ts`. In the browser, 10 s by the cabin scheduled 32 bird notes in the morning and none at night, where the crickets mixed in; at the campsite the crackle and roar rose with birds over them. With Sound off, the page downloads the same scripts and creates no audio nodes; with it on, one extra chunk. The sound chunk is 2,305 gzipped bytes of 6,000 (+1,002); world scripts use 273,405 (+29). The output peaks at 0.40 of full scale at the campsite at night and 0.19 by the cabin in the morning; levels are set from estimated loudness against the sea and were not checked by ear. `npm run check` passed with 660 tests.
+- 2026-12-16 — Owner feedback: the deer by the forest bridge grazed right at the west landing, crowding the steps and railing. Its range moves across the river to the open east bank just south of the bridge (centre −14, 46), about 3 m from the water and 4 m from the trail, with its refuge at the bank's south end. The map of the river, paths and plants shows every stop on open grass; the diorama capture shows it grazing clear of the bridge. `npm run check` passed with 660 tests.
+- 2026-12-16 — 10.8 recorded the owner's four easter eggs and built them as outdoor interactables through 8.1 (D119). “Signal the ships” at the lighthouse door blinks the beam ···· ·· twice (HI), “Open the bottle” in the cove by the river mouth shows a message, “Read the sign” by the bridge's east footing shows the troll's notice, and the sandcastle at the east end of the main beach (the owner's spot) falls when walked into or at “Knock it over”, then shows a ruin for 12 s and a half-built keep for 12 s before it stands again. Each note is HTML in a paper card that closes with its button, Esc or by walking away; with reduced motion the beam holds still and the note carries the Morse. New models: `bottle` (144 triangles), `troll_sign` (92) and `sandcastle` (276, three `pick_` stages). Checked keyboard, prompt click, tapping the sign from a distance and the touch Interact button on all four, and reviewed each egg in the diorama and Explore. Draws are unchanged; the Low overview uses 198,037 triangles (+512). World scripts use 274,320 gzipped bytes (+915). `npm run check` passed with 672 tests.
+- 2026-12-16 — Owner feedback: the dolphin west of the surf break swam at the edge of its waves. Its circuit moves from around (-48, 151) to (-85, 160), about 38 m further west and in 12 m of water. The dolphin off the main beach stays where it was. The layout tests still check every dolphin circuit stays offshore and above the seabed.
+- 2026-12-16 — Owner request: refreshed `public/content/island-share.png`, the still island for Lite mode, when the live island can't run, and social cards. The old image still showed the summit's removed spindrift plume. The new one is the current island at golden hour in clear weather: the lab overview on High at 1200 × 630, canvas only, reduced to 256 colours with no dithering (122 KB). It shows the summit clouds, the lighthouse beam and the sailboat. Checked Lite mode on `/` at 1280 × 720 and 390 × 844.
+- 2026-12-16 — Owner request: the header shows a 16 × 16 pixel-art island beside the name (`public/brand/island.svg`): the snowy peak, the striped lighthouse with its lit lamp, green lowlands, the beach and the shallows, in palette colours and drawn at exactly 2×. The "My world" badge is gone (owner). The same SVG is now the site's favicon. A unit test keeps the mark a 16 × 16 grid of palette colours. Reviewed the header at 1280 × 720 and 390 × 844.
+- 2026-12-16 — Owner request: a cleaner contact card. The email, LinkedIn and GitHub are now one column of tiles, each with an icon badge, a small pixel label, the address or profile path (e.g. `linkedin.com/in/gaspar-bonari`) and an arrow, on the dialogs' 2 px ledge. The orange-underlined address and the bare icons are gone. The /contact page uses the same tiles on paper, so it gains the icons too; new-tab links say so to screen readers. Reviewed the dialog and the page at 1280 × 720 and 390 × 844.

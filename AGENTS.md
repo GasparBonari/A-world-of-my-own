@@ -1,12 +1,12 @@
-# my_world — Agent Rules
+# A World of My Own — Agent Rules
 
 Rules for every AI agent (Codex, Claude Code, …) and human working in this
 repo. Read this file fully before your first change.
 
 ## What this is
 
-Gaspar's personal portfolio: a small, explorable 3D island rendered as pixel
-art. Visitors walk a character around it, enter a wooden cabin and open the
+*A World of My Own* (repo `my_world`) is Gaspar's personal portfolio: a
+small, explorable 3D island rendered as pixel art. Visitors walk a character around it, enter a wooden cabin and open the
 professional portfolio (projects, experience, skills, CV, contact) from objects
 inside. The same content is always available as a normal, fast website. The
 world is progressive enhancement, never a gate.

@@ -74,6 +74,11 @@ export function interact(parent: ModelNode, id: string, { at, radius }: { at: Ve
   return anchor;
 }
 
+/** A part the player carries away: the runtime hides its vertices while it is carried. */
+export function pickup(parent: ModelNode, id: string, transform: Transform) {
+  return group(parent, `pick_${id}`, transform);
+}
+
 export function colliderBox(parent: ModelNode, { at, size, rotY }: Transform & { at: Vec3; size: Vec2 }) {
   const collider = group(parent, uniqueName(parent, "col_box"), { at, rotY });
   collider.scale = [size[0] / 2, 1, size[1] / 2];

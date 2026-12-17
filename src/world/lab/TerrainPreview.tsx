@@ -71,7 +71,7 @@ export function TerrainPreview({ atlas, focus, overview, shore, quality, scaleOv
   return (
     <>
       <Sky atlas={atlas} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
-      <Ocean atlas={atlas} field={field} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
+      <Ocean atlas={atlas} field={field} surf={islandDef.surf} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <Terrain atlas={atlas} field={field} definition={islandDef} preset={goldenHour} />
       <River atlas={atlas} field={field} rivers={rivers} preset={goldenHour} quality={quality} reducedMotion={reducedMotion} />
       <InstancedProps atlas={atlas} placements={scatter} preset={goldenHour} quality={quality} reducedMotion={reducedMotion}

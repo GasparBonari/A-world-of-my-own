@@ -10,6 +10,7 @@
   --mw-shell-padding: clamp(1rem, 4vw, 5rem);
   --mw-home-header: 4rem;
   --mw-settings-width: 5.75rem;
+  --mw-map-width: 3.75rem;
 
   /* CSS-stepped pixel frame: 2 px edges with notched corners. */
   --mw-frame: 0 -2px 0 0 var(--mw-wood), 0 2px 0 0 var(--mw-wood), -2px 0 0 0 var(--mw-wood),

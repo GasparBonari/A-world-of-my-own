@@ -1,5 +1,6 @@
 import type { Params } from "../lib/mw";
 import type { ModelCategory } from "../../scripts/validateGlb";
+import { kickerSizes } from "../../src/games/snowboard/kickerProfile";
 import { bridgeDimensions } from "../../src/world/locations/bridgeGround";
 import { signpostLayout } from "../../src/world/locations/signposts";
 import { fenceFrame, trailFences } from "../../src/world/locations/trailFences";
@@ -30,9 +31,8 @@ const flights = trailFlights(islandDef.paths).map((flight): ModelEntry => {
 const fences = trailFences(islandDef, (x, z) => field.surfaceHeightAt(x, z)).map((fence): ModelEntry => ({
   name: fence.name, module: "trail_fence", category: "building", params: fenceFrame(fence).params,
 }));
-const signposts = signpostLayout(islandDef).map(({ name, angles }): ModelEntry => ({
-  name, module: "signpost", category: "prop",
-  params: { boards: angles.length, ...Object.fromEntries(angles.map((angle, index) => [`angle${index}`, angle])) },
+const signposts = signpostLayout(islandDef).map(({ name }, post): ModelEntry => ({
+  name, module: "signpost", category: "prop", params: { post },
 }));
 
 // Each pylon is generated at the height the lift layout computes from the same terrain.
@@ -45,6 +45,9 @@ const faunaModels = [
   ["deer", "prop", "gallop_extend", "gallop_gather"],
   ["mountain_goat", "prop", "leap", "land"],
   ["dolphin", "prop", "stroke_up", "stroke_down"],
+  // More sea life (10.6): pose −1 and 1 are the flipper strokes and the wing beats.
+  ["sea_turtle", "small", "stroke_forward", "stroke_back"],
+  ["ray", "small", "beat_down", "beat_up"],
 ] as const;
 
 export const manifest: readonly ModelEntry[] = [
@@ -55,12 +58,21 @@ export const manifest: readonly ModelEntry[] = [
     { name: `${module}_${first}`, module, category, params: { pose: -1 } },
     { name: `${module}_${second}`, module, category, params: { pose: 1 } },
   ]),
+  // Sea traffic (7d.4): one boat, and a whale whose poses follow a surfacing.
+  { name: "sailboat", module: "sailboat", category: "prop", params: {} },
+  ...["", "_rise", "_spout", "_dive"].map((suffix, pose): ModelEntry => ({
+    name: `whale${suffix}`, module: "whale", category: "prop", params: { pose },
+  })),
   { name: "bridge", module: "bridge", category: "building", params: {
     ...bridgeParams, deckPoints: deckHeights.length,
     ...Object.fromEntries(deckHeights.map((height, index) => [`height${index}`, height])),
   } },
   { name: "cabin", module: "cabin", category: "building", params: {} },
   { name: "rain_barrel", module: "rain_barrel", category: "small", params: {} },
+  // Easter eggs (10.8).
+  { name: "bottle", module: "bottle", category: "small", params: {} },
+  { name: "troll_sign", module: "troll_sign", category: "small", params: {} },
+  { name: "sandcastle", module: "sandcastle", category: "small", params: {} },
   { name: "lighthouse", module: "lighthouse", category: "building", params: {} },
   { name: "keeper_house", module: "keeper_house", category: "building", params: {} },
   { name: "rail_fence", module: "keeper_house", category: "prop", params: { kind: 1 } },
@@ -76,6 +88,14 @@ export const manifest: readonly ModelEntry[] = [
   })),
   { name: "ski_lift_chair", module: "ski_lift_chair", category: "furniture", params: { drop: chairDrop } },
   { name: "ski_lift_cable", module: "ski_lift_cable", category: "small", params: {} },
+  // Snowboard run props (8.4b). The run reuses the island's pines and rocks.
+  { name: "slalom_gate_red", module: "slalom_gate", category: "small", params: {} },
+  { name: "slalom_gate_blue", module: "slalom_gate", category: "small", params: { tint: 1 } },
+  { name: "course_flag", module: "course_flag", category: "small", params: {} },
+  { name: "course_pickup", module: "course_pickup", category: "small", params: {} },
+  { name: "kicker", module: "kicker", category: "prop", params: {} },
+  { name: "kicker_big", module: "kicker", category: "prop", params: kickerSizes.kicker_big },
+  { name: "finish_arch", module: "finish_arch", category: "building", params: { span: 12 } },
   { name: "campervan", module: "campervan", category: "vehicle", params: {} },
   { name: "tent", module: "tent", category: "prop", params: {} },
   { name: "campfire", module: "campfire", category: "prop", params: {} },
@@ -115,5 +135,9 @@ export const manifest: readonly ModelEntry[] = [
   { name: "bush_flowers_red", module: "bush", category: "vegetation", params: { flowers: 1, seed: 2 } },
   { name: "bush_flowers_gold", module: "bush", category: "vegetation", params: { flowers: 2, seed: 3 } },
   { name: "character", module: "character", category: "character", params: {} },
+  { name: "character_snow", module: "character", category: "character", params: { snow: 1 } },
+  { name: "character_surf", module: "character", category: "character", params: { surf: 1 } },
+  { name: "board_snow", module: "board_snow", category: "small", params: {} },
+  { name: "board_surf", module: "board_surf", category: "small", params: {} },
   { name: "cloud_bank", module: "cloud_bank", category: "prop", params: {} },
 ];

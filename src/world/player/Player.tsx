@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Vector3, type Group, type Material, type Object3D } from "three";
 import { usePlayerStore, type PlayerState } from "../../state/playerStore";
@@ -10,6 +9,7 @@ import { createCharacter } from "./character";
 import { createPlayerState, stepPlayer, type PlayerSpawn, type PlayerWorld } from "./controller";
 import { mixPoses, poseFrameAt, samplePose, type CharacterPose } from "./poseSampler";
 import { characterPoses, expressionForPose } from "./poses";
+import { useSceneFrame } from "../engine/stage";
 
 // Clip changes ease over two 12 fps frames instead of cutting between poses.
 const blendFrames = 2;
@@ -26,13 +26,14 @@ type PlayerProps = {
   world: PlayerWorld;
   reducedMotion: () => boolean;
   input: RefObject<WorldInput | null>;
+  takenOver?: boolean;
   onInput?: (intent: InputIntent) => void;
   resolveIntent?: (player: PlayerState, intent: InputIntent, blocked: boolean, delta: number) => InputIntent;
   /** A scripted action (sitting, reaching) that replaces the controller while it returns a state. */
   perform?: (player: PlayerState, delta: number, reducedMotion: boolean) => PlayerState | null;
 };
 
-export function Player({ scene, material, spawn, world, reducedMotion, input, onInput, resolveIntent, perform }: PlayerProps) {
+export function Player({ scene, material, spawn, world, reducedMotion, input, takenOver = false, onInput, resolveIntent, perform }: PlayerProps) {
   const character = useMemo(() => createCharacter(scene, material), [scene, material]);
   const forward = useMemo(() => new Vector3(), []);
   const group = useRef<Group>(null);
@@ -54,8 +55,8 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
     };
   }, [character]);
 
-  useFrame(({ camera }, delta) => {
-    if (!group.current || !input.current) return;
+  useSceneFrame(({ camera }, delta) => {
+    if (!group.current || !input.current || takenOver) return;
     const raw = input.current.read(camera.getWorldDirection(forward));
     const previous = usePlayerStore.getState();
     const reduceMotion = reducedMotion();
@@ -94,7 +95,7 @@ export function Player({ scene, material, spawn, world, reducedMotion, input, on
   }, -3);
 
   return (
-    <group ref={group} name="player">
+    <group ref={group} name={takenOver ? "explorer" : "player"} visible={!takenOver}>
       <primitive object={character.mesh} />
     </group>
   );

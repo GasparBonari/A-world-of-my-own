@@ -16,14 +16,16 @@ export function ProjectsSection({ projects }: { projects: Project[] }) {
           return (
             <li key={project.slug} className={styles.projectCard}>
               {cover && (
-                <Image
-                  className={styles.cover}
-                  src={cover.src}
-                  alt=""
-                  width={cover.width}
-                  height={cover.height}
-                  sizes="(max-width: 700px) 100vw, 28rem"
-                />
+                <div className={styles.coverFrame}>
+                  <Image
+                    className={styles.cover}
+                    src={cover.src}
+                    alt=""
+                    width={cover.width}
+                    height={cover.height}
+                    sizes="(max-width: 700px) 100vw, 28rem"
+                  />
+                </div>
               )}
               <div className={styles.projectBody}>
                 <h2 className={styles.cardTitle}>

@@ -22,7 +22,7 @@ export function PanelContent({ id }: { id: PanelId }) {
     case "projects":
       return <ProjectsSection projects={projects} />;
     case "contact":
-      return <ContactSection contact={contact} icons />;
+      return <ContactSection contact={contact} />;
     case "cv":
       return <CvSection cv={profile.cv} fileName={`${profile.name}.pdf`} elsewhere={linkedin} />;
     default: {

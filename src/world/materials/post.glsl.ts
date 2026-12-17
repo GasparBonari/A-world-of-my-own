@@ -3,6 +3,12 @@ export const skipOutlineOutput = /* glsl */ `worldNormalLight = vec4(0.0);`;
 
 const development = process.env.NODE_ENV === "development";
 
+/** Lamp slots in the post pass (nightLights.ts): the first `LAMP_POINTS` light every face, all of them pool on the ground. */
+export const lampDefines = (slots: number, points: number) => ({ LAMP_SLOTS: slots, LAMP_POINTS: points });
+
+/** The sky writes this normal-light marker for stars, which stay bright under the night filter. */
+export const starMarker = /* glsl */ `vec4(1.0, 1.0, 0.0, 0.0)`;
+
 export const postFragmentShader = /* glsl */ `
   precision highp sampler3D;
 
@@ -25,8 +31,19 @@ export const postFragmentShader = /* glsl */ `
   #endif
   #ifdef GRADE_ADJUST
     uniform float gradeSaturation;
-    uniform float gradeWarmth;
-    uniform vec2 warmUv;
+    uniform float gradeTintAmount;
+    uniform vec2 gradeTintUv;
+  #endif
+  uniform float overcast;
+  uniform vec2 overcastUv;
+  #ifdef DARKEN
+    uniform vec3 darken;
+    uniform vec2 darkenUv;
+    uniform float lampStrength;
+    uniform int lampCount;
+    uniform vec4 lamps[LAMP_SLOTS];
+    uniform vec2 lampUv;
+    uniform mat4 viewToWorld;
   #endif
   ${development ? /* glsl */ `#ifdef LAB_SKY
     uniform bool skyEnabled;
@@ -48,6 +65,40 @@ export const postFragmentShader = /* glsl */ `
     vec4 view = projectionInverse * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
     return view.xyz / view.w;
   }
+
+  #ifdef DARKEN
+    float bayer2(vec2 bits) {
+      return 2.0 * abs(bits.x - bits.y) + bits.y;
+    }
+
+    float ditherThreshold(vec2 pixel) {
+      return (4.0 * bayer2(mod(pixel, 2.0)) + bayer2(mod(floor(pixel * 0.5), 2.0)) + 0.5) / 16.0;
+    }
+
+    // Lamp light at a surface: the nearest lamps light any face turned toward them, and every lamp pools on the
+    // ground below it. Stepped in three dithered bands, like the sky.
+    float lampLight(ivec2 pixel, float depth, vec4 surface) {
+      vec3 world = (viewToWorld * vec4(viewPosition(pixel, depth, textureSize(sceneColor, 0)), 1.0)).xyz;
+      vec3 normal = normalize(mat3(viewToWorld) * normalize(surface.xyz * 2.0 - 1.0));
+      float light = 0.0;
+      for (int i = 0; i < LAMP_SLOTS; i++) {
+        if (i >= lampCount) break;
+        vec3 toLamp = lamps[i].xyz - world;
+        float reach = lamps[i].w;
+        float span = length(toLamp);
+        if (i < LAMP_POINTS && span < reach) {
+          float falloff = 1.0 - span / reach;
+          light = max(light, falloff * falloff * clamp(dot(normal, toLamp / max(span, 0.01)) * 0.7 + 0.3, 0.0, 1.0));
+        }
+        float below = toLamp.y;
+        if (normal.y > 0.6 && below > -0.3 && below < 4.0) {
+          float pool = 1.0 - smoothstep(0.25, 0.6, length(toLamp.xz) / reach);
+          light = max(light, pool * 0.8);
+        }
+      }
+      return floor(clamp(light, 0.0, 1.0) * 3.0 + ditherThreshold(vec2(pixel))) / 3.0;
+    }
+  #endif
 
   vec4 addOutlines(ivec2 pixel, vec4 color) {
     ivec2 size = textureSize(sceneColor, 0);
@@ -121,6 +172,34 @@ export const postFragmentShader = /* glsl */ `
       }
     #endif` : ""}
 
+    if (overcast > 0.0) {
+      // Overcast (10.4): everything but light sources and stars loses colour and contrast under a cool grey sky.
+      vec4 cover = texelFetch(sceneNormalLight, pixel, 0);
+      if (cover.a < 1.0 && cover != ${starMarker}) {
+        vec3 grey = texture(atlas, overcastUv).rgb;
+        grey /= max(grey.r, max(grey.g, grey.b));
+        float level = dot(color.rgb, luma);
+        vec3 dull = mix(vec3(mix(0.45, level, 0.75)), color.rgb, 0.5) * grey * 0.9;
+        color.rgb = mix(color.rgb, dull, overcast);
+      }
+    }
+
+    #ifdef DARKEN
+      // Night: everything but light sources dims before their glow is added.
+      vec4 surface = texelFetch(sceneNormalLight, pixel, 0);
+      if (surface.a < 1.0 && surface != ${starMarker}) {
+        vec3 hue = texture(atlas, darkenUv).rgb;
+        hue /= max(hue.r, max(hue.g, hue.b));
+        vec3 dimmed = mix(vec3(dot(color.rgb, luma)), color.rgb, darken.z) * mix(vec3(1.0), hue, darken.x) * darken.y;
+        float depth = texelFetch(sceneDepth, pixel, 0).r;
+        float lamp = lampStrength > 0.0 && surface.a > 0.0 && depth < 1.0 ? lampLight(pixel, depth, surface) : 0.0;
+        // Lamplight brings back the surface's own colour, warmed toward the lamps.
+        vec3 warm = texture(atlas, lampUv).rgb;
+        warm /= max(warm.r, max(warm.g, warm.b));
+        color.rgb = mix(dimmed, color.rgb * mix(vec3(1.0), warm, 0.4), lamp * lampStrength * 0.85);
+      }
+    #endif
+
     #ifdef BLOOM
       vec3 glow = texture(bloomTexture, (vec2(pixel) + 0.5) / vec2(textureSize(sceneColor, 0))).rgb * bloomStrength;
       // Composite premultiplied, so glow also shows over transparent pixels.
@@ -146,8 +225,8 @@ export const postFragmentShader = /* glsl */ `
     vec3 graded = texture(colorLut, lutUv).rgb;
     #ifdef GRADE_ADJUST
       graded = mix(vec3(dot(graded, luma)), graded, gradeSaturation);
-      vec3 warm = texture(atlas, warmUv).rgb;
-      graded *= mix(vec3(1.0), warm / max(warm.r, max(warm.g, warm.b)), gradeWarmth);
+      vec3 tint = texture(atlas, gradeTintUv).rgb;
+      graded *= mix(vec3(1.0), tint / max(tint.r, max(tint.g, tint.b)), gradeTintAmount);
     #endif
     postColor = vec4(graded * color.a, color.a);
   }

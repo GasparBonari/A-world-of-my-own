@@ -32,9 +32,9 @@ export const skiLift = {
   stationApproach: 6,
   /** Mid-span sag as a fraction of the horizontal span. */
   sag: 0.08,
-  chairSpacing: 6.5,
-  /** No chairs closer than this to a bullwheel. */
-  stationClear: 2.4,
+  chairCount: 11,
+  /** Haul rope speed in metres per second. */
+  speed: 1.65,
   /** The base station sits this far up the line from the trail end, at the centre of its flat. */
   baseSetback: 2.5,
   /** Cable pieces per span. */
@@ -58,34 +58,38 @@ export function sagHeight(from: LiftPoint, to: LiftPoint, t: number, sag = skiLi
   return from.y + (to.y - from.y) * t - 4 * sag * span * t * (1 - t);
 }
 
-function pointAlong(points: readonly LiftPoint[], distance: number): LiftPoint {
-  let remaining = distance;
-  for (let index = 1; index < points.length; index++) {
-    const from = points[index - 1];
-    const to = points[index];
-    const length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-    if (remaining <= length || index === points.length - 1) {
-      const t = Math.min(1, remaining / length);
-      return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, z: from.z + (to.z - from.z) * t };
-    }
-    remaining -= length;
-  }
-  return points[points.length - 1];
-}
-
-function polylineLength(points: readonly LiftPoint[]) {
-  return points.slice(1).reduce((sum, to, index) => {
+function chairLoop(points: LiftPlacement[]) {
+  let length = 0;
+  const ends = points.slice(1).map((to, index) => {
     const from = points[index];
-    return sum + Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-  }, 0);
+    length += Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+    return length;
+  });
+  return {
+    points, length,
+    chairAt(distance: number): LiftPlacement {
+      const along = distance % length;
+      const index = ends.findIndex((end) => along < end);
+      const from = points[index];
+      const to = points[index + 1];
+      const start = index === 0 ? 0 : ends[index - 1];
+      const t = (along - start) / (ends[index] - start);
+      return {
+        x: from.x + (to.x - from.x) * t,
+        y: from.y + (to.y - from.y) * t - skiLift.chairDrop,
+        z: from.z + (to.z - from.z) * t,
+        yaw: from.yaw + (to.yaw - from.yaw) * t,
+      };
+    },
+  };
 }
 
 /**
  * The lift from the end of the `lift` trail to below the summit: stations on their flats, pylons on the ground
- * between them, two cables sagging evenly between the supports, and chairs spaced evenly along each cable.
+ * between them, and a continuous haul rope that sags between supports and wraps around the bullwheels.
  */
 export function skiLiftLayout(surface: Surface) {
-  const { gauge, stationCable, chairDrop, segments, chairSpacing, stationClear, minPylon, clearance } = skiLift;
+  const { gauge, stationCable, chairDrop, segments, minPylon, clearance } = skiLift;
   const stations = [
     { kind: "base" as const, x: base[0], y: surface(...base), z: base[1], yaw },
     { kind: "top" as const, x: top[0], y: surface(...top), z: top[1], yaw: yaw + Math.PI },
@@ -152,25 +156,30 @@ export function skiLiftLayout(surface: Surface) {
         points.push({ x: from.x + (to.x - from.x) * t, y: sagHeight(from, to, t), z: from.z + (to.z - from.z) * t });
       }
     }
-    return { side, points };
+    return points;
   });
 
-  const chairs = lines.flatMap(({ side, points }) => {
-    const length = polylineLength(points);
-    // Offset the down line by half a spacing so the two lines don't pair up.
-    const first = stationClear + (side < 0 ? chairSpacing / 2 : 0);
-    const count = Math.floor((length - stationClear - first) / chairSpacing) + 1;
-    return Array.from({ length: Math.max(0, count) }, (_, index) => {
-      const along = first + index * chairSpacing;
-      const { x, y, z } = pointAlong(points, along);
-      // Riders face the way they travel: up the line on the right, down it on the left.
-      return { x, y: y - chairDrop, z, yaw: side > 0 ? yaw + Math.PI : yaw, line: side, along };
-    });
+  const turn = (wheel: LiftPoint, side: number, heading: number) => Array.from({ length: 8 }, (_, index) => {
+    const angle = Math.PI * (index + 1) / 8;
+    const lateral = side * gauge / 2 * Math.cos(angle);
+    const forward = side * gauge / 2 * Math.sin(angle);
+    return {
+      x: wheel.x + lateral * across[0] + forward * up[0],
+      y: wheel.y,
+      z: wheel.z + lateral * across[1] + forward * up[1],
+      yaw: heading + angle,
+    };
   });
+  const [upLine, downLine] = lines;
+  const loop = chairLoop([
+    ...upLine.map((point) => ({ ...point, yaw: yaw + Math.PI })),
+    ...turn(topWheel, 1, yaw + Math.PI),
+    ...downLine.slice(0, -1).reverse().map((point) => ({ ...point, yaw: yaw + 2 * Math.PI })),
+    ...turn(baseWheel, -1, yaw + 2 * Math.PI),
+  ]);
 
   return {
-    stations, pylons, chairs,
-    cables: lines.map(({ points }) => points),
+    stations, pylons, loop, cables: lines,
     /** Keeps scatter out of the line: a box from station to station, wide enough for both lines and chairs. */
     corridor: {
       shape: "box" as const,

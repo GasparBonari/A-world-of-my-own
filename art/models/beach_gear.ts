@@ -1,4 +1,5 @@
-import { box, colliderBox, group, merge, mesh, model, uprightBoard, type BoardArt } from "../lib/mw";
+import { box, colliderBox, group, interact, merge, mesh, model, pickup, uprightBoard, type BoardArt } from "../lib/mw";
+import { addShortboard } from "./board_surf";
 
 // Leave a diagonal of bare cream deck between the nose and tail colours.
 const colorBlocks: BoardArt = ({ x, y }) => {
@@ -8,19 +9,18 @@ const colorBlocks: BoardArt = ({ x, y }) => {
   if (diagonal < 1.00) return "water_2";
 };
 
-// Two one-texel pinlines either side of the stringer, running the board's length.
-const doubleStripe: BoardArt = ({ x }) => Math.abs(x) > 1 / 16 && Math.abs(x) < 2 / 16 ? "roof_2" : undefined;
-
 export function build() {
   const root = model("beach_gear");
-  for (const { style, at, rotY, length, art, lean } of [
-    { style: "midlength", at: [-1.22, 0, 0.3], rotY: -19, length: 2.28, art: colorBlocks, lean: -0.13 },
-    { style: "shortboard", at: [-0.38, 0, 0.15], rotY: 15, length: 1.83, art: doubleStripe, lean: 0.13 },
-  ] as const) {
-    const mount = group(root, `${style}_mount`, { at, rotY });
-    uprightBoard(mount, style, { style, length, art, artSides: "both", lean });
-    colliderBox(mount, { at: [0, 0, lean * length / 2], size: [0.64, 0.42] });
-  }
+  const midlength = group(root, "midlength_mount", { at: [-1.22, 0, 0.3], rotY: -19 });
+  uprightBoard(midlength, "midlength", { style: "midlength", length: 2.28, art: colorBlocks, artSides: "both", lean: -0.13 });
+  colliderBox(midlength, { at: [0, 0, -0.1482], size: [0.64, 0.42] });
+
+  const shortboard = pickup(root, "surfboard", { at: [-0.38, 0, 0.15], rotY: 15 });
+  addShortboard(shortboard, true);
+  colliderBox(shortboard, { at: [0, 0, 0.12], size: [0.64, 0.42] });
+
+  // "Go surfing": in front of the shortboard, at hand height.
+  interact(root, "surfboard", { at: [-0.3, 1, 0.85], radius: 1.4 });
 
   const chair = group(root, "chair", { at: [0.88, 0, -0.16], rotY: -24 });
   for (const [side, x] of [-0.43, 0.43].entries()) {

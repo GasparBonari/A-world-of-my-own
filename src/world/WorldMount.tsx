@@ -6,9 +6,12 @@ import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { initialAutoQuality, type QualityTier } from "./engine/quality";
-import type { TimeOfDayPreset } from "./environment/timeOfDay";
+import type { TimeOfDayName, TimeOfDayPreset } from "./environment/timeOfDay";
+import type { WeatherName } from "./environment/weather";
 import type { CharacterJointPose } from "./lab/characterJointPreview";
 import type { CharacterExpression, CharacterPoseName } from "./player/poses";
+import type { SnowboardPoseName } from "../games/snowboard/poses";
+import type { SurfPoseName } from "../games/surf/poses";
 import type { TerrainPoint } from "./terrain/islandDef";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
 import styles from "./WorldMount.module.css";
@@ -31,6 +34,8 @@ export type LabOptions = {
     start?: TerrainPoint;
     initialYaw?: number;
     initialPitch?: number;
+    /** Holds one weather in place of the cycle (10.4). */
+    weather?: WeatherName;
   };
   terrain?: { overview: boolean; shore: boolean };
   view: number;
@@ -42,10 +47,14 @@ export type LabOptions = {
   quality: QualityTier;
   inputPreview?: boolean;
   grade?: TimeOfDayPreset["lut"];
+  timeOfDay?: TimeOfDayName;
   jointPose?: CharacterJointPose;
   pose?: CharacterPoseName;
   poseFrame?: number;
   expression?: CharacterExpression;
+  snowboardPose?: SnowboardPoseName;
+  /** The surfer and board (9.2b): a fixed frame, or playback when it is undefined, with or without the waterline. */
+  surf?: { pose: SurfPoseName; frame?: number; water: boolean };
 };
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas").then((module) => module.WorldCanvas), {
@@ -63,18 +72,20 @@ function supportsWebGL2() {
   }
 }
 
-export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
-  lab?: LabOptions; cameraControls?: ReactNode; touchControls?: ReactNode; prompt?: ReactNode;
+export function WorldMount({ lab, cameraControls, touchControls, prompt, gameOverlay }: {
+  lab?: LabOptions; cameraControls?: ReactNode; touchControls?: ReactNode; prompt?: ReactNode; gameOverlay?: ReactNode;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const status = useWorldStore((state) => state.status);
   const progress = useWorldStore((state) => lab ? state.progress : 0);
   const arrival = useWorldStore((state) => state.arrival);
+  const mapping = useWorldStore((state) => Boolean(state.map));
+  const game = useWorldStore((state) => state.game);
   const home = !lab;
   const reducedMotion = useReducedMotion();
   const lite = useSettingsStore((state) => home && state.lite);
   const active = !lite && (status === "loading" || status === "ready" || status === "lost");
-  const interactive = home ? arrival === "landed" && status === "ready" : !lab.island || arrival === "landed";
+  const interactive = home ? arrival === "landed" && !mapping && status === "ready" : !lab.island || arrival === "landed";
   const previewName = lab?.island ? "island" : lab?.diorama ? "diorama" : lab?.terrain ? "terrain" : lab?.model;
 
   useEffect(() => {
@@ -121,8 +132,9 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
     if (!home || !active) return;
     let restoreExplore = false;
     function setPanelCamera(panelOpen: boolean) {
-      const { cameraMode, setCameraMode } = useWorldStore.getState();
-      if (panelOpen && cameraMode === "explore") {
+      const { cameraMode, setCameraMode, map, game } = useWorldStore.getState();
+      // The visitor's camera stays selected under a panel over the map or a game.
+      if (panelOpen && cameraMode === "explore" && !game && !map) {
         restoreExplore = true;
         setCameraMode("diorama");
       } else if (!panelOpen && restoreExplore) {
@@ -140,6 +152,24 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
       setPanelCamera(false);
     };
   }, [home, active]);
+
+  useEffect(() => {
+    if (!home) return;
+    // The controls hide while a game runs, so focus returns to whichever of them started it.
+    let opener: Element | null = null;
+    return useWorldStore.subscribe(({ game }, previous) => {
+      if (game && !previous.game) opener = document.activeElement;
+      if (game || !previous.game) return;
+      const target = opener;
+      opener = null;
+      window.requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if ((!active || active === document.body) && target instanceof HTMLElement && target.isConnected) {
+          target.focus({ preventScroll: true });
+        }
+      });
+    });
+  }, [home]);
 
   useEffect(() => {
     const container = viewport.current;
@@ -174,9 +204,15 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt }: {
       <WorldErrorBoundary>
         <WorldCanvas lab={lab} />
       </WorldErrorBoundary>
-      {interactive && status === "ready" && prompt}
-      {interactive && status === "ready" && cameraControls}
-      {interactive && status === "ready" && touchControls}
+      {interactive && status === "ready" && (
+        // Hidden rather than removed during a game, so focus can return to the prompt.
+        <div className={styles.hud} hidden={Boolean(game)}>
+          {prompt}
+          {cameraControls}
+          {touchControls}
+        </div>
+      )}
+      {game && gameOverlay}
       {lab && (status === "loading" || status === "lost") && (
         <p className={styles.loading} role="status">
           {status === "lost" ? "Waiting for WebGL to recover…" : `Loading ${previewName}… ${progress}%`}

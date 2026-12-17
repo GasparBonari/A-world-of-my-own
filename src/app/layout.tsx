@@ -3,7 +3,7 @@ import { Inter, Pixelify_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { profile } from "../content/profile";
 import { Menu } from "../ui/Menu";
-import { siteName, siteUrl } from "./site";
+import { homeTitle, siteUrl } from "./site";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--mw-font-body" });
@@ -14,7 +14,8 @@ const pixelify = Pixelify_Sans({
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
-  title: { default: siteName, template: `%s · ${siteName}` },
+  title: { default: homeTitle, template: `%s · ${profile.name}` },
+  icons: { icon: { url: "/brand/island.svg", type: "image/svg+xml" } },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

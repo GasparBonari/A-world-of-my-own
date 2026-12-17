@@ -6,9 +6,14 @@ import { useSettingsStore } from "../../state/settingsStore";
 import { useWorldStore } from "../../state/worldStore";
 import { isQualityTier, type QualityTier } from "../engine/quality";
 import { isCharacterExpression, isCharacterPoseName, type CharacterExpression, type CharacterPoseName } from "../player/poses";
+import { isSnowboardPoseName, snowboardPoses, type SnowboardPoseName } from "../../games/snowboard/poses";
+import { isSurfPoseName, surfPoses, type SurfPoseName } from "../../games/surf/poses";
 import { forestCrossing } from "../terrain/islandDef";
+import { isTimeOfDayName, timeOfDayPresets, type TimeOfDayName } from "../environment/timeOfDay";
+import { isWeatherName } from "../environment/weather";
 import { WorldMount } from "../WorldMount";
 import { CharacterJointControls } from "./CharacterJointControls";
+import characterStyles from "./CharacterJointControls.module.css";
 import { readCharacterJointPose } from "./characterJointPreview";
 import { HeightMapPreview } from "./HeightMapPreview";
 import styles from "./DebugOverlay.module.css";
@@ -73,6 +78,7 @@ function WorldLab({
   searchParams,
 }: LabControls & { searchParams: ReturnType<typeof useSearchParams> }) {
   const [selectedQuality, setSelectedQuality] = useState<QualityTier>();
+  const [selectedTime, setSelectedTime] = useState<TimeOfDayName>();
   const model = searchParams.get("model") ?? "bench";
   const scene = searchParams.get("scene");
   const diorama = scene === "diorama";
@@ -91,13 +97,20 @@ function WorldLab({
   const terrain = scene === "terrain";
   const inputPreview = playable && searchParams.get("input") === "1";
   const ready = useWorldStore((state) => state.status === "ready");
-  const characterPreview = !playable && !terrain && !cabinInterior && model === "character";
-  const rotatePreview = characterPreview || cabinInterior;
+  const modelPreview = !playable && !terrain && !cabinInterior;
+  const characterPreview = modelPreview && model === "character";
+  const snowboardPreview = modelPreview && model === "character_snow";
+  const surfPreview = modelPreview && model === "character_surf";
+  const rotatePreview = characterPreview || snowboardPreview || surfPreview || cabinInterior;
   const [jointPose, setJointPose] = useState(() => readCharacterJointPose(searchParams));
   const [selectedPose, setSelectedPose] = useState<CharacterPoseName | "joint">();
   const requestedPose = searchParams.get("pose");
   const poseMode = selectedPose ?? (isCharacterPoseName(requestedPose) ? requestedPose : "joint");
   const pose = characterPreview && poseMode !== "joint" ? poseMode : undefined;
+  const [selectedSnowboardPose, setSelectedSnowboardPose] = useState<SnowboardPoseName>();
+  const snowboardPose = selectedSnowboardPose ?? (isSnowboardPoseName(requestedPose) ? requestedPose : "ride");
+  const [selectedSurfPose, setSelectedSurfPose] = useState<SurfPoseName>();
+  const surfPose = selectedSurfPose ?? (isSurfPoseName(requestedPose) ? requestedPose : "paddle");
   const [selectedExpression, setSelectedExpression] = useState<CharacterExpression | "auto">();
   const requestedExpression = searchParams.get("expression");
   const expression = selectedExpression ?? (isCharacterExpression(requestedExpression) ? requestedExpression : "auto");
@@ -113,6 +126,9 @@ function WorldLab({
   const scaleOverride = scale?.trim() ? Number(scale) : undefined;
   const requestedQuality = searchParams.get("quality");
   const quality = selectedQuality ?? (isQualityTier(requestedQuality) ? requestedQuality : "medium");
+  const requestedTime = searchParams.get("time");
+  const timeOfDay = selectedTime ?? (isTimeOfDayName(requestedTime) ? requestedTime : "goldenHour");
+  const requestedWeather = searchParams.get("weather");
 
   const rotate = useCallback((step: number) => {
     setView((current) => ((current ?? viewFromUrl) + step + 4) % 4);
@@ -171,6 +187,7 @@ function WorldLab({
             atCabin: at === "cabin",
             door: at === "inside" || at === "outside" ? at : undefined,
             start: islandStart(at),
+            weather: isWeatherName(requestedWeather) ? requestedWeather : undefined,
             ...islandOutlook,
           } : undefined,
           terrain: terrain ? { overview: zoomFromUrl, shore: searchParams.get("shore") === "1" } : undefined,
@@ -183,10 +200,17 @@ function WorldLab({
           quality,
           inputPreview,
           grade: searchParams.get("lut") === "identity" ? "identity" : undefined,
+          timeOfDay,
           jointPose: characterPreview ? jointPose : undefined,
           pose,
           poseFrame,
           expression: characterPreview && expression !== "auto" ? expression : undefined,
+          snowboardPose: snowboardPreview ? snowboardPose : undefined,
+          surf: surfPreview ? {
+            pose: surfPose,
+            frame: selectedSurfPose === undefined && Number.isSafeInteger(frame) ? frame : undefined,
+            water: searchParams.get("water") !== "0",
+          } : undefined,
         }}
       />
       <label className={`${styles.readout} ${styles.quality}`}>
@@ -200,6 +224,15 @@ function WorldLab({
           <option value="high">High</option>
         </select>
       </label>
+      <label className={`${styles.readout} ${styles.timeOfDay}`}>
+        Time
+        <select value={timeOfDay} onChange={(event) => {
+          const value = event.currentTarget.value;
+          if (isTimeOfDayName(value)) setSelectedTime(value);
+        }}>
+          {Object.entries(timeOfDayPresets).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
       {characterPreview && (
         <CharacterJointControls
           pose={jointPose}
@@ -209,6 +242,28 @@ function WorldLab({
           onModeChange={setSelectedPose}
           onExpressionChange={setSelectedExpression}
         />
+      )}
+      {snowboardPreview && (
+        <fieldset className={`${styles.readout} ${characterStyles.controls}`}>
+          <legend>Snowboard rider</legend>
+          <select aria-label="Snowboard pose" value={snowboardPose} onChange={(event) => {
+            const value = event.currentTarget.value;
+            if (isSnowboardPoseName(value)) setSelectedSnowboardPose(value);
+          }}>
+            {Object.entries(snowboardPoses).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </fieldset>
+      )}
+      {surfPreview && (
+        <fieldset className={`${styles.readout} ${characterStyles.controls}`}>
+          <legend>Surfer</legend>
+          <select aria-label="Surf pose" value={surfPose} onChange={(event) => {
+            const value = event.currentTarget.value;
+            if (isSurfPoseName(value)) setSelectedSurfPose(value);
+          }}>
+            {Object.entries(surfPoses).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </fieldset>
       )}
       {(rotatePreview || (playable && ready && !arrivalPreview)) && (
         <div

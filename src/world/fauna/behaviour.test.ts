@@ -98,4 +98,12 @@ describe("fauna behaviour", () => {
     expect(sampleAnimalPose(3, 3, arc).lift).toBeCloseTo(0.6);
     expect(sampleAnimalPose(5, 3, arc).pitch).toBeCloseTo(0.4);
   });
+
+  it("shows phased poses in turn over each arc, peaking on the middle one", () => {
+    const arc = { frames: 6, height: 3, phased: true };
+    expect(Array.from({ length: 13 }, (_, gait) => sampleAnimalPose(gait, 4, arc).frame))
+      .toEqual([0, 1, 1, 2, 2, 3, 3, 1, 1, 2, 2, 3, 3]);
+    const lifts = Array.from({ length: 6 }, (_, step) => sampleAnimalPose(step + 1, 4, arc).lift);
+    expect(Math.max(...lifts)).toBe(Math.max(lifts[2], lifts[3]));
+  });
 });

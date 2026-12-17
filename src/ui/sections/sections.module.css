@@ -109,10 +109,99 @@
   text-underline-offset: 0.3em;
 }
 
-.email {
+/* Contact: the email tile, then a tile per profile. Tiles stand on a 2 px ledge and press into it. */
+
+.contactList {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 30rem;
+  margin-inline: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contactTile {
+  --tile-line: color-mix(in srgb, var(--mw-wood) 30%, var(--mw-paper));
+  --tile-press: color-mix(in srgb, var(--mw-wood) 55%, var(--mw-paper));
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  block-size: 100%;
+  min-block-size: 4.25rem;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  color: inherit;
+  background: var(--tint);
+  border: 1px solid var(--tile-line);
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 0 var(--tile-press);
+  text-decoration: none;
+}
+
+.contactTile:hover {
+  background: color-mix(in srgb, var(--mw-sand) 55%, var(--mw-paper));
+}
+
+.contactTile:focus-visible {
+  box-shadow: 0 2px 0 var(--tile-press), 0 0 0 2px var(--mw-ink);
+}
+
+.contactTile:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+
+.contactIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  color: var(--mw-paper);
+  background: var(--mw-ocean);
+  border-radius: 0.5rem;
+}
+
+.contactIcon img,
+.contactIcon svg {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  object-fit: contain;
+}
+
+.contactTile[data-primary] .contactIcon {
+  color: var(--mw-sand);
+}
+
+.contactText {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+.contactLabel {
+  color: var(--mw-ink-soft);
   font-family: var(--mw-font-pixel), monospace;
-  font-size: clamp(1.25rem, 4.5vw, 1.75rem);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.contactDetail {
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
+}
+
+.contactTile[data-primary] .contactDetail {
+  font-size: clamp(1.0625rem, 3.5vw, 1.25rem);
+  font-weight: 650;
+}
+
+.contactArrow {
+  flex: none;
+  color: var(--mw-accent);
+  font-family: var(--mw-font-pixel), monospace;
+  font-size: 1.25rem;
 }
 
 /* Project responsibilities */
@@ -173,14 +262,63 @@
   outline-offset: 4px;
 }
 
-.cover {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
+.coverFrame {
+  position: relative;
   aspect-ratio: 9 / 5;
+  overflow: hidden;
+  border-block-end: 2px solid var(--mw-wood);
+}
+
+/* The cover grows by whole pixels past each edge on hover, never by a fractional scale, so it stays sharp (7d.7). */
+.cover {
+  --grow: 0px;
+  position: absolute;
+  inset-block-start: calc(-1 * var(--grow));
+  inset-inline-start: calc(-1 * var(--grow));
+  inline-size: calc(100% + 2 * var(--grow));
+  block-size: calc(100% + 2 * var(--grow));
   object-fit: cover;
   object-position: top;
-  border-block-end: 2px solid var(--mw-wood);
+}
+
+/* Hover and keyboard focus lift the card 2 px onto a ledge, in two steps. Touch keeps the static card. */
+.projectCard {
+  transition: translate 120ms steps(2, end), box-shadow 120ms steps(2, end);
+}
+
+.cover {
+  transition: inset 120ms steps(2, end), inline-size 120ms steps(2, end), block-size 120ms steps(2, end);
+}
+
+.projectCard:focus-within {
+  translate: 0 -2px;
+  box-shadow: var(--mw-frame), 0 4px 0 0 var(--mw-wood);
+}
+
+.projectCard:focus-within .cover {
+  --grow: 4px;
+}
+
+@media (hover: hover) {
+  .projectCard:hover {
+    translate: 0 -2px;
+    box-shadow: var(--mw-frame), 0 4px 0 0 var(--mw-wood);
+  }
+
+  .projectCard:hover .cover {
+    --grow: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projectCard,
+  .cover {
+    transition: none;
+  }
+}
+
+[data-motion="reduce"] :is(.projectCard, .cover) {
+  transition: none;
 }
 
 .projectBody {
@@ -303,16 +441,113 @@
   margin-inline-start: auto;
 }
 
+/* About (7d.5b): a portrait card beside the text, stacking when the text column would get narrow. */
+
+.aboutGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+}
+
+.aboutGrid > .prose {
+  /* Takes nearly all the spare width beside the card; once wrapped, the card fills the row itself. */
+  flex: 999 1 22rem;
+}
+
+.aboutGrid .prose p:last-child {
+  margin-block-end: 0;
+}
+
+.profileCard {
+  flex: 1 1 15.5rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 1.25rem 1.375rem;
+  background: var(--tint);
+  box-shadow: var(--mw-frame);
+}
+
+/* Whole-pixel upscale of the 48 px render. */
+.portrait {
+  inline-size: 144px;
+  block-size: 144px;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--mw-sea) 75%, var(--mw-paper)), var(--mw-sea));
+  image-rendering: pixelated;
+}
+
+.cardName {
+  margin: 0;
+  font-family: var(--mw-font-pixel), monospace;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.625rem 1.25rem;
+  justify-self: stretch;
+  margin: 0;
+}
+
+.glance dt {
+  color: var(--mw-ink-soft);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.glance dd {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.aboutActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.aboutActions .linkList {
+  margin: 0 0 0 auto;
+}
+
+.buttonSecondary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  box-shadow: var(--mw-frame);
+  font-family: var(--mw-font-pixel), monospace;
+  text-decoration: none;
+}
+
+.buttonSecondary:hover {
+  text-decoration: underline 2px var(--mw-accent);
+  text-underline-offset: 0.3em;
+}
+
+@media (min-width: 640px) {
+  .portrait {
+    inline-size: 192px;
+    block-size: 192px;
+  }
+}
+
 /* Dialogs share the same content as the full pages. */
 [data-mw-panel] .section {
   --tint: var(--panel-surface);
 }
 
-[data-mw-panel] :is(.eyebrow, .lead, .muted, .summary, .facts dt) {
+[data-mw-panel] :is(.eyebrow, .lead, .muted, .summary, .facts dt, .glance dt) {
   color: var(--panel-muted);
 }
 
-[data-mw-panel] :is(.card, .projectCard, .figure img) {
+[data-mw-panel] :is(.card, .projectCard, .figure img, .profileCard) {
   border: 1px solid var(--panel-line);
   border-radius: 0.75rem;
   box-shadow: none;
@@ -322,12 +557,22 @@
   gap: 1rem;
 }
 
-[data-mw-panel] .cover {
+[data-mw-panel] .coverFrame {
   border-block-end: 1px solid var(--panel-line);
   border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
 }
 
-[data-mw-panel] :is(.cardTitle, .blockTitle, .linkList a, .back, .pager, .email, .button) {
+[data-mw-panel] .projectCard:focus-within {
+  box-shadow: 0 2px 0 var(--panel-line);
+}
+
+@media (hover: hover) {
+  [data-mw-panel] .projectCard:hover {
+    box-shadow: 0 2px 0 var(--panel-control-line);
+  }
+}
+
+[data-mw-panel] :is(.cardTitle, .blockTitle, .linkList a, .back, .pager, .button, .buttonSecondary) {
   font-family: var(--mw-font-body), sans-serif;
 }
 
@@ -363,15 +608,31 @@
   background: var(--mw-sea);
 }
 
-[data-mw-panel] .email {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 2.75rem;
+[data-mw-panel] .contactTile {
+  --tile-line: var(--panel-line);
+  --tile-press: var(--panel-control-line);
+  background: var(--panel-surface);
 }
 
-[data-mw-panel] .email svg {
-  flex: none;
+[data-mw-panel] .contactTile:hover {
+  background: var(--mw-sea);
+}
+
+[data-mw-panel] .contactIcon {
+  background: var(--mw-ocean);
+}
+
+[data-mw-panel] .contactTile[data-primary] .contactIcon {
+  color: var(--mw-ocean);
+  background: var(--mw-sand);
+}
+
+[data-mw-panel] .contactLabel {
+  color: var(--panel-muted);
+}
+
+[data-mw-panel] .contactArrow {
+  color: var(--mw-sand);
 }
 
 [data-mw-panel] .tags li {
@@ -389,6 +650,44 @@
   box-shadow: none;
   font-size: 0.9375rem;
   font-weight: 650;
+}
+
+[data-mw-panel] .buttonSecondary {
+  padding-inline: 0.875rem;
+  color: var(--mw-paper);
+  border: 1px solid var(--panel-control-line);
+  border-radius: 0.625rem;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+[data-mw-panel] .buttonSecondary:hover {
+  background: var(--mw-sea);
+  text-decoration: none;
+}
+
+[data-mw-panel] .portrait {
+  border-radius: 0.5rem;
+}
+
+/* Dialog buttons stand on a 2 px ledge and press into it (7d.2, 7d.6). */
+[data-mw-panel] :is(.button, .buttonSecondary, .linkList a:not([data-icon-only])) {
+  --press: color-mix(in srgb, var(--mw-paper) 40%, var(--mw-ocean));
+  box-shadow: 0 2px 0 var(--press);
+}
+
+[data-mw-panel] .button {
+  --press: color-mix(in srgb, var(--mw-sand) 55%, var(--mw-ocean));
+}
+
+[data-mw-panel] :is(.button, .buttonSecondary, .linkList a:not([data-icon-only])):focus-visible {
+  box-shadow: 0 2px 0 var(--press), 0 0 0 2px var(--mw-ink);
+}
+
+[data-mw-panel] :is(.button, .buttonSecondary, .linkList a):active {
+  translate: 0 2px;
+  box-shadow: none;
 }
 
 [data-mw-panel] .button:hover {

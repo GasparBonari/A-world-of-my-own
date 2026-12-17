@@ -4,22 +4,43 @@ import { persist } from "zustand/middleware";
 
 export const motionOptions = ["system", "on", "off"] as const;
 export const qualityOptions = ["auto", "low", "medium", "high"] as const;
+/** The island's time of day: the visitor's local clock or one fixed preset (10.2). */
+export const timeOfDayOptions = ["clock", "morning", "day", "goldenHour", "night"] as const;
 type ReducedMotion = typeof motionOptions[number];
 export type QualityPreference = typeof qualityOptions[number];
 export type CameraMode = "diorama" | "explore";
+export type TimeOfDaySetting = typeof timeOfDayOptions[number];
+export type FixedTimeOfDay = Exclude<TimeOfDaySetting, "clock">;
+
+/** The preset the local clock shows at an hour from 0 to 23 (tune). */
+export function timeOfDayAt(hour: number): FixedTimeOfDay {
+  if (hour >= 6 && hour < 10) return "morning";
+  if (hour >= 10 && hour < 17) return "day";
+  if (hour >= 17 && hour < 20) return "goldenHour";
+  return "night";
+}
 
 type SettingsState = {
   reducedMotion: ReducedMotion;
   quality: QualityPreference;
   lite: boolean;
   preferredCamera: CameraMode;
+  /** The island's sound: off until the visitor turns it on (7d.10). */
+  sound: boolean;
   /** The visitor has entered the cabin or opened a panel, so the cabin marker is done (7c.5). */
   cabinFound: boolean;
+  /** The surf HUD bar; hidden, only a Pause button stays on screen. */
+  surfHud: boolean;
+  /** Golden hour by default, the look of the references (owner, 2026-12-15). */
+  timeOfDay: TimeOfDaySetting;
   setReducedMotion: (reducedMotion: ReducedMotion) => void;
   setQuality: (quality: QualityPreference) => void;
   setLite: (lite: boolean) => void;
   setPreferredCamera: (preferredCamera: CameraMode) => void;
+  setSound: (sound: boolean) => void;
   setCabinFound: () => void;
+  setSurfHud: (surfHud: boolean) => void;
+  setTimeOfDay: (timeOfDay: TimeOfDaySetting) => void;
 };
 
 /**
@@ -38,12 +59,18 @@ export const useSettingsStore = create<SettingsState>()(
       quality: "auto",
       lite: false,
       preferredCamera: "explore",
+      sound: false,
       cabinFound: false,
+      surfHud: true,
+      timeOfDay: "goldenHour",
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
       setQuality: (quality) => set({ quality }),
       setLite: (lite) => set({ lite }),
       setPreferredCamera: (preferredCamera) => set({ preferredCamera }),
+      setSound: (sound) => set({ sound }),
       setCabinFound: () => set({ cabinFound: true }),
+      setSurfHud: (surfHud) => set({ surfHud }),
+      setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
     }),
     { name: "my-world-settings", version: 1, migrate: migrateSettings },
   ),

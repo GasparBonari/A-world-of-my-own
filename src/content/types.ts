@@ -10,6 +10,8 @@ export type Profile = {
   pitch: string;
   location?: string;
   about: string[];
+  /** Short facts beside the About text, after the location. */
+  facts?: { label: string; value: string }[];
   photo?: Image;
   links: Link[];
   /** Path of the PDF in `public/`, set once the file exists. */

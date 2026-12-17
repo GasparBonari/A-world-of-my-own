@@ -6,21 +6,21 @@ import { CabinMarker } from "../ui/CabinMarker";
 import { CameraMenu } from "../ui/CameraMenu";
 import { ControlsHint } from "../ui/ControlsHint";
 import { Hero } from "../ui/Hero";
+import { LazyGameOverlay } from "../ui/LazyGameOverlay";
 import { PanelHost } from "../ui/PanelHost";
+import { EggNote } from "../ui/EggNote";
 import { Prompt } from "../ui/Prompt";
 import { TouchControls } from "../ui/TouchControls";
 import { WorldMount } from "../world/WorldMount";
-import { pageMetadata, siteUrl } from "./site";
-
-const title = `${profile.name} · ${profile.role}`;
+import { homeTitle, pageMetadata, siteUrl } from "./site";
 
 export const metadata: Metadata = {
   ...pageMetadata({
-    title,
+    title: homeTitle,
     description: `Portfolio of ${profile.name}, ${profile.role}. Explore a pixel-art island or browse projects, skills and contact details.`,
     path: "/",
   }),
-  title: { absolute: title },
+  title: { absolute: homeTitle },
 };
 
 const person = {
@@ -51,7 +51,8 @@ export default function HomePage() {
           <WorldMount
             cameraControls={<CameraMenu />}
             touchControls={<TouchControls interaction="nearby" />}
-            prompt={<Prompt />}
+            prompt={<><Prompt /><EggNote /></>}
+            gameOverlay={<LazyGameOverlay />}
           />
         }
       >

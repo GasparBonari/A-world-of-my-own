@@ -4,13 +4,13 @@ import { worldFadeThreshold } from "./worldMaterial.glsl";
 export const ambientSpriteVertex = /* glsl */ `
   attribute vec2 spriteData;
   varying vec2 spriteUv;
-  varying vec2 sprite;
+  flat varying vec2 sprite;
   varying float distanceFade;
 
   void main() {
     vec4 center;
-    // Kind 4, the lighthouse beam, is a quad fixed in the world; everything else is a billboard.
-    if (spriteData.x == 4.0) {
+    // Kind 4, the lighthouse beam, and kind 15, a footprint, are quads fixed in the world; the rest are billboards.
+    if (spriteData.x == 4.0 || spriteData.x == 15.0) {
       center = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
     } else {
       center = modelViewMatrix * instanceMatrix[3];
@@ -29,6 +29,11 @@ export const ambientSpriteVertex = /* glsl */ `
       }
       // Keep isolated flakes near pixel size in the wide diorama.
       if (spriteData.x == 6.0 && projectionMatrix[3][3] == 1.0) size = max(size, vec2(0.005 / projectionMatrix[0][0]));
+      // Raindrops stay about a pixel wide, however near or far they fall.
+      if (spriteData.x == 16.0) {
+        float pixel = projectionMatrix[3][3] == 1.0 ? 1.0 : -center.z;
+        size.x = clamp(size.x, 0.003 * pixel / projectionMatrix[0][0], 0.005 * pixel / projectionMatrix[0][0]);
+      }
       center.xy += position.xy * size;
     }
     gl_Position = projectionMatrix * center;
@@ -37,6 +42,8 @@ export const ambientSpriteVertex = /* glsl */ `
     distanceFade = 1.0 - smoothstep(25.0, 55.0, -center.z);
     // Birds in the sky are seen from far below.
     if (spriteData.x == 7.0 || spriteData.x == 8.0) distanceFade = 1.0 - smoothstep(70.0, 130.0, -center.z);
+    // Rain right at the lens would streak across the whole view.
+    if (spriteData.x == 16.0) distanceFade *= smoothstep(2.0, 4.0, -center.z);
     // The beam and the summit's clouds belong to landmarks seen from across the island.
     if (projectionMatrix[3][3] == 1.0 || spriteData.x == 4.0 || spriteData.x == 5.0) distanceFade = 1.0;
   }
@@ -44,9 +51,9 @@ export const ambientSpriteVertex = /* glsl */ `
 
 export const ambientSpriteFragment = /* glsl */ `
   uniform sampler2D atlasTexture;
-  uniform vec2 spriteSwatches[23];
+  uniform vec2 spriteSwatches[28];
   varying vec2 spriteUv;
-  varying vec2 sprite;
+  flat varying vec2 sprite;
   varying float distanceFade;
   layout(location = 0) out vec4 spriteColor;
   ${normalLightOutput}
@@ -59,14 +66,19 @@ export const ambientSpriteFragment = /* glsl */ `
     float opacity = distanceFade;
     bool flame = sprite.x == 3.0;
     bool beam = sprite.x == 4.0;
-    // Kind 0 is smoke and kind 2 spray: the same puff in foam shades.
-    if (sprite.x == 0.0 || sprite.x == 2.0) {
+    // Kind 0 is smoke, kind 2 spray and kind 14 footstep dust: the same puff in foam or earth shades.
+    if (sprite.x == 0.0 || sprite.x == 2.0 || sprite.x == 14.0) {
       float lobe = min(length((p + vec2(0.3, 0.13)) * vec2(1.05, 1.35)),
         length((p - vec2(0.29, 0.16)) * vec2(1.0, 1.17)));
       if (lobe > 0.69 || length(p) > 0.97) discard;
       opacity *= sprite.y * (1.0 - 0.27 * smoothstep(0.42, 0.69, lobe));
       int lit = int(p.y + 0.24 * p.x > -0.28);
-      shade = lit + (sprite.x == 2.0 ? 5 : 0);
+      shade = lit + (sprite.x == 2.0 ? 5 : sprite.x == 14.0 ? 23 : 0);
+    } else if (sprite.x == 15.0) {
+      // A footprint, wider at the toe than the heel, pressed into the sand in its darkest shade.
+      if (length(vec2(p.x * (1.2 - 0.3 * p.y), p.y)) > 0.9) discard;
+      opacity *= sprite.y;
+      shade = 25;
     } else if (sprite.x == 5.0) {
       // A summit cloud: flat-bottomed with rounded ends, lobes heaped on top, on a grid of near-square cells. The
       // whole part of sprite.y mirrors or shifts the lobes; its fraction is the opacity.
@@ -86,6 +98,11 @@ export const ambientSpriteFragment = /* glsl */ `
       opacity *= fract(sprite.y);
       // Gold-lit tops leaning toward the sun's side and rose bellies, as on the sky's cloud banks.
       shade = q.y > top - 0.26 + 0.1 * q.x ? 21 : q.y < bottom + 0.28 ? 12 : 20;
+    } else if (sprite.x == 16.0) {
+      // A raindrop: a streak with a bright head, its tail thinning out above on the dither.
+      float h = p.y * 0.5 + 0.5;
+      opacity *= 0.85 - 0.6 * h;
+      shade = h < 0.3 ? 27 : 26;
     } else if (sprite.x == 6.0) {
       // A snowflake: a small diamond, pale on top with a lilac belly so it shows against the snow.
       if (abs(p.x) + abs(p.y) > 0.8) discard;

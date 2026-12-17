@@ -1,4 +1,4 @@
-# my_world — Architecture
+# A World of My Own — Architecture
 
 How the site is built. Product intent is in [SPEC.md](SPEC.md), the look in
 [ART_DIRECTION.md](ART_DIRECTION.md), model rules in
@@ -74,24 +74,32 @@ art/                                     ✅ asset SOURCES (not served)
   lib/mw/                                ✅ model helper library (geometry, paint, smooth shading, nodes, GLB document)
     board.ts                            ✅ shared surfboard and snowboard profiles, decks, rails and texel-grid deck art
   models/*.ts                            ✅ one generator per model (or model family)
-    character.ts                         ✅ segmented exploration character
+    character.ts  character.test.ts      ✅ shared segmented rig for the exploration, snowboard and surf outfits
+    board_snow.ts                        ✅ snowboard deck, bindings and pixel artwork (8.4c)
+    board_surf.ts                        ✅ the beach shortboard with thruster fins, its origin at the fin tips (9.2b)
     grass_tuft.ts                        ✅ closed, folded grass blades
     reed_clump.ts                        ✅ riverside reeds with cattails and fern fronds
     bridge.ts                            ✅ timber arch with railings and stone abutments
     beach_gear.ts                        ✅ two surfboards and a low beach chair
     crab.ts  rabbit.ts  deer.ts           ✅ shore, meadow and riverbank fauna pose generators
     mountain_goat.ts  dolphin.ts          ✅ mountain and offshore fauna pose generators
+    sailboat.ts  whale.ts                 ✅ sea traffic for the overview: one boat, and a whale's surfacing poses (7d.4)
+    sea_turtle.ts  ray.ts                 ✅ more sea life: a surface-cruising turtle and a leaping eagle ray (10.6)
     campervan.ts  tent.ts                ✅ two-tone van with a loaded roof rack; ridge tent with a lantern
     campfire.ts  camp_gear.ts            ✅ stone-ringed fire with embers; log seats and crate stacks
     lighthouse.ts  keeper_house.ts       ✅ banded lighthouse with gallery and lamp room; keeper's cottage and rail fence
     trail_steps.ts                       ✅ stone flight with handrails, shaped by the terrain-derived tread profile
     rope_fence.ts  trail_fence.ts        ✅ cabin rope fence; a trail's rope fences with posts on the ground
-    signpost.ts                          ✅ timber signpost with one arrow board per trail
+    signpost.ts  signpost.test.ts        ✅ timber signpost with one lettered arrow board per trail and its pixel font (7d.11)
     ski_lift_station.ts  ski_lift_pylon.ts  ✅ base and top stations with bullwheels and huts; metal pylons at computed heights
     ski_lift_chair.ts  ski_lift_cable.ts ✅ three-seat chair on a hanger; a 1 m cable piece scaled per segment
+    slalom_gate.ts  course_flag.ts       ✅ snowboard run: red or blue two-pole gate panel; mustard marker pennant (8.4b)
+    kicker.ts  finish_arch.ts            ✅ packed-snow jump with a dyed lip; timber finish arch with a chequered banner (8.4b)
+    course_pickup.ts                     ✅ faceted gold diamond for snowboard points (8.7)
     cloud_bank.ts                        ✅ closed, palette-painted sunset cloud lobes
     desk.ts  chair.ts  computer.ts       ✅ cabin workstation; the chair carries the seat anchors
     rain_barrel.ts                      ✅ porch barrel with iron hoops, a brass tap and a timber stand
+    bottle.ts  troll_sign.ts  sandcastle.ts  ✅ easter eggs: washed-up bottle, the troll's crooked sign, a sandcastle with ruin and half-built stages (10.8)
     bookshelf.ts  desk_items.ts  lamp.ts ✅ shelving, notebook, documents, phone and desk lighting
     wall_surfboards.ts  cabin_wall_art.ts ✅ mounted boards, the painted world map, framed landscapes
     worldMapRaster.ts  worldMapRaster.test.ts  ✅ country outlines → the wall map's cell colours
@@ -115,6 +123,8 @@ public/
   assets/sprites/character-wave.png     ✅ pre-rendered loading animation from the character model
   assets/social/*.png                    ✅ profile-link marks (art/LICENSES.md)
   content/projects/*                     ✅ project screenshots (owner content, committed)
+  content/about-portrait.png             ✅ 48 × 48 About portrait rendered from the character model (7d.5b, D104)
+  brand/island.svg                       ✅ 16 × 16 pixel island mark beside the name in the header, and the favicon
   content/island-share.png               ✅ 1200 × 630 island screenshot for social cards and the still island behind the hero (lab overview on High, 256 colours)
   cv.pdf                                 ✅ owner CV, downloaded as "Gaspar Bonari.pdf" from /cv and the cabin documents
 src/
@@ -135,7 +145,8 @@ src/
     TouchControls.tsx  TouchControls.module.css  ✅ coarse-pointer joystick, run and optional interact
     CameraControls.tsx                   ✅ camera mode, view rotation, orbit and zoom buttons
     CameraMenu.tsx  CameraMenu.module.css ✅ on-demand camera controls on the island (D100)
-    Menu.tsx  Menu.module.css            ✅ always-visible section links, current section marked
+    Menu.tsx  Menu.module.css            ✅ island mark and name, always-visible section links, current section marked
+    brandMark.test.ts                    ✅ the island mark is a 16 × 16 grid in palette colours
     sections/                            ✅ About, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
       parts.tsx  sections.module.css  ✅ shared headers, links, notes and styles
     panelTitle.ts                        ✅ panel titles for sections
@@ -146,20 +157,27 @@ src/
     SocialLink.tsx                       ✅ shared labelled social icon links for the hero and dialogs
     Loader.tsx  Loader.module.css        ✅ animated island loading view with asset progress (D102)
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
+    GameOverlay.tsx  GameOverlay.module.css  ✅ game cards, countdown, score HUD and touch controls
+    LazyGameOverlay.tsx                  ✅ loads the overlay and game store only once a game starts (8.3)
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
+    EggNote.tsx  EggNote.module.css      ✅ the easter eggs' note card (10.8)
     ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
     CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
+    IslandPins.tsx  IslandPins.module.css  ✅ landing and map landmark pins with hover cards (7d.1, 8.9)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
-                                         ✅ saved settings, world loading, camera controls, menu travel and interior state
+                                         ✅ saved settings, world loading, camera controls, map mode, menu travel, interior state and the active game
     inputStore.ts                        ✅ touch movement, run toggle and interact press
+    gameStore.ts  gameStore.test.ts      ✅ game session, input and per-game bests
+    rideAudio.ts                        ✅ ride levels shared with the optional sound engine (8.8)
     playerStore.ts                       ✅ player position, velocity, facing and pose
     uiStore.ts                           ✅ hero dismissal, settings dialog, open panel and section actions
-    interactionStore.ts                  ✅ nearby targets, selected target and prompt activation
+    interactionStore.ts                  ✅ nearby targets, selected target, prompt activation and the shown easter egg note
   world/
     WorldMount.tsx  WorldMount.module.css  WorldErrorBoundary.tsx
-                                         ✅ saved lite gate, idle import, WebGL2 detection and recovery
-    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root, asset progress, Auto quality, demand rendering and playable island
+                                         ✅ saved lite gate, idle import, WebGL2 detection and recovery; island controls hidden during a game
+    WorldCanvas.tsx  IslandScene.tsx     ✅ scene root, asset progress, Auto quality, demand rendering, playable island and the lazy game host
+    gameKit.ts                           ✅ world code handed to game chunks at runtime, so the world chunk isn't split (D107)
     engine/
       IslandCanvas.tsx                   ✅ R3F root with a small Three.js catalogue
       PixelPipeline.tsx  pixelBlit.glsl.ts  pixelMath.ts  pixelMath.test.ts
@@ -174,7 +192,8 @@ src/
       input.ts  inputIntent.ts  inputIntent.test.ts   ✅ keyboard binding and camera-relative intent
       cameraGesture.ts  cameraGesture.test.ts         ✅ two-finger twist and pinch
       PerfReadout.tsx  PerfReadout.module.css  frameStats.ts  frameStats.test.ts
-                                         ✅ `/?stats` frame rate, worst frame, draws and triangles
+                                         ✅ `/?stats` frame rate, worst frame, draws and triangles, a chunk loaded only with `?stats`
+      stage.ts  stage.test.ts            ✅ the stage the pipeline draws in place of the island, and frame callbacks that hold while hidden (8.3)
     materials/
       worldMaterial.ts  worldMaterial.glsl.ts  atlas.ts   ✅ atlas sampling, toon ramp, emissive, fog
       post.glsl.ts  colorLut.ts          ✅ one-pixel outlines and colour grading
@@ -184,11 +203,19 @@ src/
       water.glsl.ts                      ✅ atlas depth bands, foam, glints and swell; shared terrain floor and noise
       river.glsl.ts                      ✅ river bands, downstream ripples, waterfall streaks and plunge foam
       sky.glsl.ts  horizon.glsl.ts       ✅ dithered sky, cloud palette and shared horizon blend
-      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves and sparks
-    environment/  timeOfDay.ts  Sun.tsx  ✅ golden-hour preset, sun, shadows and hemisphere light
+      horizon.ts                         ✅ points a horizon material at a time of day's haze and distant sea (10.2)
+      ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves, sparks, footstep dust, ground-fixed prints and raindrops
+    environment/  timeOfDay.ts  Sun.tsx  ✅ time-of-day presets, sun, shadows and hemisphere light
+                  useTimeOfDay.ts        ✅ the preset the Time of day setting shows now, from the local clock or fixed (10.2)
+                  nightLights.ts  nightLights.test.ts  ✅ light sources clustered from emissive geometry, nearest-first lamp slots (10.3)
+                  weather.ts  weather.test.ts  ✅ seeded weather cycle and world-anchored raindrops (10.4)
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
-                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall and the island's small life
+                  Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life, footsteps and rain
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
+                  footsteps.ts  footsteps.test.ts  ✅ footfalls, the ground underfoot, dust puffs and beach prints (7d.8)
+                  Soundscape.tsx         ✅ starts the sound engine while Sound is on, passing the campfire and the rain (7d.10, 10.7)
+                  soundEngine.ts         ✅ Web Audio sea, wind, board hiss, birds, crickets and the campfire, loaded only with Sound on (D105)
+                  soundMix.ts  soundMix.test.ts  ✅ sea and wind levels by height, swell and gusts; the chorus's levels, bird phrases, cricket and crackle synthesis (10.7)
     terrain/      islandDef.ts  heightField.ts  heightField.test.ts  ✅ seeded height grid and island layout data
                   Terrain.tsx  paths.ts  paths.test.ts  ✅ biome mesh and draped paths
                   scatter.ts  scatter.test.ts  ✅ seeded biome scatter and footprint exclusions
@@ -198,6 +225,12 @@ src/
                   seaStacks.ts  seaStacks.test.ts  ✅ crags and rocks on the seeded sea stack shoals
     water/        oceanV1.ts             ✅ temporary stepped water for the lab
                   Ocean.tsx  oceanHeight.ts  oceanHeight.test.ts  ✅ height-and-slope texture and tiered ocean mesh
+                  surfBreak.ts  surfBreak.test.ts  ✅ the surf break: sets, sandbar, peel, whitewater and gameplay queries (9.1)
+                  takeoff.test.ts         ✅ the take-off window against the island's sets (9.5)
+                  riding.test.ts          ✅ pump, peel and ride endings against the island's break (9.6)
+                  paddleOut.test.ts       ✅ paddle-out timing against the island's seeded break and channel (9.4)
+                  surfPatch.ts  surfPatch.test.ts  ✅ the break's vertex grid, per-frame fill and the ocean mesh around it
+                  seaClock.ts            ✅ one wave clock per ocean, shared with the surfer (9.3)
                   River.tsx  riverMesh.ts  riverMesh.test.ts  ✅ grid-aligned river water with flow and plunge attributes
     assets/       loadModel.ts              ✅ assign the shared material to model instances
                   useWorldModels.ts         ✅ load model GLBs through `glb.ts`
@@ -211,12 +244,13 @@ src/
     fauna/        Fauna.tsx              ✅ shared wildlife batch and quality thinning
                   behaviour.ts  behaviour.test.ts  ✅ seeded wander, idle, flight, return and stepped poses
     locations/    Cabin.tsx  beach.ts    ✅ cabin cutaway and beach gear placement
-                  Bridge.tsx             ✅ bridge colliders and merged outdoor mesh
+                  Bridge.tsx             ✅ bridge colliders and merged outdoor mesh with interactable hit ranges
+                  pickups.ts  pickups.test.ts  ✅ removable vertex ranges in the outdoor mesh (9.3)
                   site.ts                ✅ layout props on the terrain: colliders, `fx_*` anchors and camera bounds
                   headland.ts            ✅ headland props and lamp anchor
                   trailSteps.ts  trailSteps.test.ts  ✅ each trail's flights: terrain-derived tread profile and walkable treads
                   trailFences.ts  trailFences.test.ts  ✅ rope fence runs along the drops beside a trail
-                  signposts.ts  signposts.test.ts  ✅ signpost boards aimed along their trails
+                  signposts.ts  signposts.test.ts  ✅ signpost boards aimed along their trails, sized to their names
                   trails.ts              ✅ places the flights, fences and signposts, their colliders and keep-clears
                   skiLift.ts  skiLift.test.ts  ✅ terrain-derived lift line: stations, pylon heights, sagging cables and chairs
                   skiLiftSite.ts         ✅ places the lift models, colliders, camera bounds and scatter corridor
@@ -230,21 +264,44 @@ src/
                   action.ts  action.test.ts  ✅ scripted reach, sit, type and stand-up placements
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement, actions and blended pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
-    interaction/  modelInteractions.ts  useCabinInteractions.ts  ✅ positioned GLB anchors, object picking, interaction input, and the Prompt and cabin marker projections
-                  selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and cabin-floor routing
+    interaction/  modelInteractions.ts  modelInteractions.test.ts  useLocationInteractions.ts  ✅ positioned GLB anchors, object picking, interaction input, and the Prompt and cabin marker projections
+    interaction/  useIslandPins.ts       ✅ overview pin projection from `layout/world.ts` landmarks (7d.1)
+                  selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and collision-aware routing
+                  eggs.ts  eggs.test.ts  ✅ easter egg state: lighthouse Morse timing and the sandcastle's fall and rebuild (10.8)
                   useMenuTravel.ts  menuTravel.ts  menuTravel.test.ts  ✅ menu flights and collision-aware approach planning
     lab/          LabMount.tsx  LabScene.tsx  DebugOverlay.tsx  DebugOverlay.module.css  ✅ dev-only model preview and debug stats
                   CabinInteriorPreview.tsx ✅ furnished cabin cutaway for art review
                   LabCameraPan.tsx       ✅ lab-only camera panning
                   CharacterJointControls.tsx  CharacterJointControls.module.css
                   characterJointPreview.ts  characterJointPreview.test.ts  LabCharacter.tsx
-                                          ✅ joint controls, pose playback and repeatable frame links
+                                          ✅ joint controls, pose playback, snowboard turntable and repeatable pose links
                   Diorama.tsx  DioramaCamera.tsx  dioramaTerrain.ts  ✅ dev-only diorama and debug camera
                   dioramaLayout.ts       ✅ diorama scenery placements
                   HeightMapPreview.tsx  HeightMapPreview.module.css  ✅ north-up elevation and trail preview
                   TerrainPreview.tsx    ✅ full-island terrain, scatter and ground-level trail preview
-  games/                                 🔲 later: core/, snowboard/, surf/
-  audio/                                 🔲 later
+  games/
+    GameScene.tsx                        ✅ lazy host for staged and in-place games, countdown and pause (8.3, 9.3)
+    core/         session.ts  scoring.ts  records.ts  input.ts (+ tests)
+                                         ✅ pure game transitions, scoring, record format and input state
+                  spray.ts  spray.glsl.ts ✅ one bounded batch of stepped puffs in three palette shades, shared by both games (8.8, 9.8)
+    snowboard/    course.ts  course.test.ts  kickerProfile.ts
+                                         ✅ seeded downhill terrain and placements (8.5)
+                  riding.ts  riding.test.ts  SnowboardGame.tsx  scenery.ts
+                                         ✅ board physics, chase camera and streamed snow and scenery (8.6)
+                  poses.ts               ✅ snowboard rider poses, including the grab, used by the game and the development lab
+                  scoring.ts  scoring.test.ts
+                                         ✅ airborne tricks, gate lanes, and point pickups (8.7)
+                  snowSpray.ts           ✅ carve trails and landing puffs on the core spray batch (8.8)
+    surf/         poses.ts  poses.test.ts  ✅ surfer poses on foot, paddling and riding, with their sampler; used by the lab (9.2b)
+                  SurfGame.tsx  water.ts  water.test.ts
+                                         ✅ board pickup, wading, paddling and return (9.3), duck-dives and lineup (9.4)
+                  takeoff.ts             ✅ take-off window and paddle speed on the wave face (9.5)
+                  riding.ts              ✅ speed, steering and line on the peeling wave (9.6)
+                  scoring.ts  scoring.test.ts
+                                         ✅ per-wave length, speed, pocket, turns and cutbacks through the core's combos (9.7)
+                  effects.ts  effects.test.ts
+                                         ✅ rail spray, dive, hit and wipeout splashes, and the close surf's loudness (9.8)
+  audio/                                 🔲 later: more sounds beyond 7d.10's sea and wind
 ```
 
 ## Hard boundaries
@@ -254,8 +311,8 @@ src/
 | `content/` | nothing project-internal | everything else |
 | `ui/` | `content/`, `state/` | `world/`, `games/`, three |
 | `app/` | `content/`, `ui/`, `state/`, `world/WorldMount` (home page), `world/lab/LabMount` (dev-only lab page) | anything else in `world/` |
-| `world/` | `state/`, `content/sections.ts` (ids only), three, R3F | `ui/` components |
-| `games/` | `world/engine`, `world/materials`, `state/` | `ui/` components |
+| `world/` | `state/`, `content/sections.ts` (ids only), three and R3F. `WorldCanvas` may lazily import `games/GameScene`, and the development lab uses the snowboard and surf pose data (D109, D113). | `ui/` components |
+| `games/` | `state/`, other `games/` modules; types only from `world/`, three and R3F, whose values arrive in the `gameKit` prop (D107, enforced by ESLint) | `ui/` components, values from `world/`, three or R3F |
 | pure modules (`pixelMath`, `collision`, `heightField`, `poseSampler`, `nodeNames`, `games/core` logic) | other pure modules | React, R3F, DOM |
 
 ## Routes & page model
@@ -329,6 +386,19 @@ first frame during playback. The expression picker can match the pose or hold
 a face for inspection. Use `&expression=neutral`, `grin` or `focused` for
 repeatable screenshots. The character preview uses the page's paper
 background so empty pixels stay out of the glow pass.
+
+Open `/lab?model=character_snow` for the snowboard rider and board on
+`snow_ground`. Choose a pose in the picker or link directly with
+`pose=ride`, `carve-left`, `carve-right`, `crouch`, `air`, `grab`, `spin` or `crash`.
+Q/E, the rotate buttons and `view=0…3` provide the same four angles.
+`/lab?model=board_snow` shows the board by itself.
+
+Open `/lab?model=character_surf` for the surfer and `board_surf`. The picker
+or `pose=` chooses `carry`, `wade`, `paddle`, `duck-dive`, `sit`, `sit-turn`,
+`pop-up`, `stand`, `carve-left`, `carve-right`, `crouch` or `wipeout`, and
+`frame=` holds one frame. Poses on the board show a `water_2` plane at the
+surface; `water=0` hides it to check what is under the water.
+`/lab?model=board_surf` shows the board by itself.
 
 - **Panels.** `uiStore.open(sectionId)` shows `PanelHost` over the world and
   writes `?s=<sectionId>` with `history.replaceState`. Esc, the Close button
@@ -407,11 +477,12 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 | Store | Holds | Persisted |
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
-| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, and the first-visit flag `cabinFound` (7c). Audio is planned. | localStorage |
-| `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. | no |
+| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, the first-visit flag `cabinFound` (7c), `sound: boolean`, off by default (7d.10), and `surfHud: boolean`, the surf HUD bar, shown by default. | localStorage |
+| `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. The active `game`, with `startGame` and `endGame` (8.3). | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
-| `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, and the cabin `marker` point (7c) | no |
+| `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, the cabin `marker` point (7c), and the easter egg `note` on show (10.8) | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
+| `gameStore` | active game session, score, combo, best score and `send(event)`. Held and buffered controls stay outside React. | best score per game in localStorage |
 
 ## Coordinates & units
 
@@ -626,7 +697,7 @@ world error or context loss before landing → hero returns, stage resets to ove
   touch ends it: the rig jumps to the landed frame with the 200 ms dither
   dissolve. A menu click opens its panel immediately and waits for the
   first landed frame before starting cabin travel. Skip inputs themselves
-  leave the player at the beach.
+  leave the player at the start point: the beach, or the chosen pin's place.
 - **Landing.** `arrival` becomes `landed` and world input is bound. When the
   saved preference is Explore, the descent has already put the Explore
   camera in place. A skip during either leg dissolves straight into it. The controls hint and cabin marker appear (below). A restored
@@ -640,8 +711,9 @@ world error or context loss before landing → hero returns, stage resets to ove
   change or context restore. Hidden tabs and an overview covered by a
   panel or dialog stop rendering. A direct panel link still gets its
   initial backdrop frame before it pauses. Overview frames never feed
-  the Auto quality sample. The canvas fades in over 250 ms on its first
-  ready frame (CSS opacity, none with reduced motion).
+  the Auto quality sample. On its first ready frame the canvas appears
+  through a 320 ms 4×4 ordered dither: eight CSS mask steps in
+  `WorldMount.module.css`, none with reduced motion (7d.2).
 
 UI for the arrival is HTML at native resolution, outside the world chunk:
 
@@ -662,6 +734,26 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   `playerStore.state` every 250 ms outside the render loop. The hint sits
   bottom-left on wide screens with a fine pointer and below the top buttons
   otherwise. Settings lists all the controls during Explore.
+- **Hero entrance** (7d.2): pure CSS in `Hero.module.css`, so it runs from
+  the first paint without JavaScript. The name wipes in over eight steps
+  (480 ms), then the role, pitch, actions and links rise in turn, ending by
+  0.9 s. It runs only under `prefers-reduced-motion: no-preference`.
+  Settings exist only on the client, so `Hero` adds `data-motion="reduce"`
+  to the stage in an effect for the in-app setting and Lite mode. The
+  actions sit on a 2 px ledge and press into it.
+- **`IslandPins`** (7d.1, D103): pixel pins over the cabin, beach,
+  campsite, ski lift and lighthouse while the overview is behind the hero.
+  `layout/world.ts → landmarks` gives each pin's anchor and the start point
+  and facing for Explore from it. `useIslandPins` projects the anchors into
+  `interactionStore.pins` in viewport percent, only when one moves, and
+  clears them when the overview ends. The pin layer copies the canvas box.
+  Hover or focus shows a card. Mouse and keyboard explore on click, and
+  touch shows the card on the first tap and explores on the second.
+  Choosing a pin calls `startArrival(reducedMotion, id)`, which sets
+  `worldStore.startAt` before the flight. `IslandScene` spawns the player
+  from it, so the flight, or the reduced-motion cut, lands there. The
+  Explore camera starts behind the player's facing. The beach pin starts
+  where Explore always does. `resetArrival` clears `startAt`.
 - **`CabinMarker`**: a pin above the cabin door anchor from landing until the
   player first enters the cabin or opens any panel
   (`settingsStore.cabinFound`). The world writes the projected point to
@@ -674,6 +766,24 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   with a `behind` flag for points behind the Explore camera, which hide.
   Opening Settings hides it but doesn't count as finding the cabin. The lab
   island shows it too, for review.
+
+### Map mode (8.9)
+
+Once landed, **Map** or **M** reverses the arrival flight to the diorama
+overview, framed across the full viewport at view 0. `worldStore.map`
+tracks ascent, overview and descent while `arrival` stays landed. On
+Low or with reduced motion the settled map holds a still frame.
+The map uses the same five pins and input behavior as the landing.
+The ski lift card identifies the snowboard entrance.
+
+The player controller and world interactions hold during the map and its
+flights. **Esc** or **Map** flies back to the same position, with the
+previous view, zoom and Explore orbit retained. Choosing a pin spawns
+the player at its start point, clears their old interaction and flies
+down using the selected camera mode. Each pin choice is a fresh spawn
+request, including repeat visits to the same place. Reduced motion cuts
+to either endpoint. The Menu and Settings remain available. Portfolio
+panels overlay the map and suspend its rendering while open.
 
 ### Explore mode (third-person)
 
@@ -797,13 +907,37 @@ The effect runs in both camera modes and on all tiers.
 
 ## Lighting & time of day (`world/environment`)
 
-- `timeOfDay.ts` defines `goldenHour`, the sole MVP preset. It sets
-  `sunDir` (the direction toward the sun), sun and hemisphere colours and
-  intensities, and the atlas swatches for shadow tint, sky bands and distant sea.
-  The sky's lowest band supplies the island fog colour. The preset also
-  supplies `emissiveBoost` and the LUT identifier for 1.5. Saving changes to
-  the preset updates the open lab through Next.js Fast Refresh. Fog colour
-  applies when the scene enables fog.
+- `timeOfDay.ts` defines four presets in `timeOfDayPresets`: `morning`,
+  `day`, `goldenHour` and `night` (10.1). Golden hour is the default and the
+  look of the references. Each preset sets `sunDir` (the direction toward the
+  sun, or the moon), sun and hemisphere colours and intensities, and the
+  atlas swatches for shadow tint, the toon ramp's sunlit `glint`, sky bands,
+  distant sea and the cloud ramp. The sky's lowest band supplies the island fog
+  colour. The preset also supplies `emissiveBoost`, the LUT, `glow`, and the
+  grade's `saturation` and `tint`. Night adds `darken` (D115). The cloud
+  banks and the summit clouds swap their `cloud_*` swatches for the preset's
+  `sky.clouds`. Saving changes to a preset updates the open lab through
+  Next.js Fast Refresh. Fog colour applies when the scene enables fog.
+- Settings → Time of day (10.2, `settingsStore.timeOfDay`) is Local clock or
+  one fixed preset, golden hour by default (owner). Local clock maps the
+  visitor's hour with `timeOfDayAt`: morning 6–10, day 10–17, golden hour
+  17–20 and night otherwise *(tune)*. `useTimeOfDay` reads the clock each
+  minute. `WorldCanvas` resolves the preset and passes it to the pipeline and
+  the scene; the lab overrides it with `?time=` or its Time select.
+- A new preset never rebuilds the world. The sun and hemisphere lights, the
+  world materials (`setWorldLighting`), the sky, clouds, water
+  (`setHorizon`), sprites and the post pass's grade all take it as uniform
+  values. The grade's tint and the night filter stay compiled in, at identity
+  values outside night, so a change never recompiles. The pipeline keeps the
+  last graded frame and dissolves it into the new preset over 1.2 s in eight
+  Bayer-dithered steps, the camera dissolve's mechanism with a longer, stepped
+  clock. Reduced motion, the arrival flight and a resize cut instead. A game on its own
+  stage, such as the snowboard run, keeps golden hour like its own sky and sun
+  (D116); surfing stays on the island and follows its time of day.
+- Sun directions keep the Low overview within 200k triangles: the shadow
+  pass draws what its 40 × 40 × 100 m box crosses, and a sun below about
+  30° from the east sweeps the eastern forest. Morning's sun is therefore at
+  about 40°.
 - `Sky.tsx` draws a camera-centred dome aligned to world bearings and one
   instanced belt of low-poly cloud banks in explore mode. Its palette bands
   dither in the same pixel buffer as the scene. Cloud lobes depth-test near
@@ -814,10 +948,46 @@ The effect runs in both camera modes and on all tiers.
   The lab uses a 1024² map covering 40 × 40 units. The shadow camera
   follows the camera rig's focus and snaps along the light's right and up
   axes in whole shadow texels (D25).
-- Hemisphere ambient uses sky and ground colours. Later, the visitor's
-  local clock or a toggle selects morning, day, golden hour or night.
-  At night: emissive cells, additive light-pool decals, and ≤ 4 real point
-  lights chosen by proximity.
+- Hemisphere ambient uses sky and ground colours.
+- Night lighting (10.3, D117): every glowing window, lantern, lamp, fire
+  and the lighthouse glass is a light source. `IslandScene` reads the
+  emissive-row vertices of the merged cabin and outdoor meshes and clusters
+  them within 1.2 m (`clusterLamps`); a source's reach grows with its glowing
+  area, from 2.5 to 7 m *(tune)*. It registers them with the rig's focus.
+  Each frame the focus moves a metre, the pipeline fills 16 lamp slots
+  nearest first. In the post pass's night filter, the first 4 slots are point
+  lights that light any face turned toward them, and every slot pools on
+  up-facing ground up to 4 m below it. The light is stepped in three
+  Bayer-dithered bands and brings back the surface's own colour, warmed 40%
+  toward `emissive_1`, up to 85% (`lamps` in the preset, 1 at night, 0
+  otherwise). World positions come from depth, the inverse projection and the
+  camera's world matrix, so lamps cost no draws, triangles or recompiles.
+- Stars (preset `stars`): the Explore dome holds at most one star per cell of
+  a direction grid about 1.2° across, 12% of cells *(tune)*, fewer near the
+  horizon. Each lights the single buffer pixel over its point, in `foam_3` or
+  `emissive_3`, and writes a star marker that the night filter leaves bright.
+  Fireflies (preset `fireflies`) come out only at night.
+- Weather (10.4, D118): `weather.ts` is a pure cycle, `weatherAt(seconds,
+  seed)` → `{ overcast, rain }`, each 0–1 with rain never above overcast.
+  Spells last 240 s and blend into the next over their last 45 s *(tune)*.
+  The first spell of a visit is clear; later ones are clear about two thirds
+  of the time, otherwise overcast or rain in equal shares. `IslandScene`
+  draws a random seed when it mounts, advances the cycle by frame delta and
+  writes one mutable `Weather` object that the sun, sky, ocean and sprites
+  read each frame; `registerWeather` hands it to the pipeline. Overcast is a
+  post-pass grade before the night filter: unlit, non-star pixels lose half
+  their saturation, flatten toward mid grey, tint toward `metal_3` and drop
+  10%. It stays compiled in at 0, so weather never recompiles. The sun dims
+  by up to 65% and the hemisphere light gains 35%, so shadows fade, and the
+  stars thin out. Rain (`sampleRain`) is a run of the `Ambience` batch,
+  `rainDrops` per quality tier (Low 0, Medium 240, High 320): each fall
+  picks a world spot wrapped into a 24 m column around the player and drops
+  9 m at 0.8 m per sprite frame. The batch rewrites when the rain changes by
+  a sixteenth, and held rain still re-wraps when the player walks 2 m. Rain
+  stops inside the cabin and above `peak.snowLine`. Ripples are stepped rings
+  in the ocean shader on 1.5 m cells, compiled only with `OCEAN_FOAM` (not
+  Low), and their clock holds with reduced motion. A game's own stage keeps
+  clear weather. The lab holds one weather with `?weather=`.
 - `Ambience` batches five smoke puffs, three butterflies and eight spray
   billboards per waterfall into one depth-tested, palette-sampled draw.
   The puffs rise from the model's `fx_chimney` anchor and share the roof's
@@ -1001,6 +1171,35 @@ The effect runs in both camera modes and on all tiers.
   Deep water and the dome below the horizon sample the same angular blend
   from distant blue to peach. Fully hazed water hands off to the dome at the
   far plane. Reduced motion runs the water animation at one fifth speed.
+- **Surf break** (`surfBreak.ts`, pure, 9.1, D112): `islandDef.surf` places
+  a chevron sandbar off the beach. Its tip is the peak, and each side's
+  slope sets how fast the break peels that way. The height field bakes the
+  bar into the seabed (`barHeight`). Sets come from a seeded schedule that
+  is a function of time alone (`surfWaves`): 3–5 waves every 40–60 s, with
+  small lull waves between them. Crests travel toward −Z at `speed`. A
+  column of a set wave breaks once its crest crosses the bar line. Any wave
+  breaks where the water is shallower than 1.25× its height, so small waves
+  cross the bar and break on the sand, and the channel at the river mouth
+  stays unbroken until the shallows. `crestAt` and `surfaceAt` give the
+  lift, foam, face steepness, crest and flow at any point. Unbroken waves
+  steepen toward the bar and most beside the breaking section, and broken
+  ones become low bores trailing foam. Lift never exceeds a share of the
+  local depth. `createSurfBreak` answers gameplay queries (height, slope,
+  flow, whitewater), and `surfRoar` drives the sea's sound through
+  `state/seaAudio`.
+- **Surf patch** (`surfPatch.ts`, pure): the ocean mesh starts with a grid
+  over the break's area, at 1.5 × 0.75 m on Medium and High and
+  2.25 × 1.25 m on Low. The coarse plane follows, minus the cells inside the
+  patch's inset edges, so the two overlap by 1 m. The patch stays flat
+  there, so the seam never cracks, even under High's swell. Each frame
+  `fillSurf` writes lift, foam, face and crest into a dynamic `surf`
+  attribute, only for the patch's range. The vertex shader adds the lift. The
+  fragment shader reads depth below the resting sea, darkens the lower
+  face, turns the upper face `water_3`, and steps the whitewater on the
+  two-texel grid. Inside the patch the sets replace Medium's static outer
+  breaker. The break runs on every tier, with the ocean clock and its
+  reduced-motion rule. In development `?surf=<seconds>` starts the clock at a
+  chosen moment for screenshots.
 - **Rivers** (`river.ts`, pure): a polyline per river in `islandDef.rivers`,
   each point with a water surface, bed width and depth. Queries use the
   nearest centreline point and interpolate along it. Reaches steeper than 1
@@ -1095,6 +1294,7 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
 | Prefix | Meaning at runtime |
 |---|---|
 | `ix_<id>` | Interactable anchor (Empty). Location config maps `<id>` → section id or action. Optional `extras.radius`. |
+| `pick_<id>` | Outdoor pickup group (Empty). The merged mesh records its descendant vertex ranges. Its collider is omitted while the item is carried. |
 | `col_box`, `col_circle` | Collider (Empty). Box: half-extents = scale x/z. Circle: radius = scale x. Rotation around Y respected. |
 | `cut_<group>` | Cutaway part, faded when the player is inside the matching zone. `cut_roof` (and anything above the interior) always fades. Walls are named by their **outward side in model space**: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. A wall fades when its outward direction (after the location's `rotationY`) faces the current camera view, so the two walls nearest the camera are always the ones removed. Each wall's bottom course sits in an uncut `wall_base_<side>` group and stays visible (D52). |
 | `zone_<id>` | Trigger volume (Empty, cube display, scale = half-extents), e.g. `zone_interior`. |
@@ -1146,9 +1346,12 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   terrain is baked. `fenceFrame` gives the generator and the placement the
   same origin, at the lowest post's foot sunk 0.15 m.
 - `signposts.ts` aims one board per named trail along it, toward a point 6
-  m from the trail's end nearest the post. Each signpost is its own model
-  with the board angles as params. Its collider is the post. Scatter and
-  verge plants keep 1.1 m clear.
+  m from the trail's end nearest the post, and sizes it to its label: the
+  pixel font's widths and the board's geometry live here so the generator
+  and the keep-clears agree (D106). Each signpost is its own model with its
+  index as the only param; the generator reads its boards from the same
+  layout. Its collider is the post. Scatter and verge plants keep 1.1 m
+  clear of the post and 0.7 m clear along each board.
 - The `liftBase` flatten zone on the peak's south-west flank holds the ski
   lift's base station. The `lift` trail reaches it from the campfire
   clearing by one switchback across the scarp below the flat, at grades of
@@ -1161,12 +1364,15 @@ npm run gen   (= palette + assets --all; runs on predev and prebuild)
   fractions along it on their lowest ground. They are raised until every
   chair clears the ground by `clearance` away from the stations, then rounded
   up to half a metre. Each span sags by the same fraction of its length, and
-  chairs are spaced evenly by arc length along each cable. The manifest reads
-  the same layout to generate one pylon variant per computed height.
-  `skiLiftSite.ts` places the stations, pylons, chairs and scaled cable
-  pieces into the outdoor merge, adds station and pylon colliders, and gives
-  scatter a keep-clear box along the line. The base station's
-  `ix_ski_lift` anchor is reserved for the Phase 8 game.
+  eleven chairs are spaced evenly by length around one closed loop. The
+  straight runs follow the sagging cable segments. A semicircle at each
+  bullwheel turns the chairs to face the return line. The manifest reads the
+  same layout to generate one pylon variant per computed height.
+  `skiLiftSite.ts` places the stations, pylons and scaled cable pieces into
+  the outdoor merge, adds station and pylon colliders, and gives scatter a
+  keep-clear box along the line. It updates the repeated chair vertices at
+  the end of the same mesh (D110). Reduced motion holds their current pose.
+  The base station's `ix_ski_lift` anchor opens the Phase 8 game.
 - `IslandScene` loads the locations and reads their authored GLB colliders.
   The bridge, the campsite and the headland share the static beach gear draw in the colour
   pass and, when any placed model intersects the sun's shadow frustum, in
@@ -1205,13 +1411,32 @@ circuit. `refuge` gives a startled animal a spot to run to if the route
 leads away from the player (D79). `behaviour.ts` advances seeded animals on
 the ambient 10 fps clock. Each rests and wanders within its zone, or runs
 from the player and returns when its home is clear. Dolphins travel around
-their circuits without an alert radius.
+their circuits without an alert radius. A pose name may repeat in the list
+to hold that pose for several sprite frames: the sea turtle strokes about
+once a second, and the ray beats its wings at half the frame rate (10.6).
+
+`seaTraffic` (7d.4) uses the same shape for life the overview should catch:
+a sailboat on an out-and-back route in the south-east sea, which faces the
+overview camera, and a whale off the east coast. Its zones sit apart from
+the animals' ranges, so the land and dolphin separation rules don't apply.
+An arc with `phased` shows its moving poses in turn over each rise instead
+of cycling them every frame. The whale's 4 s arc rises, spouts at the top
+and dives flukes-up, and it rests out of sight at each stop.
+
+More sea life (10.6) joins `faunaPopulations`. A sea turtle cruises the bay
+east of the beach at a fixed height that leaves its shell, head and flipper
+tops above the water. An eagle ray rests out of sight off the western beach
+and leaps once on each leg between its stops. The sea is opaque, so a
+swimmer shows only where it breaks the surface. Both stay out of the surf
+break, whose waves would wash over a swimmer held at a fixed height, and
+every swimmer's route keeps a metre clear of the seabed.
 
 `Fauna.tsx` combines the pose geometries in one `BatchedMesh` that uses the
 shared WorldMaterial (D78). It sets instance matrices and selects the
 geometry for each pose on the frame clock. Reduced motion freezes that
 clock. Low renders the first zone for each land species and the first two
-dolphin zones, one circuit on each coast.
+dolphin zones, one circuit on each coast, plus the boat, the whale, the
+turtle and the ray.
 
 ## Player (`world/player`)
 
@@ -1246,6 +1471,11 @@ dolphin zones, one circuit on each coast.
   its resolved speed. A clip change blends from the displayed pose over two
   frames. Reduced motion holds idle and typing, turns the player instantly
   and cuts between clips.
+  The snowboard outfit uses the same joint names, hierarchy and rest
+  transforms. Its pose targets give the rider's joint angles and root
+  height, plus a shared tilt and height for the rider and board. The board
+  is a sibling of the skinned mesh so it follows the assembly while the
+  root lift bends the rider's legs over fixed bindings.
 - **Actions** (`action.ts`, pure): a scripted pose that replaces the
   controller and reports when the panel should open. `interact` turns toward
   the anchor over two frames and opens on the touch (frame 5). `sit` crouches
@@ -1257,20 +1487,24 @@ dolphin zones, one circuit on each coast.
 
 ## Interaction (`world/interaction`)
 
-- The cabin combines transformed `ix_*` anchors and their authored radii with
-  panel ids from the layout. The notebook on the coffee table opens About
-  (D91). The photo frames and the world map are decoration and open nothing
-  (D88).
-- Inside the cabin, distance is measured on the floor plane. Focus favours
+- Location models declare `ix_*` anchors with authored reach radii. The
+  layout binds an anchor id to a panel or to a game and its prompt label.
+  The notebook on the coffee table opens About (D91). The ski lift's base
+  anchor shows “Ride the lift” and plays the reach pose, which starts the
+  game (8.3). The photo frames and world map are decoration (D88).
+- Distance is measured on the ground plane. Focus favours
   reachable objects in front of the player, then falls back to the closest
   reachable object. Tab cycles while playing, and Shift+Tab uses native
   browser focus navigation. The HTML prompt follows the selected object
   above the scene. The touch Interact button appears in range on home.
-- Enter, Space or the Interact button opens the focused section. Clicking or
-  tapping a furnishing picks its triangles in the merged cabin mesh. Cut
-  walls are skipped when sufficiently faded. For distant objects, the
-  player walks straight when clear and routes around the cabin's solid
-  footprints otherwise. Manual movement or Esc cancels the walk.
+- Enter, Space or the Interact button activates the focused anchor. Clicking
+  or tapping a model picks its triangles in the merged cabin or outdoor mesh.
+  If a model has several bindings, the nearest anchor to the hit wins. Cut
+  walls are skipped when sufficiently faded. The player walks straight when
+  clear and routes around solid footprints otherwise. Outdoor picking is
+  local to the player, with an approach search bounded to 12 m from the
+  anchor and checked against the controller's terrain rules. Manual movement
+  or Esc cancels the walk.
 - Opening plays an action first (D54). Interactables listed in the
   layout's `seats` walk to the seat's stand point, sit and type; the others
   reach toward their anchor. The section opens at the action's moment.
@@ -1279,32 +1513,222 @@ dolphin zones, one circuit on each coast.
 - `uiStore.open(target)` opens the shared panel. Manual player and camera input
   stop, and the canvas holds its last frame once any menu travel settles.
   Ambient and seated typing animation resume when the panel closes.
+- Easter eggs (10.8, D119) are a third kind of binding: a label, an optional
+  note id and an optional effect. They play the reach pose like the others.
+  The note's text lives in `content/easterEggs.ts`, and `ui/EggNote` shows it
+  as an HTML card while the player stays within the anchor's radius plus
+  2 m. Esc or its close button closes it. `interaction/eggs.ts` keeps the
+  effects' state outside React: the lighthouse signal's start time, read by
+  the ambient batch to blink the beam in Morse (not with reduced motion),
+  and the sandcastle's knock time. The scene knocks the castle as the player
+  steps within 0.55 m of it and shows its stage through `pick_castle`,
+  `pick_castle_half` and `pick_castle_ruin`. While it rebuilds, “Knock it
+  over” shows a note instead. No egg holds portfolio content.
 
 ## Mini-games (`games/`, after v1)
 
-`games/core`: session state machine `intro → countdown → playing → result`,
-score and combo accumulator, records in localStorage, overlay UI contract,
-input mapping. Each game is a separate scene inside the same pipeline, entered
-from a world interactable (`ix_ski_lift`, `ix_surfboard`). The island scene is
-paused and kept in memory, so the player returns to the same spot.
+`games/core` runs the session `intro → countdown → playing → result`. The
+three-second countdown advances with elapsed time from the host. A pause
+holds either the countdown or the run and resumes the same state. Retry
+clears the score and starts the countdown again. A trick increments the
+combo before awarding points, capped at a 5× multiplier. Ordinary points
+keep their face value, and a combo break preserves points already earned.
+Each game has its own versioned localStorage record. The store reads the
+latest best before finishing a run and keeps a per-visit best if storage
+is unavailable. A free ride (surfing, D111) opens straight into `playing`
+and has no finish or result. Its `endWave` event banks the current score
+as one wave, keeps the session's best wave and starts the next wave from
+zero. Each banked wave competes for the stored record like a finished run.
+
+`ui/GameOverlay` uses the 7d.6 dialog styling for its intro, pause and
+result cards. The cards move focus into the game and return it to the
+opener on exit. The portfolio menu stays available during each phase, and
+the result updates a persistent live region. Space jumps, X triggers a
+trick, A/D or the horizontal arrows steer, and S or Down brakes. Touch
+buttons send the same actions. The game loop can read held actions and
+consume buffered presses independently of React.
+
+The host starts when a world interactable names a game (`ix_ski_lift` or
+`ix_surfboard`) and calls `worldStore.startGame(id)`.
+Only then does `IslandScene` import `games/GameScene` and the page import
+`ui/GameOverlay` through `LazyGameOverlay`, so nothing from `src/games`
+downloads before a game starts (the budget script fails the build if game
+code reaches the page's or the world's scripts).
+
+- **One canvas, one pipeline.** For snowboarding, `GameScene` builds a `Scene`
+  and perspective camera and mounts the course in them as an invisible
+  child of the island's scene. Once the game's assets have loaded it shows
+  that stage (`engine/stage.ts`). `PixelPipeline` then draws the stage's
+  scene and camera instead of R3F's, in the same buffers and passes, and
+  treats the swap as a view change, so the 4×4 dither dissolve covers it
+  both ways. Reduced motion cuts.
+- **The island pauses for a staged game.** Island components use `useSceneFrame`,
+  which holds their callbacks while another stage is shown. Content inside
+  the stage's `StageScope` runs only while its stage is shown and sees the
+  stage's scene and camera, so the game reuses `Sky` and `Sun` unchanged.
+  Island input, menu travel and the island's controls, prompt, marker and
+  hint wait during a game. On exit from a staged game the player stands where the reach
+  started, under the same camera, and focus returns to the control that
+  started the game.
+- **The session follows the host.** The host opens the session when the game's assets are ready, ticks the
+  countdown with frame time and pauses a countdown or run when a panel,
+  Settings or a hidden tab covers it. The overlay then offers Resume.
+  Leaving the session ends the game and swaps back. Unmounting the host
+  (Lite mode, context loss) leaves the session.
+- **World code reaches games through `gameKit`** (D107). Each game is a
+  lazy chunk of its own. Snowboarding receives the kit, its stage camera,
+  the quality tier and reduced motion. Surfing receives the kit and the island's
+  material, water and collision queries, and rack placement.
+- **Surfing on the island (9.3, D114).** Interact at the beach, then hold
+  W or Up to walk and paddle. Shift, or the touch Run toggle shown on foot,
+  runs at 4.4 m/s with the board on the sand. Water slows a runner like a
+  walker. A/D or the horizontal arrows turn, and the
+  touch buttons send the same actions. The surf chunk replaces the explorer
+  with the surf outfit, and the Explore camera follows the board's heading.
+  The ocean advances one shared clock, with reduced motion at one fifth speed.
+  The pure paddle physics uses the break's flow and the rendered wave height.
+  Sand, wading and paddling use still-water depths with separate thresholds for
+  entering and leaving the water. Strokes alternate with glide, and steering
+  turns faster at rest. The free ride starts without a countdown. Back to the
+  beach or walking the board back to the rack after getting wet returns the
+  board and restores the player's camera mode in one cut. The beach's Map pin
+  points out where to pick up the board.
+- **Paddle-out (9.4).** The surfer starts facing the lineup. Each moving
+  whitewater front carries a hit based on the wave's height and age in the
+  break model. Each front can hit once, even if it catches the surfer again.
+  Smaller fronts push the surfer back, and strong fronts can
+  wash them off the board. Hold C or Duck-dive as the front approaches.
+  The surfer can pass under a front that arrives 0.35–1.2 s after starting
+  the dive and keeps most of their speed. A dive that starts too early
+  runs out of breath, while a late dive takes the hit and recovers. The
+  longer route through the river-mouth channel has fewer breaking fronts.
+  The surfer slows to a sit on reaching the lineup. Releasing Paddle and
+  pressing it again resumes paddling.
+- **Lineup and take-off (9.5).** Sitting allows steering and a little
+  shoreward drift. The lineup's center moved 3 m seaward to leave enough
+  runway before breaking. The sea exposes set crests, their break state
+  and the face slope at the board using the same clock and model as the
+  ocean. Facing shore, paddle as the set approaches and tap Space or
+  Pop up when the board gains speed on a steep, unbroken face. An early
+  press misses. Too little speed on the face buries the nose, and a late
+  press goes over the falls. Once caught, the surfer pops to their feet.
+  Explore raises the camera during the take-off to keep the board visible.
+  Tuning (owner feedback, 2026-12-15): the Paddle cue shows 5 m out (about
+  2 s of warning) and only while the wave can still be caught. A paddler
+  can't outrun a set: until the crest is within the window it closes on the
+  board at 0.2 of its speed or more. The face lifts a board from 0.5 m/s,
+  the window runs 0.45–2.8 m behind the crest on a face that is steep enough,
+  and the Pop up cue outranks an earlier miss. A scripted surfer anywhere
+  in the lineup, up to 17° off the shoreward heading and up to 0.6 s late
+  to paddle, catches 97–100% of set waves (23% before).
+- **Riding the face (9.6).** The board rides the same crest it caught. The
+  crest supplies the moving lip, the width of the face and the slope under
+  the board. The surfer drops and turns along the face, taking the side
+  chosen with Left or Right or the side of the peak where they took off.
+  Holding W, Up or Pump climbs the face. Letting go drops the board and
+  trades height for speed. Changing sides makes a slower turn back toward
+  the breaking section. Both the ride and the wave follow the slower clock
+  with reduced motion. A broken section washes the surfer off the board.
+  At the flat shoulder or in the shallows they lie down to paddle again.
+  Cutbacks rebound (owner feedback, 2026-12-15): a board that meets the
+  curl's foam while heading into the section bounces off it, keeping 90%
+  of its speed and 85% of its speed across the face, mirrored. The
+  rebound lasts 1.2 s: the whitewater pushes the board at 6 m/s², and it
+  may run along the curl's leading edge (clean water 0.5 m further along),
+  but no more than 0.5 s deeper in the foam. For its first 0.5 s it
+  carries the board away from the section whatever the steer. A board the
+  section overruns from behind, outside a rebound, still goes down at once,
+  so coasting is still caught. The direction change scores as a turn after
+  the cutback. Over 16 scripted rides, riders who cut back every 1.5–3 s
+  and then ride away score 350–690 a wave with few wipeouts, against 233
+  for riding one way, and pumping still scores more. Cutting straight back
+  into the section every second still wipes out. Every cutback used to
+  end in the whitewater.
+  Paddling's pull on an approaching wave lasts 0.5 s after the last stroke,
+  so a touch player can move a thumb from Paddle to Pop up. Lifting off
+  Paddle 0.25 s before the pop-up caught 2% of set waves before, 99% now.
+- **Wave scoring (9.7).** `games/surf/scoring.ts` scores each ride from the
+  board's movement. Distance, speed above 4 m/s and time beside the
+  breaking section (the crest's `pocket`) add points as the board moves.
+  These points are sent with the next turn or when the wave ends, so the
+  store updates only a few times per wave. A top turn after a bottom turn, a
+  turn away from the breaking section and a cutback back toward it are
+  tricks, so the core's combo multiplies them. Three wave seconds without
+  a turn breaks the combo. Scoring uses wave time, so reduced motion
+  scores a ride the same. Ending in a wipeout keeps the points already
+  earned. The ride's end banks the wave. The HUD shows the session's best
+  wave and the stored record, a card shows the wave's score for 3.5 s, and
+  a live region announces it.
+- **Surf polish (9.8).** `games/core/spray.ts` is the snowboard's 8.8 puff
+  batch, generalised: three swatches, a capacity, `tick` on the 12 fps
+  clock, `emit` and `draw`, which rewrites the buffers only when something
+  changed. The pure `games/surf/effects.ts` turns a surfer step into puffs.
+  The rail sprays outside a carve and off a top turn on each step. A dive
+  start, a pass under whitewater, a hit and a wipeout each burst once, and a
+  wipeout churns until the surfer comes up. Reduced motion clears them.
+  `rideAudio.surf` carries how close broken set waves, the pocket or a
+  wipeout are. With Sound on, the sound engine makes the sea louder and
+  brighter by that much and gives the rail a lower hiss than the snowboard
+  edge. Games now duck the sound under Settings as well as under panels.
+  The first surf session shows a tip under the HUD until it is dismissed or
+  a wave is caught. The wave card sits in the same column under the HUD,
+  so it never covers the HUD when the HUD wraps.
+- **Snowboard course (8.5).** `games/snowboard/course.ts` generates a
+  repeatable run from a 32-bit seed. Distance increases along −Z, with a
+  smooth winding center and raised snow banks on both sides. Seven to ten
+  64 m sections target 9 m/s. `sampleCourse` returns world coordinates for
+  any distance and lateral offset, including the start and finish at zero
+  offset. Features are ordered downhill. Their ground footprints fit in
+  staggered rows to keep a 1.25 m radius clear along the center line.
+- **Snowboard riding (8.6).** The lift samples a new seed on entry and Retry
+  uses the same course. The chase camera and articulated rider reuse the
+  island's pixel pipeline. The scene keeps one 32 m chunk behind the rider,
+  the current chunk and three to five ahead, according to quality. Each chunk
+  has one snow mesh with the island terrain shader and one merged prop mesh
+  where there are props. The physics advances in steps of at most 1/120 s,
+  sharing the kicker top profile with the asset generator. A crash holds the
+  rider for 1.15 s and returns them to the clear line at the same distance.
+  The finish plane triggers the existing result and retry flow.
+- **Snowboard scoring (8.7, 8.7a).** Hold Trick in the air for a grab or tap
+  for a short grab. Press it while steering for a spin in that direction.
+  A grab earns points by the time spent grabbing. A spin needs a full 360°
+  and adds a hang-time bonus. The physics checks the held action when the
+  board touches down. Holding it causes a crash, which drops the pending
+  trick and clears the multiplier. Each clean trick landing banks its points
+  and advances the combo. The chase camera centers on the fall during
+  recovery. Crossing the painted lane on the inside of a gate earns 40
+  points. Each gold pickup earns 25 once per run and reappears on Retry.
+  The result shows the score, active riding time and the saved best score.
+  Time includes recovery and excludes paused time and the countdown.
+- **Snowboard polish (8.8).** A single batch of up to 16 palette sprites
+  draws carve spray and a four-puff burst on landing at 12 fps. Reduced
+  motion clears the batch and cuts the crash camera recoil. The optional
+  sound engine reads two ride levels to mix wind and edge hiss in place
+  of the island ambience. The intro stores whether the visitor has
+  started a run so the first-run tip stays hidden on later visits.
 
 ## Performance budgets
 
 | Budget | Limit |
 |---|---|
 | JS on content pages | ≤ 100 KB gz |
-| World chunk (three + R3F + world code) | ≤ 265 KB gz (265,000 bytes at gzip level 9, D83) |
+| World chunk (three + R3F + world code) | ≤ 300 KB gz (300,000 bytes at gzip level 9, D111). A tripwire: raise it in the step that needs more and record the size |
 | MVP assets (GLB + atlas + sprites + fonts) | ≤ 3 MB |
+| Sound engine chunk, loaded only with Sound on (D105) | ≤ 6 KB gz |
+| Game scripts, per game: game core, overlay, host and the game's own chunks (8.3) | ≤ 40 KB gz |
 | Draw calls (island) | Medium and High: ≤ 120. Low: ≤ 60. Measured in the worst case: zoomed-out diorama or explore looking across the island (D72) |
 | Triangles in view | Medium and High: ≤ 500k. Low: ≤ 200k. Same worst case (explore relies on fog distance and distance culling of scatter) |
 | Frame rate | 60 fps on a mid-range laptop iGPU (medium). ≥ 30 fps on a mid-range phone (low). |
 | Hero visible | before any world JS executes |
 
-The byte budgets (world scripts, content page JS, assets) are checked after
+The byte budgets (world scripts, the sound chunk, game scripts, content page JS, assets) are checked after
 every export by `scripts/check-budgets.ts` (`npm run budgets`, run by
 `postbuild`), so `npm run build` and `check` fail when one is exceeded. The
 world scripts are every chunk of the `WorldCanvas` dynamic import, found
-through `.next/server/app/page/react-loadable-manifest.json`. Draw calls,
+through `.next/server/app/page/react-loadable-manifest.json`. The game core
+is every other chunk with the records key or the overlay's exit button,
+and each game is a chunk list those chunks load on demand. The line shows
+the core plus the largest game. Draw calls,
 triangles and frame rate need a browser: read them from the lab's overlay in
 development, or from `/?stats` on the production export (`npm run preview`,
 which prints a LAN address to open on a phone). Both readouts count the
@@ -1964,6 +2388,154 @@ scripts use 261,618 gzipped bytes, leaving 3,382. Content routes ship no
 JavaScript and generated assets plus fonts use 1,131,989 bytes. The browser
 review used software WebGL. Physical phone measurements belong to 7.12.
 
+More sound (10.7): birds, crickets and the campfire bring the sound chunk
+to 2,305 gzipped bytes of its 6,000. The island passes the engine its
+campfire anchor and a rain getter through `Soundscape`, so the engine
+imports no layout or weather module and the world scripts stay in three
+chunks (29 bytes more). With Sound off the page downloads the same scripts
+as before and creates no audio nodes.
+
+Ambient sound (7d.10): the sound engine is its own 1,054-byte gzipped
+chunk, outside the world scripts and fetched only after Sound is turned on;
+the budget script finds it by its Web Audio calls. With Sound off the
+browser makes no audio context and fetches no sound code. The world scripts
+use 263,207 gzipped bytes (274 more, leaving 1,793), in three chunks
+because the stores the sound chunk reads are now split into a small shared
+chunk. Measured in headless Chromium at volume 0.8, the output peaks at 0.35
+of full scale on the beach. Assets are unchanged.
+
+Location interactables (8.1): the deferred world scripts use 263,747
+gzipped bytes, 340 more than before and 1,253 below the cap. The prompt
+is HTML, and picking uses the existing merged geometry with no new draws.
+Assets and fonts use 1,187,710 bytes.
+
+Game host (8.3): the deferred world scripts use 263,785 gzipped bytes, 38
+more than 8.1, leaving 1,215. The host's world side costs about 520 bytes,
+and moving the `?stats` readout into its own 927-byte chunk freed about
+480. A first build whose game chunk imported three, R3F and world modules
+made Turbopack split the world chunk into five and grow it by 5,952 bytes,
+which led to D107. A game downloads 7,052 gzipped bytes: the game core in
+2 chunks (the overlay with the store, and the host with the store) plus
+the stub's 1,770. In the production export at 1280 × 720 on Medium the
+stub draws 12 calls and 5,934 triangles, shadow pass included; Low has no
+glow pass. Back on the island the view, draws and triangles match those
+before the run. Assets are unchanged.
+
+Snowboard riding (8.6): the deferred world scripts use 263,998 gzipped
+bytes, 213 more than 8.5, leaving 1,002. The largest game download is
+10,344 gzipped bytes including the shared host and overlay. The kicker
+GLBs are byte-identical to 8.4b, and generated assets plus fonts still
+use 1,272,978 bytes. The snowboard models and scene load at the lift.
+Full Low-tier runs on the Iris Xe laptop measured 53–60 fps at
+1280 × 720 with keyboard and 59–60 fps in 390 × 844 touch emulation
+at 2× DPR. The worst sampled views used 22 draws and 26,064 triangles
+on desktop and 22 draws and 25,956 triangles in the touch layout.
+
+Snowboard scoring (8.7): world scripts use 263,999 gzipped bytes, leaving
+1,001. The game download uses 11,717 gzipped bytes. The eight-triangle
+pickup adds 2,756 bytes and brings generated assets plus fonts to
+1,275,734 bytes. Low-tier keyboard and touch runs on the Iris Xe laptop
+sampled 59–60 fps at 1280 × 720 and 60 fps in 390 × 844 touch emulation.
+The recorded runs peaked at 26 draws and 26,258 triangles.
+
+Snowboard polish (8.8): world scripts use 263,996 gzipped bytes, leaving
+1,004. The stage takes the shader material through `gameKit`. Simplifying
+the overview timer and the render-mode selection recovered the bytes it
+needed. The game downloads 13,295 gzipped bytes and the opt-in sound
+engine uses 1,232. Assets are unchanged. Spray adds at most one draw and
+32 triangles. Low-tier samples at 1280 × 720 with keyboard and during a
+complete 390 × 844 emulated touch run held 60 fps. The sampled gameplay
+views peaked at 26 draws and 26,222 triangles.
+
+Trick pose and landing timing (8.7a): the game download uses 13,602 gzipped
+bytes, and world scripts use 264,788 of 265,000.
+
+Map mode (8.9) adds 413 gzipped bytes to the world scripts, which now use
+264,409 of 265,000 bytes. It reuses the island scene and adds no art assets.
+The Low overview uses 55 draws at 1280 × 720 and 390 × 844, with
+188,755 and 188,675 triangles respectively. The High overview uses
+72 draws and 472,569 triangles at 1920 × 1080.
+
+Surf break (9.1) adds 2,682 gzipped bytes, bringing world scripts to
+267,470 of 300,000 (D111), and 18 to the sound engine. The patch joins
+the ocean's draw. The overviews keep their draw counts: Low has 55 draws
+and 197,245 triangles at 1280 × 720, Medium has 72 and 475,097, and
+High has 72 and 494,125 at 1920 × 1080. Low and High now sit about 3k
+and 6k triangles under their limits, so later steps that add to the
+overview need room first. Explore from the beach on Low uses 30 draws
+and 164,305 triangles.
+
+Board pickup and paddling (9.3) use 268,657 gzipped world bytes, 1,187 more
+than 9.1. Surfing loads 10,897 gzipped bytes on pickup, including the shared
+host and overlay. Assets and fonts use 1,337,258 bytes. Measured in the static
+export on Chromium with Intel Iris Xe, including the shadow pass:
+
+| Viewport and tier | Overview draws / triangles | Peak surfing draws / triangles |
+|---|---:|---:|
+| 1280 × 720, Low | 55 / 197,269 | 37 / 180,219 |
+| 390 × 844, Low (touch emulation) | 55 / 197,269 | 34 / 182,011 |
+| 1280 × 720, Medium | 72 / 475,041 | 51 / 307,653 |
+| 1920 × 1080, High | 72 / 494,149 | 53 / 330,261 |
+
+Steady paddling measured 60 fps in all four runs.
+
+Paddle-out and duck-dives (9.4) use 268,731 gzipped world bytes, 74 more
+than 9.3. Surfing loads 11,643 gzipped bytes including the host and overlay.
+Chromium on Intel Iris Xe measured 60 fps in sampled paddle and recovery
+views. Gameplay peaked at 33 draws and 180,931 triangles on Low in the
+390 × 844 touch layout, 51 draws and 303,119 triangles on Medium at
+1280 × 720, and 53 draws and 334,039 triangles on High at 1920 × 1080.
+
+Lineup and take-off (9.5) use 268,940 gzipped world bytes, 209 more
+than 9.4. Surfing loads 12,796 gzipped bytes including the host and overlay.
+The offshore stripes use the existing ocean mesh and palette atlas. Static
+export samples on Chromium with Intel Iris Xe held 60 fps. Peak surfing
+frames used 34 draws and 182,011 triangles on Low at 390 × 844, and
+51 draws and 306,827 triangles on Medium at 1280 × 720.
+
+Face riding (9.6) uses 268,978 gzipped world bytes, 38 more than 9.5.
+Surfing loads 13,743 gzipped bytes including the host and overlay.
+The ride uses the existing surfboard, character and ocean mesh. Low samples
+held 60 fps in Chromium on Intel Iris Xe, peaking at 37 draws and 179,987
+triangles in the 1280 × 720 keyboard loop and 34 draws and 182,011
+triangles in the 390 × 844 touch run.
+
+Chairlift motion (10.5) adds 377 gzipped bytes, bringing world scripts to
+264,786 of 265,000. At 1280 × 720, the Low overview still uses 55 draws
+and now has 188,867 triangles. The Low lift-base view in Explore still uses
+37 draws and now has 167,985 triangles. The turnaround rope adds 192
+triangles per pass. Generated assets plus fonts use 1,275,926 bytes.
+
+Footsteps (7d.8): 12 prints and 4 dust puffs join the ambient sprite
+batch, so draws are unchanged. Running across the beach in Explore on
+Medium at 960 × 600 shows 50 draws and 212,419 triangles; the diorama
+shows 38 draws and 287,683. World scripts use 262,933 gzipped bytes (787
+more, leaving 2,067). Assets are unchanged.
+
+Life at sea (7d.4): the boat and whale join the fauna batch, so draws are
+unchanged. At 1280 × 720 and 390 × 844 the overview uses 55 draws and
+187,843 triangles on Low and 72 draws and 453,307 triangles on Medium, 388
+more than before. World scripts use 262,146 gzipped bytes (145 more,
+leaving 2,854). Generated assets plus fonts use 1,177,062 bytes.
+
+More sea life (10.6): the turtle (192 triangles) and the ray (64) join the
+fauna batch, so draws are unchanged. At 1280 × 720 the Low overview uses 55
+draws and 197,525 triangles at golden hour (256 more, leaving 2,475), the
+Medium overview 72 draws and 475,777 triangles, and High 495,045. World
+scripts use 273,376 gzipped bytes (136 more). Generated assets plus fonts
+use 1,367,855 bytes.
+
+Easter eggs (10.8): the bottle, sign and sandcastle merge into the outdoor
+props, so draws are unchanged. At 1280 × 720 the Low overview uses 55
+draws and 198,037 triangles (512 more, leaving 1,963), Medium 72 and
+476,289, and High 495,557. World scripts use 274,320 gzipped bytes (915
+more). Generated assets plus fonts use 1,416,119 bytes.
+
+Island pins (7d.1): the pins are HTML, so the overview's draws and
+triangles are unchanged. The deferred world scripts use 262,001 gzipped
+bytes, 369 more than before the step, leaving 2,999. Generated assets plus
+fonts use 1,147,986 bytes.
+
 ## Accessibility
 
 - Content pages and panels: semantic HTML, headings, landmarks, focus trap
@@ -2014,6 +2586,23 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D119 | **Easter eggs show a note and may play an effect; the note text is content** (10.8). An egg binding is `{ label, note?, effect? }` beside panels and games. Notes live in `content/easterEggs.ts` and show in `ui/EggNote`, outside the step's listed files. The world sees note ids through `state/interactionStore` types only. | Notes are words on screen, so they are HTML (art rule 5) and belong with the other text in `content/`. Their ids keep the world from importing content values, as with section ids. A note card, unlike a panel, leaves the player walking, and the eggs reveal nothing the portfolio needs. |
+| D118 | **Weather is a seeded cycle per visit, with no setting** (10.4). Each visit draws its own seed and opens clear, so the island first looks like the references; overcast is a post grade and rain rides the ambient sprite batch. | Real local weather would need a network service, which a static site and its visitors' privacy rule out. A setting would add a choice few visitors want; the cycle is slow enough to read as weather rather than an effect. Grading in post and drawing rain in the existing batch adds no draws or recompiles. |
+| D117 | **Night lamps are deferred in the post pass, not three.js point lights** (10.3). Light sources come from the emissive geometry itself. The four nearest the camera's focus light every face, and all sixteen nearest pool on the ground, computed from the depth and normal buffers inside the night filter. | The toon ramp ignores light colour and the night filter is a post step, so real point lights would barely show through it, add a per-fragment cost to every world material by day, and force recompiles. In post they cost one loop per buffer pixel only at night, add no draws, and a new emissive model lights itself. |
+| D116 | **Games on their own stage keep golden hour** (10.2). The pipeline grades a stage with `goldenHour`, whatever the island's time of day. In-place games (surfing) follow the island. | The snowboard run draws its own golden-hour sky and sun. A night filter over them would mismatch, and the games are reviewed at golden hour. |
+| D115 | **Night is a post-pass filter, not a dark light rig** (10.1). The world material's toon ramp uses only the light's brightness, so a dim moon alone would just put everything in the shaded band at 70% of albedo. At night, the post pass desaturates every non-emissive pixel, shifts it toward `night_3`'s hue and scales it, before glow is added. Windows, flames and their glow keep their warm colour. The sky, clouds and fog are chosen in the `night` ramp and pass through the same filter, so the horizon stays continuous. The shared island materials retint in place, so a preset never rebuilds the locations. | One filter darkens every shader the same way: the world material, water, river, sprites and sky. Emissive pixels are already marked for the glow pass, and the same mark keeps lights bright for 10.3. |
+| D114 | **Surfing takes over the explorer and uses the existing Explore camera** (9.3). The ocean fills the patch before the surfer steps, height is sampled on the rendered triangles, and flow uses the shared break model. The shortboard's `pick_surfboard` ranges collapse in the outdoor batch while the board is carried. | This keeps the board on the visible surface at every tier and preserves the single outdoor draw. The same transform and model are available to the colour, depth and shadow passes. |
+| D113 | **Surf poses are game data with their own surf frame** (9.2b). They live in `games/surf/poses.ts`, not `world/player/poses/`, like the snowboard poses (D109), and the lab previews them. A key places the rider's root, the joints and the board in one frame at the water surface, plus an optional tilt that leans board and rider together. Rotations apply yaw, pitch, then roll (Euler `YXZ`). `board_surf`'s origin is at its fin tips, 7.5 cm under the bottom, so it passes the ground-origin check. A floating board sits 12 cm below the surface. | Paddling, duck-diving and wipeouts move the board against the rider, so one body offset is not enough. With three's default `XYZ`, a pitched and yawed body pitched about the world axis instead of its own. The fins stay below the board in every pose. |
+| D112 | **The surf break is a pure function of time, drawn by the CPU into a patch of the ocean mesh** (9.1). The bar line sets where each column of a set wave breaks, so the peel speed is data. Depth-limited breaking handles small waves and the channel. The ocean mesh carries a fixed patch grid whose `surf` attribute is refilled each frame. It overlaps the coarse plane by a flat 1 m ring instead of stitching to it. | The game needs exact answers about the waves the visitor sees, and one TypeScript model gives both without a GLSL copy to keep in step. Breaking by depth alone let the beach shelf close waves out along its whole edge. A data-driven bar line keeps the ride tunable and the bathymetry matching it. The fill touches about 10k vertices for a few waves a frame, and the overlap avoids T-junction cracks without stitching code. The patch costs no draw. It adds about 21k triangles on Medium and High and 8k on Low. |
+| D111 | **Surfing is a free ride in place on the island's sea, and the world script cap becomes a tripwire** (owner, 2026-12-13). A pure surf-break model in `world/water` drives the ocean's waves for everyone and the surf game's physics. The surf chunk still loads only when the board is picked up. It mounts in the island scene with the Explore camera instead of swapping stages. There is no countdown or result card: each wave scores, the record is the best wave, and Back to the beach leaves at any time. The world script cap rises from 265,000 to 300,000 bytes. Later steps may raise it again when they need to, recording the size, and trimming waits until the owner finds that load time hurts the experience. Amends SPEC §8's "each game runs in its own scene" for surfing, and D83. | Paddling out, duck-diving and reading sets only make sense if the waves are the ones you see from the beach. The sea has to show them before any game code loads, so the break lives in the world chunk, which had 212 bytes left. The owner prefers to judge the byte budget by experience rather than hold every step to a fixed cap. Frame rate, draw and triangle budgets are unchanged. |
+| D110 | **Chairlift motion updates a range of the outdoor mesh** (10.5, brought forward at the owner's request). A closed rope path includes the sagged runs and both bullwheel turns. The eleven upright chairs circulate at 1.65 m/s. Only their positions and normals upload after the initial mesh. | The existing draw covers moving chairs in both colour and shadow on WebGL2, including browsers without `WEBGL_multi_draw`. Static vertex ranges keep the outdoor interaction anchors addressable. |
+| D109 | **Authoring uses the game's pure snowboard data** (8.6). The development lab previews the pose definitions from `games/snowboard/poses.ts`, and the kicker generator and manifest take their profiles and dimensions from `games/snowboard/kickerProfile.ts`. | The production island ships neither the snowboard poses nor ramp physics. The lab and model generator stay in sync with what the player rides. |
+| D108 | **The snowboard and its rider share an outer transform** (8.4c). The board sits beside the skinned mesh, facing the rider's +X, and both follow the board tilt. The outfit reuses the exploration rig. | Moving the character's root to bend the knees leaves the board and both bindings in place. |
+| D107 | **Games take world code from a `gameKit` prop, never from imports** (8.3). `world/gameKit.ts` collects what games use from the world chunk (R3F's `useThree`, the stage hooks, a few three.js classes, `Sky`, `Sun`, the preset, the atlas and the world material) and `WorldCanvas` hands it to the lazy `GameScene`. Game code imports only types from `world/`, three and R3F, which ESLint enforces for `src/games/**`. The game stage is a child scene marked by a `StageScope` context rather than an R3F portal. The `?stats` readout gets R3F the same way, so it is a lazy chunk again. A kit entry costs a few bytes; prefer values the world already ships. | When a lazy chunk imports a module the world chunk also holds, Turbopack splits the world chunk around the shared modules even though the lazy chunk never fetches them again, and the split chunks compress worse. Importing three, R3F and the world's sky, sun and material from the game cost every visitor 5,952 gzipped bytes; no `turbopackChunking` setting merged them back. R3F's `createPortal` cost about 470 bytes, so a context-scoped stage replaced it. |
+| D105 | **The island's sound is synthesised, not recorded** (7d.10). `soundEngine.ts` builds the sea from looping brown noise under a lowpass that opens as each wave swells, and the wind from white noise through a band that gusts. Footstep sounds were tried and dropped by the owner. `Soundscape` imports it only while the stored `sound` setting is on, so it is a separate chunk of about 1 KB with its own budget line, and no audio file exists. Levels follow the player's height, sections over the island duck it to 40%, and a hidden tab suspends it. Amends the 7d.10 plan of CC0 files through the asset pipeline. Birds, crickets and the campfire (10.7) are synthesised the same way: bird phrases are short scheduled sine sweeps, and the cricket chorus and the fire's crackle are buffers filled once when sound starts, looping without a seam. | A few seconds of recorded sea and wind loops cost hundreds of kilobytes even compressed, need a licence check each, and Node has no encoder without a new dependency. Noise shaped in real time costs no download until the visitor asks for sound, never repeats audibly, and can follow where the player stands. Recordings can replace any layer later through the same switch. |
+| D106 | **Signpost boards carry painted names** (7d.11). Each board in `islandDef.signposts` names its trail and a label. The generator letters the label in dark `wood_0` capitals from a 3 × 5-texel pixel font (M and N wider, I one texel), one texel per sixteenth of a metre, as flat quads 4 mm proud of both faces, mirrored on the back so it reads the right way. Runs repeated down a glyph merge into one quad. Boards grow to fit their names and are now 7 texels tall, 0.5 m apart, on a 2.4 m post. Amends ART_DIRECTION's "no lettering" for signposts and narrows hard rule 5 for in-world signs: a few place names painted on a model are world art, like the wall map, and repeat names already in HTML (the pins and the menu), so nothing depends on reading them. | Names have to keep the 16-texel grid to read in the diorama at its nearest zoom on Medium, where one buffer pixel is a sixteenth of a metre. That sets the five-texel letter height and makes Lighthouse a 2.7 m board. An HTML label would float above the post and break the diorama look; a texture would need a second material. The quads stay closer than the outline pass inks, so the letters get no outline. |
+| D104 | **The About portrait is a still of the island character** (7d.5a, owner choice, 2026-12-10). A 48 × 48 transparent PNG is rendered in the browser from `character.glb`, the atlas and golden-hour light, with the relaxed expression, in three-quarter view from mid-chest up. It's committed in `public/content/` and drawn at 3× on phones and 4× from 640 px, with pixelated scaling. The render script sits in the git-ignored `art/build/about-portrait/`, like the loader sprite's (D102). | The owner chose the character over a photo. A still costs 2.2 KB and no world code, and it renders on the content page without JavaScript. |
+| D103 | **Overview pins choose where Explore lands** (7d.1, owner request, 2026-12-10; amends D84). Pins over five landmarks show on the landing overview. Choosing one starts the normal arrival with the player moved to that place, so the flight is unchanged. The menu, View portfolio and `?s=` still open panels without travel, and pins open no panels. | Visitors see what the island holds before they commit to exploring, as in `landing-concept`. Reusing the arrival with a different spawn costs a few hundred bytes of world code and no camera changes. Phase 8's map mode can reuse the pins. |
 | D102 | **Animate a pre-rendered character in the island loading view** (7c.7a, owner request). Render a standing wave with the character atlas and warm lighting. Animate the PNG with CSS and report the highest asset progress until the first world frame. | A lightweight sprite can be shown while the world renderer starts. The loading view leaves the portfolio actions available and honours reduced motion. |
 | D101 | **Separate settings from the controls reference** (7c.7a, owner request). The Settings dialog groups display preferences, gives Lite mode its own switch, and puts the input reference in an expandable guide. The title and Close share a sticky header. | Frequently changed settings fit at a glance and both camera guides remain available on demand. |
 | D100 | **Put the island view controls behind a single Camera button** (7c.7a, owner request). The button sits beside Settings on wide screens and above the touch controls on tall phones. It opens a non-modal disclosure. Escape, moving focus out, or clicking elsewhere closes it. Keyboard shortcuts and direct gestures keep working independently. | Camera adjustments stay available on every input type while the HUD leaves more of the world visible. |
@@ -2032,7 +2621,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
 | D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
 | D85 | **Compact layouts place the controls hint under Settings, and the hint hides while the Prompt is up** (7c.4). On fine pointers above 900 px it sits bottom centre. The touch line for Explore says "Drag the right side to look around". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint follows the layout's flow. The Prompt follows objects anywhere on screen, and it already names its key. A right-side drag orbits in Explore. |
-| D84 | **Behind the hero the overview is a backdrop, and map pins wait for Phase 8** (owner, 2026-12-09). The menu, View portfolio and `?s=` open panels over the overview without travel. A map mode with clickable pins (fly back to the overview, pick a place) arrives with the game entrances. | Before Explore the visitor hasn't chosen to play, so a menu click shouldn't move the camera or end the hero. Every section lives in the cabin today, so pins elsewhere would open nothing; the ski lift and surf spot give pins a purpose. |
+| D84 | **Reuse the arrival overview and pins for map mode** (owner, 2026-12-09; D103 and 8.9). While exploring, Map and M fly up to the overview. Choosing a pin flies to that landmark, and Esc or Map returns to the current spot. The ski lift pin marks the snowboard entrance. Menu links open panels over the overview without travel, both on the landing and in map mode. | Visitors can jump to an island landmark while exploring and open the portfolio from either overview. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |
 | D82 | **The overview behind the hero renders at 30 fps** (owner, 2026-12-09) on Medium and High, through demand frames on a timer. Low and reduced motion render one still frame. Panels, dialogs and hidden tabs keep zero steady-state draws, and the overview never feeds the Auto sample. Replaces the single still frame behind the hero measured in 6.2. | Water, smoke and wildlife show movement on the map. Rendering half as often reduces GPU use for visitors who only read the hero. |
 | D81 | **Home opens on the whole-island overview and a smooth flight lands on the character** (owner, 2026-12-09). The overview uses a fitted, fractional pixels-per-unit at the integer blit scale. The 2 s flight starts at the same camera-space framing in the play buffer and interpolates pixels per unit with snapping off. Snapping resumes on the last flight frame. Reduced motion cuts. | Continuous zoom reads as one camera move. Using the play buffer throughout lets the snapped endpoint share the landing's pixel scale. Stepped zooms with dissolves were rejected as choppy for a large scale change. |

@@ -9,16 +9,24 @@ import { gzipSync } from "node:zlib";
  * frame rate need a browser and stay manual.
  */
 export const BUDGETS = {
-  /** Deferred world scripts (three + R3F + world code), gzip level 9 (D83). */
-  worldScripts: 265_000,
+  /** Deferred world scripts (three + R3F + world code), gzip level 9. A tripwire, raised as steps need it (D111). */
+  worldScripts: 300_000,
   /** JavaScript on any exported content page, gzip level 9. */
   contentPageScripts: 100_000,
   /** Generated GLBs, atlas and sprites plus exported fonts. */
   assets: 3_000_000,
+  /** The sound engine, loaded only once the visitor turns Sound on (7d.10, D105), gzip level 9. */
+  soundScripts: 6_000,
+  /** One game's download when it starts: the shared game core, overlay and host plus its own chunks (8.3), gzip level 9. */
+  gameScripts: 40_000,
 } as const;
 
 /** A string three.js's renderer keeps after minification; marks the world's import. */
 const WORLD_MARKER = "THREE.WebGLRenderer";
+/** A Web Audio call only the sound engine makes. */
+const SOUND_MARKER = "createBiquadFilter";
+/** The game records' storage key and the overlay's exit button: only game code has them. */
+export const GAME_MARKERS = ["my-world-game-record:", "Back to the island"];
 
 export type LoadableManifest = Record<string, { files: string[] }>;
 
@@ -31,6 +39,13 @@ export function findDynamicImportScripts(
   const groups = Object.values(manifest).map((entry) => entry.files.filter((file) => file.endsWith(".js")));
   const matching = groups.filter((files) => files.some((file) => read(file).includes(marker)));
   return [...new Set(matching.flat())].sort();
+}
+
+/** The JS files each dynamic import in `code` loads, one list per import, as Turbopack writes them. */
+export function dynamicImportLists(code: string): string[][] {
+  return [...code.matchAll(/\[((?:"static\/chunks\/[^"]+",?)+)\]/g)]
+    .map(([, list]) => [...list.matchAll(/"(static\/chunks\/[^"]+\.js)"/g)].map(([, file]) => file))
+    .filter((files) => files.length > 0);
 }
 
 export const gzipSize = (data: string | Buffer) => gzipSync(data, { level: 9 }).length;
@@ -84,6 +99,44 @@ function main() {
     bytes: worldSizes.reduce((sum, size) => sum + size, 0),
     limit: BUDGETS.worldScripts,
     detail: `${world.length} chunks: ${worldSizes.map((size) => size.toLocaleString("en")).join(" + ")}`,
+  });
+
+  const sound = files(join(out, "_next/static/chunks"), (path) => path.endsWith(".js"))
+    .map((path) => relative(join(out, "_next"), path))
+    .filter((file) => !world.includes(file) && readStatic(file).includes(SOUND_MARKER));
+  if (sound.length === 0) throw new Error(`No chunk outside the world scripts contains ${SOUND_MARKER}`);
+  results.push({
+    name: "Sound scripts (gz)",
+    bytes: sound.reduce((sum, file) => sum + gzipSize(readStatic(file)), 0),
+    limit: BUDGETS.soundScripts,
+    detail: `${sound.length} chunk${sound.length === 1 ? "" : "s"}, loaded only with Sound on`,
+  });
+
+  // Nothing from `src/games` may download before a game starts (8.3).
+  const home = pageScriptUrls(readFileSync(join(out, "index.html"), "utf8"))
+    .filter((url) => url.startsWith("/_next/"))
+    .map((url) => url.slice("/_next/".length));
+  const earlyMarkers = [...GAME_MARKERS, '"character_surf"', '"character_snow"'];
+  const early = [...new Set([...world, ...home])].filter((file) => {
+    const code = readStatic(file);
+    return earlyMarkers.some((marker) => code.includes(marker));
+  });
+  if (early.length > 0) throw new Error(`Game code loads with the page or the world: ${early.join(", ")}`);
+  const lazy = files(join(out, "_next/static/chunks"), (path) => path.endsWith(".js"))
+    .map((path) => relative(join(out, "_next"), path))
+    .filter((file) => !world.includes(file) && !sound.includes(file));
+  const core = lazy.filter((file) => GAME_MARKERS.some((marker) => readStatic(file).includes(marker)));
+  const games = core.flatMap((file) => dynamicImportLists(readStatic(file)))
+    .map((list) => list.filter((file) => !core.includes(file) && !world.includes(file)));
+  if (core.length === 0 || games.length === 0) throw new Error(`No game core or game chunks contain ${GAME_MARKERS.join(" or ")}`);
+  const coreBytes = core.reduce((sum, file) => sum + gzipSize(readStatic(file)), 0);
+  const gameBytes = games.map((list) => list.reduce((sum, file) => sum + gzipSize(readStatic(file)), 0));
+  const largest = Math.max(...gameBytes);
+  results.push({
+    name: "Game scripts (gz)",
+    bytes: coreBytes + largest,
+    limit: BUDGETS.gameScripts,
+    detail: `per game: core ${coreBytes.toLocaleString("en")} (${core.length} chunks) + largest game ${largest.toLocaleString("en")} of ${games.length}`,
   });
 
   let worstPage = { page: "", bytes: 0 };

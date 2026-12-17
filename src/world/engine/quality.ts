@@ -9,12 +9,14 @@ type QualityTierSettings = {
   glow: boolean;
   exploreFogFar: number;
   scatterDensity: number;
+  /** Raindrop sprites around the player in a downpour (10.4). Low skips rain. */
+  rainDrops: number;
 };
 
 export const qualityTiers = {
-  low: { targetArea: 480 * 270, pixelSize: "full", glow: false, exploreFogFar: 60, scatterDensity: 0.4 },
-  medium: { targetArea: 640 * 360, pixelSize: "half", glow: true, exploreFogFar: 90, scatterDensity: 1 },
-  high: { targetArea: 640 * 360, pixelSize: "half", glow: true, exploreFogFar: 120, scatterDensity: 1 },
+  low: { targetArea: 480 * 270, pixelSize: "full", glow: false, exploreFogFar: 60, scatterDensity: 0.4, rainDrops: 0 },
+  medium: { targetArea: 640 * 360, pixelSize: "half", glow: true, exploreFogFar: 90, scatterDensity: 1, rainDrops: 240 },
+  high: { targetArea: 640 * 360, pixelSize: "half", glow: true, exploreFogFar: 120, scatterDensity: 1, rainDrops: 320 },
 } as const satisfies Record<string, QualityTierSettings>;
 
 export type QualityTier = keyof typeof qualityTiers;

@@ -96,7 +96,7 @@ function Marker() {
 
 /** A pin over the cabin door from landing until the visitor first goes inside or opens any panel. */
 export function CabinMarker() {
-  const shown = useWorldStore((state) => state.status === "ready" && state.arrival === "landed" && !state.interior);
+  const shown = useWorldStore((state) => state.status === "ready" && state.arrival === "landed" && !state.interior && !state.game);
   const covered = useUiStore((state) => Boolean(state.panel) || state.settingsOpen);
   const found = useSettingsStore((state) => state.cabinFound || state.lite);
 

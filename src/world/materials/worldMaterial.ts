@@ -11,6 +11,8 @@ type WorldMaterialOptions = {
   swatch?: Swatch;
   heights?: readonly [fullFog: number, clear: number];
   shadowTint?: Swatch;
+  /** The time of day's sunlit lift (`emissive_3` at golden hour). */
+  glint?: Swatch;
   emissiveBoost?: number;
   terrain?: { southness: readonly [number, number]; peak: readonly [x: number, z: number]; snowLine: number };
   scatterWind?: { value: number };
@@ -42,6 +44,19 @@ const scatterCells = {
   worldRockCell: "tile_rock",
 } as const;
 
+export type WorldLighting = Pick<WorldMaterialOptions, "swatch" | "shadowTint" | "glint">;
+type LightingUniforms = Record<"worldFogCell" | "worldShadowCell" | "worldWarmCell", { value: Vector2 }>;
+const lightingUniforms = new WeakMap<MeshLambertMaterial, LightingUniforms>();
+
+/** Retints a world material for another time of day without recompiling it. */
+export function setWorldLighting(material: MeshLambertMaterial, atlas: Atlas, lighting: WorldLighting) {
+  const uniforms = lightingUniforms.get(material);
+  if (!uniforms) throw new Error("Not a world material");
+  uniforms.worldFogCell.value.set(...atlasCell(atlas, lighting.swatch ?? "paper_2"));
+  uniforms.worldShadowCell.value.set(...atlasCell(atlas, lighting.shadowTint ?? "shadow_0"));
+  uniforms.worldWarmCell.value.set(...atlasCell(atlas, lighting.glint ?? "emissive_3"));
+}
+
 export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions = {}) {
   const { terrain, scatterWind, cutaway, dustLine } = options;
   const material = new MeshLambertMaterial({
@@ -66,10 +81,11 @@ export function createWorldMaterial(atlas: Atlas, options: WorldMaterialOptions 
     worldDeepWaterCell: { value: new Vector2(...atlasCell(atlas, "water_0")) },
     worldFogHeights: { value: new Vector2(...(options.heights ?? [0, 0])) },
     worldEmissiveBoost: { value: options.emissiveBoost ?? 1 },
-    worldWarmCell: { value: new Vector2(...atlasCell(atlas, "emissive_3")) },
+    worldWarmCell: { value: new Vector2(...atlasCell(atlas, options.glint ?? "emissive_3")) },
     worldSnowTile: { value: new Vector2(...atlasCell(atlas, "tile_snow_ground")) },
     worldSnowShade: { value: new Vector2(...atlasCell(atlas, "snow_1")) },
   };
+  lightingUniforms.set(material, uniforms);
   const terrainUniforms = terrain && {
     worldBeachSouthness: { value: new Vector2(...terrain.southness) },
     worldPeak: { value: new Vector3(...terrain.peak, terrain.snowLine) },

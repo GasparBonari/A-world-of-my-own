@@ -28,14 +28,12 @@
   font-weight: 700;
 }
 
-.hint {
-  padding: 0.1875rem 0.625rem;
-  border-radius: 2rem;
-  background: var(--mw-sea);
-  font-size: 0.6875rem;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+/* The 16 × 16 island mark at exactly twice its size, so its pixels stay square. */
+.mark {
+  flex: none;
+  /* One art pixel up: the drawing starts a row down, and this centres it on the name's capitals. */
+  translate: 0 -2px;
+  image-rendering: pixelated;
 }
 
 .links {

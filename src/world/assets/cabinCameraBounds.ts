@@ -6,7 +6,7 @@ export function cabinCameraBounds(cabin: Object3D, obstacleMeshes?: ReadonlySet<
   const frontWall = cabin.getObjectByName("cut_wall_pz");
   const door = cabin.getObjectByName("door_leaf");
   const spans = frontWall?.children.filter((child) => child.name.startsWith("col_box"))
-    .flatMap(readModelColliders).filter((collider) => collider.shape === "box").sort((a, b) => a.x - b.x) ?? [];
+    .flatMap((node) => readModelColliders(node)).filter((collider) => collider.shape === "box").sort((a, b) => a.x - b.x) ?? [];
   const [left, right] = spans;
   const openingTop = door ? new Box3().setFromObject(door, true).max.y : undefined;
   const bounds: CameraBounds[] = [];

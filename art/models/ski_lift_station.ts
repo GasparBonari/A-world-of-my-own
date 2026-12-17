@@ -31,6 +31,8 @@ export function build(p: Params) {
   const gauge = p.gauge ?? 3.2;
   const cable = p.cable ?? 3.4;
   const top = p.top === 1;
+  // The base rope rises toward the first pylon. End its canopy before the uphill departure.
+  const roofBack = top ? back : -1.05;
   const root = model(top ? "ski_lift_station_top" : "ski_lift_station");
 
   const deck = box(root, "deck", { at: [0, 0, (front + back) / 2], size: [2 * halfWidth + 0.3, 0.13, front - back + 0.3], color: "wood_2" });
@@ -40,21 +42,21 @@ export function build(p: Params) {
   box(root, "boarding_line", { at: [side * gauge / 2, 0.14, -1.3], size: [1.5, 0.02, 0.2], color: "mustard_2" });
 
   // Timber posts and a shingled gable roof over the bullwheel, high enough for the chairs to swing under.
-  for (const [index, [x, z]] of [[-halfWidth, front - 0.2], [halfWidth, front - 0.2], [-halfWidth, back + 0.2], [halfWidth, back + 0.2]].entries()) {
+  for (const [index, [x, z]] of [[-halfWidth, front - 0.2], [halfWidth, front - 0.2], [-halfWidth, roofBack + 0.2], [halfWidth, roofBack + 0.2]].entries()) {
     cylinder(root, `post_${index}`, { at: [x, 0.15, z], radius: 0.16, height: postTop - 0.15, sides: 6, color: "log_2" });
     colliderCircle(root, { at: [x, 0, z], radius: 0.25 });
   }
-  for (const [index, z] of [front - 0.2, back + 0.2].entries()) {
+  for (const [index, z] of [front - 0.2, roofBack + 0.2].entries()) {
     box(root, `tie_beam_${index}`, { at: [0, postTop - 0.25, z], size: [2 * halfWidth + 0.3, 0.25, 0.28], color: "log_1" });
   }
-  const roof = prism(root, "roof", { at: [0, postTop, (front + back) / 2], size: [front - back + 0.7, 1.15, 2 * halfWidth + 0.9], rotY: 90, color: "roof_2" });
+  const roof = prism(root, "roof", { at: [0, postTop, (front + roofBack) / 2], size: [front - roofBack + 0.7, 1.15, 2 * halfWidth + 0.9], rotY: 90, color: "roof_2" });
   tile(roof, "shingles", ({ normal }) => normal[1] > 0.3, { rotate: 90 });
   paint(roof, "wood_1", ({ normal }) => normal[1] < -0.5);
   paint(roof, "log_3", ({ normal }) => Math.abs(normal[2]) > 0.9);
 
   // The bullwheel on its drive column, with the drive housing above it.
   cylinder(root, "column", { at: [0, 0.15, 0], radius: 0.24, height: cable - 0.2, sides: 8, color: "metal_1" });
-  const wheel = cylinder(root, "bullwheel", { at: [0, cable - 0.14, 0], radius: gauge / 2 + 0.04, height: 0.16, sides: 16, color: "metal_2" });
+  const wheel = cylinder(root, "bullwheel", { at: [0, cable - 0.12, 0], radius: gauge / 2 - 0.09, height: 0.16, sides: 16, color: "metal_2" });
   paint(wheel, "metal_3", ({ normal }) => normal[1] > 0.5);
   cylinder(root, "hub", { at: [0, cable - 0.3, 0], radius: 0.32, height: 0.5, sides: 8, color: "metal_0" });
   box(root, "drive_housing", { at: [0, cable + 0.2, 0], size: [0.9, 0.55, 1.1], color: top ? "metal_1" : "roof_1" });

@@ -4,16 +4,17 @@ import { colliderPenetration } from "../collision/resolve";
 import { bridgeDimensions } from "../locations/bridgeGround";
 import { skiLiftLayout } from "../locations/skiLift";
 import { stepProfile, trailFlights } from "../locations/trailSteps";
-import { createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
+import { canStepTo, createPlayerState, playerRadius, stepPlayer, type PlayerWorld } from "../player/controller";
 import { bakeHeightField } from "../terrain/heightField";
 import { forestCrossing, islandDef } from "../terrain/islandDef";
 import { createRivers } from "../terrain/river";
 import { plantRiverBanks } from "../terrain/riverBanks";
 import { buildScatter, groveAt, groves } from "../terrain/scatter";
 import {
-  ambientLife, ambientPlaces, bridge, cloudBase, cabin, campsite, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
-  placeLandmarkPlants, scatterFootprints,
+  ambientLife, ambientPlaces, bridge, cloudBase, cabin, campsite, easterEggs, faunaPopulations, headland, islandGround, islandRivers, islandSpawn,
+  landmarks, landmarkSpawn, placeLandmarkPlants, scatterFootprints, seaTraffic,
 } from "./world";
+import { landmarkIds } from "../../state/worldStore";
 
 const field = bakeHeightField(islandDef);
 const sampleGround = islandGround(field);
@@ -21,9 +22,9 @@ const sampleGround = islandGround(field);
 describe("fauna habitats", () => {
   const zones = faunaPopulations.flatMap(({ zones }) => zones);
 
-  it("keeps all 15 animals in separate ranges, with six on Low", () => {
-    expect(zones).toHaveLength(15);
-    expect(faunaPopulations.reduce((sum, { lowCount = 1 }) => sum + lowCount, 0)).toBe(6);
+  it("keeps all 17 animals in separate ranges, with eight on Low", () => {
+    expect(zones).toHaveLength(17);
+    expect(faunaPopulations.reduce((sum, { lowCount = 1 }) => sum + lowCount, 0)).toBe(8);
     for (const [index, { center: [x, z], radius }] of zones.entries()) {
       for (const { center: [otherX, otherZ], radius: otherRadius } of zones.slice(index + 1)) {
         expect(Math.hypot(x - otherX, z - otherZ) - radius - otherRadius).toBeGreaterThan(8);
@@ -56,6 +57,28 @@ describe("fauna habitats", () => {
       const depth = field.surfaceHeightAt(...refuge);
       expect(depth).toBeLessThan(0);
       expect(depth).toBeGreaterThan(-0.5);
+    }
+  });
+
+  it("keeps every swimmer's route clear of the seabed", () => {
+    for (const { stops, height } of zones) {
+      if (height === undefined) continue;
+      if (!stops) throw new Error("A swimmer needs stops.");
+      for (const [index, [x, z]] of stops.entries()) {
+        const [nx, nz] = stops[(index + 1) % stops.length];
+        for (let t = 0; t <= 1; t += 0.125) {
+          expect(field.surfaceHeightAt(x + (nx - x) * t, z + (nz - z) * t)).toBeLessThan(height - 1);
+        }
+      }
+    }
+  });
+
+  it("keeps the turtle and the ray out of the surf break, whose waves would wash over them", () => {
+    const { area } = islandDef.surf;
+    const sea = faunaPopulations.filter(({ poses }) => poses[0] === "sea_turtle" || poses[0] === "ray");
+    expect(sea).toHaveLength(2);
+    for (const { center: [x, z], radius } of sea.flatMap(({ zones }) => zones)) {
+      expect(x + radius < area.x[0] || x - radius > area.x[1] || z + radius < area.z[0] || z - radius > area.z[1]).toBe(true);
     }
   });
 
@@ -283,6 +306,92 @@ describe("walkable island layout", () => {
   });
 });
 
+describe("sea traffic", () => {
+  it("keeps every route in deep water, its stops inside the zone, and clear of the animals' ranges", () => {
+    const animals = faunaPopulations.flatMap(({ zones }) => zones);
+    for (const { zones } of seaTraffic) {
+      for (const { center, radius, stops = [center] } of zones) {
+        for (const [index, [x, z]] of stops.entries()) {
+          expect(Math.hypot(x - center[0], z - center[1])).toBeLessThanOrEqual(radius);
+          const [nextX, nextZ] = stops[(index + 1) % stops.length];
+          for (let t = 0; t <= 1; t += 0.05) {
+            const [px, pz] = [x + (nextX - x) * t, z + (nextZ - z) * t];
+            expect(field.surfaceHeightAt(px, pz)).toBeLessThan(-4);
+            for (const { center: [ax, az], radius: animalRadius } of animals) {
+              expect(Math.hypot(px - ax, pz - az)).toBeGreaterThan(animalRadius + 8);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("follows a whale's surfacing: the spout at the top of the rise", () => {
+    const whale = seaTraffic.find(({ poses }) => poses.includes("whale_spout"));
+    expect(whale?.poses).toEqual(["whale", "whale_rise", "whale_spout", "whale_dive"]);
+    expect(whale?.motion.arc?.phased).toBe(true);
+  });
+});
+
+describe("easter eggs", () => {
+  const plants = placeLandmarkPlants(field);
+  const scatter = scatterFootprints([...plants, ...buildScatter(islandDef, field, scatterFootprints(plants, 1))], 1);
+  const crabs = faunaPopulations.filter(({ poses }) => poses[0] === "crab").flatMap(({ zones }) => zones);
+  const offPath = (x: number, z: number) => islandDef.paths.every(({ points, width }) => points.slice(1).every(([bx, bz], index) => {
+    const [ax, az] = points[index];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+    return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) > width / 2 + 0.5;
+  }));
+
+  it("stands every egg on dry, walkable ground off the paths and clear of plants", () => {
+    for (const { model, x, z } of easterEggs.props) {
+      const ground = sampleGround(x, z);
+      expect(ground, model).toBeDefined();
+      expect(ground!.height - (ground!.water ?? 0), model).toBeGreaterThan(0.3);
+      expect(islandRivers.surfaceAt(x, z), model).toBeUndefined();
+      expect(offPath(x, z), model).toBe(true);
+      expect(scatter.filter((collider) => colliderPenetration({ x, z }, 1, collider)), model).toEqual([]);
+    }
+  });
+
+  it("keeps the beach eggs out of the crabs' ranges", () => {
+    for (const { model, x, z } of easterEggs.props.filter(({ model }) => model !== "troll_sign")) {
+      for (const { center: [cx, cz], radius } of crabs) expect(Math.hypot(x - cx, z - cz), model).toBeGreaterThan(radius + 1);
+    }
+  });
+
+  it("puts the troll's sign on the east bank beside the bridge, facing walkers from the east", () => {
+    const sign = easterEggs.props.find(({ model }) => model === "troll_sign")!;
+    const [cx, cz] = forestCrossing.center;
+    expect(Math.hypot(sign.x - cx, sign.z - cz)).toBeLessThan(8);
+    expect(sign.x).toBeGreaterThan(cx);
+    // The board's front is +Z turned by yaw.
+    expect(Math.sin(sign.yaw)).toBeGreaterThan(0.7);
+    const banks = plantRiverBanks(islandDef, field);
+    expect(Math.min(...banks.map(({ x, z }) => Math.hypot(x - sign.x, z - sign.z)))).toBeGreaterThan(2);
+  });
+});
+
+describe("overview pins", () => {
+  it("starts the beach pin exactly where Explore always started", () => {
+    expect(landmarkSpawn(field, "beach")).toEqual(islandSpawn(field));
+  });
+
+  it("starts every pin on dry, walkable ground clear of plants, facing its place", () => {
+    const plants = placeLandmarkPlants(field);
+    const scatter = scatterFootprints([...plants, ...buildScatter(islandDef, field, scatterFootprints(plants, 1))], 1);
+    for (const id of landmarkIds) {
+      const { position, facing } = landmarkSpawn(field, id);
+      const ground = sampleGround(position.x, position.z);
+      expect(canStepTo(ground, position.y), id).toBe(true);
+      expect(ground?.water ?? -Infinity, id).toBeLessThan(position.y);
+      expect(scatter.filter((collider) => colliderPenetration(position, playerRadius, collider)), id).toEqual([]);
+      const [lookX, lookZ] = landmarks[id].look;
+      expect(Math.sin(facing) * (lookX - position.x) + Math.cos(facing) * (lookZ - position.z), id).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe("ambient life places", () => {
   const placements = [...placeLandmarkPlants(field), ...buildScatter(islandDef, field)].sort((a, b) => a.rank - b.rank);
   const life = ambientPlaces(field, placements);
@@ -323,11 +432,13 @@ describe("ambient life places", () => {
     }
   });
 
-  it("puts the fish in the sea and the plunge pools, and the dragonflies over calm river water", () => {
+  it("puts the fish in the sea clear of the surf break and in the plunge pools, and the dragonflies over calm river water", () => {
     expect(life.fish).toHaveLength(ambientLife.fish.length + islandRivers.falls.length);
+    const { area } = islandDef.surf;
     for (const [x, y, z] of life.fish.slice(0, ambientLife.fish.length)) {
       expect(y).toBe(0);
       expect(field.surfaceHeightAt(x, z)).toBeLessThan(-0.5);
+      expect(x < area.x[0] - 10 || x > area.x[1] + 10 || z < area.z[0] - 10 || z > area.z[1] + 10).toBe(true);
     }
     const pools = life.fish.slice(ambientLife.fish.length);
     for (const [x, , z] of pools) expect(onRiver(x, z)).toBe(true);

@@ -4,6 +4,9 @@ export type PlayerState = {
   position: { x: number; y: number; z: number };
   velocity: { x: number; z: number };
   facing: number;
+  /** Override the Explore aim and pitch while surfing. */
+  focusHeight?: number;
+  focusPitch?: number;
   state: "idle" | "walk" | "run" | "interact" | "sit" | "type" | "stand";
 };
 

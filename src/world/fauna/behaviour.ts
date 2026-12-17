@@ -17,7 +17,8 @@ export type FaunaMotion = {
   speed: number;
   flee?: { radius: number; speed: number };
   yawOffset?: number;
-  arc?: { height: number; pitch?: number; frames: number };
+  /** `phased` shows the moving poses in turn over each arc, such as a whale rising, spouting and diving. */
+  arc?: { height: number; pitch?: number; frames: number; phased?: boolean };
 };
 
 type Animal = {
@@ -114,6 +115,8 @@ export function sampleAnimalPose(gait: number, poses: number, arc: FaunaMotion["
   if (!gait) return { frame: 0, lift: 0, pitch: 0 };
   const frame = poses > 1 ? 1 + (gait - 1) % (poses - 1) : 0;
   if (!arc) return { frame, lift: 0, pitch: 0 };
-  const phase = Math.PI * ((gait - 1) % arc.frames) / (arc.frames - 1);
-  return { frame, lift: arc.height * Math.sin(phase), pitch: -(arc.pitch ?? 0) * Math.cos(phase) };
+  const step = (gait - 1) % arc.frames;
+  const phase = Math.PI * step / (arc.frames - 1);
+  return { frame: arc.phased ? 1 + Math.floor(step * (poses - 1) / arc.frames) : frame,
+    lift: arc.height * Math.sin(phase), pitch: -(arc.pitch ?? 0) * Math.cos(phase) };
 }

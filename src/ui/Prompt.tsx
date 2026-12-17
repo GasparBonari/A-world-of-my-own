@@ -25,7 +25,8 @@ export function Prompt() {
     });
   }, []);
 
-  const title = focused && panelTitle(focused.target);
+  const action = focused?.action;
+  const title = action && ("panel" in action ? panelTitle(action.panel) : action.label);
   return (
     <div ref={ref} className={styles.anchor}>
       {title && (

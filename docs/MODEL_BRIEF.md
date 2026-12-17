@@ -1,4 +1,4 @@
-# my_world — Model Brief
+# A World of My Own — Model Brief
 
 How every 3D model is made. It applies to agents (Codex, Claude Code) and to
 humans. Models are **TypeScript generator modules** in `art/models/` that use
@@ -64,9 +64,9 @@ validator (unless the rule is wrong, in which case change it in the docs first).
 
 ## 4. Helper library (`art/lib/mw`)
 
-Generators import only from `art/lib/mw` (and plain math). The one
-exception is `world_map`, which reads the country outlines in
-`art/maps/world.svg` (ARCHITECTURE D88). The library owns
+Generators use `art/lib/mw` and plain math. The beach gear shares its
+shortboard generator with the carried model. `world_map` reads the country
+outlines in `art/maps/world.svg` (ARCHITECTURE D88). The library owns
 geometry, UVs, the single `world` material, naming and the GLB document. It
 uses three.js geometry classes in Node and writes with `@gltf-transform/core`.
 The API (built in roadmap step 0.6; keep this section in sync):
@@ -75,7 +75,7 @@ The API (built in roadmap step 0.6; keep this section in sync):
 import {
   model, group, box, cylinder, cone, strut, sphere, prism, extrude, mesh,
   paint, tile, smooth, array, jitter, merge, rng,
-  interact, colliderBox, colliderCircle, cutaway, zone, fx, spawn, joint,
+  interact, pickup, colliderBox, colliderCircle, cutaway, zone, fx, spawn, joint,
   type Params, type ModelNode,
 } from "../lib/mw";
 
@@ -106,6 +106,7 @@ const r = rng(p.seed ?? 1);                        // deterministic: r.next(), r
 
 // Special nodes (see §5)
 interact(parent, "computer", { at, radius: 1.2 });          // → ix_computer
+pickup(parent, "surfboard", { at, rotY });                 // → pick_surfboard, parent of the carried parts
 colliderBox(parent, { at, size: [sx, sz], rotY });          // → col_box (XZ footprint)
 colliderCircle(parent, { at, radius });                     // → col_circle
 cutaway(node, "roof");                                      // → cut_roof
@@ -133,7 +134,8 @@ vertices on the local base plane at `y = 0`. After editing the palette, run
 
 | Node | When | Notes |
 |---|---|---|
-| `ix_<id>` | Anything the player can interact with | Place at the object's front, at hand height. The location config maps `<id>` to a section. |
+| `ix_<id>` | Anything the player can interact with | Place at the object's front, at hand height. The location config maps `<id>` to a section or action. |
+| `pick_<id>` | Outdoor parts that can be carried | Group the object's geometry and colliders together. Place the matching `ix_<id>` outside this group. |
 | `col_box` / `col_circle` | Everything the player shouldn't walk through | Footprints only (2D on XZ). Pass full width and depth as box `size`. The library writes half-extents to node scale. Leave doorways open. |
 | `cut_<group>` | Parts hiding an interior | `cut_roof` (always fades) and one group per wall by its outward side: `cut_wall_px`, `cut_wall_nx`, `cut_wall_pz`, `cut_wall_nz`. The runtime fades the two walls facing the camera, whatever the view. Keep each wall's furniture-free inner face clean, since it's the backdrop in other views. Leave the bottom course in an uncut sibling group (`wall_base_<side>`) so a faded wall still outlines the room and its doorway. |
 | `zone_<id>` | Trigger volumes | `zone_interior` covers the walkable interior. |
@@ -203,8 +205,9 @@ j_root (ground, between feet)
   the painted marks above the cheek plane (eyes = `outline` swatch,
   0.06–0.08 units). The runtime draws one expression at a time under `j_head`.
   The asset triangle budget counts every expression.
-- Accessories (`board_surf`, `board_snow`, `laptop`) are separate small models
-  attached to `j_hand_*` or `j_root` at runtime.
+- Accessories (`board_surf`, `board_snow`, `laptop`) are separate small models.
+  Handheld accessories attach to `j_hand_*`. The snowboard shares the
+  rider's outer transform so the boots stay in the bindings when the hips lower.
 - Joint names are a contract with `src/world/player/poses`. Don't rename them.
 
 ### Fauna pose frames
@@ -212,7 +215,7 @@ j_root (ground, between feet)
 Use the same generator for all poses of a species. Register each pose as
 its own model in the manifest, with a matching origin, scale and +Z front.
 In `layout/world.ts`, list the resting pose first, then the moving poses in
-cycle order. `Fauna` loads these as separate geometries and applies the
+cycle order. Repeat a pose name to hold it for several 10 fps frames. `Fauna` loads these as separate geometries and applies the
 animal's travel, yaw and lift at the instance level.
 
 ## 8. Generator template

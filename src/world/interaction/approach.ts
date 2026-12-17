@@ -41,7 +41,7 @@ export function findApproach(
   const direct = approach(start);
   if (clear(start, direct)) return [direct];
 
-  // Search only the cabin floor, then remove grid corners with clear sightlines.
+  // Search the area allowed by the caller, then remove grid corners with clear sightlines.
   const queue = [{ x: 0, z: 0, parent: -1, point: start }];
   const visited = new Set(["0,0"]);
   for (let head = 0; head < queue.length; head++) {

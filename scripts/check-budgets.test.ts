@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findDynamicImportScripts, formatResult, pageScriptUrls } from "./check-budgets";
+import { dynamicImportLists, findDynamicImportScripts, formatResult, pageScriptUrls } from "./check-budgets";
 
 describe("findDynamicImportScripts", () => {
   it("returns the JS of every dynamic import that contains the marker, once each", () => {
@@ -36,4 +36,12 @@ describe("pageScriptUrls", () => {
 it("formats headroom and overruns", () => {
   expect(formatResult({ name: "World", bytes: 900, limit: 1000, detail: "x" })).toMatch(/^ok {3}World .* 900 \/ 1,000 \(100 left\) {2}x$/);
   expect(formatResult({ name: "World", bytes: 1200, limit: 1000, detail: "x" })).toMatch(/^OVER World .*\(200 over\)/);
+});
+
+describe("dynamicImportLists", () => {
+  it("returns the scripts of each dynamic import a chunk loads, without stylesheets", () => {
+    const code = 'a.v(b=>Promise.all(["static/chunks/game.js","static/chunks/game.css"].map(b=>a.l(b))))' +
+      ',x=["static/chunks/a.js","static/chunks/b.js"],y=["static/chunks/only.css"],z=["not a chunk"]';
+    expect(dynamicImportLists(code)).toEqual([["static/chunks/game.js"], ["static/chunks/a.js", "static/chunks/b.js"]]);
+  });
 });

@@ -2,17 +2,17 @@
 
 import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei/core/Progress";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { dimetric, dioramaFar, overviewFar, yawForView } from "./engine/cameraPresets";
 import type { InputIntent } from "./engine/inputIntent";
 import { IslandCanvas } from "./engine/IslandCanvas";
-import { PerfReadout } from "./engine/PerfReadout";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import { nextAutoQuality, type QualityTier } from "./engine/quality";
-import { islandExploreFar } from "./environment/timeOfDay";
+import { islandExploreFar, timeOfDayPresets } from "./environment/timeOfDay";
+import { useTimeOfDay } from "./environment/useTimeOfDay";
 import { IslandScene } from "./IslandScene";
 import { cabin } from "./layout/world";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";
@@ -21,6 +21,8 @@ import type { LabOptions } from "./WorldMount";
 const LabScene = process.env.NODE_ENV === "development"
   ? lazy(() => import("./lab/LabScene").then((module) => ({ default: module.LabScene })))
   : null;
+const PerfReadout = lazy(() => import("./engine/PerfReadout").then((module) => ({ default: module.PerfReadout })));
+const perfFiber = { useThree, addAfterEffect };
 const DebugOverlay = process.env.NODE_ENV === "development"
   ? lazy(() => import("./lab/DebugOverlay").then((module) => ({ default: module.DebugOverlay })))
   : null;
@@ -87,8 +89,8 @@ function subscribeToVisibility(callback: () => void) {
 function OverviewFrames() {
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
-    const timer = window.setInterval(() => invalidate(), 1000 / 30);
-    return () => window.clearInterval(timer);
+    const timer = setInterval(invalidate, 1000 / 30);
+    return () => clearInterval(timer);
   }, [invalidate]);
   return null;
 }
@@ -124,22 +126,31 @@ function AutoQuality({ active }: { active: boolean }) {
 export function WorldCanvas({ lab }: { lab?: LabOptions }) {
   // Keep the preview's camera and render settings out of the deferred production bundle.
   const development = process.env.NODE_ENV === "development";
+  const home = !development || !lab;
   const island = !development || !lab || Boolean(lab.island);
   const preference = useSettingsStore((state) => state.quality);
   const autoQuality = useWorldStore((state) => state.autoQuality);
   const status = useWorldStore((state) => state.status);
   const arrival = useWorldStore((state) => state.arrival);
+  const map = useWorldStore((state) => state.map);
+  const game = useWorldStore((state) => state.game);
   const dismissed = useUiStore((state) => state.heroDismissed);
   const covered = useUiStore((state) => Boolean(state.panel || state.settingsOpen));
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden);
   const quality = (development ? lab?.quality : undefined) ?? (preference === "auto" ? autoQuality : preference);
-  const overview = (!development || !lab) && arrival === "overview" && !dismissed;
-  const paused = hidden || status === "lost" || ((overview || arrival === "flight") && covered && status === "ready");
+  const timeOfDay = useTimeOfDay();
+  const preset = timeOfDayPresets[(development ? lab?.timeOfDay : undefined) ?? timeOfDay];
+  const overview = (home && arrival === "overview" && !dismissed) || map === "open";
+  const paused = hidden || status === "lost" || ((overview || arrival === "flight" || map) && covered && status === "ready");
   const playing = dismissed && !covered && !paused;
-  const live = !paused && ((development && Boolean(lab)) || playing);
-  const reduceMotion = useReducedMotion() || (overview && quality === "low");
-  const reducedMotion = useCallback(() => reduceMotion, [reduceMotion]);
-  const animateOverview = overview && status === "ready" && !paused && !reduceMotion;
+  const live = development && lab ? !paused : (playing || (dismissed && game === "surf" && !paused)) && !overview;
+  const reduceMotion = useReducedMotion();
+  const reducedMotion = useCallback(() => {
+    if (reduceMotion || quality !== "low") return reduceMotion;
+    const world = useWorldStore.getState();
+    return world.map === "open" || (home && world.arrival === "overview");
+  }, [reduceMotion, quality, home]);
+  const animateOverview = overview && status === "ready" && !paused && !reduceMotion && quality !== "low";
   const perspective = development && lab?.perspective && !lab.diorama && !island;
   const orthographicOptions = development && lab?.terrain ? terrainOrthographicCamera : dioramaCamera;
   const perspectiveOptions = development && lab?.terrain ? terrainPerspectiveCamera : perspectiveCamera;
@@ -148,7 +159,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
     grade: lab.grade,
     labSky: lab.diorama,
   } : undefined;
-  const stats = useMemo(() => (!development || !lab) && new URLSearchParams(location.search).has("stats"), [development, lab]);
+  const stats = (!development || !lab) && new URLSearchParams(location.search).has("stats");
   const inputReadout = useRef<((intent: InputIntent) => void) | null>(null);
 
   const SceneCanvas = development && lab ? Canvas : IslandCanvas;
@@ -157,7 +168,7 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
     <>
       <LoadingProgress />
       <SceneCanvas
-        key={perspective ? "perspective" : "orthographic"}
+        key={perspective ? 1 : 0}
         aria-hidden="true"
         orthographic={!perspective}
         flat
@@ -170,24 +181,30 @@ export function WorldCanvas({ lab }: { lab?: LabOptions }) {
         <WorldErrorBoundary>
           {/* Release scene-owned GPU objects while the context is still lost. */}
           {status !== "lost" && (
-            <Suspense fallback={null}>
+            <Suspense>
               <PixelPipeline
                 {...previewPipeline}
                 cameraReducedMotion={island || (development && lab?.diorama) ? reducedMotion : undefined}
                 quality={quality}
+                preset={preset}
                 interiorFitWidth={island ? cabin.interiorFitWidth : undefined}
               />
               {island ? (
                 <>
-                  <IslandScene quality={quality} reducedMotion={reducedMotion}
+                  <IslandScene quality={quality} reducedMotion={reducedMotion} preset={preset}
                     {...(development ? lab?.island : undefined)}
                     scaleOverride={development ? lab?.scaleOverride : undefined}
                     onInput={development && lab?.inputPreview ? (intent) => inputReadout.current?.(intent) : undefined} />
                   {(!development || !lab) && (
-                    <AutoQuality active={preference === "auto" && playing && arrival === "landed" && status === "ready"} />
+                    <AutoQuality active={preference === "auto" && playing && arrival === "landed" && status === "ready" && !game && !map} />
                   )}
                   {animateOverview && <OverviewFrames />}
-                  {stats && <PerfReadout quality={quality} mode={paused ? "paused" : live || animateOverview ? "live" : "still"} />}
+                  {stats && (
+                    <Suspense>
+                      <PerfReadout quality={quality} mode={paused ? "paused" : live || animateOverview ? "live" : "still"}
+                        fiber={perfFiber} />
+                    </Suspense>
+                  )}
                   {lab && DebugOverlay && <DebugOverlay inputListenerRef={lab.inputPreview ? inputReadout : undefined} />}
                   {status === "loading" && <FirstFrame />}
                 </>

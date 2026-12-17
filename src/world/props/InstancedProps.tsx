@@ -1,6 +1,5 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import {
   DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Mesh, MeshDepthMaterial, Object3D, PerspectiveCamera,
@@ -16,8 +15,9 @@ import { qualityTiers, type QualityTier } from "../engine/quality";
 import type { TimeOfDayPreset } from "../environment/timeOfDay";
 import type { Atlas } from "../materials/atlas";
 import { addWindToVertexShader } from "../materials/wind.glsl";
-import { createWorldMaterial } from "../materials/worldMaterial";
+import { createWorldMaterial, setWorldLighting } from "../materials/worldMaterial";
 import { beyondScatterFog, scatterModels, type ScatterModel, type ScatterPlacement } from "../terrain/scatter";
+import { useSceneFrame } from "../engine/stage";
 
 const models = Object.keys(scatterModels) as ScatterModel[];
 const urls = models.map((name) => `/assets/gen/models/${name}.glb`);
@@ -120,12 +120,10 @@ export function InstancedProps({
   const forward = useMemo(() => new Vector3(), []);
   const roomSightline = useMemo(() => new Vector3(), []);
   const { scatterDensity, exploreFogFar } = qualityTiers[quality];
-  const material = useMemo(() => createWorldMaterial(atlas, {
-    swatch: preset.sky.bands[0],
-    shadowTint: preset.shadowTint,
-    scatterWind: wind.uniform,
-    snowLine,
-  }), [atlas, preset.shadowTint, preset.sky, snowLine, wind]);
+  const material = useMemo(() => createWorldMaterial(atlas, { scatterWind: wind.uniform, snowLine }), [atlas, snowLine, wind]);
+  useLayoutEffect(() => setWorldLighting(material, atlas, {
+    swatch: preset.sky.bands[0], shadowTint: preset.shadowTint, glint: preset.glint,
+  }), [atlas, material, preset]);
   const depth = useMemo(() => {
     const material = new MeshDepthMaterial();
     material.onBeforeCompile = (shader) => {
@@ -195,7 +193,7 @@ export function InstancedProps({
   useLayoutEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => () => depth.dispose(), [depth]);
 
-  useFrame(({ camera }, delta) => {
+  useSceneFrame(({ camera }, delta) => {
     const instant = reducedMotion();
     if (!instant) wind.advance(delta);
     const explore = camera instanceof PerspectiveCamera;

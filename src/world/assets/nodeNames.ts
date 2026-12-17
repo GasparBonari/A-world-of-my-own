@@ -1,4 +1,4 @@
-type NodePrefix = "ix" | "cut" | "zone" | "fx" | "spawn" | "j";
+type NodePrefix = "ix" | "cut" | "zone" | "fx" | "spawn" | "j" | "pick";
 
 export type SpecialNodeName =
   | { prefix: NodePrefix; id: string }
@@ -22,6 +22,7 @@ export function parseNodeName(name: string): SpecialNodeName | null {
     case "fx":
     case "spawn":
     case "j":
+    case "pick":
       return { prefix, id };
     default:
       return null;
