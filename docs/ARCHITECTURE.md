@@ -972,8 +972,9 @@ The effect runs in both camera modes and on all tiers.
   Spells last 240 s and blend into the next over their last 45 s *(tune)*.
   The first spell of a visit is clear; later ones are clear about two thirds
   of the time, otherwise overcast or rain in equal shares. `IslandScene`
-  draws a random seed when it mounts, advances the cycle by frame delta and
-  writes one mutable `Weather` object that the sun, sky, ocean and sprites
+  draws a random seed when it mounts, advances the cycle by frame delta
+  only once the visitor has landed (the home overview's sea must match the
+  page's `--mw-ocean`, so it and the flight stay clear) and writes one mutable `Weather` object that the sun, sky, ocean and sprites
   read each frame; `registerWeather` hands it to the pipeline. Overcast is a
   post-pass grade before the night filter: unlit, non-star pixels lose half
   their saturation, flatten toward mid grey, tint toward `metal_3` and drop

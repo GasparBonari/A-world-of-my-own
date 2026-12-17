@@ -640,6 +640,8 @@ swatch; the values live in `src/world/environment/timeOfDay.ts`.
   `azure_2` with `azure_3` heads, thinning out up their tails on the dither,
   and widens stepped rings of `foam_2` and `foam_0` on the sea. The summit
   keeps its snow clouds and never rains. Low has no rain, only the grey.
+  The home overview and the arrival flight are always clear: the weather
+  starts on landing, so the sea keeps matching the page's ocean around it.
 - **Changing preset** (Settings → Time of day, 10.2) dissolves the last
   frame into the new one over 1.2 s in eight Bayer-dithered steps, like the
   camera's view dissolve. Reduced motion cuts.
