@@ -65,7 +65,8 @@ README.md                                ✅ setup and commands
 package.json  package-lock.json          ✅ npm scripts and dependencies
 next.config.ts  tsconfig.json  eslint.config.mjs  vitest.config.mts   ✅ build and tooling config
 .gitignore  .nvmrc  .env.example         ✅ local setup
-docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP
+docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP (open steps)
+  history/                               ✅ finished steps and the changelog, moved out of ROADMAP (11.13)
 docs/art-references/                     ✅ concept art (owner)
 art/                                     ✅ asset SOURCES (not served)
   palette/palette.json                   ✅ ramps → hex (single source of colour)
