@@ -24,8 +24,8 @@ Claude Code) and humans work **top to bottom, one step at a time**.
 
 Legend: **Files** = main files to create or edit · **Accept** = done when all true.
 
-v1 launch = end of Phase 6. Phases 7 to 10 are split into steps. Ideas after Phase 10 are outlined and get split
-into steps when Phase 10 is done.
+v1 launch = end of Phase 6. Phases 7 to 11 are split into steps. Ideas after Phase 11 are outlined and get split
+into steps when Phase 11 is done.
 
 ---
 
@@ -541,6 +541,31 @@ on top until the owner approves it (1.8).
   recovery. Record the measurements in ARCHITECTURE.
 - [x] **6.3 Accessibility & SEO pass**: axe and Lighthouse on all routes, an
   OG image (island screenshot), sitemap, structured data (Person).
+- [ ] **6.4 Deploy pipeline & CI** (restores the deploy steps moved here on
+  2026-12-02 and lost since)
+  - Files: `.github/workflows/check.yml`, `src/app/site.ts`,
+    `docs/ARCHITECTURE.md` (Stack → Hosting)
+  - Do: a GitHub Action runs `npm run check` on every push and pull
+    request. A deploy build (Cloudflare Pages sets `CF_PAGES`) fails with a
+    clear message when `NEXT_PUBLIC_SITE_URL` is missing, so canonical
+    links, social cards and the sitemap never point at `localhost:3010`.
+    Local builds keep the localhost fallback. ARCHITECTURE lists the exact
+    Pages settings: build command, output folder `out/`, Node version and
+    environment variables.
+  - Accept: the workflow passes on the current tree, a deploy build without
+    the variable fails, and a local `npm run check` still passes without it.
+- [ ] **6.5 Go live (owner)**
+  - Depends on: 6.4
+  - Provide: create the free Cloudflare Pages project from the repo, set
+    `NEXT_PUBLIC_SITE_URL`, pick the (sub)domain and paste the live URL into
+    the chat. An agent then checks every route, the social card, the
+    sitemap and Lite mode on the live site, and records the URL in
+    ARCHITECTURE → Stack.
+- [ ] **6.6 CV refresh (owner)**
+  - Depends on: 6.5
+  - Provide: an updated `public/cv.pdf` whose website link points at the
+    live URL instead of the old `gasparbonari.netlify.app`, and decide
+    whether the public PDF keeps the phone number.
 
 ---
 
@@ -1659,10 +1684,124 @@ Rules for every step in this phase:
   - Accept: each one works with keyboard, mouse and touch, and none hides
     content that is only available there.
 
-## After Phase 10 (outline)
+## Phase 11 — Portfolio depth
 
-SPEC §12's remaining ideas, split into steps when Phase 10 is done:
-emotes and i18n of the content.
+Goal: the portfolio content catches up with the world. A recruiter reading
+a project page or About learns as much as an explorer sees on the island
+(review, 2026-12-18). Steps are independent unless they say so. The owner
+removes the ones he doesn't want.
+
+Rules for every step in this phase:
+- Copy about Gaspar comes from Gaspar. Agents may draft from the CV, the
+  repos and this repo's docs, but the owner approves the drafts, and
+  anything unconfirmed stays a hidden `TODO(owner)` placeholder.
+- Content changes work on the routes, in the panels and in Lite mode, and
+  never need the world. Review the page and the panel at 1280 × 720 and
+  390 × 844.
+- World-side steps record the world scripts' size and headroom, and the Low
+  overview's triangles: it had about 2,000 left after 10.8b (198,037 of
+  200,000), so a visible new prop frees room first.
+
+### Content (owner)
+
+- [x] **11.1b Skills review (owner)**
+  - Provide: confirm the groups in `src/content/skills.ts`, and decide on
+    the gaps against the CV (Playwright, SQL, CI/CD), any Python frameworks
+    to name, and skills this site demonstrates (WebGL/GLSL, Zustand,
+    Vitest). Pick the three or four core skills to highlight (About names
+    React, TypeScript and Python).
+  - Done: the groups follow the CV's technical skills, plus Django and
+    MongoDB from its experience. The CV's core competencies stay off the
+    page. Core skills for 11.6: React, TypeScript and Python (the CV
+    profile).
+
+
+### Content (agent)
+
+- [ ] **11.5 Experience lines in About**
+  - Depends on: 11.1c (only if the owner wants them)
+  - Files: `src/content/profile.ts`, `src/ui/sections/AboutSection.tsx`,
+    `docs/ARCHITECTURE.md` (Decisions)
+  - Do: About's facts gain "Currently" and "Previously" from the content,
+    so employer names are on the page and in search results without a
+    separate Experience section.
+  - Accept: the lines show on `/about` and in the notebook's panel, and a
+    decision note records how this relates to D91.
+- [ ] **11.6 Skills emphasis**
+  - Depends on: 11.1b
+  - Files: `src/content/skills.ts`, `src/content/types.ts`,
+    `src/ui/sections/SkillsSection.tsx`
+  - Do: the owner's core skills stand out (a first row or a stronger chip),
+    and the groups follow 11.1b.
+  - Accept: the core skills read first on the page and in the bookshelf's
+    panel, with no levels or bars.
+- [ ] **11.7 Hero status line**
+  - Depends on: 11.1c
+  - Files: `src/ui/Hero.tsx`, `src/ui/Hero.module.css`
+  - Do: one short line under the role from content, such as the current
+    role or availability, hidden while it's a placeholder.
+  - Accept: the hero card still fits at 1280 × 720, 1024 × 600 and
+    390 × 844 without covering the island.
+- [ ] **11.8 Content page look**
+  - Files: `src/app/(content)/**`, `src/ui/sections/**`
+  - Do: bring the hero's pixel frame language (stepped corners, small
+    skyline art) to the content pages' headers and cards, so the cream
+    pages feel part of the same site and less empty.
+  - Accept: every route is reviewed at both sizes, and Lighthouse
+    accessibility stays at 100 on every route.
+
+### Gameplay
+
+- [ ] **11.9 Island journal**
+  - Files: a pure `journal.ts` with tests, `src/state/**`, a small UI in map
+    mode
+  - Do: a local log of places visited, easter eggs found (x of 4), the best
+    wave and the best snowboard run, kept in localStorage. It gives
+    explorers a goal and gates nothing.
+  - Accept: progress survives a reload, can be reset in Settings, works
+    with keyboard, mouse and touch, and stays out of the way of the
+    30-second path.
+- [ ] **11.10 Photo mode**
+  - Files: `src/world/engine/**`, `src/ui/**`
+  - Do: a Photo control (and a key) in Explore and the diorama hides the
+    UI and saves the pixel buffer as a PNG at an integer scale.
+  - Accept: the saved image has no HTML UI in it, is crisp at its scale,
+    and works on touch.
+- [ ] **11.11 Case study on the island**
+  - Depends on: 11.4
+  - Files: `src/world/layout/world.ts`, `art/models/**` as needed
+  - Do: a workbench or signpost interactable, through 8.1, opens
+    `projects/a-world-of-my-own`.
+  - Accept: it works with keyboard, mouse and touch, and Low stays within
+    its triangle budget.
+
+### Maintenance
+
+- [ ] **11.12 Test timeouts under load**
+  - Files: `vitest.config.mts`, the heavy terrain and scatter tests
+  - Do: those tests stop timing out at Vitest's 5 s default under load
+    (10.2–10.4 changelog), through lighter fixtures or a per-file timeout.
+  - Accept: `npm test` passes while a build runs in parallel.
+- [ ] **11.13 Slimmer docs**
+  - Files: `docs/ROADMAP.md`, `docs/history/**`, `AGENTS.md`
+  - Do: move finished phases' step text and the full changelog to
+    `docs/history/`, keeping ROADMAP to open steps and one-line changelog
+    entries. Move the changelog entries that landed under **Reminders**
+    back under **Changelog**.
+  - Accept: nothing is lost, links still resolve, and AGENTS.md points to
+    the history.
+- [ ] **11.14 Visitor analytics** (needs the owner's go-ahead)
+  - Files: `src/app/layout.tsx`, `docs/ARCHITECTURE.md` (Decisions)
+  - Do: free, cookieless Cloudflare Web Analytics, to see whether visitors
+    explore or open the portfolio directly.
+  - Accept: no cookies or banner, the script stays outside the world
+    chunk, and the budgets still pass.
+
+## After Phase 11 (outline)
+
+SPEC §12's remaining ideas, split into steps when Phase 11 is done:
+emotes, and i18n of the content (Spanish, if the owner targets
+Spanish-speaking roles).
 
 ---
 
@@ -1879,3 +2018,5 @@ emotes and i18n of the content.
 - 2026-12-18 — Owner request: a quicker landing exit with no jump. The compact menu leaves the page flow, and it switched the moment Explore started, so the hero lifted 64 px while it was still stepping out. `uiStore.heroLeaving` now holds the full header bar until the hero has gone. The exit is faster: the card steps 24 px and fades in four steps over 240 ms, and the pins pop out over 120 ms, 25 ms apart. Measured on `/` at 1280 × 720 from animation events: the card stays at 188 px through the exit, and the header turns compact as the hero unmounts.
 - 2026-12-18 — Owner request: the header collapse is animated. While the hero steps out, the full bar rolls up and fades in the same four steps over 240 ms, inert. Once both have gone, the compact Menu button and Settings drop in together (0.5 rem, three steps, 180 ms, like the pins), and Map drops in the same way after the flight. Settings used to appear under the leaving bar, so it now waits for the hero. Reduced motion and Lite cut. Checked from animation events on `/` at 1280 × 720: `bar-out` and `hero-out` run together, the header turns compact as they end, and Menu and Settings drop in together; under reduced motion the header is compact in the first frame.
 - 2026-12-18 — Owner request: the arrival controls hint shows the camera switch, V "Switch camera", after the look or rotate control in both cameras. The full list in Settings shares the label (was "Camera"). Checked after landing at 1280 × 720 and 900 × 600: the hint fits on one line, and pressing V swaps Drag Look around for Q E Rotate.
+- 2026-12-18 — Portfolio review: restored the lost deploy steps as 6.4 (CI and deploy build), 6.5 (go live, owner) and 6.6 (CV refresh, owner), and added Phase 11 for portfolio depth: owner content (11.1a–c), project tech, layout and a case study of this site (11.2–11.4), experience lines, skills emphasis, a hero status line and the content page look (11.5–11.8), an island journal, photo mode and the case study on the island (11.9–11.11), and maintenance (11.12–11.14). Emotes and i18n move to the outline after Phase 11.
+- 2026-12-18 — 11.1b: the skills now match the CV. Added SQL, Playwright, CI/CD and Django (from the Hubinit and freelance roles); kept MongoDB, Nginx and "3D & games". The CV's core competencies stay off the page (owner). The core skills for 11.6 are React, TypeScript and Python, as in the CV profile. The skills page and the bookshelf panel need no code change.
