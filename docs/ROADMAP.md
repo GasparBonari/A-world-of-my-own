@@ -1718,15 +1718,6 @@ Rules for every step in this phase:
 
 ### Content (agent)
 
-- [ ] **11.5 Experience lines in About**
-  - Depends on: 11.1c (only if the owner wants them)
-  - Files: `src/content/profile.ts`, `src/ui/sections/AboutSection.tsx`,
-    `docs/ARCHITECTURE.md` (Decisions)
-  - Do: About's facts gain "Currently" and "Previously" from the content,
-    so employer names are on the page and in search results without a
-    separate Experience section.
-  - Accept: the lines show on `/about` and in the notebook's panel, and a
-    decision note records how this relates to D91.
 - [ ] **11.6 Skills emphasis**
   - Depends on: 11.1b
   - Files: `src/content/skills.ts`, `src/content/types.ts`,
@@ -2020,3 +2011,4 @@ Spanish-speaking roles).
 - 2026-12-18 — Owner request: the arrival controls hint shows the camera switch, V "Switch camera", after the look or rotate control in both cameras. The full list in Settings shares the label (was "Camera"). Checked after landing at 1280 × 720 and 900 × 600: the hint fits on one line, and pressing V swaps Drag Look around for Q E Rotate.
 - 2026-12-18 — Portfolio review: restored the lost deploy steps as 6.4 (CI and deploy build), 6.5 (go live, owner) and 6.6 (CV refresh, owner), and added Phase 11 for portfolio depth: owner content (11.1a–c), project tech, layout and a case study of this site (11.2–11.4), experience lines, skills emphasis, a hero status line and the content page look (11.5–11.8), an island journal, photo mode and the case study on the island (11.9–11.11), and maintenance (11.12–11.14). Emotes and i18n move to the outline after Phase 11.
 - 2026-12-18 — 11.1b: the skills now match the CV. Added SQL, Playwright, CI/CD and Django (from the Hubinit and freelance roles); kept MongoDB, Nginx and "3D & games". The CV's core competencies stay off the page (owner). The core skills for 11.6 are React, TypeScript and Python, as in the CV profile. The skills page and the bookshelf panel need no code change.
+- 2026-12-18 — Owner request: About names the current company only. The at-a-glance card shows "Currently: OpenIIoT & Aivhy" after Location, on `/about` and in the notebook's panel. It is a `profile.facts` entry, so no component changed. There is no "Previously" line; D120 records how this sits with D91.

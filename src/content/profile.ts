@@ -18,7 +18,9 @@ export const profile: Profile = {
     "I’m deeply committed to continuous learning, constantly refining my skills and expanding my expertise to stay current in an ever-evolving industry.",
   ],
   // Owner, 2026-12-10 (7d.5a): the stack is the expertise line below, and the portrait is the island character.
+  // Owner, 2026-12-18: the current employer only; the CV carries the rest (D120).
   facts: [
+    { label: "Currently", value: "OpenIIoT & Aivhy" },
     { label: "Experience", value: "6+ years" },
     { label: "Stack", value: "React · TypeScript · Python" },
     { label: "Languages", value: "English and Spanish" },
