@@ -91,7 +91,7 @@ export function WorldMount({ lab, cameraControls, touchControls, prompt, gameOve
   useEffect(() => {
     if (!home) return;
     useWorldStore.getState().resetArrival();
-    useUiStore.setState({ heroDismissed: false });
+    useUiStore.setState({ heroDismissed: false, heroLeaving: false });
   }, [home]);
 
   useEffect(() => {

@@ -117,7 +117,8 @@ export function IslandScene({ quality, reducedMotion, preset = goldenHour, overv
   const weatherClock = useRef(0);
   useLayoutEffect(() => registerWeather(weather), [weather]);
   useSceneFrame((_, delta) => {
-    weatherClock.current += Math.min(delta, 0.1);
+    // The home overview's sea must match the page's `--mw-ocean` around it, so the weather starts on landing.
+    if (useWorldStore.getState().arrival === "landed") weatherClock.current += Math.min(delta, 0.1);
     Object.assign(weather, development && heldWeather ? weatherStates[heldWeather] : weatherAt(weatherClock.current, weatherSeed));
   }, -5);
 

@@ -121,24 +121,27 @@ describe("snow ambience", () => {
   it("drops each flake from its cloud's base to the ground and starts it again at the base", () => {
     const flakes = 24;
     const drop = 12;
+    // Gathered, then asserted once: an expect per frame made this test time out under load.
+    const strays: string[] = [];
     for (let index = 0; index < flakes; index++) {
       let falling = 0;
       for (let frame = 0; frame < 400; frame++) {
         const { fall, born, x, z, size } = sampleSnowfall(frame, index, drop);
-        expect(fall).toBeGreaterThanOrEqual(0);
-        expect(fall).toBeLessThan(drop);
-        expect(born).toBeLessThanOrEqual(frame);
-        expect(Math.hypot(x, z)).toBeLessThan(0.6);
-        expect(size).toBeLessThan(0.25);
+        if (!(fall >= 0 && fall < drop)) strays.push(`flake ${index} frame ${frame}: fall ${fall}`);
+        if (!(born <= frame)) strays.push(`flake ${index} frame ${frame}: born ${born}`);
+        if (!(Math.hypot(x, z) < 0.6)) strays.push(`flake ${index} frame ${frame}: drift ${x}, ${z}`);
+        if (!(size < 0.25)) strays.push(`flake ${index} frame ${frame}: size ${size}`);
         const next = sampleSnowfall(frame + 1, index, drop);
         if (next.fall > fall) {
           falling++;
-          expect(next.born).toBeCloseTo(born);
+          // toBeCloseTo's default precision.
+          if (!(Math.abs(next.born - born) < 0.005)) strays.push(`flake ${index} frame ${frame}: reborn mid-fall`);
         }
       }
       // Only the return to the cloud base, every 13–20 s, breaks the fall.
-      expect(falling).toBeGreaterThan(395);
+      if (!(falling > 395)) strays.push(`flake ${index}: falls on only ${falling} of 400 frames`);
     }
+    expect(strays).toEqual([]);
     // Staggered, so the flakes never fall as one sheet.
     const falls = Array.from({ length: flakes }, (_, index) => sampleSnowfall(0, index, drop).fall);
     expect(Math.max(...falls) - Math.min(...falls)).toBeGreaterThan(drop * 0.8);

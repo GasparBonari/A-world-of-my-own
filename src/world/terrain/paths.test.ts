@@ -45,10 +45,12 @@ describe("island trails", () => {
   it("gives each vertex its inset from the ragged edge", () => {
     expect(insets.length * 3).toBe(paths.length);
     let deepest = 0;
+    let shallowest = 0;
     for (const inset of insets) {
-      expect(inset).toBeGreaterThanOrEqual(-1e-6);
+      shallowest = Math.min(shallowest, inset);
       deepest = Math.max(deepest, inset);
     }
+    expect(shallowest).toBeGreaterThanOrEqual(-1e-6);
     const widest = Math.max(...islandDef.paths.map(({ width }) => width));
     expect(deepest).toBeGreaterThan(widest / 2 - pathRag.amplitude - 0.5);
     expect(deepest).toBeLessThanOrEqual(widest / 2 + pathRag.amplitude);

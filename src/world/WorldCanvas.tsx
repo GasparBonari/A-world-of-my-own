@@ -3,7 +3,7 @@
 import { addAfterEffect, Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useProgress } from "@react-three/drei/core/Progress";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
+import { useReducedMotion, useSettingsStore, useTimeOfDay } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import { dimetric, dioramaFar, overviewFar, yawForView } from "./engine/cameraPresets";
@@ -12,7 +12,6 @@ import { IslandCanvas } from "./engine/IslandCanvas";
 import { PixelPipeline } from "./engine/PixelPipeline";
 import { nextAutoQuality, type QualityTier } from "./engine/quality";
 import { islandExploreFar, timeOfDayPresets } from "./environment/timeOfDay";
-import { useTimeOfDay } from "./environment/useTimeOfDay";
 import { IslandScene } from "./IslandScene";
 import { cabin } from "./layout/world";
 import { WorldErrorBoundary } from "./WorldErrorBoundary";

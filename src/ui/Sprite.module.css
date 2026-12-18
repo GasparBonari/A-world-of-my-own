@@ -1,0 +1,6 @@
+/* Zero specificity, so the caller's classes win whatever order the stylesheets load in (e.g. `display: none`). */
+:where(.sprite) {
+  display: block;
+  inline-size: calc(var(--w) * var(--px));
+  block-size: calc(var(--h) * var(--px));
+}

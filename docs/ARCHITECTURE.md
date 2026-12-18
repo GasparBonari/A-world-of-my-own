@@ -50,7 +50,7 @@ change.
 | Assets | TypeScript generators run with `tsx`: three.js geometry in Node, written and optimised with `@gltf-transform/*` + `meshoptimizer`, PNG via `pngjs` |
 | Tests | Vitest (logic), Playwright (screenshots only) |
 | Fonts | `next/font/google`: Pixelify Sans (labels), Inter (body). Both OFL. |
-| Hosting | Cloudflare Pages (`*.pages.dev`), free subdomain optional. The URL comes from `NEXT_PUBLIC_SITE_URL`. |
+| Hosting | Netlify, free plan, on the existing site `https://gasparbonari.netlify.app` (D121). Static files from `out/`; settings in `netlify.toml` (6.4). The URL comes from `NEXT_PUBLIC_SITE_URL`. |
 
 Not used, on purpose: Rapier, GSAP, react-postprocessing, MDX, Tailwind. See
 Decisions.
@@ -65,7 +65,10 @@ README.md                                ✅ setup and commands
 package.json  package-lock.json          ✅ npm scripts and dependencies
 next.config.ts  tsconfig.json  eslint.config.mjs  vitest.config.mts   ✅ build and tooling config
 .gitignore  .nvmrc  .env.example         ✅ local setup
-docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP
+netlify.toml                             🔲 Netlify build settings and the site URL (6.4, D121)
+.github/workflows/check.yml              🔲 npm run check on every push and pull request (6.4)
+docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP (open steps)
+  history/                               ✅ finished steps and the changelog, moved out of ROADMAP (11.13)
 docs/art-references/                     ✅ concept art (owner)
 art/                                     ✅ asset SOURCES (not served)
   palette/palette.json                   ✅ ramps → hex (single source of colour)
@@ -148,12 +151,16 @@ src/
     Menu.tsx  Menu.module.css            ✅ island mark and name, always-visible section links, current section marked
     brandMark.test.ts                    ✅ the island mark is a 16 × 16 grid in palette colours
     sections/                            ✅ About, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
-      parts.tsx  sections.module.css  ✅ shared headers, links, notes and styles
+      parts.tsx  sections.module.css  ✅ shared headers (with the pages' skyline), links, notes, stepped card frames and styles
     panelTitle.ts                        ✅ panel titles for sections
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
     Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions, and the still island when the world can't run (7c.6)
+    HeroArt.tsx  HeroArt.module.css      ✅ the hero card's pixel skyline (mountain, drifting clouds, sun or moon by time of day), wave and portfolio icon
+    pixelArt.ts  pixelArt.test.ts        ✅ text-row pixel art to one SVG path per ink, for crisp HTML ornaments
+    skyArt.ts                            ✅ the skyline and wave art shared by the hero card and the content pages (11.8)
+    Sprite.tsx  Sprite.module.css        ✅ hook-free SVG sprite for pixelArt, so server pages and client components share it (11.8)
     SocialLink.tsx                       ✅ shared labelled social icon links for the hero and dialogs
     Loader.tsx  Loader.module.css        ✅ animated island loading view with asset progress (D102)
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
@@ -206,9 +213,9 @@ src/
       horizon.ts                         ✅ points a horizon material at a time of day's haze and distant sea (10.2)
       ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves, sparks, footstep dust, ground-fixed prints and raindrops
     environment/  timeOfDay.ts  Sun.tsx  ✅ time-of-day presets, sun, shadows and hemisphere light
-                  useTimeOfDay.ts        ✅ the preset the Time of day setting shows now, from the local clock or fixed (10.2)
                   nightLights.ts  nightLights.test.ts  ✅ light sources clustered from emissive geometry, nearest-first lamp slots (10.3)
                   weather.ts  weather.test.ts  ✅ seeded weather cycle and world-anchored raindrops (10.4)
+                  nightSea.test.ts       ✅ the landing's --mw-ocean-night matches the night filter on deep water
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
                   Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life, footsteps and rain
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
@@ -741,6 +748,49 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   Settings exist only on the client, so `Hero` adds `data-motion="reduce"`
   to the stage in an effect for the in-app setting and Lite mode. The
   actions sit on a 2 px ledge and press into it.
+- **Hero exit**: Explore sets `uiStore.heroLeaving` with `heroDismissed`, so
+  `Hero` keeps the stage for a leaving phase: `data-leaving` runs `hero-out`
+  and the stage is `inert`. `Menu` stays a full bar while `heroLeaving` is
+  set, because its compact form leaves the page flow and would lift the
+  hero mid-exit. Meanwhile it rolls up (`bar-out`, `inert`), and the
+  compact trigger and the `Hero` tools (Settings, later Map) drop in once
+  it's gone; Settings waits for the hero to leave. The stage unmounts and the flag clears on that animation's
+  end, not on a timer, because the flight's first frames can hold CSS
+  animations back; a 0.9 s timer covers a hidden tab. `IslandPins` keeps the last pin
+  positions while it leaves, since the world clears them when the flight
+  starts. Reduced motion and Lite skip the phase.
+- **Hero card**: the hero sits in a one-pixel sand frame with stepped
+  corners, drawn by two `clip-path` layers so the card itself stays
+  unclipped. `HeroArt` puts a pixel skyline on its top edge and a wave on its
+  bottom edge: SVG paths from `pixelArt` rows, sized in art pixels of
+  `--px` (2 CSS px, 3 beside the island on wide screens that are taller
+  than 760 px). Shapes filled with `--mw-ocean` hide the frame line behind
+  them. The sun sets into the top edge at golden hour, stands higher in the
+  morning and by day, and becomes a moon with twinkling stars at night. It
+  follows `useTimeOfDay`, written to `data-time` in an effect, so the
+  prerendered page shows golden hour first. Clouds drift one art pixel about
+  every 1.5 s. On entrance the sun or moon moves from `--from` to `--rise`,
+  six art pixels in six steps over 600 ms, so every step lands on a whole
+  pixel. Both hold still, like the entrance, under reduced motion and Lite.
+  `Hero` also writes the time of day to `main[data-time]`; at night it
+  points `--mw-ocean` at `--mw-ocean-night` for the whole landing, the
+  overview's deep water (`water_0`) under the night filter.
+  `nightSea.test.ts` replays that filter from the palette and the night
+  preset and fails if the token drifts.
+- **Content page look (11.8)**: the pages reuse the hero's art from
+  `ui/skyArt.ts` through the hook-free `ui/Sprite`, in `--mw-wood` line and
+  `--mw-paper` fill at the same 2 px art pixel. `SectionHeader` stands on a
+  one-pixel wood rule with the skyline at its end, beside the text on wide
+  pages and below it under 40rem. The sky is still (a server page has no
+  motion setting) and shows the day sun. The footer rule carries the wave.
+  Cards (skill groups, projects, the About card, contact tiles, the CV file)
+  use the hero card's two-step corners. They're built from three bordered
+  boxes (the card and two pseudo-elements) rather than the hero's
+  `clip-path`, because the browser snaps borders to whole pixels and cards
+  in a flowing grid sit at fractional positions, where a clip-path
+  antialiases. Ledges are `drop-shadow` filters, so they follow the steps.
+  Dialogs hide the skyline, the rule and the pseudo frames and keep their
+  rounded cards.
 - **`IslandPins`** (7d.1, D103): pixel pins over the cabin, beach,
   campsite, ski lift and lighthouse while the overview is behind the hero.
   `layout/world.ts → landmarks` gives each pin's anchor and the start point
@@ -921,8 +971,8 @@ The effect runs in both camera modes and on all tiers.
 - Settings → Time of day (10.2, `settingsStore.timeOfDay`) is Local clock or
   one fixed preset, golden hour by default (owner). Local clock maps the
   visitor's hour with `timeOfDayAt`: morning 6–10, day 10–17, golden hour
-  17–20 and night otherwise *(tune)*. `useTimeOfDay` reads the clock each
-  minute. `WorldCanvas` resolves the preset and passes it to the pipeline and
+  17–20 and night otherwise *(tune)*. `useTimeOfDay` (in `settingsStore`, so
+  the hero's sky follows it too) reads the clock each minute. `WorldCanvas` resolves the preset and passes it to the pipeline and
   the scene; the lab overrides it with `?time=` or its Time select.
 - A new preset never rebuilds the world. The sun and hemisphere lights, the
   world materials (`setWorldLighting`), the sky, clouds, water
@@ -972,8 +1022,9 @@ The effect runs in both camera modes and on all tiers.
   Spells last 240 s and blend into the next over their last 45 s *(tune)*.
   The first spell of a visit is clear; later ones are clear about two thirds
   of the time, otherwise overcast or rain in equal shares. `IslandScene`
-  draws a random seed when it mounts, advances the cycle by frame delta and
-  writes one mutable `Weather` object that the sun, sky, ocean and sprites
+  draws a random seed when it mounts, advances the cycle by frame delta
+  only once the visitor has landed (the home overview's sea must match the
+  page's `--mw-ocean`, so it and the flight stay clear) and writes one mutable `Weather` object that the sun, sky, ocean and sprites
   read each frame; `registerWeather` hands it to the pipeline. Overcast is a
   post-pass grade before the night filter: unlit, non-star pixels lose half
   their saturation, flatten toward mid grey, tint toward `metal_3` and drop
@@ -2570,7 +2621,13 @@ clear the menu after the Life and Travel links were added.
 
 ## Testing & screenshots
 
-- Vitest for every pure module and for content validation.
+- Vitest for every pure module and for content validation. Tests keep
+  Vitest's 5 s default timeout, and must still pass while a build runs in
+  parallel (11.12). When a test checks thousands of samples (placements,
+  pairs, frames, grid cells), loop in plain code, collect the offenders with
+  enough detail to find them, and assert once (`expect(offenders).toEqual([])`).
+  An `expect` per sample made the scatter, snowfall and surf tests time out
+  under load. Hoist allocations out of hot loops too.
 - `npm run shot -- /` uses Playwright Chromium (headless, SwiftShader WebGL)
   against a running `npm run dev`. It waits for `window.__mwReady === true`
   for up to 15 seconds after navigation, then captures the current viewport.
@@ -2586,6 +2643,8 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D121 | **Host on the existing Netlify site, `gasparbonari.netlify.app`** (owner, 2026-12-18; was Cloudflare Pages). The repo replaces the old portfolio on the same site, and `netlify.toml` sets the build and the site URL. | The address is already on the CV and in links sent to recruiters, so keeping it means no broken links and no CV change just for the URL. The site is a static export, so every free host serves it equally well and Vercel's or Cloudflare's extras add nothing. D4 still holds: switching later is one variable and one config file. |
+| D120 | **About names the current employer only** (owner, 2026-12-18). A "Currently" fact in About's at-a-glance card, from `profile.facts`, names OpenIIoT & Aivhy. There is no "Previously" line, and D91 stands: no Experience section, and the CV carries the work history. | The owner wants the current company on the page, in the panel and in search results without bringing back a work history. A fact needs no new type or component. |
 | D119 | **Easter eggs show a note and may play an effect; the note text is content** (10.8). An egg binding is `{ label, note?, effect? }` beside panels and games. Notes live in `content/easterEggs.ts` and show in `ui/EggNote`, outside the step's listed files. The world sees note ids through `state/interactionStore` types only. | Notes are words on screen, so they are HTML (art rule 5) and belong with the other text in `content/`. Their ids keep the world from importing content values, as with section ids. A note card, unlike a panel, leaves the player walking, and the eggs reveal nothing the portfolio needs. |
 | D118 | **Weather is a seeded cycle per visit, with no setting** (10.4). Each visit draws its own seed and opens clear, so the island first looks like the references; overcast is a post grade and rain rides the ambient sprite batch. | Real local weather would need a network service, which a static site and its visitors' privacy rule out. A setting would add a choice few visitors want; the cycle is slow enough to read as weather rather than an effect. Grading in post and drawing rain in the existing batch adds no draws or recompiles. |
 | D117 | **Night lamps are deferred in the post pass, not three.js point lights** (10.3). Light sources come from the emissive geometry itself. The four nearest the camera's focus light every face, and all sixteen nearest pool on the ground, computed from the depth and normal buffers inside the night filter. | The toon ramp ignores light colour and the night filter is a post step, so real point lights would barely show through it, add a per-fragment cost to every world material by day, and force recompiles. In post they cost one loop per buffer pixel only at night, add no draws, and a new emissive model lights itself. |

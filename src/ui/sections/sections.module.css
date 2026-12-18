@@ -3,14 +3,83 @@
 .section {
   --text: 47.5rem;
   --tint: color-mix(in srgb, var(--mw-wood) 7%, var(--mw-paper));
+  /* One art pixel, as on the hero card: frames, the header's rule and its skyline share it. */
+  --px: 2px;
 }
 
 .section > * + * {
   margin-block-start: 1.5rem;
 }
 
+/*
+ * The header stands on a one-pixel wood rule, the page's horizon, with the hero's skyline at its end. Beside the text
+ * on wide pages; below it on phones, where the title needs the width.
+ */
 .header {
+  --sky-w: 96;
+  --sky-h: 22;
+  position: relative;
+  padding-block-end: 1.25rem;
+  padding-inline-end: calc(var(--sky-w) * var(--px) + 1.5rem);
+  border-block-end: var(--px) solid var(--mw-wood);
+}
+
+.header > :not(.sky) {
   max-inline-size: var(--text);
+}
+
+.sky {
+  position: absolute;
+  /* Its last row is the rule. */
+  inset-block-end: calc(-1 * var(--px));
+  inset-inline-end: calc(4 * var(--px));
+  inline-size: calc(var(--sky-w) * var(--px));
+  block-size: calc(var(--sky-h) * var(--px));
+  color: var(--mw-wood);
+  pointer-events: none;
+}
+
+.sky path {
+  fill: currentColor;
+}
+
+.sky [data-ink="fill"] {
+  fill: var(--mw-paper);
+}
+
+.mountain,
+.sun,
+.wideCloud,
+.smallCloud {
+  position: absolute;
+}
+
+.mountain {
+  inset-block-end: 0;
+  inset-inline-start: 0;
+}
+
+.sun {
+  inset-block-end: calc(8 * var(--px));
+  inset-inline-end: calc(10 * var(--px));
+  color: var(--mw-accent);
+}
+
+.wideCloud {
+  inset-block-end: calc(15 * var(--px));
+  inset-inline-start: calc(2 * var(--px));
+}
+
+.smallCloud {
+  inset-block-end: calc(15 * var(--px));
+  inset-inline-end: 0;
+}
+
+@media (max-width: 39.99rem) {
+  .header {
+    padding-block-end: calc(var(--sky-h) * var(--px) + 1rem);
+    padding-inline-end: 0;
+  }
 }
 
 .eyebrow {
@@ -120,9 +189,11 @@
   list-style: none;
 }
 
+/* On pages the ledge is a drop shadow, so it follows the frame's stepped corners. */
 .contactTile {
   --tile-line: color-mix(in srgb, var(--mw-wood) 30%, var(--mw-paper));
   --tile-press: color-mix(in srgb, var(--mw-wood) 55%, var(--mw-paper));
+  --frame-line: var(--tile-line);
   display: flex;
   align-items: center;
   gap: 0.875rem;
@@ -130,35 +201,32 @@
   min-block-size: 4.25rem;
   padding: 0.75rem 1rem 0.75rem 0.75rem;
   color: inherit;
-  background: var(--tint);
-  border: 1px solid var(--tile-line);
-  border-radius: 0.75rem;
-  box-shadow: 0 2px 0 var(--tile-press);
+  filter: drop-shadow(0 var(--px) 0 var(--tile-press));
   text-decoration: none;
 }
 
 .contactTile:hover {
-  background: color-mix(in srgb, var(--mw-sand) 55%, var(--mw-paper));
-}
-
-.contactTile:focus-visible {
-  box-shadow: 0 2px 0 var(--tile-press), 0 0 0 2px var(--mw-ink);
+  --frame-fill: color-mix(in srgb, var(--mw-sand) 55%, var(--mw-paper));
 }
 
 .contactTile:active {
-  translate: 0 2px;
-  box-shadow: none;
+  translate: 0 var(--px);
+  filter: none;
 }
 
 .contactIcon {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
+  /* A pixel-notched badge, 2.5rem across with its one-pixel edges. */
+  --badge: var(--mw-ocean);
+  inline-size: calc(2.5rem - 2 * var(--px));
+  block-size: calc(2.5rem - 2 * var(--px));
+  margin: var(--px);
   color: var(--mw-paper);
-  background: var(--mw-ocean);
-  border-radius: 0.5rem;
+  background: var(--badge);
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--badge), 0 var(--px) 0 0 var(--badge),
+    calc(-1 * var(--px)) 0 0 0 var(--badge), var(--px) 0 0 0 var(--badge);
 }
 
 .contactIcon img,
@@ -204,6 +272,39 @@
   font-size: 1.25rem;
 }
 
+/* CV: the file as a card, its icon, name and download in a row that wraps on phones. */
+
+.cvCard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
+  align-items: center;
+  max-inline-size: 36rem;
+  padding: 1.25rem;
+}
+
+.cvIcon {
+  flex: none;
+  color: var(--mw-wood);
+}
+
+.cvIcon path {
+  fill: currentColor;
+}
+
+.cvIcon [data-ink="fill"] {
+  fill: var(--mw-paper);
+}
+
+.cvFile {
+  flex: 1 1 10rem;
+  margin: 0;
+  font-family: var(--mw-font-pixel), monospace;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
 /* Project responsibilities */
 
 .bullets {
@@ -215,17 +316,54 @@
   margin-block-start: 0.25rem;
 }
 
-/* Cards: skills groups and projects */
+/*
+ * Cards: skills groups, projects, the About card and the contact tiles. A one-pixel frame with the hero card's
+ * two-step corners, built from three bordered boxes rather than a clip-path: the browser snaps borders to whole
+ * pixels, so the steps stay crisp at fractional positions. The card draws the corner step; one pseudo-element
+ * reaches a pixel above and below for the top and bottom edges, the other a pixel to each side. The card's padding
+ * box lies wholly inside the frame, so a cover image fills it without touching the line.
+ */
+
+/* Defaults the tiles override. */
+:where(.card, .projectCard, .profileCard, .contactTile) {
+  --frame-line: var(--mw-wood);
+  --frame-fill: var(--tint);
+}
 
 .card,
-.projectCard {
-  background: var(--tint);
-  box-shadow: var(--mw-frame);
+.projectCard,
+.profileCard,
+.contactTile {
+  position: relative;
+  isolation: isolate;
+  background: var(--frame-fill);
+  border: var(--px) solid var(--frame-line);
+}
+
+/* Negative z-index inside the card's own stacking context: above its border, below its content. */
+:is(.card, .projectCard, .profileCard, .contactTile)::before,
+:is(.card, .projectCard, .profileCard, .contactTile)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: var(--frame-fill);
+  border: 0 solid var(--frame-line);
+}
+
+:is(.card, .projectCard, .profileCard, .contactTile)::before {
+  inset: calc(-2 * var(--px)) var(--px);
+  border-block-width: var(--px);
+}
+
+:is(.card, .projectCard, .profileCard, .contactTile)::after {
+  inset: var(--px) calc(-2 * var(--px));
+  border-inline-width: var(--px);
 }
 
 .card {
   padding: 1rem 1.25rem 1.25rem;
 }
+
 
 .cardTitle {
   margin: 0 0 0.75rem;
@@ -266,7 +404,7 @@
   position: relative;
   aspect-ratio: 9 / 5;
   overflow: hidden;
-  border-block-end: 2px solid var(--mw-wood);
+  border-block-end: var(--px) solid var(--mw-wood);
 }
 
 /* The cover grows by whole pixels past each edge on hover, never by a fractional scale, so it stays sharp (7d.7). */
@@ -281,9 +419,12 @@
   object-position: top;
 }
 
-/* Hover and keyboard focus lift the card 2 px onto a ledge, in two steps. Touch keeps the static card. */
+/*
+ * Hover and keyboard focus lift the card 2 px onto a ledge, in two steps. The ledge is a drop shadow, so it keeps the
+ * stepped corners. Touch keeps the static card.
+ */
 .projectCard {
-  transition: translate 120ms steps(2, end), box-shadow 120ms steps(2, end);
+  transition: translate 120ms steps(2, end);
 }
 
 .cover {
@@ -291,8 +432,8 @@
 }
 
 .projectCard:focus-within {
-  translate: 0 -2px;
-  box-shadow: var(--mw-frame), 0 4px 0 0 var(--mw-wood);
+  translate: 0 calc(-1 * var(--px));
+  filter: drop-shadow(0 var(--px) 0 var(--mw-wood));
 }
 
 .projectCard:focus-within .cover {
@@ -301,8 +442,8 @@
 
 @media (hover: hover) {
   .projectCard:hover {
-    translate: 0 -2px;
-    box-shadow: var(--mw-frame), 0 4px 0 0 var(--mw-wood);
+    translate: 0 calc(-1 * var(--px));
+    filter: drop-shadow(0 var(--px) 0 var(--mw-wood));
   }
 
   .projectCard:hover .cover {
@@ -465,8 +606,6 @@
   justify-items: center;
   gap: 0.75rem;
   padding: 1.25rem 1.25rem 1.375rem;
-  background: var(--tint);
-  box-shadow: var(--mw-frame);
 }
 
 /* Whole-pixel upscale of the 48 px render. */
@@ -547,10 +686,26 @@
   color: var(--panel-muted);
 }
 
+/* Dialogs keep their rounded cards, rule-less headers and no skyline. */
+[data-mw-panel] .header {
+  padding: 0;
+  border: 0;
+}
+
+[data-mw-panel] .sky,
+[data-mw-panel] :is(.card, .projectCard, .profileCard, .contactTile)::before,
+[data-mw-panel] :is(.card, .projectCard, .profileCard, .contactTile)::after {
+  display: none;
+}
+
 [data-mw-panel] :is(.card, .projectCard, .figure img, .profileCard) {
   border: 1px solid var(--panel-line);
   border-radius: 0.75rem;
   box-shadow: none;
+}
+
+[data-mw-panel] .projectCard {
+  filter: none;
 }
 
 [data-mw-panel] :is(.skillGroups, .projectGrid) {
@@ -608,23 +763,54 @@
   background: var(--mw-sea);
 }
 
+[data-mw-panel] .cvIcon {
+  color: var(--mw-sand);
+}
+
+[data-mw-panel] .cvIcon [data-ink="fill"] {
+  fill: var(--mw-ocean);
+}
+
+[data-mw-panel] .cvFile {
+  font-family: var(--mw-font-body), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
 [data-mw-panel] .contactTile {
   --tile-line: var(--panel-line);
   --tile-press: var(--panel-control-line);
   background: var(--panel-surface);
+  border: 1px solid var(--tile-line);
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 0 var(--tile-press);
+  filter: none;
 }
 
 [data-mw-panel] .contactTile:hover {
   background: var(--mw-sea);
 }
 
+[data-mw-panel] .contactTile:focus-visible {
+  box-shadow: 0 2px 0 var(--tile-press), 0 0 0 2px var(--mw-ink);
+}
+
+[data-mw-panel] .contactTile:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+
 [data-mw-panel] .contactIcon {
-  background: var(--mw-ocean);
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin: 0;
+  border-radius: 0.5rem;
+  box-shadow: none;
 }
 
 [data-mw-panel] .contactTile[data-primary] .contactIcon {
+  --badge: var(--mw-sand);
   color: var(--mw-ocean);
-  background: var(--mw-sand);
 }
 
 [data-mw-panel] .contactLabel {

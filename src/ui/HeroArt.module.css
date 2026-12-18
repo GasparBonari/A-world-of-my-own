@@ -1,0 +1,213 @@
+/*
+ * Every measure here is in whole art pixels of `--px` CSS px, which the hero card sets for its frame too, so
+ * nothing lands between pixels.
+ */
+.icon {
+  --px: 2px;
+}
+
+.sky {
+  position: absolute;
+  inset-inline: 0;
+  /* The mountain's last row is the frame's top edge. */
+  inset-block-end: calc(100% - var(--px));
+  block-size: calc(25 * var(--px));
+  color: var(--mw-sand);
+  pointer-events: none;
+}
+
+.sky path,
+.wave path,
+.icon path {
+  fill: currentColor;
+}
+
+.sky [data-ink="fill"] {
+  fill: var(--mw-ocean);
+}
+
+.mountain,
+.wideCloud,
+.smallCloud,
+.horizon,
+.star {
+  position: absolute;
+}
+
+.mountain {
+  inset-block-end: 0;
+  inset-inline-start: calc(6 * var(--px));
+}
+
+.wideCloud {
+  inset-block-end: calc(15 * var(--px));
+  inset-inline-start: calc(2 * var(--px));
+}
+
+.smallCloud {
+  inset-block-end: calc(16 * var(--px));
+  inset-inline-end: calc(4 * var(--px));
+}
+
+/* The sun sets behind the frame's top edge, which is the horizon. */
+.horizon {
+  /* Where the sun rests, and where its entrance starts: six art pixels away, one per 100 ms step. */
+  --rise: calc(-5 * var(--px));
+  --from: var(--px);
+  inset-block-end: var(--px);
+  inset-inline-end: calc(18 * var(--px));
+  inline-size: calc(12 * var(--px));
+  block-size: calc(23 * var(--px));
+  overflow: hidden;
+}
+
+.sun,
+.moon {
+  position: absolute;
+  inset-block-end: var(--rise);
+  inset-inline-start: 0;
+}
+
+.sun {
+  color: var(--mw-sun);
+}
+
+.moon,
+.star {
+  display: none;
+  color: var(--mw-paper);
+}
+
+.sky[data-time="morning"] .horizon {
+  --rise: var(--px);
+  --from: calc(-5 * var(--px));
+}
+
+.sky[data-time="morning"] .sun {
+  color: var(--mw-paper);
+}
+
+.sky[data-time="day"] .horizon {
+  --rise: calc(9 * var(--px));
+  --from: calc(3 * var(--px));
+}
+
+.sky[data-time="day"] .sun {
+  color: var(--mw-sand);
+}
+
+.sky[data-time="night"] .horizon {
+  --rise: calc(8 * var(--px));
+  --from: calc(2 * var(--px));
+}
+
+.sky[data-time="night"] .sun {
+  display: none;
+}
+
+.sky[data-time="night"] .moon,
+.sky[data-time="night"] .star {
+  display: block;
+}
+
+.starHigh {
+  inset-block-end: calc(20 * var(--px));
+  inset-inline-end: calc(36 * var(--px));
+}
+
+.starNearMoon {
+  inset-block-end: calc(11 * var(--px));
+  inset-inline-end: calc(10 * var(--px));
+}
+
+.starOverCloud {
+  inset-block-end: calc(23 * var(--px));
+  inset-inline-start: calc(14 * var(--px));
+}
+
+.starOverPeak {
+  inset-block-end: calc(19 * var(--px));
+  inset-inline-start: calc(52 * var(--px));
+}
+
+.wave {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: calc(8 * var(--px));
+  color: var(--mw-sand);
+}
+
+.icon {
+  flex: none;
+}
+
+/* Golden hour's sun sets into the frame's edge; the morning and day suns and the moon rise to their places. */
+@keyframes sun-in {
+  from {
+    inset-block-end: var(--from);
+  }
+}
+
+@keyframes drift {
+  to {
+    translate: var(--drift) 0;
+  }
+}
+
+@keyframes twinkle {
+  60% {
+    opacity: 0.35;
+  }
+
+  80% {
+    opacity: 1;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * Clouds drift a pixel about every 1.5 s, slow enough to stay calm and quick enough to be seen. Hero.tsx marks
+ * the in-app opt-outs.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .sky:not([data-motion="reduce"]) {
+    animation: appear 320ms steps(4, end) 560ms backwards;
+  }
+
+  .sky:not([data-motion="reduce"]) .wideCloud {
+    --drift: calc(12 * var(--px));
+    animation: drift 18s steps(12, end) infinite alternate;
+  }
+
+  .sky:not([data-motion="reduce"]) .smallCloud {
+    --drift: calc(-8 * var(--px));
+    animation: drift 13s steps(8, end) -5s infinite alternate;
+  }
+
+  /* With the sky's fade, at the sprites' 10 fps. */
+  .sky:not([data-motion="reduce"]) .sun,
+  .sky:not([data-motion="reduce"]) .moon {
+    animation: sun-in 600ms steps(6, end) 560ms backwards;
+  }
+
+  .sky:not([data-motion="reduce"]) .star {
+    animation: twinkle 4.2s step-end infinite;
+  }
+
+  .sky:not([data-motion="reduce"]) .starNearMoon {
+    animation-delay: -1.4s;
+  }
+
+  .sky:not([data-motion="reduce"]) .starOverCloud {
+    animation-delay: -2.6s;
+  }
+
+  .sky:not([data-motion="reduce"]) .starOverPeak {
+    animation-duration: 5.4s;
+  }
+}

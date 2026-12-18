@@ -123,6 +123,32 @@
   padding-inline: 0.875rem;
 }
 
+/* Explore: the bar rolls up and fades in four steps with the hero (Hero.module.css hero-out), then the compact
+   button drops in like the island pins. */
+@keyframes bar-out {
+  to {
+    opacity: 0;
+    translate: 0 -100%;
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu[data-leaving] {
+    animation: bar-out 240ms steps(4, end) forwards;
+  }
+
+  .menu[data-compact="true"]:not([data-motion="reduce"]) .trigger {
+    animation: drop-in 180ms steps(3, end) both;
+  }
+}
+
 @media (max-width: 700px) {
   .menu {
     flex-direction: column;

@@ -18,7 +18,8 @@ visual identity.
 
 | Doc | When |
 |---|---|
-| [docs/ROADMAP.md](docs/ROADMAP.md) | **Always.** It tells you what to build next and when it's done. |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | **Always.** It tells you what to build next and when it's done. It holds only the open steps. |
+| [docs/history/](docs/history/README.md) | When a step depends on finished work or cites an earlier changelog entry: every finished step in [steps.md](docs/history/steps.md), the changelog in [changelog.md](docs/history/changelog.md). |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Before touching anything in `src/`, `scripts/` or `art/lib/`. |
 | [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) | Before anything visual: models, materials, shaders, lighting, colours, UI. |
 | [docs/MODEL_BRIEF.md](docs/MODEL_BRIEF.md) | Before creating or changing any 3D model. |
@@ -39,9 +40,10 @@ visual identity.
    starting in 0.7, or directly in a browser before then). Compare it with
    ART_DIRECTION.md and with any matching reference in `docs/art-references/`.
    List the main remaining differences in your summary.
-5. Tick the step in `ROADMAP.md`, add a Changelog line at the bottom, and
-   update the ✅/🔲 status in `ARCHITECTURE.md → Folder layout` if you added
-   files.
+5. Tick the step in `ROADMAP.md` and add a Changelog entry at the end of
+   `docs/history/changelog.md`. When that finishes a phase, move the phase's text to `docs/history/steps.md`
+   (ROADMAP → How to use). Update the ✅/🔲 status in
+   `ARCHITECTURE.md → Folder layout` if you added files.
 6. **Do not commit, push, branch, stash or rewrite git history.** The owner
    commits every change. Leave your work uncommitted and end your reply with a
    suggested Conventional Commit message, scoped and referencing the step,

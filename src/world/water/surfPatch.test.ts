@@ -44,6 +44,8 @@ describe("surf patch", () => {
 
   it("stays flat on the ring that overlaps the coarse ocean", () => {
     const out = new Float32Array(grid.cols * grid.rows * surfStride);
+    // Gathered, then asserted once: an expect per value made this test slow under load.
+    const raised: string[] = [];
     for (let time = 0; time < 120; time += 3) {
       fillSurf(def, grid, time, seabed, out);
       for (let row = 0; row < grid.rows; row++) {
@@ -52,10 +54,14 @@ describe("surf patch", () => {
           const z = grid.z0 + row * grid.dz;
           const inset = Math.min(x - def.area.x[0], def.area.x[1] - x, z - def.area.z[0], def.area.z[1] - z);
           if (inset > surfOverlap + 1e-6) continue;
-          for (let value = 0; value < surfStride; value++) expect(out[(row * grid.cols + col) * surfStride + value]).toBe(0);
+          for (let value = 0; value < surfStride; value++) {
+            const sample = out[(row * grid.cols + col) * surfStride + value];
+            if (sample !== 0) raised.push(`t ${time}, row ${row}, col ${col}, value ${value}: ${sample}`);
+          }
         }
       }
     }
+    expect(raised).toEqual([]);
   });
 });
 

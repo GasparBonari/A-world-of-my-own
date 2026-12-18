@@ -1,4 +1,4 @@
-import { todo, type Link, type Profile } from "./types";
+import { type Link, type Profile } from "./types";
 
 export const github: Link = { label: "GitHub", href: "https://github.com/GasparBonari" };
 export const linkedin: Link = { label: "LinkedIn", href: "https://www.linkedin.com/in/gaspar-bonari/" };
@@ -6,7 +6,8 @@ export const linkedin: Link = { label: "LinkedIn", href: "https://www.linkedin.c
 export const profile: Profile = {
   name: "Gaspar Bonari",
   role: "Senior Full Stack Developer",
-  pitch: todo("one-line pitch for the hero"),
+  // Owner, 2026-12-18.
+  pitch: "I build web applications, explore new tech and turn ideas into products.",
   location: "Remote",
   about: [
     "Hi, I am a curiosity-driven Senior Full Stack Developer.",
@@ -17,7 +18,9 @@ export const profile: Profile = {
     "I’m deeply committed to continuous learning, constantly refining my skills and expanding my expertise to stay current in an ever-evolving industry.",
   ],
   // Owner, 2026-12-10 (7d.5a): the stack is the expertise line below, and the portrait is the island character.
+  // Owner, 2026-12-18: the current employer only; the CV carries the rest (D120).
   facts: [
+    { label: "Currently", value: "OpenIIoT & Aivhy" },
     { label: "Experience", value: "6+ years" },
     { label: "Stack", value: "React · TypeScript · Python" },
     { label: "Languages", value: "English and Spanish" },

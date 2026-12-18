@@ -51,25 +51,33 @@ describe("island scatter", () => {
     }
   });
 
+  // Plain loops gather the offenders and assert once: an expect per check made these tests time out under load.
   it("keeps the trail width, rounded ends and flatten zone cores clear", () => {
+    const blocked: string[] = [];
     for (const { model, x, z, scale } of placements) {
       const { footprint, wind } = scatterModels[model];
       const radius = footprint * scale + (wind ? 0.23 : 0);
-      for (const { center: [cx, cz], radii: [rx, rz] } of islandDef.flattenZones) {
-        expect(Math.hypot((x - cx) / rx, (z - cz) / rz)).toBeGreaterThanOrEqual(1 + radius / Math.min(rx, rz));
+      for (const [zone, { center: [cx, cz], radii: [rx, rz] }] of islandDef.flattenZones.entries()) {
+        if (Math.hypot((x - cx) / rx, (z - cz) / rz) < 1 + radius / Math.min(rx, rz)) {
+          blocked.push(`${model} at ${x}, ${z} in flatten zone ${zone}`);
+        }
       }
-      for (const { points, width } of islandDef.paths) {
-        for (const [index, [endX, endZ]] of points.slice(1).entries()) {
-          const [startX, startZ] = points[index];
+      for (const [path, { points, width }] of islandDef.paths.entries()) {
+        for (let index = 1; index < points.length; index++) {
+          const [startX, startZ] = points[index - 1];
+          const [endX, endZ] = points[index];
           const dx = endX - startX;
           const dz = endZ - startZ;
           const segmentLength = Math.hypot(dx, dz);
           const along = ((x - startX) * dx + (z - startZ) * dz) / segmentLength;
           const t = Math.max(0, Math.min(1, along / segmentLength));
-          expect(Math.hypot(x - startX - t * dx, z - startZ - t * dz)).toBeGreaterThanOrEqual(width / 2 + radius);
+          if (Math.hypot(x - startX - t * dx, z - startZ - t * dz) < width / 2 + radius) {
+            blocked.push(`${model} at ${x}, ${z} on path ${path}, segment ${index}`);
+          }
         }
       }
     }
+    expect(blocked).toEqual([]);
   });
 
   it("grows pines up to the snow line and raises crags only on the upper peak", () => {
@@ -131,12 +139,18 @@ describe("island scatter", () => {
 
   it("keeps tree trunks apart, even across layers", () => {
     const trees = placements.filter(({ model }) => model === "palm" || model.startsWith("tree_"));
-    for (const [index, tree] of trees.entries()) {
-      for (const other of trees.slice(index + 1)) {
+    const crowded: string[] = [];
+    for (let index = 0; index < trees.length; index++) {
+      const tree = trees[index];
+      for (let next = index + 1; next < trees.length; next++) {
+        const other = trees[next];
         const canopies = scatterModels[tree.model].footprint * tree.scale + scatterModels[other.model].footprint * other.scale;
-        expect(Math.hypot(tree.x - other.x, tree.z - other.z)).toBeGreaterThanOrEqual(canopies * 0.5 - 1e-9);
+        if (Math.hypot(tree.x - other.x, tree.z - other.z) < canopies * 0.5 - 1e-9) {
+          crowded.push(`${tree.model} at ${tree.x}, ${tree.z} and ${other.model} at ${other.x}, ${other.z}`);
+        }
       }
     }
+    expect(crowded).toEqual([]);
   });
 
   it("leaves the grove infill out of the Low tier", () => {

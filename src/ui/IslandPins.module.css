@@ -28,6 +28,20 @@
   }
 }
 
+/* Explore: the pins pop out in reverse, quicker than they came, and are gone before the hero (Hero.tsx). */
+.layer[data-leaving] .pin {
+  animation: pin-out 120ms steps(2, end) both;
+  animation-delay: calc((var(--count) - 1 - var(--order)) * 25ms);
+  pointer-events: none;
+}
+
+@keyframes pin-out {
+  to {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+
 .pin button {
   position: absolute;
   inset-block-end: 0;

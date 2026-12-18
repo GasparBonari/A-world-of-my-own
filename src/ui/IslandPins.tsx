@@ -54,12 +54,17 @@ function Icon({ rows }: { rows: readonly string[] }) {
  * Pins over the landmarks in the overview (7d.1, D103). Each one starts Explore from its place. Mouse and keyboard
  * explore on the first click; touch shows the card on the first tap and explores on the second.
  */
-export function IslandPins({ mapMode, reducedMotion, onExplore }: {
+export function IslandPins({ mapMode, reducedMotion, leaving = false, onExplore }: {
   mapMode: boolean;
   reducedMotion: boolean;
+  /** Explore has started: the world clears the pins with the flight, so they leave from where they last stood. */
+  leaving?: boolean;
   onExplore: (startAt: LandmarkId) => void;
 }) {
-  const pins = useInteractionStore((state) => state.pins);
+  const live = useInteractionStore((state) => state.pins);
+  const [last, setLast] = useState(live);
+  if (live && live !== last) setLast(live);
+  const pins = live ?? (leaving ? last : null);
   const [selected, setSelected] = useState<LandmarkId | null>(null);
   const [touch, setTouch] = useState(false);
 
@@ -75,7 +80,8 @@ export function IslandPins({ mapMode, reducedMotion, onExplore }: {
   if (!pins) return null;
   const action = mapMode ? "Travel here" : "Explore from here";
   return (
-    <ul className={styles.layer} aria-label={mapMode ? "Island destinations" : "Explore from a place"} data-reduced-motion={reducedMotion}>
+    <ul className={styles.layer} aria-label={mapMode ? "Island destinations" : "Explore from a place"} data-reduced-motion={reducedMotion}
+      data-leaving={leaving || undefined} style={{ ["--count" as string]: pins.length }}>
       {pins.map(({ id, x, y }, index) => {
         const { name, line, icon } = places[id];
         const activity = mapMode && (id === "beach" || id === "lift") ? activities[id] : undefined;

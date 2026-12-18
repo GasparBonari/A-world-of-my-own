@@ -84,6 +84,21 @@ function subscribeToMotion(callback: () => void) {
   return () => media.removeEventListener("change", callback);
 }
 
+// The clock is read each minute, so the island turns over within a minute of the hour.
+function subscribeToClock(callback: () => void) {
+  const timer = window.setInterval(callback, 60_000);
+  return () => window.clearInterval(timer);
+}
+
+const currentHour = () => new Date().getHours();
+
+/** The preset the Time of day setting shows now: the island's and the hero's sky. */
+export function useTimeOfDay(): FixedTimeOfDay {
+  const setting = useSettingsStore((state) => state.timeOfDay);
+  const hour = useSyncExternalStore(subscribeToClock, currentHour, () => 18);
+  return setting === "clock" ? timeOfDayAt(hour) : setting;
+}
+
 export function useReducedMotion() {
   const preference = useSettingsStore((state) => state.reducedMotion);
   const system = useSyncExternalStore(subscribeToMotion, () => window.matchMedia(reducedMotionQuery).matches, () => false);
