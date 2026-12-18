@@ -4,14 +4,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import type { Link as ProfileLink } from "../content/types";
-import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
+import { useReducedMotion, useSettingsStore, useTimeOfDay } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore, type LandmarkId } from "../state/worldStore";
+import { HeroSky, HeroWave, PortfolioIcon } from "./HeroArt";
 import { IslandPins } from "./IslandPins";
 import { Loader } from "./Loader";
 import { Settings } from "./Settings";
 import { SocialLink } from "./SocialLink";
 import styles from "./Hero.module.css";
+
+/**
+ * The hero leaves when its `hero-out` animation (Hero.module.css, 240 ms) ends. The flight's first frames can
+ * hold the animation back, so a timer only covers a page where it never runs, such as a hidden tab.
+ */
+const heroExitFallbackMs = 900;
+const leftHero = () => useUiStore.setState({ heroLeaving: false });
 
 function openPortfolio(event: MouseEvent<HTMLAnchorElement>) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -37,8 +45,11 @@ export function Hero({ name, role, pitch, links, world, children }: {
   const dismissed = useUiStore((state) => state.heroDismissed);
   const lite = useSettingsStore((state) => state.lite);
   const reducedMotion = useReducedMotion();
+  const timeOfDay = useTimeOfDay();
   const playing = status === "ready" && dismissed && !lite;
   const showMapButton = playing && canMap;
+  // Explore starts the flight at once; the hero stays a moment to step out of its way (explore). Reduced motion cuts.
+  const leaving = useUiStore((state) => state.heroLeaving) && playing;
   const note = lite ? "Lite mode is on."
     : status === "unsupported" ? "This browser does not support WebGL2."
     : status === "failed" || status === "lost" ? "The island is unavailable. You can still browse the portfolio."
@@ -78,10 +89,21 @@ export function Hero({ name, role, pitch, links, world, children }: {
   }, [reducedMotion, lite, playing]);
 
   useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(leftHero, heroExitFallbackMs);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  // The page around the overview takes the island's night sea. The clock exists only on the client.
+  useEffect(() => {
+    if (main.current) main.current.dataset.time = timeOfDay;
+  }, [timeOfDay]);
+
+  useEffect(() => {
     if ((!lite && status !== "failed" && status !== "lost") || !dismissed) return;
     if (useWorldStore.getState().arrival === "flight") {
       useWorldStore.getState().resetArrival();
-      useUiStore.setState({ heroDismissed: false });
+      useUiStore.setState({ heroDismissed: false, heroLeaving: false });
     }
     if (document.activeElement === document.body) main.current?.focus();
   }, [status, dismissed, lite]);
@@ -115,7 +137,7 @@ export function Hero({ name, role, pitch, links, world, children }: {
     if (!useWorldStore.getState().startArrival(reducedMotion, startAt)) return;
     main.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-    useUiStore.setState({ heroDismissed: true });
+    useUiStore.setState({ heroDismissed: true, heroLeaving: !reducedMotion });
   }
 
   function choosePin(id: LandmarkId) {
@@ -130,30 +152,36 @@ export function Hero({ name, role, pitch, links, world, children }: {
   return (
     <main id="main" ref={main} tabIndex={-1} className={styles.main}>
       <div className={styles.world}>{world}</div>
-      {playing ? <h1 className="mw-sr">{name}&apos;s island</h1> : (
-        <div ref={stage} className={styles.stage}>
-          <section className={styles.hero} aria-labelledby="hero-title">
-            <h1 id="hero-title">{name}</h1>
-            <p className={styles.role}>{role}</p>
-            <p className={styles.pitch}>{pitch}</p>
-            <div className={styles.actions}>
-              {(lite || !note) && (
-                <button type="button" className={styles.explore} disabled={!lite && status !== "ready"} onClick={() => explore()}>
-                  {lite ? "Turn off Lite mode" : "Explore the island"}
-                </button>
+      {playing && !leaving ? <h1 className="mw-sr">{name}&apos;s island</h1> : (
+        <div ref={stage} className={styles.stage} data-leaving={leaving || undefined} inert={leaving}>
+          <section className={styles.hero} aria-labelledby="hero-title"
+            onAnimationEnd={(event) => { if (leaving && event.target === event.currentTarget) leftHero(); }}>
+            <div className={styles.card}>
+              <HeroSky still={reducedMotion || lite} />
+              <h1 id="hero-title">{name}</h1>
+              <p className={styles.role}>{role}</p>
+              <p className={styles.pitch}>{pitch}</p>
+              <div className={styles.actions}>
+                {(lite || !note) && (
+                  <button type="button" className={styles.explore} disabled={!lite && status !== "ready"} onClick={() => explore()}>
+                    {lite ? "Turn off Lite mode" : "Explore the island"}
+                  </button>
+                )}
+                <Link href="/projects" prefetch={false} onClick={openPortfolio}>
+                  <PortfolioIcon />
+                  View portfolio
+                </Link>
+              </div>
+              {!!links.length && (
+                <ul className={styles.socials} aria-label="Find me online">
+                  {links.map((link) => (
+                    <li key={link.href}><SocialLink {...link} /></li>
+                  ))}
+                </ul>
               )}
-              <Link href="/projects" prefetch={false} onClick={openPortfolio}>
-                View portfolio
-              </Link>
+              {note && <p className={styles.note} role="status">{note}</p>}
+              <HeroWave />
             </div>
-            {!!links.length && (
-              <ul className={styles.socials} aria-label="Find me online">
-                {links.map((link) => (
-                  <li key={link.href}><SocialLink {...link} /></li>
-                ))}
-              </ul>
-            )}
-            {note && <p className={styles.note} role="status">{note}</p>}
           </section>
           <div className={styles.map} ref={map}>
             {note && <Image className={styles.still} src="/content/island-share.png" alt="" fill sizes="(min-width: 900px) 70vw, 100vw" />}
@@ -161,16 +189,17 @@ export function Hero({ name, role, pitch, links, world, children }: {
           </div>
         </div>
       )}
-      <div className={styles.tools}>
+      <div className={styles.tools} data-motion={playing && reducedMotion ? "reduce" : undefined}>
         {showMapButton && (
           <button type="button" className={styles.mapButton} ref={mapButton} aria-keyshortcuts="M"
             aria-pressed={mapMode === "up" || mapMode === "open"}
             onClick={() => useWorldStore.getState().toggleMap(reducedMotion)}>Map</button>
         )}
-        <Settings showTrigger={playing} />
+        <Settings showTrigger={playing && !leaving} />
       </div>
-      {status === "ready" && !lite && (!playing || mapMode === "open") && (
-        <IslandPins mapMode={mapMode === "open"} reducedMotion={reducedMotion} onExplore={choosePin} />
+      {status === "ready" && !lite && (!playing || leaving || mapMode === "open") && (
+        <IslandPins mapMode={mapMode === "open"} reducedMotion={reducedMotion} leaving={leaving}
+          onExplore={choosePin} />
       )}
       <div className={styles.hud}>{children}</div>
     </main>

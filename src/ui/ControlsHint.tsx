@@ -14,7 +14,7 @@ const move: Control = { keys: ["WASD", "arrows"], label: "Move", alternatives: t
 const run: Control = { keys: ["Shift"], label: "Run" };
 // Interact is Enter, never E: E rotates the view.
 const interact: Control = { keys: ["Enter"], label: "Interact" };
-const switchCamera: Control = { keys: ["V"], label: "Camera" };
+const switchCamera: Control = { keys: ["V"], label: "Switch camera" };
 const map: Control = { keys: ["M"], label: "Map" };
 
 export const keyboardControls: Record<CameraMode, readonly Control[]> = {
@@ -29,8 +29,8 @@ export const touchControls: Record<CameraMode, string> = {
 
 const moveKeycaps: Control = { keys: ["W", "A", "S", "D"], label: move.label, directional: true };
 const arrivalControls: Record<CameraMode, readonly Control[]> = {
-  diorama: [moveKeycaps, interact, { keys: ["Q", "E"], label: "Rotate" }],
-  explore: [moveKeycaps, interact, { keys: ["Drag"], label: "Look around" }],
+  diorama: [moveKeycaps, interact, { keys: ["Q", "E"], label: "Rotate" }, switchCamera],
+  explore: [moveKeycaps, interact, { keys: ["Drag"], label: "Look around" }, switchCamera],
 };
 
 const coarseQuery = "(pointer: coarse)";

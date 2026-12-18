@@ -6,7 +6,10 @@
   --mw-accent: #e08d3c;
   --mw-sea: #1f6072;
   --mw-ocean: #173a52;
+  /* The overview's deep water (water_0) under the night filter; nightSea.test.ts keeps it in step. */
+  --mw-ocean-night: #0b152d;
   --mw-sand: #fbe7b5;
+  --mw-sun: #ffc25c;
   --mw-shell-padding: clamp(1rem, 4vw, 5rem);
   --mw-home-header: 4rem;
   --mw-settings-width: 5.75rem;

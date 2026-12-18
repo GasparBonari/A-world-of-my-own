@@ -847,6 +847,8 @@ portfolio.
 | `--mw-sea` | `#1f6072` | secondary accent, tags |
 | `--mw-ocean` | `#173a52` | landing, navigation, dialogs and HUD surfaces (`water_0`) |
 | `--mw-sand` | `#fbe7b5` | primary actions and highlights (`sand_3`) |
+| `--mw-sun` | `#ffc25c` | the hero's golden-hour sun (`emissive_1`) |
+| `--mw-ocean-night` | `#0b152d` | the landing's ocean at night: `water_0` under the night filter, so the page meets the overview's sea (a test keeps it in step) |
 
 - **Island mark.** The header shows a 16 × 16 pixel island beside the name
   and nothing else: a snowy peak with a `snow_1` shadow on `rock` slopes,
@@ -911,15 +913,38 @@ camera lenses defined above.
   Pixelify Sans is reserved for the name and Inter is used for
   navigation and actions. On landscape screens at least 900 px wide the
   hero sits to the left of the island. Narrower screens place the hero
-  below the map. Explore is sand with a play triangle and View portfolio
-  uses a cream outline. Profile and email links use compact icons with
-  accessible names and 44 px targets.
+  below the map. The hero is a card in a one-pixel sand frame with stepped
+  corners. A sand line-art skyline stands on its top edge: a snow-capped
+  mountain, two flat clouds that drift a pixel about every 1.5 s, and the sun,
+  which follows the island's time of day. It sets into the edge in
+  `--mw-sun` at golden hour, rises pale in the morning and high in sand by
+  day, and becomes a crescent moon with twinkling stars at night. A
+  breaking wave stands on the bottom edge. At night every ocean surface of
+  the landing turns `--mw-ocean-night`, the overview's night sea, so the
+  island still floats on the page without a seam. The art uses whole pixels of
+  3 CSS px beside the island and 2 px on phones and short screens. The role
+  is an outlined sand label, so it never reads like a button. Explore is
+  sand with a play triangle and View portfolio uses a cream outline with a
+  briefcase; both span the card. Profile and email links use compact icons
+  with accessible names and 44 px targets, aligned with the text under a
+  faint divider.
 - **Entrance (7d.2).** The name wipes in from the left in eight pixel
   steps over 480 ms. The role, pitch, actions and links then rise 0.5 rem
   and fade in, 100 ms apart, all done by 0.9 s. The island appears through
   a 4×4 ordered dither in eight steps over 320 ms, with 2 px cells. Both
   actions stand on a 2 px ledge in a darker mix of their own colour and
   press down into it, and the pins and profile icons press 2 px too.
+  The hero card's skyline fades in with the actions, and its sun moves six
+  pixels into place at 10 fps over 600 ms: it sets into the frame's edge at
+  golden hour, and the morning sun, the day sun and the moon rise.
+- **Exit.** Explore starts the flight at once and the landing steps out of
+  its way. The pins pop out in reverse order, 120 ms each in two steps,
+  25 ms apart. The hero card steps 24 px left and fades in four steps over
+  240 ms, then leaves the page. The header's full bar rolls up and fades in
+  the same four steps, so nothing shifts under the hero. Then the compact
+  Menu and Settings buttons drop in together, 0.5 rem in three steps over
+  180 ms, like the pins; the Map button drops in the same way once the
+  flight lands. Reduced motion and Lite cut.
   Reduced motion and Lite mode show everything at once.
 - **Loading.** The character stands on a small teal platform and waves to
   the viewer. The frames use the in-game model and scale in whole pixels.
@@ -932,8 +957,8 @@ camera lenses defined above.
   controls hint sits bottom-left for wide, fine-pointer layouts
   and near the top on touch or compact screens, clear of camera buttons and
   the joystick. The desktop hint uses a stacked WASD keycap group and
-  shows Enter for interaction plus the current camera's look or rotate
-  control. Touch gets a short gesture guide. The hint appears 300 ms
+  shows Enter for interaction, the current camera's look or rotate
+  control and V to switch camera. Touch gets a short gesture guide. The hint appears 300 ms
   after each landing, lasts up to eight seconds and hides under dialogs
   and interaction prompts. Fades take 250 ms and respect reduced motion.
 - **Island pins (7d.1).** Over the landing overview, the cabin, beach,

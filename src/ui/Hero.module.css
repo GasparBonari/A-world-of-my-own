@@ -2,6 +2,11 @@
   outline: none;
 }
 
+/* At night the overview's sea darkens, so every ocean surface of the landing follows it. */
+.main[data-time="night"] {
+  --mw-ocean: var(--mw-ocean-night);
+}
+
 .world {
   position: absolute;
   inset: 0 0 auto;
@@ -38,15 +43,63 @@
   pointer-events: auto;
 }
 
+/*
+ * A one-pixel sand frame with stepped corners. The mountain, sun and wave of HeroArt sit on its edges, so the frame
+ * is drawn by two clipped layers and the card itself stays unclipped.
+ */
+.card {
+  /* One art pixel, shared with HeroArt: 2 CSS px, 3 beside the island on wide screens. */
+  --px: 2px;
+  --step: polygon(
+    0 calc(3 * var(--px)), var(--px) calc(3 * var(--px)), var(--px) var(--px), calc(3 * var(--px)) var(--px),
+    calc(3 * var(--px)) 0, calc(100% - 3 * var(--px)) 0, calc(100% - 3 * var(--px)) var(--px),
+    calc(100% - var(--px)) var(--px), calc(100% - var(--px)) calc(3 * var(--px)), 100% calc(3 * var(--px)),
+    100% calc(100% - 3 * var(--px)), calc(100% - var(--px)) calc(100% - 3 * var(--px)),
+    calc(100% - var(--px)) calc(100% - var(--px)), calc(100% - 3 * var(--px)) calc(100% - var(--px)),
+    calc(100% - 3 * var(--px)) 100%, calc(3 * var(--px)) 100%, calc(3 * var(--px)) calc(100% - var(--px)),
+    var(--px) calc(100% - var(--px)), var(--px) calc(100% - 3 * var(--px)), 0 calc(100% - 3 * var(--px))
+  );
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 30rem;
+  /* Room for HeroArt's skyline above the frame. */
+  margin-block-start: calc(24 * var(--px));
+  padding: 1.75rem clamp(1rem, 1.6vw, 1.75rem) 1.75rem;
+}
+
+.card::before,
+.card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--step);
+}
+
+.card::before {
+  inset: 0;
+  background: var(--mw-sand);
+}
+
+.card::after {
+  inset: var(--px);
+  background: var(--mw-ocean);
+}
+
 .hero h1 {
   margin: 0;
   font: 700 clamp(2.5rem, 7vw, 3.75rem) / 0.94 var(--mw-font-pixel), monospace;
   text-wrap: balance;
 }
 
+/* A label, not a button: outlined, so it never reads like the sand Explore button. */
 .role {
-  margin: 0.875rem 0 0;
-  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  inline-size: fit-content;
+  margin: 1rem 0 0;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--mw-sand);
+  border-radius: 0.5rem;
+  color: var(--mw-sand);
+  font-size: clamp(0.9375rem, 1.25vw, 1.0625rem);
   font-weight: 650;
   line-height: 1.35;
 }
@@ -59,7 +112,7 @@
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.625rem;
 }
 
@@ -123,10 +176,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.375rem;
-  margin: 1rem 0 0;
-  padding: 0;
+  margin: 1.25rem 0 0;
+  padding: 0.75rem 0 0;
+  border-block-start: 2px solid color-mix(in srgb, var(--mw-sand) 30%, transparent);
   list-style: none;
   font-size: 0.875rem;
+}
+
+/* Pull the 24 px icons out of their 44 px targets so they line up with the text above. */
+.socials li:first-child {
+  margin-inline-start: calc((24px - 2.75rem) / 2);
 }
 
 .socials a {
@@ -207,6 +266,26 @@
   }
 }
 
+/* Explore: the hero steps left and fades in four quick steps as the flight begins; Hero.tsx unmounts it at the end. */
+@keyframes hero-out {
+  to {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+
+.stage[data-leaving] .hero {
+  animation: hero-out 240ms steps(4, end) forwards;
+}
+
+/* Settings and Map drop in like the compact menu (Menu.module.css) once the landing has gone. */
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -215,11 +294,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .stage:not([data-motion="reduce"]) .hero h1 {
+  .tools:not([data-motion="reduce"]) > button {
+    animation: drop-in 180ms steps(3, end) both;
+  }
+
+  .stage:not([data-motion="reduce"]) .card h1 {
     animation: name-in 480ms steps(8, end) backwards;
   }
 
-  .stage:not([data-motion="reduce"]) .hero > :not(h1) {
+  .stage:not([data-motion="reduce"]) .card > :not(h1, [aria-hidden="true"]) {
     animation: rise 320ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay, 0ms) backwards;
   }
 
@@ -255,7 +338,7 @@
 @media (min-width: 900px) and (orientation: landscape) {
   .stage {
     grid-template-areas: "hero map";
-    grid-template-columns: clamp(18rem, 26vw, 27rem) minmax(0, 1fr);
+    grid-template-columns: clamp(20rem, 29vw, 30rem) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
@@ -265,9 +348,13 @@
     background: linear-gradient(90deg, var(--mw-ocean), color-mix(in srgb, var(--mw-ocean) 88%, transparent) 80%, transparent);
   }
 
+  .card {
+    --px: 3px;
+  }
+
   .hero h1 {
     max-inline-size: 8ch;
-    font-size: clamp(3rem, 5.2vw, 5.5rem);
+    font-size: clamp(2.75rem, 4.4vw, 4.75rem);
     text-wrap: initial;
   }
 
@@ -275,13 +362,33 @@
     margin-block: 0.875rem 1.375rem;
   }
 
-  .actions {
-    flex-direction: column;
-    align-items: start;
-  }
-
   .explore {
     min-block-size: 3.125rem;
     font-size: 1.0625rem;
+  }
+}
+
+/* Short landscape screens, such as small laptops, keep the whole card in view: smaller pixels, tighter rhythm. */
+@media (min-width: 900px) and (orientation: landscape) and (max-height: 760px) {
+  .card {
+    --px: 2px;
+    padding-block: 1.25rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.5rem, 4vw, 3.75rem);
+  }
+
+  .pitch {
+    margin-block: 0.625rem 1rem;
+  }
+
+  .explore {
+    min-block-size: 2.75rem;
+  }
+
+  .socials {
+    margin-block-start: 1rem;
+    padding-block-start: 0.5rem;
   }
 }

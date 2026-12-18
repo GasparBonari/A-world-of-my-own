@@ -154,6 +154,8 @@ src/
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
     panelUrl.ts  panelUrl.test.ts        ✅ read and write ?s=
     Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions, and the still island when the world can't run (7c.6)
+    HeroArt.tsx  HeroArt.module.css      ✅ the hero card's pixel skyline (mountain, drifting clouds, sun or moon by time of day), wave and portfolio icon
+    pixelArt.ts  pixelArt.test.ts        ✅ text-row pixel art to one SVG path per ink, for crisp HTML ornaments
     SocialLink.tsx                       ✅ shared labelled social icon links for the hero and dialogs
     Loader.tsx  Loader.module.css        ✅ animated island loading view with asset progress (D102)
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
@@ -206,9 +208,9 @@ src/
       horizon.ts                         ✅ points a horizon material at a time of day's haze and distant sea (10.2)
       ambientSprite.glsl.ts              ✅ palette cutouts, smoke dither, glowing flames and the world-fixed beam, birds, fish, insects, leaves, sparks, footstep dust, ground-fixed prints and raindrops
     environment/  timeOfDay.ts  Sun.tsx  ✅ time-of-day presets, sun, shadows and hemisphere light
-                  useTimeOfDay.ts        ✅ the preset the Time of day setting shows now, from the local clock or fixed (10.2)
                   nightLights.ts  nightLights.test.ts  ✅ light sources clustered from emissive geometry, nearest-first lamp slots (10.3)
                   weather.ts  weather.test.ts  ✅ seeded weather cycle and world-anchored raindrops (10.4)
+                  nightSea.test.ts       ✅ the landing's --mw-ocean-night matches the night filter on deep water
                   Sky.tsx                ✅ explore dome, cloud belt and fog distances
                   Ambience.tsx           ✅ one batch for chimney smoke, butterflies, waterfall spray, the campfire, the lighthouse beam, mountain snowfall, the island's small life, footsteps and rain
                   ambientMotion.ts  ambientMotion.test.ts  ✅ stepped sprite paths and reduced motion
@@ -741,6 +743,35 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   Settings exist only on the client, so `Hero` adds `data-motion="reduce"`
   to the stage in an effect for the in-app setting and Lite mode. The
   actions sit on a 2 px ledge and press into it.
+- **Hero exit**: Explore sets `uiStore.heroLeaving` with `heroDismissed`, so
+  `Hero` keeps the stage for a leaving phase: `data-leaving` runs `hero-out`
+  and the stage is `inert`. `Menu` stays a full bar while `heroLeaving` is
+  set, because its compact form leaves the page flow and would lift the
+  hero mid-exit. Meanwhile it rolls up (`bar-out`, `inert`), and the
+  compact trigger and the `Hero` tools (Settings, later Map) drop in once
+  it's gone; Settings waits for the hero to leave. The stage unmounts and the flag clears on that animation's
+  end, not on a timer, because the flight's first frames can hold CSS
+  animations back; a 0.9 s timer covers a hidden tab. `IslandPins` keeps the last pin
+  positions while it leaves, since the world clears them when the flight
+  starts. Reduced motion and Lite skip the phase.
+- **Hero card**: the hero sits in a one-pixel sand frame with stepped
+  corners, drawn by two `clip-path` layers so the card itself stays
+  unclipped. `HeroArt` puts a pixel skyline on its top edge and a wave on its
+  bottom edge: SVG paths from `pixelArt` rows, sized in art pixels of
+  `--px` (2 CSS px, 3 beside the island on wide screens that are taller
+  than 760 px). Shapes filled with `--mw-ocean` hide the frame line behind
+  them. The sun sets into the top edge at golden hour, stands higher in the
+  morning and by day, and becomes a moon with twinkling stars at night. It
+  follows `useTimeOfDay`, written to `data-time` in an effect, so the
+  prerendered page shows golden hour first. Clouds drift one art pixel about
+  every 1.5 s. On entrance the sun or moon moves from `--from` to `--rise`,
+  six art pixels in six steps over 600 ms, so every step lands on a whole
+  pixel. Both hold still, like the entrance, under reduced motion and Lite.
+  `Hero` also writes the time of day to `main[data-time]`; at night it
+  points `--mw-ocean` at `--mw-ocean-night` for the whole landing, the
+  overview's deep water (`water_0`) under the night filter.
+  `nightSea.test.ts` replays that filter from the palette and the night
+  preset and fails if the token drifts.
 - **`IslandPins`** (7d.1, D103): pixel pins over the cabin, beach,
   campsite, ski lift and lighthouse while the overview is behind the hero.
   `layout/world.ts → landmarks` gives each pin's anchor and the start point
@@ -921,8 +952,8 @@ The effect runs in both camera modes and on all tiers.
 - Settings → Time of day (10.2, `settingsStore.timeOfDay`) is Local clock or
   one fixed preset, golden hour by default (owner). Local clock maps the
   visitor's hour with `timeOfDayAt`: morning 6–10, day 10–17, golden hour
-  17–20 and night otherwise *(tune)*. `useTimeOfDay` reads the clock each
-  minute. `WorldCanvas` resolves the preset and passes it to the pipeline and
+  17–20 and night otherwise *(tune)*. `useTimeOfDay` (in `settingsStore`, so
+  the hero's sky follows it too) reads the clock each minute. `WorldCanvas` resolves the preset and passes it to the pipeline and
   the scene; the lab overrides it with `?time=` or its Time select.
 - A new preset never rebuilds the world. The sun and hemisphere lights, the
   world materials (`setWorldLighting`), the sky, clouds, water

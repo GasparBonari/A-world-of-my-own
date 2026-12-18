@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { sectionForPath, sections, type SectionId } from "../content/sections";
-import { useSettingsStore } from "../state/settingsStore";
+import { useReducedMotion, useSettingsStore } from "../state/settingsStore";
 import { useUiStore } from "../state/uiStore";
 import { useWorldStore } from "../state/worldStore";
 import styles from "./Menu.module.css";
@@ -16,10 +16,15 @@ export function Menu({ name }: { name: string }) {
   const pathname = usePathname();
   const panel = useUiStore((state) => state.panel);
   const dismissed = useUiStore((state) => state.heroDismissed);
+  // The compact menu leaves the page flow, which would lift the hero while it steps out.
+  const heroLeaving = useUiStore((state) => state.heroLeaving);
   const onIsland = pathname === "/";
   const lite = useSettingsStore((state) => state.lite);
   const ready = useWorldStore((state) => state.status === "ready");
-  const compact = onIsland && ready && dismissed && !lite;
+  const compact = onIsland && ready && dismissed && !heroLeaving && !lite;
+  // The full bar rolls away with the hero, then the compact button drops in. Explore skips this under reduced motion.
+  const leaving = onIsland && ready && dismissed && heroLeaving && !lite;
+  const reducedMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const header = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -59,7 +64,8 @@ export function Menu({ name }: { name: string }) {
   }
 
   return (
-    <header className={styles.menu} ref={header} data-compact={compact} onBlur={(event) => {
+    <header className={styles.menu} ref={header} data-compact={compact} data-leaving={leaving || undefined}
+      data-motion={compact && reducedMotion ? "reduce" : undefined} inert={leaving} onBlur={(event) => {
       if (compact && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
     }}>
       {compact ? (
