@@ -109,14 +109,17 @@ describe("ski lift layout", () => {
         name: part.name, box: new Box3().setFromPoints(modelFaces(part).flat()),
       }));
       const hits = new Set<string>();
+      // One pose and triangle reused across the circuit: allocating per face made this test slow under load.
+      const pose = new Matrix4();
+      const triangle = new Triangle();
       for (let distance = 0; distance < length; distance += 0.04) {
         const chairPose = chairAt(distance);
         if (Math.hypot(chairPose.x - x, chairPose.z - z) > 5.5) continue;
-        const pose = new Matrix4().makeRotationY(chairPose.yaw)
-          .setPosition(chairPose.x, chairPose.y, chairPose.z).premultiply(local);
-        for (const face of chair) {
-          const [a, b, c] = face.map((vertex) => vertex.clone().applyMatrix4(pose));
-          const triangle = new Triangle(a, b, c);
+        pose.makeRotationY(chairPose.yaw).setPosition(chairPose.x, chairPose.y, chairPose.z).premultiply(local);
+        for (const [a, b, c] of chair) {
+          triangle.a.copy(a).applyMatrix4(pose);
+          triangle.b.copy(b).applyMatrix4(pose);
+          triangle.c.copy(c).applyMatrix4(pose);
           for (const { name, box } of parts) if (box.intersectsTriangle(triangle)) hits.add(name);
         }
       }

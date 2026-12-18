@@ -2618,7 +2618,13 @@ clear the menu after the Life and Travel links were added.
 
 ## Testing & screenshots
 
-- Vitest for every pure module and for content validation.
+- Vitest for every pure module and for content validation. Tests keep
+  Vitest's 5 s default timeout, and must still pass while a build runs in
+  parallel (11.12). When a test checks thousands of samples (placements,
+  pairs, frames, grid cells), loop in plain code, collect the offenders with
+  enough detail to find them, and assert once (`expect(offenders).toEqual([])`).
+  An `expect` per sample made the scatter, snowfall and surf tests time out
+  under load. Hoist allocations out of hot loops too.
 - `npm run shot -- /` uses Playwright Chromium (headless, SwiftShader WebGL)
   against a running `npm run dev`. It waits for `window.__mwReady === true`
   for up to 15 seconds after navigation, then captures the current viewport.

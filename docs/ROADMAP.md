@@ -1729,7 +1729,7 @@ Rules for every step in this phase:
 
 ### Maintenance
 
-- [ ] **11.12 Test timeouts under load**
+- [x] **11.12 Test timeouts under load**
   - Files: `vitest.config.mts`, the heavy terrain and scatter tests
   - Do: those tests stop timing out at Vitest's 5 s default under load
     (10.2–10.4 changelog), through lighter fixtures or a per-file timeout.
@@ -1969,3 +1969,4 @@ Spanish-speaking roles).
 - 2026-12-18 — Owner request: About names the current company only. The at-a-glance card shows "Currently: OpenIIoT & Aivhy" after Location, on `/about` and in the notebook's panel. It is a `profile.facts` entry, so no component changed. There is no "Previously" line; D120 records how this sits with D91.
 
 - 2026-12-18 — 11.8: the content pages share the hero card's pixel language. Headers stand on a one-pixel wood rule with the hero's skyline (mountain, clouds, sun) at its end, beside the text on wide pages and below it on phones. The footer rule carries the wave. Skill groups, project cards, the About card and the contact tiles get one-pixel frames with two-step corners, built from snapped borders, not clip-path, so they stay crisp at fractional positions. Project ledges and tile ledges are drop shadows that follow the steps. The CV page shows the file as a card with a pixel document icon. The hero's shared art moved to `ui/skyArt.ts` and a hook-free `ui/Sprite`, so server pages can use it; `HeroArt` imports them and looks the same. Dialogs are unchanged. Reviewed every route at 1280 × 720 and 390 × 844. Lighthouse accessibility is 100 on all 10 routes, mobile and desktop. Content pages still ship no JS.
+- 2026-12-18 — 11.12: the heavy tests no longer time out under load. They checked thousands of samples with an `expect` each. Now they gather offenders in plain loops and assert once, and the failure message names each offender. Times when idle: scatter tree spacing 2.5 s → under 35 ms, scatter trail and flatten zones 1.5 s → under 35 ms, snowfall 1.2 s → under 35 ms, surf ring 724 ms → 15 ms, path insets 574 ms → a few ms. The ski lift clearance test reuses its pose and triangle instead of allocating per face, 786 ms → 255 ms. Coverage is unchanged: each rewritten check fails when its threshold is broken on purpose. `vitest.config.mts` keeps the 5 s default because no timeout was needed. `npm test` passed three times in a row during `npm run build`, at load averages up to 11, with the slowest test 1.5 s (weather). ARCHITECTURE → Testing records the assert-once pattern.
