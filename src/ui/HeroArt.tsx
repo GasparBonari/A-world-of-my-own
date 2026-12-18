@@ -1,58 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 import { useTimeOfDay } from "../state/settingsStore";
-import { pixelArt, type PixelArt } from "./pixelArt";
+import { pixelArt } from "./pixelArt";
+import { mountain, smallCloud, sun, wave, wideCloud } from "./skyArt";
+import { Sprite } from "./Sprite";
 import styles from "./HeroArt.module.css";
 
-// "#" is the line colour; "o" is the hero's ocean, so a shape hides the frame line behind it.
-const mountain = pixelArt([
-  "                               ##",
-  "                              ####",
-  "                             ######",
-  "                            ########",
-  "                           ##########",
-  "                          ############",
-  "                         #o###o###o##o##",
-  "                        #ooo#ooo#ooo#ooo##",
-  "                ##     #oooooooooooooooooo##      ###",
-  "              ##oo#   #oooooooooooo#oo#ooooo##  ##ooo##",
-  "            ##ooooo# #oooooooooooooo#oo#oooooo##ooooooo##",
-  "          ##oooooooo#oooooooooooooooo#oo##ooooooooooooooo##",
-  "        ##oooooooooooooooooooooooooooooooo#oooooooooooooooo##",
-  "      ##ooooooooooooooooooooooooooooooooooo#ooooooooooooooooo##",
-  "    ##ooooooooooooooooooooooooooooooooooooooooooooooooooooooooo##",
-  "  ##ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo##",
-  "##ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo##",
-]);
-const wideCloud = pixelArt([
-  "       ####",
-  "    ###oooo##",
-  "   #ooooooooo#  ##",
-  " ##oooooooooo###oo##",
-  "#oooooooooooooooooo##",
-  "######################",
-]);
-const smallCloud = pixelArt([
-  "     ###",
-  "   ##ooo##",
-  " ##ooooooo###",
-  "##############",
-]);
-const sun = pixelArt([
-  "    ####",
-  "  ########",
-  " ##########",
-  " ##########",
-  "############",
-  "############",
-  "############",
-  "############",
-  " ##########",
-  " ##########",
-  "  ########",
-  "    ####",
-]);
 const moon = pixelArt([
   "    #",
   "  ##",
@@ -70,19 +24,6 @@ const moon = pixelArt([
 const star = pixelArt([" # ", "###", " # "]);
 const speck = pixelArt(["#"]);
 const stars = [[star, "starHigh"], [speck, "starNearMoon"], [speck, "starOverCloud"], [star, "starOverPeak"]] as const;
-const wave = pixelArt([
-  "           #######",
-  "        ###########",
-  "      #######   ####",
-  "     #####        ###",
-  "    #####          ##",
-  "   #####         # ##",
-  "  ######          ##",
-  " #######",
-  "########               ##",
-  "#########           ###  ##",
-  "###############################",
-]);
 const briefcase = pixelArt([
   "   ####",
   "   #  #",
@@ -92,17 +33,6 @@ const briefcase = pixelArt([
   "#        #",
   "##########",
 ]);
-
-/** Pixel art at `--px` CSS pixels a pixel (HeroArt.module.css), a whole number like the island's own pixels. */
-function Sprite({ art, className }: { art: PixelArt; className?: string }) {
-  return (
-    <svg className={`${styles.sprite} ${className ?? ""}`} viewBox={`0 0 ${art.width} ${art.height}`}
-      style={{ "--w": art.width, "--h": art.height } as CSSProperties}
-      shapeRendering="crispEdges" aria-hidden="true" focusable="false">
-      {Object.entries(art.paths).map(([ink, d]) => <path key={ink} d={d} data-ink={ink === "o" ? "fill" : "line"} />)}
-    </svg>
-  );
-}
 
 /**
  * The hero card's skyline: a mountain on the frame's top edge, drifting clouds and the island's sun, which sets

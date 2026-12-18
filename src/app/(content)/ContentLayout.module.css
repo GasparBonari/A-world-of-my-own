@@ -5,17 +5,34 @@
 }
 
 .footer {
+  /* One art pixel, as in the sections: the rule and the wave breaking on it. */
+  --px: 2px;
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1.5rem;
   align-items: center;
   justify-content: space-between;
-  max-inline-size: 60rem;
+  /* The page's text width, so the rule lines up with the header's. */
+  inline-size: min(58rem, 100% - 2rem);
   margin-inline: auto;
-  padding: 1.25rem 1rem 2rem;
+  padding: 1.25rem 0 2rem;
   color: var(--mw-ink-soft);
-  border-block-start: 2px solid var(--mw-wood);
+  border-block-start: var(--px) solid var(--mw-wood);
   font-family: var(--mw-font-pixel), monospace;
+}
+
+/* The hero card's wave, breaking on the footer's rule: its last row is the rule. */
+.wave {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-end: calc(8 * var(--px));
+  color: var(--mw-wood);
+  pointer-events: none;
+}
+
+.wave path {
+  fill: currentColor;
 }
 
 .footer a {

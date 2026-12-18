@@ -884,6 +884,14 @@ portfolio.
   value list. It sits beside the text on wide layouts and fills the width
   above it on phones. Download CV and Get in touch close the section.
   Pages use the field-journal frame and dialogs the rounded panel card.
+- **Content pages (11.8).** The pages speak the hero card's pixel language
+  in wood on cream. Each header stands on a one-pixel `--mw-wood` rule, its
+  horizon, with the hero's mountain, clouds and an `--mw-accent` sun on it,
+  beside the text on wide pages and below it on phones. The footer rule
+  carries the hero's wave. Cards, contact tiles and the CV file card have a
+  one-pixel wood frame (a lighter line on the tiles) with the hero card's
+  two-step corners. Contact badges are pixel-notched squares. Art pixels
+  are 2 CSS px. Dialogs keep their rounded cards and show no skyline.
 - **Settings.** The title shares the sticky header with Close. Graphics
   quality and reduced motion sit side by side where they fit and stack on
   phones. Lite mode has its own switch row. An expandable Controls guide

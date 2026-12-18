@@ -6,12 +6,6 @@
   --px: 2px;
 }
 
-.sprite {
-  display: block;
-  inline-size: calc(var(--w) * var(--px));
-  block-size: calc(var(--h) * var(--px));
-}
-
 .sky {
   position: absolute;
   inset-inline: 0;

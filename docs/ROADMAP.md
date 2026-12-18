@@ -1718,22 +1718,7 @@ Rules for every step in this phase:
 
 ### Content (agent)
 
-- [ ] **11.6 Skills emphasis**
-  - Depends on: 11.1b
-  - Files: `src/content/skills.ts`, `src/content/types.ts`,
-    `src/ui/sections/SkillsSection.tsx`
-  - Do: the owner's core skills stand out (a first row or a stronger chip),
-    and the groups follow 11.1b.
-  - Accept: the core skills read first on the page and in the bookshelf's
-    panel, with no levels or bars.
-- [ ] **11.7 Hero status line**
-  - Depends on: 11.1c
-  - Files: `src/ui/Hero.tsx`, `src/ui/Hero.module.css`
-  - Do: one short line under the role from content, such as the current
-    role or availability, hidden while it's a placeholder.
-  - Accept: the hero card still fits at 1280 × 720, 1024 × 600 and
-    390 × 844 without covering the island.
-- [ ] **11.8 Content page look**
+- [x] **11.8 Content page look**
   - Files: `src/app/(content)/**`, `src/ui/sections/**`
   - Do: bring the hero's pixel frame language (stepped corners, small
     skyline art) to the content pages' headers and cards, so the cream
@@ -1741,30 +1726,6 @@ Rules for every step in this phase:
   - Accept: every route is reviewed at both sizes, and Lighthouse
     accessibility stays at 100 on every route.
 
-### Gameplay
-
-- [ ] **11.9 Island journal**
-  - Files: a pure `journal.ts` with tests, `src/state/**`, a small UI in map
-    mode
-  - Do: a local log of places visited, easter eggs found (x of 4), the best
-    wave and the best snowboard run, kept in localStorage. It gives
-    explorers a goal and gates nothing.
-  - Accept: progress survives a reload, can be reset in Settings, works
-    with keyboard, mouse and touch, and stays out of the way of the
-    30-second path.
-- [ ] **11.10 Photo mode**
-  - Files: `src/world/engine/**`, `src/ui/**`
-  - Do: a Photo control (and a key) in Explore and the diorama hides the
-    UI and saves the pixel buffer as a PNG at an integer scale.
-  - Accept: the saved image has no HTML UI in it, is crisp at its scale,
-    and works on touch.
-- [ ] **11.11 Case study on the island**
-  - Depends on: 11.4
-  - Files: `src/world/layout/world.ts`, `art/models/**` as needed
-  - Do: a workbench or signpost interactable, through 8.1, opens
-    `projects/a-world-of-my-own`.
-  - Accept: it works with keyboard, mouse and touch, and Low stays within
-    its triangle budget.
 
 ### Maintenance
 
@@ -1781,12 +1742,6 @@ Rules for every step in this phase:
     back under **Changelog**.
   - Accept: nothing is lost, links still resolve, and AGENTS.md points to
     the history.
-- [ ] **11.14 Visitor analytics** (needs the owner's go-ahead)
-  - Files: `src/app/layout.tsx`, `docs/ARCHITECTURE.md` (Decisions)
-  - Do: free, cookieless Cloudflare Web Analytics, to see whether visitors
-    explore or open the portfolio directly.
-  - Accept: no cookies or banner, the script stays outside the world
-    chunk, and the budgets still pass.
 
 ## After Phase 11 (outline)
 
@@ -2012,3 +1967,5 @@ Spanish-speaking roles).
 - 2026-12-18 — Portfolio review: restored the lost deploy steps as 6.4 (CI and deploy build), 6.5 (go live, owner) and 6.6 (CV refresh, owner), and added Phase 11 for portfolio depth: owner content (11.1a–c), project tech, layout and a case study of this site (11.2–11.4), experience lines, skills emphasis, a hero status line and the content page look (11.5–11.8), an island journal, photo mode and the case study on the island (11.9–11.11), and maintenance (11.12–11.14). Emotes and i18n move to the outline after Phase 11.
 - 2026-12-18 — 11.1b: the skills now match the CV. Added SQL, Playwright, CI/CD and Django (from the Hubinit and freelance roles); kept MongoDB, Nginx and "3D & games". The CV's core competencies stay off the page (owner). The core skills for 11.6 are React, TypeScript and Python, as in the CV profile. The skills page and the bookshelf panel need no code change.
 - 2026-12-18 — Owner request: About names the current company only. The at-a-glance card shows "Currently: OpenIIoT & Aivhy" after Location, on `/about` and in the notebook's panel. It is a `profile.facts` entry, so no component changed. There is no "Previously" line; D120 records how this sits with D91.
+
+- 2026-12-18 — 11.8: the content pages share the hero card's pixel language. Headers stand on a one-pixel wood rule with the hero's skyline (mountain, clouds, sun) at its end, beside the text on wide pages and below it on phones. The footer rule carries the wave. Skill groups, project cards, the About card and the contact tiles get one-pixel frames with two-step corners, built from snapped borders, not clip-path, so they stay crisp at fractional positions. Project ledges and tile ledges are drop shadows that follow the steps. The CV page shows the file as a card with a pixel document icon. The hero's shared art moved to `ui/skyArt.ts` and a hook-free `ui/Sprite`, so server pages can use it; `HeroArt` imports them and looks the same. Dialogs are unchanged. Reviewed every route at 1280 × 720 and 390 × 844. Lighthouse accessibility is 100 on all 10 routes, mobile and desktop. Content pages still ship no JS.

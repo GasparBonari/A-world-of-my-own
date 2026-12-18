@@ -148,7 +148,7 @@ src/
     Menu.tsx  Menu.module.css            ✅ island mark and name, always-visible section links, current section marked
     brandMark.test.ts                    ✅ the island mark is a 16 × 16 grid in palette colours
     sections/                            ✅ About, Skills, Projects, ProjectDetail, Contact and Cv (pages and panels)
-      parts.tsx  sections.module.css  ✅ shared headers, links, notes and styles
+      parts.tsx  sections.module.css  ✅ shared headers (with the pages' skyline), links, notes, stepped card frames and styles
     panelTitle.ts                        ✅ panel titles for sections
     Panel.tsx  Panel.module.css          ✅ modal <dialog>: Esc, backdrop click, Tab wrap, focus return, reduced motion
     PanelHost.tsx  PanelContent.tsx      ✅ uiStore ↔ ?s= sync, links inside open panels; section content loads with the first panel
@@ -156,6 +156,8 @@ src/
     Hero.tsx  Hero.module.css            ✅ prerendered landing, Explore and portfolio actions, and the still island when the world can't run (7c.6)
     HeroArt.tsx  HeroArt.module.css      ✅ the hero card's pixel skyline (mountain, drifting clouds, sun or moon by time of day), wave and portfolio icon
     pixelArt.ts  pixelArt.test.ts        ✅ text-row pixel art to one SVG path per ink, for crisp HTML ornaments
+    skyArt.ts                            ✅ the skyline and wave art shared by the hero card and the content pages (11.8)
+    Sprite.tsx  Sprite.module.css        ✅ hook-free SVG sprite for pixelArt, so server pages and client components share it (11.8)
     SocialLink.tsx                       ✅ shared labelled social icon links for the hero and dialogs
     Loader.tsx  Loader.module.css        ✅ animated island loading view with asset progress (D102)
     Settings.tsx  Settings.module.css    ✅ home dialog for quality, reduced motion, lite mode and the controls list
@@ -772,6 +774,20 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   overview's deep water (`water_0`) under the night filter.
   `nightSea.test.ts` replays that filter from the palette and the night
   preset and fails if the token drifts.
+- **Content page look (11.8)**: the pages reuse the hero's art from
+  `ui/skyArt.ts` through the hook-free `ui/Sprite`, in `--mw-wood` line and
+  `--mw-paper` fill at the same 2 px art pixel. `SectionHeader` stands on a
+  one-pixel wood rule with the skyline at its end, beside the text on wide
+  pages and below it under 40rem. The sky is still (a server page has no
+  motion setting) and shows the day sun. The footer rule carries the wave.
+  Cards (skill groups, projects, the About card, contact tiles, the CV file)
+  use the hero card's two-step corners. They're built from three bordered
+  boxes (the card and two pseudo-elements) rather than the hero's
+  `clip-path`, because the browser snaps borders to whole pixels and cards
+  in a flowing grid sit at fractional positions, where a clip-path
+  antialiases. Ledges are `drop-shadow` filters, so they follow the steps.
+  Dialogs hide the skyline, the rule and the pseudo frames and keep their
+  rounded cards.
 - **`IslandPins`** (7d.1, D103): pixel pins over the cabin, beach,
   campsite, ski lift and lighthouse while the overview is behind the hero.
   `layout/world.ts → landmarks` gives each pin's anchor and the start point
