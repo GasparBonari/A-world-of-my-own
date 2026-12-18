@@ -169,7 +169,6 @@ src/
     Prompt.tsx  Prompt.module.css        ✅ native-resolution cabin prompt anchored above the focused object
     EggNote.tsx  EggNote.module.css      ✅ the easter eggs' note card (10.8)
     ControlsHint.tsx  ControlsHint.module.css  ✅ brief controls after each arrival, and the shared list Settings shows (D99)
-    CabinMarker.tsx  CabinMarker.module.css  ✅ first-visit pin over the cabin door while it's on screen, and the cabinFound flag (7c.5, D86)
     IslandPins.tsx  IslandPins.module.css  ✅ landing and map landmark pins with hover cards (7d.1, 8.9)
   state/
     settingsStore.ts  worldStore.ts  worldStore.test.ts
@@ -271,7 +270,7 @@ src/
                   action.ts  action.test.ts  ✅ scripted reach, sit, type and stand-up placements
                   Player.tsx  controller.ts  controller.test.ts  ✅ movement, actions and blended pose playback
     collision/    colliders.ts  resolve.ts  resolve.test.ts  ✅ spatial hash and circle push-out
-    interaction/  modelInteractions.ts  modelInteractions.test.ts  useLocationInteractions.ts  ✅ positioned GLB anchors, object picking, interaction input, and the Prompt and cabin marker projections
+    interaction/  modelInteractions.ts  modelInteractions.test.ts  useLocationInteractions.ts  ✅ positioned GLB anchors, object picking, interaction input, and the Prompt projection
     interaction/  useIslandPins.ts       ✅ overview pin projection from `layout/world.ts` landmarks (7d.1)
                   selection.ts  selection.test.ts  approach.ts  approach.test.ts  ✅ proximity ranking and collision-aware routing
                   eggs.ts  eggs.test.ts  ✅ easter egg state: lighthouse Morse timing and the sandcastle's fall and rebuild (10.8)
@@ -484,10 +483,10 @@ including `projects/<slug>`, or returns `undefined` for an unknown id or slug.
 | Store | Holds | Persisted |
 |---|---|---|
 | `uiStore` | `panel: SectionId \| null`, `open(id)`, `close()`, `heroDismissed` and `settingsOpen`. | no |
-| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, the first-visit flag `cabinFound` (7c), `sound: boolean`, off by default (7d.10), and `surfHud: boolean`, the surf HUD bar, shown by default. | localStorage |
+| `settingsStore` | `quality: "auto" \| "low" \| "medium" \| "high"`, `reducedMotion: "system" \| "on" \| "off"`, `lite: boolean`, `preferredCamera: "diorama" \| "explore"`, `sound: boolean`, off by default (7d.10), and `surfHud: boolean`, the surf HUD bar, shown by default. | localStorage |
 | `worldStore` | World loading and Auto quality tier, active `cameraMode`, cabin `interior`, diorama `view`, `zoom`, `rotating` and `zoomAvailable`, Explore distance and orbit intent, and `travelTo(sectionId)` for menu requests. Arrival (7c): `arrival: "overview" \| "flight" \| "landed"` and `overviewInset`. The active `game`, with `startGame` and `endGame` (8.3). | no |
 | `playerStore` | `position`, `velocity`, `facing`, `state` (`idle`, `walk`, `run` or an action: `interact`, `sit`, `type`, `stand`; hot: write in `useFrame`, read with `getState()`) | no |
-| `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, the cabin `marker` point (7c), and the easter egg `note` on show (10.8) | no |
+| `interactionStore` | `nearby: InteractableId[]`, `focused`, `trigger()`, the Prompt's projected `point`, and the easter egg `note` on show (10.8) | no |
 | `inputStore` | touch joystick vector, run toggle, interact presses from `ui/TouchControls` (keyboard is read directly by `engine/input.ts`) | no |
 | `gameStore` | active game session, score, combo, best score and `send(event)`. Held and buffered controls stay outside React. | best score per game in localStorage |
 
@@ -707,7 +706,7 @@ world error or context loss before landing → hero returns, stage resets to ove
   leave the player at the start point: the beach, or the chosen pin's place.
 - **Landing.** `arrival` becomes `landed` and world input is bound. When the
   saved preference is Explore, the descent has already put the Explore
-  camera in place. A skip during either leg dissolves straight into it. The controls hint and cabin marker appear (below). A restored
+  camera in place. A skip during either leg dissolves straight into it. The controls hint appears (below). A restored
   context or a remounted scene after landing starts `landed`.
 - **Reduced motion.** No flight: Explore cuts straight to the landed frame.
   The overview is a still frame.
@@ -804,18 +803,6 @@ UI for the arrival is HTML at native resolution, outside the world chunk:
   from it, so the flight, or the reduced-motion cut, lands there. The
   Explore camera starts behind the player's facing. The beach pin starts
   where Explore always does. `resetArrival` clears `startAt`.
-- **`CabinMarker`**: a pin above the cabin door anchor from landing until the
-  player first enters the cabin or opens any panel
-  (`settingsStore.cabinFound`). The world writes the projected point to
-  `interactionStore.marker`, like the Prompt's point, when it moves by at
-  least 0.5 % of the viewport. It shows only while the door is on screen,
-  clear of the menu, camera buttons and bottom bar, and otherwise hides,
-  with no edge indicator (D86). It also hides indoors and under panels.
-  The anchor is the cabin model's `fx_door` node, on the door header. The
-  world publishes the point only after landing and until the cabin is found,
-  with a `behind` flag for points behind the Explore camera, which hide.
-  Opening Settings hides it but doesn't count as finding the cabin. The lab
-  island shows it too, for review.
 
 ### Map mode (8.9)
 
@@ -1617,7 +1604,7 @@ code reaches the page's or the world's scripts).
   which holds their callbacks while another stage is shown. Content inside
   the stage's `StageScope` runs only while its stage is shown and sees the
   stage's scene and camera, so the game reuses `Sky` and `Sun` unchanged.
-  Island input, menu travel and the island's controls, prompt, marker and
+  Island input, menu travel and the island's controls, prompt and
   hint wait during a game. On exit from a staged game the player stands where the reach
   started, under the same camera, and focus returns to the control that
   started the game.
@@ -2597,8 +2584,7 @@ fonts use 1,147,986 bytes.
   ambient motion, no screen dissolves. On `/` the overview behind the hero
   is a still frame and Explore cuts straight to the landed view.
 - Arrival (7c): the controls hint is a labelled region with a close
-  button and is also listed in Settings. The cabin marker is decorative
-  (`aria-hidden`). The hint names the cabin as the place for the
+  button and is also listed in Settings. The hint names the cabin as the place for the
   portfolio, and the menu still reaches every section.
 - When the world can't run (Lite, no WebGL2, failed or lost), the hero shows
   the island share image behind it as a decorative still (`alt=""`), with
@@ -2643,6 +2629,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D122 | **No cabin marker** (owner, 2026-12-18; supersedes D86). After landing, nothing labels the cabin. The `CabinMarker` pin, the world's per-frame door projection, `interactionStore.marker`, `settingsStore.cabinFound` and the cabin model's `fx_door` anchor are gone. | The owner found the pinned label cluttered the island. The landing's cabin pin shows it from the overview, the controls hint tells screen readers the portfolio is inside, and the always-visible menu reaches every section, so no content depends on finding the cabin. Saved settings may still hold `cabinFound`; nothing reads it. |
 | D121 | **Host on the existing Netlify site, `gasparbonari.netlify.app`** (owner, 2026-12-18; was Cloudflare Pages). The repo replaces the old portfolio on the same site, and `netlify.toml` sets the build and the site URL. | The address is already on the CV and in links sent to recruiters, so keeping it means no broken links and no CV change just for the URL. The site is a static export, so every free host serves it equally well and Vercel's or Cloudflare's extras add nothing. D4 still holds: switching later is one variable and one config file. |
 | D120 | **About names the current employer only** (owner, 2026-12-18). A "Currently" fact in About's at-a-glance card, from `profile.facts`, names OpenIIoT & Aivhy. There is no "Previously" line, and D91 stands: no Experience section, and the CV carries the work history. | The owner wants the current company on the page, in the panel and in search results without bringing back a work history. A fact needs no new type or component. |
 | D119 | **Easter eggs show a note and may play an effect; the note text is content** (10.8). An egg binding is `{ label, note?, effect? }` beside panels and games. Notes live in `content/easterEggs.ts` and show in `ui/EggNote`, outside the step's listed files. The world sees note ids through `state/interactionStore` types only. | Notes are words on screen, so they are HTML (art rule 5) and belong with the other text in `content/`. Their ids keep the world from importing content values, as with section ids. A note card, unlike a panel, leaves the player walking, and the eggs reveal nothing the portfolio needs. |
@@ -2678,7 +2665,7 @@ Deliberate choices. Change them here first if you change your mind.
 | D89 | **No spindrift plume on the summit** (owner, 2026-12-09). The eight `wisp` sprites (kind 5) are gone, with their motion, test and shader branch. The falling flakes stay. Summit clouds and blowing snow replace it in 7c.6b (D90). | Wisps used the chimney smoke's puff, rose off the horn and read as a volcano's smoke. |
 | D88 | **The cabin world map returns, painted with Asia without Russia, South America and Canada** (owner, 2026-12-09). The `world_map` generator rasterises `art/maps/world.svg` (Natural Earth, public domain) onto 7.5° cells. Samples vote by colour, so neighbouring painted countries add up, and a painted country too thin for a cell (Japan, Taiwan) colours the sea cell at its position. The painted list lives in the generator, not in `content/`: the map is decoration with no `ix_*` anchor, panel or route, and it says nothing about why those regions are painted. The SVG lives in `art/` because nothing serves it. Generators reading it is the one exception to importing only `art/lib/mw`. Supersedes D80. | The owner wants the wall map back with those regions painted. Keeping it as decoration publishes no list, places or dates. Voting by colour keeps the painted regions whole at 1/32 m per cell, where the old vote by country lost Japan, Korea and Thailand. |
 | D87 | **With Explore saved, the arrival flight continues into the Explore camera** (owner, 2026-12-09). It runs 3.0 s as one eased move: the orthographic zoom hands over to a perspective telephoto that matches the diorama frame, which widens to 50° and dollies onto the Explore pose. | The owner wanted the cinematic move to follow through to the third-person camera rather than land on the diorama and dissolve. A 0.5° lens at the diorama frame height differs from orthographic by under 2 % across ±30 m of depth, and matching zoom rates at the split keeps the move from stopping. |
-| D86 | **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
+| D86 | **Superseded by D122.** **The cabin marker is a pinned paper label over the door, with no off-screen indicator** (7c.5; owner removed the edge chips, 2026-12-09). The wood pushpin holds the label, and a stepped paper tail points down at the `fx_door` anchor. When the door is off screen, behind the Explore camera or under the controls, the label hides. | The owner asked to remove the edge chips. The cabin is easy to find from the beach path, the menu reaches every section, and the label is enough once the cabin is in view. |
 | D85 | **Compact layouts place the controls hint under Settings, and the hint hides while the Prompt is up** (7c.4). On fine pointers above 900 px it sits bottom centre. The touch line for Explore says "Drag the right side to look around". | On coarse pointers and narrow screens the camera buttons and joystick fill the bottom, and the wrapped menu's height varies, so the hint follows the layout's flow. The Prompt follows objects anywhere on screen, and it already names its key. A right-side drag orbits in Explore. |
 | D84 | **Reuse the arrival overview and pins for map mode** (owner, 2026-12-09; D103 and 8.9). While exploring, Map and M fly up to the overview. Choosing a pin flies to that landmark, and Esc or Map returns to the current spot. The ski lift pin marks the snowboard entrance. Menu links open panels over the overview without travel, both on the landing and in map mode. | Visitors can jump to an island landmark while exploring and open the portfolio from either overview. |
 | D83 | **Raise the world script cap to 265,000 gzipped bytes in 7c.0** (owner, 2026-12-09). Trimming brought the export from 259,262 to 258,715 bytes. The old cap left 1,285 bytes, a shortfall of 2,715 bytes against the 4,000-byte target. The new cap leaves 6,285 bytes and amends D61. | The overview path, flight, heading and marker projection are estimated at 2–3 KB, and Phase 8 still needs room for its loader. |

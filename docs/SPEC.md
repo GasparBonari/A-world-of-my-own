@@ -8,7 +8,8 @@ The source of truth for **what** we build and why. **How** is in
 
 A personal portfolio that feels like stepping into Gaspar's own little world,
 named for it: **A World of My Own**. The home page's tab and social card read
-"A World of My Own · Gaspar Bonari", other pages end with his name, and the
+"Gaspar Bonari · Senior Full Stack Developer", with the site's name above it
+in link previews; other pages end with his name, and the
 header shows a small pixel-art island beside his name, also the favicon.
 He's a senior full-stack developer who surfs, snowboards, travels and explores.
 The site should:
@@ -162,8 +163,7 @@ GitHub link, live link. Every project is presented the same way. There is no
 - **Arrival:** pressing Explore flies the camera from the overview down to
   the character in about two seconds. Any key or tap skips the flight, and
   reduced motion cuts straight to the end. After each landing, a short
-  controls hint shows how to move and interact. A marker over the cabin
-  shows first-time visitors where the portfolio is.
+  controls hint shows how to move and interact.
 - The **menu** is always visible. The landing header shows About, Skills,
   Projects, Contact and CV directly. During exploration they are available from
   a compact Menu button. Choosing a section opens its panel immediately.

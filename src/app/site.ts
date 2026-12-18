@@ -13,9 +13,10 @@ export function resolveSiteUrl(value: string | undefined): URL {
 }
 
 export const siteUrl = resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
-/** The site's name, shown in tabs and social cards. Page titles still end with the owner's name. */
+/** The site's name, shown above the title in link previews. */
 export const siteName = "A World of My Own";
-export const homeTitle = `${siteName} · ${profile.name}`;
+/** Name first, so a narrow tab and a search result still say whose site it is (owner, 2026-12-18). */
+export const homeTitle = `${profile.name} · ${profile.role}`;
 
 const islandImage = {
   url: "/content/island-share.png",

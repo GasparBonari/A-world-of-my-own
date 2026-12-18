@@ -15,8 +15,6 @@ type InteractionState = {
   nearby: readonly InteractionFocus[];
   focused: InteractionFocus | null;
   point: { x: number; y: number } | null;
-  /** The cabin door in viewport percent until the cabin is found (7c.5). `behind` is behind an Explore camera. */
-  marker: { x: number; y: number; behind: boolean } | null;
   /** Overview pins in viewport percent, in `landmarkIds` order (7d.1). Null outside the overview. */
   pins: readonly { id: LandmarkId; x: number; y: number }[] | null;
   requested: InteractionFocus | null;
@@ -29,7 +27,6 @@ export const useInteractionStore = create<InteractionState>((set) => ({
   nearby: [],
   focused: null,
   point: null,
-  marker: null,
   pins: null,
   requested: null,
   note: null,

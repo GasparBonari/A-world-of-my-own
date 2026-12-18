@@ -978,13 +978,6 @@ camera lenses defined above.
   in Inter and "Explore from here". Pins appear one after another in
   stepped 240 ms drops, and the card fades in over 150 ms. Reduced motion
   shows both at once.
-- **Cabin marker.** A wood pin with an accent dot above a paper label: "The
-  cabin" in the pixel font and "About, projects & CV" in Inter,
-  `--mw-ink-soft`. The pin is a pushpin holding the label, and a stepped
-  paper tail with a wood edge points down at the door. Built from CSS steps
-  or an inline SVG with `shape-rendering: crispEdges`. It bobs 2 px in two
-  steps once a second (stepped motion), and holds still with reduced motion.
-  Off screen it hides. There is no edge indicator (D86).
 - Colours come from the `--mw-*` tokens only. These pieces add no new hex.
 
 ### Map mode (8.9)

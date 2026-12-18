@@ -27,8 +27,6 @@ type SettingsState = {
   preferredCamera: CameraMode;
   /** The island's sound: off until the visitor turns it on (7d.10). */
   sound: boolean;
-  /** The visitor has entered the cabin or opened a panel, so the cabin marker is done (7c.5). */
-  cabinFound: boolean;
   /** The surf HUD bar; hidden, only a Pause button stays on screen. */
   surfHud: boolean;
   /** Golden hour by default, the look of the references (owner, 2026-12-15). */
@@ -38,7 +36,6 @@ type SettingsState = {
   setLite: (lite: boolean) => void;
   setPreferredCamera: (preferredCamera: CameraMode) => void;
   setSound: (sound: boolean) => void;
-  setCabinFound: () => void;
   setSurfHud: (surfHud: boolean) => void;
   setTimeOfDay: (timeOfDay: TimeOfDaySetting) => void;
 };
@@ -60,7 +57,6 @@ export const useSettingsStore = create<SettingsState>()(
       lite: false,
       preferredCamera: "explore",
       sound: false,
-      cabinFound: false,
       surfHud: true,
       timeOfDay: "goldenHour",
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
@@ -68,7 +64,6 @@ export const useSettingsStore = create<SettingsState>()(
       setLite: (lite) => set({ lite }),
       setPreferredCamera: (preferredCamera) => set({ preferredCamera }),
       setSound: (sound) => set({ sound }),
-      setCabinFound: () => set({ cabinFound: true }),
       setSurfHud: (surfHud) => set({ surfHud }),
       setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
     }),

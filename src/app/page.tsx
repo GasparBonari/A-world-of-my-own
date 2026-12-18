@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { contact } from "../content/contact";
 import { profile } from "../content/profile";
 import { shown } from "../content/types";
-import { CabinMarker } from "../ui/CabinMarker";
 import { CameraMenu } from "../ui/CameraMenu";
 import { ControlsHint } from "../ui/ControlsHint";
 import { Hero } from "../ui/Hero";
@@ -57,7 +56,6 @@ export default function HomePage() {
         }
       >
         <ControlsHint />
-        <CabinMarker />
       </Hero>
       <PanelHost />
     </>

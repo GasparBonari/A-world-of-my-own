@@ -104,7 +104,6 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
 
   const zone = marker("zone_interior").clone().invert();
   const chimney = new Vector3().setFromMatrixPosition(marker("fx_chimney"));
-  const door = new Vector3().setFromMatrixPosition(marker("fx_door"));
   const doorSpawns = { outside: spawn("door_outside"), inside: spawn("door_inside") };
   const interiorFocus = new Vector3(x, y, z).add(new Vector3(...cabin.interiorFocus));
   const mesh = new Mesh(mergeModelGeometry([...parts.values()].flat()), material);
@@ -128,7 +127,7 @@ export function prepareCabin(scene: Group, props: readonly Group[], material: Ma
   mesh.castShadow = mesh.receiveShadow = true;
 
   return {
-    mesh, zone, chimney, door, interiorFocus, doorSpawns, colliders, furnitureColliders, buildings, interiorBuildings, interactables,
+    mesh, zone, chimney, interiorFocus, doorSpawns, colliders, furnitureColliders, buildings, interiorBuildings, interactables,
     roofFade: () => roof?.fade ?? 0,
     itemAtVertex(vertex: number, point: Vector3) {
       return interactableAtVertex(hitRanges, vertex, point);
