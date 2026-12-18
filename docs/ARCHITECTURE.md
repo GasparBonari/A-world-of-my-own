@@ -50,7 +50,7 @@ change.
 | Assets | TypeScript generators run with `tsx`: three.js geometry in Node, written and optimised with `@gltf-transform/*` + `meshoptimizer`, PNG via `pngjs` |
 | Tests | Vitest (logic), Playwright (screenshots only) |
 | Fonts | `next/font/google`: Pixelify Sans (labels), Inter (body). Both OFL. |
-| Hosting | Cloudflare Pages (`*.pages.dev`), free subdomain optional. The URL comes from `NEXT_PUBLIC_SITE_URL`. |
+| Hosting | Netlify, free plan, on the existing site `https://gasparbonari.netlify.app` (D121). Static files from `out/`; settings in `netlify.toml` (6.4). The URL comes from `NEXT_PUBLIC_SITE_URL`. |
 
 Not used, on purpose: Rapier, GSAP, react-postprocessing, MDX, Tailwind. See
 Decisions.
@@ -65,6 +65,8 @@ README.md                                ✅ setup and commands
 package.json  package-lock.json          ✅ npm scripts and dependencies
 next.config.ts  tsconfig.json  eslint.config.mjs  vitest.config.mts   ✅ build and tooling config
 .gitignore  .nvmrc  .env.example         ✅ local setup
+netlify.toml                             🔲 Netlify build settings and the site URL (6.4, D121)
+.github/workflows/check.yml              🔲 npm run check on every push and pull request (6.4)
 docs/                                    ✅ SPEC, ARCHITECTURE, ART_DIRECTION, MODEL_BRIEF, ROADMAP (open steps)
   history/                               ✅ finished steps and the changelog, moved out of ROADMAP (11.13)
 docs/art-references/                     ✅ concept art (owner)
@@ -2641,6 +2643,7 @@ Deliberate choices. Change them here first if you change your mind.
 
 | # | Decision | Why |
 |---|---|---|
+| D121 | **Host on the existing Netlify site, `gasparbonari.netlify.app`** (owner, 2026-12-18; was Cloudflare Pages). The repo replaces the old portfolio on the same site, and `netlify.toml` sets the build and the site URL. | The address is already on the CV and in links sent to recruiters, so keeping it means no broken links and no CV change just for the URL. The site is a static export, so every free host serves it equally well and Vercel's or Cloudflare's extras add nothing. D4 still holds: switching later is one variable and one config file. |
 | D120 | **About names the current employer only** (owner, 2026-12-18). A "Currently" fact in About's at-a-glance card, from `profile.facts`, names OpenIIoT & Aivhy. There is no "Previously" line, and D91 stands: no Experience section, and the CV carries the work history. | The owner wants the current company on the page, in the panel and in search results without bringing back a work history. A fact needs no new type or component. |
 | D119 | **Easter eggs show a note and may play an effect; the note text is content** (10.8). An egg binding is `{ label, note?, effect? }` beside panels and games. Notes live in `content/easterEggs.ts` and show in `ui/EggNote`, outside the step's listed files. The world sees note ids through `state/interactionStore` types only. | Notes are words on screen, so they are HTML (art rule 5) and belong with the other text in `content/`. Their ids keep the world from importing content values, as with section ids. A note card, unlike a panel, leaves the player walking, and the eggs reveal nothing the portfolio needs. |
 | D118 | **Weather is a seeded cycle per visit, with no setting** (10.4). Each visit draws its own seed and opens clear, so the island first looks like the references; overcast is a post grade and rain rides the ambient sprite batch. | Real local weather would need a network service, which a static site and its visitors' privacy rule out. A setting would add a choice few visitors want; the cycle is slow enough to read as weather rather than an effect. Grading in post and drawing rain in the existing batch adds no draws or recompiles. |
